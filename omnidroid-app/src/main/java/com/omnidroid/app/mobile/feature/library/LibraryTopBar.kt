@@ -143,6 +143,7 @@ fun LibraryTopBar(
     consoleBarAtBottom: Boolean = false,
     zoomDensity: Int = 0,
     onZoomDensityChange: (Int) -> Unit = {},
+    zoomMax: Int = LibraryViewModel.MAX_ZOOM_DENSITY,
     showZoom: Boolean = false,
     onBackPressed: (() -> Unit)? = null,
 ) {
@@ -277,6 +278,7 @@ fun LibraryTopBar(
                                         density = zoomDensity,
                                         onDensityChange = onZoomDensityChange,
                                         trackWidth = 140.dp,
+                                        maxDensity = zoomMax,
                                     )
                                 }
                             }

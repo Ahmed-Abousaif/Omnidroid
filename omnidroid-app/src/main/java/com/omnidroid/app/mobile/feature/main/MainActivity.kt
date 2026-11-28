@@ -74,6 +74,7 @@ import com.omnidroid.app.mobile.feature.library.LibraryScreen
 import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
 import com.omnidroid.app.mobile.feature.library.LibraryTopBar
 import com.omnidroid.app.mobile.feature.library.LibraryViewModel
+import com.omnidroid.app.mobile.feature.library.usesListZoom
 import com.omnidroid.app.mobile.feature.library.RegisteredSystemsStore
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenu
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenuActions
@@ -889,6 +890,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
 
             if (currentRoute != MainRoute.SETTINGS_UI_SCALE) {
+                val listZoomActive = usesListZoom(libraryState.layout, portrait)
+                val onTopBarZoomChange: (Int) -> Unit =
+                    if (listZoomActive) libraryViewModel::setListZoom else libraryViewModel::setZoomDensity
                 LibraryTopBar(
                     modifier = Modifier.fillMaxSize(),
                     bottomPadding = padding.calculateBottomPadding(),
@@ -917,9 +921,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     layout = libraryState.layout,
                     onLayoutChange = { libraryViewModel.setLayout(it) },
                     consoleBarAtBottom = portrait || libraryState.consoleBarBottomInLandscape,
-                    zoomDensity = libraryState.zoomDensity,
-                    onZoomDensityChange = { libraryViewModel.setZoomDensity(it) },
-                    showZoom = !gamepadConnected && libraryState.layout == LibraryLayout.GRID,
+                    zoomDensity = if (listZoomActive) libraryState.listZoom else libraryState.zoomDensity,
+                    onZoomDensityChange = onTopBarZoomChange,
+                    zoomMax = if (listZoomActive) LibraryViewModel.MAX_LIST_ZOOM else LibraryViewModel.MAX_ZOOM_DENSITY,
+                    showZoom = !gamepadConnected && (libraryState.layout == LibraryLayout.GRID || listZoomActive),
                     onBackPressed =
                         if (currentRoute == MainRoute.HOME) {
                             null

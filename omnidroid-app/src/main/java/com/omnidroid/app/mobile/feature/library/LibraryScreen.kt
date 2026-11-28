@@ -272,6 +272,7 @@ fun LibraryScreen(
                     onSync = { viewModel.syncLibrary(it) },
                     onClearSearch = { viewModel.clearSearchQuery() },
                     onZoomDensityChange = { viewModel.setZoomDensity(it) },
+                    onListZoomChange = { viewModel.setListZoom(it) },
                     onLayoutChange = { viewModel.setLayout(it) },
                     onBackdropGameChange = { backdropGame = it },
                     consoleSelection = consoleSelection,
@@ -324,6 +325,7 @@ fun LibraryScreen(
                     onSync = { viewModel.syncLibrary(it) },
                     onClearSearch = { viewModel.clearSearchQuery() },
                     onZoomDensityChange = { viewModel.setZoomDensity(it) },
+                    onListZoomChange = { viewModel.setListZoom(it) },
                     onLayoutChange = { viewModel.setLayout(it) },
                     onBackdropGameChange = { backdropGame = it },
                     consoleSelection = consoleSelection,
@@ -714,6 +716,7 @@ private fun LibraryGames(
     onSync: (Context) -> Unit,
     onClearSearch: () -> Unit,
     onZoomDensityChange: (Int) -> Unit,
+    onListZoomChange: (Int) -> Unit,
     onLayoutChange: (LibraryLayout) -> Unit,
     onBackdropGameChange: (Game?) -> Unit,
     consoleSelection: MutableIntState,
@@ -747,16 +750,23 @@ private fun LibraryGames(
                 .isNullOrBlank()
         }
     val pinchScale = remember { mutableFloatStateOf(1f) }
-    val currentZoomDensity by rememberUpdatedState(state.zoomDensity)
-    val currentOnZoomDensityChange by rememberUpdatedState(onZoomDensityChange)
+    // The landscape list zooms between one and two columns, kept apart from the grid's zoom.
+    val listZoomActive = usesListZoom(state.layout, portrait)
+    val currentZoomDensity by rememberUpdatedState(if (listZoomActive) state.listZoom else state.zoomDensity)
+    val currentOnZoomDensityChange by rememberUpdatedState(
+        if (listZoomActive) onListZoomChange else onZoomDensityChange,
+    )
+    val currentZoomMax by rememberUpdatedState(
+        if (listZoomActive) LibraryViewModel.MAX_LIST_ZOOM else LibraryViewModel.MAX_ZOOM_DENSITY,
+    )
     val adaptiveSpec = LocalAdaptiveLayout.current
     val scale = adaptiveSpec.uiScale
     val showFloatingControls = games.itemCount > 0 || showContinue || portrait
-    val showZoom = showZoomBar && state.layout == LibraryLayout.GRID
+    val showZoom = showZoomBar && (state.layout == LibraryLayout.GRID || listZoomActive)
     val hasBottomBar =
         when {
             portrait -> state.layout == LibraryLayout.GRID && showZoom
-            !consoleBarAtBottom -> state.layout == LibraryLayout.GRID
+            !consoleBarAtBottom -> state.layout != LibraryLayout.CONSOLE
             else -> false
         }
 
@@ -772,8 +782,9 @@ private fun LibraryGames(
                     .weight(1f)
                     .fillMaxWidth()
                     .libraryPinchZoom(
-                        enabled = state.layout == LibraryLayout.GRID,
+                        enabled = state.layout == LibraryLayout.GRID || listZoomActive,
                         density = { currentZoomDensity },
+                        maxDensity = { currentZoomMax },
                         onDensityChange = { currentOnZoomDensityChange(it) },
                         liveScale = pinchScale,
                     ),
@@ -834,6 +845,7 @@ private fun LibraryGames(
                                 featured = featured,
                                 layout = state.layout,
                                 zoomDensity = state.zoomDensity,
+                                listZoom = state.listZoom,
                                 portrait = portrait,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
@@ -849,8 +861,8 @@ private fun LibraryGames(
             }
         }
 
-        if (showFloatingControls && !consoleBarAtBottom && !portrait && state.layout != LibraryLayout.GRID) {
-            // Side rail mode (Console / List view): float layout toggle at bottom-right
+        if (showFloatingControls && !consoleBarAtBottom && !portrait && state.layout == LibraryLayout.CONSOLE) {
+            // Side rail mode (Console view): float layout toggle at bottom-right
             Box(
                 modifier =
                     Modifier
@@ -884,8 +896,8 @@ private fun LibraryGames(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        } else if (!consoleBarAtBottom && state.layout == LibraryLayout.GRID) {
-            // Landscape side rail grid view: 36dp bar with zoom and view selector
+        } else if (!consoleBarAtBottom && state.layout != LibraryLayout.CONSOLE) {
+            // Landscape side rail grid and list views: 36dp bar with zoom and view selector
             Box(
                 modifier =
                     Modifier
@@ -897,6 +909,7 @@ private fun LibraryGames(
                     LibraryZoomControls(
                         density = currentZoomDensity,
                         onDensityChange = { currentOnZoomDensityChange(it) },
+                        maxDensity = currentZoomMax,
                         trackWidth = 168.dp,
                         modifier = Modifier.align(Alignment.Center),
                     )
@@ -922,6 +935,7 @@ private fun LibraryGames(
 private fun Modifier.libraryPinchZoom(
     enabled: Boolean,
     density: () -> Int,
+    maxDensity: () -> Int,
     onDensityChange: (Int) -> Unit,
     liveScale: MutableFloatState,
 ): Modifier {
@@ -940,7 +954,7 @@ private fun Modifier.libraryPinchZoom(
                             onDensityChange(current - 1)
                             scale = 1f
                         }
-                        scale < 1f / PinchStepScale && current < LibraryViewModel.MAX_ZOOM_DENSITY -> {
+                        scale < 1f / PinchStepScale && current < maxDensity() -> {
                             onDensityChange(current + 1)
                             scale = 1f
                         }
@@ -1038,8 +1052,9 @@ internal fun LibraryZoomControls(
     onDensityChange: (Int) -> Unit,
     trackWidth: Dp?,
     modifier: Modifier = Modifier,
+    maxDensity: Int = LibraryViewModel.MAX_ZOOM_DENSITY,
 ) {
-    val zoomOutEnabled = density < LibraryViewModel.MAX_ZOOM_DENSITY
+    val zoomOutEnabled = density < maxDensity
     val zoomInEnabled = density > 0
     Row(
         modifier = modifier,
@@ -1063,8 +1078,9 @@ internal fun LibraryZoomControls(
             )
         }
         ZoomTrack(
-            position = LibraryViewModel.MAX_ZOOM_DENSITY - density,
-            onPositionChange = { onDensityChange(LibraryViewModel.MAX_ZOOM_DENSITY - it) },
+            position = maxDensity - density,
+            steps = maxDensity,
+            onPositionChange = { onDensityChange(maxDensity - it) },
             modifier =
                 Modifier
                     .then(
@@ -1116,19 +1132,21 @@ internal fun LibraryZoomControls(
 @Composable
 private fun ZoomTrack(
     position: Int,
+    steps: Int,
     onPositionChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val thumbColor = libraryAccentColor
     val trackColor = chromeColors.muted.copy(alpha = 0.45f)
+    val currentOnPositionChange by rememberUpdatedState(onPositionChange)
     Box(
         modifier =
-            modifier.pointerInput(Unit) {
+            modifier.pointerInput(steps) {
                 val snap = { x: Float ->
                     val pad = size.height / 2f
                     val usable = (size.width - 2f * pad).coerceAtLeast(1f)
                     val t = ((x - pad) / usable).coerceIn(0f, 1f)
-                    onPositionChange((t * LibraryViewModel.MAX_ZOOM_DENSITY).roundToInt())
+                    currentOnPositionChange((t * steps).roundToInt())
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -1152,7 +1170,7 @@ private fun ZoomTrack(
                 strokeWidth = 3.dp.toPx(),
                 cap = StrokeCap.Round,
             )
-            val cx = start + (end - start) * (position / LibraryViewModel.MAX_ZOOM_DENSITY.toFloat())
+            val cx = start + (end - start) * (position / steps.coerceAtLeast(1).toFloat())
             drawCircle(
                 color = thumbColor,
                 radius = 7.dp.toPx(),

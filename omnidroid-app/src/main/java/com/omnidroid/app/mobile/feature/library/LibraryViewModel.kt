@@ -62,6 +62,7 @@ class LibraryViewModel(
         val operationInProgress: Boolean = false,
         val syncProgress: SyncProgress? = null,
         val zoomDensity: Int = 0,
+        val listZoom: Int = 0,
         val layout: LibraryLayout = LibraryLayout.CONSOLE,
         val sort: LibrarySort = LibrarySort.TITLE,
         val selectedSystemGameCount: Int? = null,
@@ -79,6 +80,7 @@ class LibraryViewModel(
 
     private data class LibraryPresentation(
         val zoomDensity: Int,
+        val listZoom: Int,
         val layout: LibraryLayout,
         val sort: LibrarySort,
         val consoleBarBottomInLandscape: Boolean,
@@ -90,6 +92,7 @@ class LibraryViewModel(
     private val searchQueryFlow = MutableStateFlow("")
     private val scanRequested = MutableStateFlow(false)
     private val zoomDensityFlow = MutableStateFlow(readZoomDensity())
+    private val listZoomFlow = MutableStateFlow(readListZoom())
     private val layoutFlow = MutableStateFlow(readLayout())
     private val sortFlow = MutableStateFlow(readSort())
     private val consoleBarBottomLandscapeFlow = MutableStateFlow(readConsoleBarBottomLandscape())
@@ -100,8 +103,14 @@ class LibraryViewModel(
     }
     private val syncProgressFlow = SyncProgressTracker.progress
     private val presentationFlow =
-        combine(zoomDensityFlow, layoutFlow, sortFlow, consoleBarBottomLandscapeFlow) { zoom, layout, sort, consoleBarBottom ->
-            LibraryPresentation(zoom, layout, sort, consoleBarBottom)
+        combine(
+            zoomDensityFlow,
+            listZoomFlow,
+            layoutFlow,
+            sortFlow,
+            consoleBarBottomLandscapeFlow,
+        ) { zoom, listZoom, layout, sort, consoleBarBottom ->
+            LibraryPresentation(zoom, listZoom, layout, sort, consoleBarBottom)
         }
     private val libraryOperationInProgress =
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
@@ -155,6 +164,7 @@ class LibraryViewModel(
                 operationInProgress = chrome.operationInProgress,
                 syncProgress = if (chrome.operationInProgress) chrome.syncProgress else null,
                 zoomDensity = chrome.presentation.zoomDensity,
+                listZoom = chrome.presentation.listZoom,
                 layout = chrome.presentation.layout,
                 sort = chrome.presentation.sort,
                 selectedSystemGameCount = selectedCount,
@@ -166,6 +176,7 @@ class LibraryViewModel(
             SharingStarted.WhileSubscribed(5_000),
             UiState(
                 zoomDensity = zoomDensityFlow.value,
+                listZoom = listZoomFlow.value,
                 layout = layoutFlow.value,
                 sort = sortFlow.value,
                 filter = filterFlow.value,
@@ -235,6 +246,13 @@ class LibraryViewModel(
         preferences.edit().putInt(ZOOM_DENSITY_KEY, value).apply()
     }
 
+    /** Columns of the landscape list, kept apart from the grid zoom: 0 is one column, 1 is two. */
+    fun setListZoom(zoom: Int) {
+        val value = zoom.coerceIn(0, MAX_LIST_ZOOM)
+        listZoomFlow.value = value
+        preferences.edit().putInt(LIST_ZOOM_KEY, value).apply()
+    }
+
     fun setLayout(layout: LibraryLayout) {
         layoutFlow.value = layout
         preferences.edit().putString(LAYOUT_KEY, layout.name).apply()
@@ -243,6 +261,8 @@ class LibraryViewModel(
     private fun readZoomDensity(): Int {
         return preferences.getInt(ZOOM_DENSITY_KEY, 0).coerceIn(0, MAX_ZOOM_DENSITY)
     }
+
+    private fun readListZoom(): Int = preferences.getInt(LIST_ZOOM_KEY, 0).coerceIn(0, MAX_LIST_ZOOM)
 
     private fun readLayout(): LibraryLayout {
         return when (preferences.getString(LAYOUT_KEY, LibraryLayout.CONSOLE.name)) {
@@ -387,10 +407,12 @@ class LibraryViewModel(
 
     companion object {
         private const val ZOOM_DENSITY_KEY = "pref_library_zoom_density"
+        private const val LIST_ZOOM_KEY = "pref_library_list_zoom"
         private const val LAYOUT_KEY = "pref_library_layout"
         private const val SORT_KEY = "pref_library_sort"
         private const val CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY = "pref_key_console_bar_bottom_landscape"
         const val MAX_ZOOM_DENSITY = 2
+        const val MAX_LIST_ZOOM = 1
     }
 }
 
