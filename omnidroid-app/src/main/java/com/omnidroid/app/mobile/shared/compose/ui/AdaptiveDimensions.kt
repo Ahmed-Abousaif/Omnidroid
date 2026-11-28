@@ -149,3 +149,19 @@ fun calculateAdaptiveLayoutSpec(
 val LocalAdaptiveLayout = staticCompositionLocalOf {
     StandardSpec
 }
+
+/** Size of the top bar's round buttons and pills. */
+val AdaptiveLayoutSpec.topBarButtonSize: Dp
+    get() = (if (isCompact) 32.dp else 36.dp) * uiScale
+
+/** Gap between the bottom console bar's buttons and the screen edge; the top bar keeps the same gap. */
+val AdaptiveLayoutSpec.chromeEdgeGap: Dp
+    get() = (consoleBarHeight - sidebarButtonSize) / 2
+
+/**
+ * Space above the top bar's row, so its buttons sit [chromeEdgeGap] from the top edge like the
+ * console bar's sit from the bottom. The bottom console bar gives the same space back above its
+ * buttons, so the library between them keeps its height.
+ */
+val AdaptiveLayoutSpec.topBarTopInset: Dp
+    get() = (chromeEdgeGap - (topBarRowHeight - topBarButtonSize) / 2).coerceAtLeast(0.dp)

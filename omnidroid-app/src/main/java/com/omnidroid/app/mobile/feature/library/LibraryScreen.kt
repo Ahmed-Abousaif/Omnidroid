@@ -115,6 +115,8 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidEmptyView
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import androidx.compose.ui.input.key.Key
@@ -606,7 +608,13 @@ internal fun BottomConsoleBar(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(adaptiveSpec.consoleBarHeight)
+                // Gives back the space the top bar adds above its row: the buttons keep their gap to
+                // the bottom edge and lose the matching gap above them, so the library keeps its height.
+                .height(adaptiveSpec.consoleBarHeight - adaptiveSpec.topBarTopInset)
+                .padding(
+                    top = adaptiveSpec.chromeEdgeGap - adaptiveSpec.topBarTopInset,
+                    bottom = adaptiveSpec.chromeEdgeGap,
+                )
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
                 .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
