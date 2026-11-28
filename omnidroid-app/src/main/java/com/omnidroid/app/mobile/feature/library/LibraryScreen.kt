@@ -76,6 +76,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -378,12 +379,15 @@ internal fun LibrarySidebar(
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val selectedRequester = remember { FocusRequester() }
+    var railFocused by remember { mutableStateOf(false) }
+    FollowSelectionWithFocus(filter, { railFocused }, selectedRequester)
     Column(
         modifier =
             modifier
                 .fillMaxHeight()
                 .width(adaptiveSpec.sidebarWidth)
                 .padding(vertical = if (adaptiveSpec.isCompact) 6.dp else 12.dp)
+                .onFocusChanged { railFocused = it.hasFocus }
                 .dockEnterOnSelected(selectedRequester)
                 .focusGroup(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -620,6 +624,8 @@ internal fun BottomConsoleBar(
     val adaptiveSpec = LocalAdaptiveLayout.current
     val listState = rememberLazyListState()
     val selectedRequester = remember { FocusRequester() }
+    var barFocused by remember { mutableStateOf(false) }
+    FollowSelectionWithFocus(filter, { barFocused }, selectedRequester)
     val selectedSystemIndex =
         (filter as? LibraryFilter.System)?.let { systems.indexOf(it.metaSystemID) } ?: -1
     LaunchedEffect(selectedSystemIndex, systems.size) {
@@ -639,6 +645,7 @@ internal fun BottomConsoleBar(
                 .fillMaxWidth()
                 .height(adaptiveSpec.consoleBarHeight)
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
+                .onFocusChanged { barFocused = it.hasFocus }
                 .dockEnterOnSelected(selectedRequester, horizontal = true)
                 .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
@@ -1268,6 +1275,27 @@ private fun dockFocusBinding(
         Unit
     }
     return DockFocusBinding(modifier, click)
+}
+
+/**
+ * While a controller is in the dock, focus follows the console that is showing, so L1/R1 move the
+ * focus ring with the selection. The new console may first need scrolling into view, so it retries
+ * briefly until its button is composed.
+ */
+@Composable
+private fun FollowSelectionWithFocus(
+    filter: LibraryFilter,
+    dockFocused: () -> Boolean,
+    selectedRequester: FocusRequester,
+) {
+    LaunchedEffect(filter) {
+        if (!dockFocused()) return@LaunchedEffect
+        repeat(5) {
+            withFrameNanos { }
+            if (runCatching { selectedRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            delay(60)
+        }
+    }
 }
 
 /**
