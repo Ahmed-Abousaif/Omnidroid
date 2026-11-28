@@ -1744,16 +1744,16 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryGameCells.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="73" column="31" source="standard:multiline-expression-wrapping" />
-        <error line="74" column="32" source="standard:argument-list-wrapping" />
-        <error line="74" column="57" source="standard:argument-list-wrapping" />
-        <error line="74" column="66" source="standard:argument-list-wrapping" />
-        <error line="106" column="31" source="standard:multiline-expression-wrapping" />
-        <error line="107" column="32" source="standard:argument-list-wrapping" />
-        <error line="107" column="57" source="standard:argument-list-wrapping" />
-        <error line="107" column="66" source="standard:argument-list-wrapping" />
-        <error line="232" column="16" source="standard:multiline-expression-wrapping" />
-        <error line="232" column="16" source="standard:function-signature" />
+        <error line="65" column="31" source="standard:multiline-expression-wrapping" />
+        <error line="66" column="32" source="standard:argument-list-wrapping" />
+        <error line="66" column="57" source="standard:argument-list-wrapping" />
+        <error line="66" column="66" source="standard:argument-list-wrapping" />
+        <error line="98" column="31" source="standard:multiline-expression-wrapping" />
+        <error line="99" column="32" source="standard:argument-list-wrapping" />
+        <error line="99" column="57" source="standard:argument-list-wrapping" />
+        <error line="99" column="66" source="standard:argument-list-wrapping" />
+        <error line="180" column="16" source="standard:multiline-expression-wrapping" />
+        <error line="180" column="16" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryPagedContent.kt">
         <error line="3" column="1" source="standard:import-ordering" />
@@ -3507,11 +3507,9 @@
         <error line="24" column="15" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/shared/compose/ui/OmnidroidGameCard.kt">
-        <error line="42" column="11" source="standard:property-naming" />
-        <error line="111" column="80" source="standard:binary-expression-wrapping" />
-        <error line="111" column="121" source="standard:max-line-length" />
-        <error line="214" column="21" source="standard:chain-method-continuation" />
-        <error line="282" column="33" source="standard:chain-method-continuation" />
+        <error line="38" column="11" source="standard:property-naming" />
+        <error line="106" column="80" source="standard:binary-expression-wrapping" />
+        <error line="106" column="121" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/shared/compose/ui/Segmented.kt">
         <error line="61" column="25" source="standard:chain-method-continuation" />
