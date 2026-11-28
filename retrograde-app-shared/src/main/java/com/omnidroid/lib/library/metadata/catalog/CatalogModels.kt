@@ -14,6 +14,8 @@ data class CatalogIdentity(
     val region: String? = null,
     val details: Boolean = false,
     val refreshAssets: Boolean = false,
+    val deviceName: String? = null,
+    val deviceTitle: String? = null,
 )
 
 @Serializable
