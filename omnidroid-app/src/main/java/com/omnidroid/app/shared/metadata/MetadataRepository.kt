@@ -217,7 +217,9 @@ class MetadataRepository
                             row == null || (row.state != "matched" && row.retryAt <= System.currentTimeMillis())
                         }
                     if (due.isEmpty()) return@withLock
-                    val identities = due.map { it.second.request() }.distinctBy { it.key }
+                    // Preserve each ROM name even when several entries share a lookup key.
+                    // The server coalesces provider searches and counts the game once per request.
+                    val identities = due.map { (game, identity) -> identity.request().fromDevice(game) }
                     val results = fetch(identities)
                     if (results.any { it.state == "retry" }) retry = true
                     for ((game, identity) in due) {
@@ -263,6 +265,17 @@ class MetadataRepository
                 LibretroOutcome.DEFERRED
             }
         }
+
+        private fun CatalogIdentity.fromDevice(game: Game): CatalogIdentity =
+            copy(
+                deviceName =
+                    game.fileName
+                        .substringAfterLast('/')
+                        .substringAfterLast('\\')
+                        .take(512)
+                        .takeIf { it.isNotBlank() },
+                deviceTitle = game.title.take(512).takeIf { it.isNotBlank() },
+            )
 
         private suspend fun fetch(identities: List<CatalogIdentity>): List<CatalogResolution> {
             val results =
@@ -352,7 +365,9 @@ class MetadataRepository
                 // A failed/unchanged asset refresh does not start a loop across duplicate ROMs.
                 dao.putLookup(current.copy(assetRetryAt = now + 7 * 86_400_000L))
                 val refreshed =
-                    fetch(listOf(identity.request().copy(refreshAssets = true))).firstOrNull()?.match ?: return@withLock
+                    fetch(listOf(identity.request().fromDevice(game).copy(refreshAssets = true)))
+                        .firstOrNull()
+                        ?.match ?: return@withLock
                 val replacement = refreshed.artwork("cover", identity.region)
                 val previous = match.artwork("cover", identity.region)
                 val updated = dao.lookup(identity.lookupKey)
@@ -373,12 +388,12 @@ class MetadataRepository
                 }
                 val request =
                     if (game.isManualMatch && stored != null) {
-                        id.request(details = true).copy(
+                        id.request(details = true).fromDevice(game).copy(
                             title = CatalogKeys.cleanTitle(stored.title),
                             alternateTitle = null,
                         )
                     } else {
-                        id.request(details = true)
+                        id.request(details = true).fromDevice(game)
                     }
                 fetch(listOf(request))
                 decode(dao.lookup(id.lookupKey))?.match?.also { match ->
@@ -430,7 +445,7 @@ class MetadataRepository
             }
             if (!catalogMatch.detailsComplete && settings.enabled && settings.configured) {
                 locks.getOrPut("batch") { Mutex() }.withLock {
-                    val hydrated = hydrateManualMatch(identity, catalogMatch)
+                    val hydrated = hydrateManualMatch(updatedGame, identity, catalogMatch)
                     if (hydrated != null) {
                         saveManualCatalogMatch(updatedGame, identity, newCoverUrl, hydrated)
                         val hydratedDeveloper = hydrated.developer?.takeIf { it.isNotBlank() }
@@ -486,12 +501,13 @@ class MetadataRepository
         }
 
         private suspend fun hydrateManualMatch(
+            game: Game,
             identity: GameIdentity,
             catalogMatch: CatalogGame,
         ): CatalogGame? =
             try {
                 val request =
-                    identity.request(details = true).copy(
+                    identity.request(details = true).fromDevice(game).copy(
                         key = CatalogKeys.lookup(identity.system, catalogMatch.title),
                         title = CatalogKeys.cleanTitle(catalogMatch.title),
                         alternateTitle = null,
@@ -520,7 +536,7 @@ class MetadataRepository
         ): List<CoverSearchResult> {
             val id = identity(game)
             val request =
-                id.request().copy(
+                id.request().fromDevice(game).copy(
                     key = CatalogKeys.lookup(game.systemId, query),
                     title = CatalogKeys.cleanTitle(query),
                     alternateTitle = null,

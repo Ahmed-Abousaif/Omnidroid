@@ -6,9 +6,26 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
-### v3.2.0
+### v3.5.0
+
+Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/releases/tag/v3.2.0).
 
 - Added RetroAchievements integration via a dedicated pure-C `rcheevos` engine (`omni_ra` / `omnidroid-ra`) with token-based login, Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, leaderboards, Rich Presence, customizable unlock overlays with synthesized chimes, offline achievement caching, compact **Game Details -> Achievements** and in-game **Achievements** views, and a dedicated **Retro Achievements** tab in Profile ([#98](https://github.com/Ahmed-Abousaif/Omnidroid/pull/98), [#21](https://github.com/Ahmed-Abousaif/Omnidroid/issues/21)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
+- Added Sega Saturn emulation via YabaSanshiro, 3DO via Opera, and Atari Jaguar cartridge emulation via Virtual Jaguar.
+- Added Atari 5200 emulation via a5200 and Atari 8-bit (400/800/XL/XE) emulation via Atari800.
+- Added ColecoVision via Gearcoleco, Commodore 64 via VICE x64, Apple II via AppleWin, and separate MSX and MSX2 systems via fMSX, completing ten additional systems using nine new cores.
+- Added ROM and disc detection, local metadata catalogs, system artwork, console-specific save folders, touch controller/keypad layouts, and hardware keyboard input for the new systems.
+- Automatically installs and verifies Saturn, ColecoVision, and MSX/MSX2 firmware from OmnidroidCores support archives, with bundled copies for offline setup and repair of missing or corrupt files.
+- Added native 7z streaming extraction and integrated `.7z` archives into library scanning, ROM identification, external launches, and game loading, including companion files for disc images ([#100](https://github.com/Ahmed-Abousaif/Omnidroid/pull/100)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif)).
+- Kept games paused while reopening the in-game menu after returning from the background, replaced orphaned game processes before starting another session, serialized background saves on the emulation thread, and preserved pause state across Vulkan surface recreation.
+- Made Library top bar pill heights, button sizing, and text sizes consistent ([#99](https://github.com/Ahmed-Abousaif/Omnidroid/pull/99)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Preserved original device filenames and display titles in catalog requests, including distinct names that share the same normalized lookup key.
+- Expanded the companion catalog service with permanent server-side match history, per-game match counts, original device name aliases, and metadata snapshots; improved the admin Game Matches tab with search, system/provider filters, count sorting, pagination starting at ten rows, and a names-only popover.
+- Removed parenthesized text from game names before IGDB searches to improve matching, and refreshed the README and companion website to list 42 supported systems individually, including separate MSX and MSX2 entries.
+- Updated the app to version 3.5.0 (version code 350) and aligned core/support-asset downloads with the latest OmnidroidCores commit through matching `3.5.0` and `v3.5.0` tags.
+
+### v3.2.0
+
 - Added PlayStation 3 emulation via an integrated ARMSX3 engine (Android 13+, ARM64, Vulkan), supporting ISO and extracted-folder games, firmware/PKG/license imports, 15 graphics settings, manual snapshot slots, quick saves, and native save-folder archiving ([#88](https://github.com/Ahmed-Abousaif/Omnidroid/pull/88), [#83](https://github.com/Ahmed-Abousaif/Omnidroid/issues/83)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
 - Added Sega 32X emulation via PicoDrive (`.32x`, `.bin`, `.gen`, `.md`, `.smd`, and `.zip`) with two 6-button controller ports, fixed SMD bank checksums, and made PicoDrive selectable alongside Genesis Plus GX for Genesis and Sega CD ([#93](https://github.com/Ahmed-Abousaif/Omnidroid/pull/93), [#89](https://github.com/Ahmed-Abousaif/Omnidroid/issues/89)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@102hedgehog](https://github.com/102hedgehog))
 - Automatically installs and verifies required Europe, Japan, and USA Sega CD BIOS files through core support assets so firmware survives rescans and repairs missing or corrupt copies from cache ([#92](https://github.com/Ahmed-Abousaif/Omnidroid/pull/92), [#91](https://github.com/Ahmed-Abousaif/Omnidroid/issues/91)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))

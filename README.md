@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
+  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>42 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
 </p>
 
 <p align="center">
@@ -135,7 +135,7 @@ Under **Settings → Saves & Backup**:
 
 ## 🕹️ Supported Consoles & Systems
 
-Omnidroid supports a massive range of retro and modern consoles powered by Libretro cores:
+Omnidroid supports **42 consoles, handhelds, and computers**, counting each system separately, including MSX and MSX2 and each Atari platform:
 
 | System                             | Console / Generation     | Emulation Core                                                                                                                                                      |
 | :--------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -147,15 +147,17 @@ Omnidroid supports a massive range of retro and modern consoles powered by Libre
 | **Nintendo DS (NDS)**              | Handheld (7th Gen)       | [melonDS DS](https://github.com/JesseTG/melonds-ds)                                                                                                                 |
 | **Nintendo 64 (N64)**              | Home Console (5th Gen)   | [mupen64plus](https://docs.libretro.com/library/mupen64plus/)                                                                                                       |
 | **Game Boy Advance (GBA)**         | Handheld (6th Gen)       | [mgba](https://docs.libretro.com/library/mgba/)                                                                                                                     |
-| **Game Boy / Color (GB/GBC)**      | Handheld (4th/5th Gen)   | [gambatte](https://docs.libretro.com/library/gambatte/)                                                                                                             |
+| **Game Boy (GB)**                  | Handheld (4th Gen)       | [gambatte](https://docs.libretro.com/library/gambatte/) |
+| **Game Boy Color (GBC)**            | Handheld (5th Gen)       | [gambatte](https://docs.libretro.com/library/gambatte/) |
 | **Super Nintendo (SNES)**          | Home Console (4th Gen)   | [snes9x](https://docs.libretro.com/library/snes9x/)                                                                                                                 |
 | **NES / Famicom**                  | Home Console (3rd Gen)   | [fceumm](https://docs.libretro.com/library/fceumm/)                                                                                                                 |
+| **PlayStation 3 (PS3)** _(Beta)_   | Home Console (7th Gen)   | ARMSX3 (Android 13+, ARM64, Vulkan) |
 | **PlayStation 2 (PS2)** _(Beta)_   | Home Console (6th Gen)   | [ARMSX2](https://github.com/Ahmed-Abousaif/ARMSX2)                                                                                                                  |
 | **PlayStation Portable (PSP)**     | Handheld (7th Gen)       | [ppsspp](https://docs.libretro.com/library/ppsspp/)                                                                                                                 |
 | **PlayStation (PSX)**              | Home Console (5th Gen)   | [PCSX-ReARMed](https://docs.libretro.com/library/pcsx_rearmed/)                                                                                                     |
 | **Sega Dreamcast**                 | Home Console (6th Gen)   | [flycast](https://docs.libretro.com/library/flycast/)                                                                                                               |
 | **Atari 5200** | Home Console | a5200 |
-| **Atari 8-bit** | Home Computer | Atari800 |
+| **Atari 8-bit (400/800/XL/XE)** | Home Computer | Atari800 |
 | **Sega Saturn** | Home Console | YabaSanshiro |
 | **3DO** | Home Console | Opera |
 | **ColecoVision** | Home Console | Gearcoleco |
@@ -164,14 +166,21 @@ Omnidroid supports a massive range of retro and modern consoles powered by Libre
 | **MSX2** | Home Computer | fMSX |
 | **Apple II** | Home Computer | AppleWin |
 | **Atari Jaguar** | Home Console | Virtual Jaguar |
-| **Sega Genesis / Mega Drive**      | Home Console (4th Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Sega CD / Mega CD**              | Add-on (4th Gen)         | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Sega Master System / Game Gear** | 8-bit Console & Handheld | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Arcade**                         | Classic Coin-Op Arcade   | [FBNeo](https://github.com/libretro/FBNeo/)                                                                                                                         |
+| **Sega 32X**                       | Add-on (5th Gen)         | PicoDrive |
+| **Sega Genesis / Mega Drive**      | Home Console (4th Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive |
+| **Sega CD / Mega CD**              | Add-on (4th Gen)         | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive |
+| **Sega Master System**             | Home Console (3rd Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) |
+| **Sega Game Gear**                 | Handheld (4th Gen)       | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) |
+| **Arcade**                         | Classic Coin-Op Arcade   | [FBNeo](https://github.com/libretro/FBNeo/) / MAME 2003-Plus |
 | **PC Engine / TurboGrafx-16**      | Home Console (4th Gen)   | [beetle_pce_fast](https://docs.libretro.com/library/beetle_pce_fast/)                                                                                               |
-| **Neo Geo Pocket / Color**         | Handheld (5th/6th Gen)   | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/)                                                                                                    |
-| **WonderSwan / Color**             | Handheld (5th/6th Gen)   | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                                                                                     |
-| **Atari 2600 / 7800 / Lynx**       | Classic Atari Family     | [stella](https://docs.libretro.com/library/stella/) / [prosystem](https://docs.libretro.com/library/prosystem/) / [handy](https://docs.libretro.com/library/handy/) |
+| **Neo Geo Pocket**                 | Handheld (5th Gen)       | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/) |
+| **Neo Geo Pocket Color**           | Handheld (6th Gen)       | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/) |
+| **WonderSwan**                     | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/) |
+| **WonderSwan Color**               | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/) |
+| **Atari 2600**                     | Home Console (2nd Gen)   | [stella](https://docs.libretro.com/library/stella/) |
+| **Atari 7800**                     | Home Console (3rd Gen)   | [prosystem](https://docs.libretro.com/library/prosystem/) |
+| **Atari Lynx**                     | Handheld (4th Gen)       | [handy](https://docs.libretro.com/library/handy/) |
+| **DOS**                            | Personal Computer       | DOSBox Pure |
 
 ---
 
