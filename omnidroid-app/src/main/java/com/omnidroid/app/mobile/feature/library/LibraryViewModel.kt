@@ -317,14 +317,20 @@ class LibraryViewModel(
             missing.size
         }
 
-    fun zoomIn() {
-        if (layoutFlow.value != LibraryLayout.GRID) return
-        setZoomDensity(zoomDensityFlow.value - 1)
-    }
+    /** Controller zoom (L2/R2): the grid's zoom, or the landscape list's columns. */
+    fun zoomIn(portrait: Boolean) = zoomBy(-1, portrait)
 
-    fun zoomOut() {
-        if (layoutFlow.value != LibraryLayout.GRID) return
-        setZoomDensity(zoomDensityFlow.value + 1)
+    fun zoomOut(portrait: Boolean) = zoomBy(1, portrait)
+
+    private fun zoomBy(
+        step: Int,
+        portrait: Boolean,
+    ) {
+        val layout = layoutFlow.value
+        when {
+            layout == LibraryLayout.GRID -> setZoomDensity(zoomDensityFlow.value + step)
+            usesListZoom(layout, portrait) -> setListZoom(listZoomFlow.value + step)
+        }
     }
 
     fun syncLibrary(

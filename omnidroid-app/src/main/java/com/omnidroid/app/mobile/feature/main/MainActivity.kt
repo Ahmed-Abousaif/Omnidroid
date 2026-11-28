@@ -75,6 +75,8 @@ import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
 import com.omnidroid.app.mobile.feature.library.LibraryTopBar
 import com.omnidroid.app.mobile.feature.library.LibraryViewModel
 import com.omnidroid.app.mobile.feature.library.usesListZoom
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import com.omnidroid.app.mobile.feature.library.RegisteredSystemsStore
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenu
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenuActions
@@ -381,11 +383,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     .value
                     .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
 
-            val isGrid = libraryState.layout == LibraryLayout.GRID
+            val portraitNow = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+            // L2/R2 zoom the grid, and the list between one and two columns in landscape.
+            val canZoom = libraryState.layout == LibraryLayout.GRID || usesListZoom(libraryState.layout, portraitNow)
             val libraryHints =
                 ControllerHints.library(
                     switchConsoles = stringResource(R.string.controller_hint_switch_consoles),
-                    zoom = if (isGrid) stringResource(R.string.controller_hint_zoom) else null,
+                    zoom = if (canZoom) stringResource(R.string.controller_hint_zoom) else null,
                     select = stringResource(R.string.controller_hint_select),
                     back = stringResource(R.string.controller_hint_back),
                     options = stringResource(R.string.controller_hint_options),
@@ -474,12 +478,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
             controllerNav.onZoomIn = {
                 if (currentRoute == MainRoute.HOME) {
-                    libraryViewModel.zoomIn()
+                    libraryViewModel.zoomIn(resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
                 }
             }
             controllerNav.onZoomOut = {
                 if (currentRoute == MainRoute.HOME) {
-                    libraryViewModel.zoomOut()
+                    libraryViewModel.zoomOut(resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
                 }
             }
             controllerNav.onPrevConsole = {
