@@ -83,8 +83,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -232,6 +237,8 @@ fun LibraryScreen(
         val portrait = maxHeight > maxWidth
         // Optional in landscape: the horizontal bar along the bottom instead of the side rail.
         val consoleBarAtBottom = portrait || state.consoleBarBottomInLandscape
+        // Whether a controller is in the console bar or rail, so the games don't pull focus back.
+        var dockFocused by remember { mutableStateOf(false) }
         if (state.layout == LibraryLayout.CONSOLE) {
             ConsoleBackdrop(
                 game = backdropGame,
@@ -277,11 +284,13 @@ fun LibraryScreen(
                     consoleSelection = consoleSelection,
                     pagedScrollState = pagedScrollState,
                     requestInitialFocus = controllerConnected,
+                    dockFocused = { dockFocused },
                     showZoomBar = !controllerConnected,
                     portrait = portrait,
                     consoleBarAtBottom = true,
                 )
                 BottomConsoleBar(
+                    modifier = Modifier.onFocusChanged { dockFocused = it.hasFocus },
                     filter = state.filter,
                     systems = state.sidebarSystems,
                     selectedGameCount = state.selectedSystemGameCount,
@@ -302,7 +311,7 @@ fun LibraryScreen(
                         .hugDisplayCutout(WindowInsetsSides.Horizontal),
             ) {
                 LibrarySidebar(
-                    modifier = Modifier,
+                    modifier = Modifier.onFocusChanged { dockFocused = it.hasFocus },
                     filter = state.filter,
                     systems = state.sidebarSystems,
                     startupFilter = state.startupFilter,
@@ -329,6 +338,7 @@ fun LibraryScreen(
                     consoleSelection = consoleSelection,
                     pagedScrollState = pagedScrollState,
                     requestInitialFocus = controllerConnected,
+                    dockFocused = { dockFocused },
                     showZoomBar = !controllerConnected,
                     portrait = false,
                     consoleBarAtBottom = false,
@@ -367,12 +377,14 @@ internal fun LibrarySidebar(
     onAddConsole: () -> Unit,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
+    val selectedRequester = remember { FocusRequester() }
     Column(
         modifier =
             modifier
                 .fillMaxHeight()
                 .width(adaptiveSpec.sidebarWidth)
                 .padding(vertical = if (adaptiveSpec.isCompact) 6.dp else 12.dp)
+                .dockEnterOnSelected(selectedRequester)
                 .focusGroup(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -382,6 +394,8 @@ internal fun LibrarySidebar(
             contentDescription = stringResource(R.string.favorites),
             onClick = { onFilterSelected(LibraryFilter.Favorites) },
             pinned = startupFilter is LibraryFilter.Favorites,
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.height(4.dp))
         SidebarIconButton(
@@ -389,6 +403,8 @@ internal fun LibrarySidebar(
             icon = Icons.Filled.GridView,
             contentDescription = stringResource(R.string.show_all),
             onClick = { onFilterSelected(LibraryFilter.All) },
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.height(4.dp))
         HorizontalDivider(
@@ -417,6 +433,8 @@ internal fun LibrarySidebar(
                     pinned = startupFilter == LibraryFilter.System(system),
                     onClick = { onFilterSelected(LibraryFilter.System(system)) },
                     onLongClick = { onConsoleLongClick(system) },
+                    selectOnFocus = true,
+                    selectedRequester = selectedRequester,
                 )
             }
             SidebarIconButton(
@@ -468,13 +486,20 @@ private fun SidebarIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     pinned: Boolean = false,
+    selectOnFocus: Boolean = false,
+    selectedRequester: FocusRequester? = null,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
+    val dockFocus = dockFocusBinding(selected, selectOnFocus, selectedRequester, onClick)
     Surface(
         // A plain Surface: a clickable one pads itself out to the 48 dp touch minimum, which put the
         // focus ring outside this smaller button where the bar cuts it off. Selectable still tells
         // screen readers which console or filter is showing.
-        modifier = Modifier.size(adaptiveSpec.sidebarButtonSize).dockButtonClick(selected, onClick),
+        modifier =
+            Modifier
+                .size(adaptiveSpec.sidebarButtonSize)
+                .then(dockFocus.modifier)
+                .dockButtonClick(selected, dockFocus.onClick),
         shape = CircleShape,
         color = chromeColors.panel,
         tonalElevation = 0.dp,
@@ -522,9 +547,12 @@ private fun SidebarSystemLogoButton(
     onLongClick: (() -> Unit)? = null,
     pinned: Boolean = false,
     label: String? = null,
+    selectOnFocus: Boolean = false,
+    selectedRequester: FocusRequester? = null,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val buttonSize = adaptiveSpec.sidebarButtonSize
+    val dockFocus = dockFocusBinding(selected, selectOnFocus, selectedRequester, onClick)
     val dockIdle = chromeColors.panel
     val background by animateColorAsState(
         targetValue = if (selected) Color(meta.color()) else dockIdle,
@@ -536,11 +564,12 @@ private fun SidebarSystemLogoButton(
             Modifier
                 .height(buttonSize)
                 .widthIn(min = buttonSize)
+                .then(dockFocus.modifier)
                 .controllerFocusGlow(CircleShape)
                 .clip(CircleShape)
                 .combinedClickable(
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = dockFocus.onClick,
                     onLongClick = onLongClick,
                 ),
         shape = CircleShape,
@@ -579,6 +608,7 @@ private fun SidebarSystemLogoButton(
 
 @Composable
 internal fun BottomConsoleBar(
+    modifier: Modifier = Modifier,
     filter: LibraryFilter,
     systems: List<MetaSystemID>,
     selectedGameCount: Int?,
@@ -589,6 +619,7 @@ internal fun BottomConsoleBar(
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val listState = rememberLazyListState()
+    val selectedRequester = remember { FocusRequester() }
     val selectedSystemIndex =
         (filter as? LibraryFilter.System)?.let { systems.indexOf(it.metaSystemID) } ?: -1
     LaunchedEffect(selectedSystemIndex, systems.size) {
@@ -604,10 +635,11 @@ internal fun BottomConsoleBar(
     }
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .height(adaptiveSpec.consoleBarHeight)
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
+                .dockEnterOnSelected(selectedRequester, horizontal = true)
                 .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -617,6 +649,8 @@ internal fun BottomConsoleBar(
             contentDescription = stringResource(R.string.favorites),
             onClick = { onFilterSelected(LibraryFilter.Favorites) },
             pinned = startupFilter is LibraryFilter.Favorites,
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.width(8.dp))
         SidebarIconButton(
@@ -624,6 +658,8 @@ internal fun BottomConsoleBar(
             icon = Icons.Filled.GridView,
             contentDescription = stringResource(R.string.show_all),
             onClick = { onFilterSelected(LibraryFilter.All) },
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.width(8.dp))
         Box(
@@ -661,6 +697,8 @@ internal fun BottomConsoleBar(
                     onClick = { onFilterSelected(LibraryFilter.System(system)) },
                     onLongClick = { onConsoleLongClick(system) },
                     label = if (selectedGameCount != null) "$title • $selectedGameCount" else title,
+                    selectOnFocus = true,
+                    selectedRequester = selectedRequester,
                 )
             }
             item(key = "add_console") {
@@ -719,6 +757,7 @@ private fun LibraryGames(
     consoleSelection: MutableIntState,
     pagedScrollState: LibraryPagedScrollState,
     requestInitialFocus: Boolean = false,
+    dockFocused: () -> Boolean = { false },
     showZoomBar: Boolean = true,
     portrait: Boolean = false,
     consoleBarAtBottom: Boolean = false,
@@ -732,8 +771,14 @@ private fun LibraryGames(
         state.filter is LibraryFilter.All &&
             state.searchQuery.isBlank() &&
             continueGame != null
-    LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout) {
-        if (requestInitialFocus && (games.itemCount > 0 || showContinue)) {
+    // The first game is a key too: L1/R1 between two consoles with the same number of games would
+    // otherwise leave focus on the disposed list and it would fall to the top bar. Keying on the
+    // first game rather than the filter waits until the new console's games have loaded.
+    val firstGameId = if (games.itemCount > 0) games.peek(0)?.id else null
+    LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout, firstGameId) {
+        // Moving along the dock switches console, which changes the count; re-focusing the games then
+        // would pull a controller out of the dock after every step.
+        if (requestInitialFocus && (games.itemCount > 0 || showContinue) && !dockFocused()) {
             runCatching { firstItemRequester.requestFocus() }
         }
     }
@@ -1190,6 +1235,59 @@ internal fun LibrarySyncEmpty(
         }
     }
 }
+
+/**
+ * With a controller the dock keeps one highlight: moving focus onto Favorites, All or a console shows
+ * it, as L1/R1 do, and A on the one that is showing moves on to its games. Touch is unchanged.
+ */
+private class DockFocusBinding(
+    val modifier: Modifier,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun dockFocusBinding(
+    selected: Boolean,
+    selectOnFocus: Boolean,
+    selectedRequester: FocusRequester?,
+    onClick: () -> Unit,
+): DockFocusBinding {
+    if (!selectOnFocus) return DockFocusBinding(Modifier, onClick)
+    val navigation = LocalControllerNavigation.current
+    val inputModeManager = LocalInputModeManager.current
+    val modifier =
+        (if (selected && selectedRequester != null) Modifier.focusRequester(selectedRequester) else Modifier)
+            .onFocusChanged { if (it.isFocused && !selected) onClick() }
+    val click = {
+        val content = navigation?.contentFocusRequester
+        if (selected && content != null && inputModeManager.inputMode == InputMode.Keyboard) {
+            runCatching { content.requestFocus() }
+        } else {
+            onClick()
+        }
+        Unit
+    }
+    return DockFocusBinding(modifier, click)
+}
+
+/**
+ * Entering the dock lands on what is showing, so arriving there doesn't switch console. A horizontal
+ * bar also keeps focus at its ends: past either end, focus search would jump to the top bar.
+ */
+private fun Modifier.dockEnterOnSelected(
+    selectedRequester: FocusRequester,
+    horizontal: Boolean = false,
+): Modifier =
+    focusProperties {
+        onEnter = { runCatching { selectedRequester.requestFocus() } }
+        if (horizontal) {
+            onExit = {
+                if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
+                    cancelFocusChange()
+                }
+            }
+        }
+    }
 
 /** Focus ring, circle clip and selectable click for a console bar button, kept within the button. */
 private fun Modifier.dockButtonClick(
