@@ -7,6 +7,7 @@ import com.omnidroid.lib.library.SystemID
 internal object LegacyContent {
     val systems =
         setOf(
+            SystemID.SG1000,
             SystemID.ATARI5200,
             SystemID.ATARI800,
             SystemID.SATURN,

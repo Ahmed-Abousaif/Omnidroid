@@ -179,6 +179,7 @@ class GameRewindController(
                 SystemID.GBA,
                 SystemID.GENESIS,
                 SystemID.SMS,
+                SystemID.SG1000,
                 SystemID.GG,
                 SystemID.PC_ENGINE,
                 SystemID.ATARI2600,

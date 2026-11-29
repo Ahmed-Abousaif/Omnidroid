@@ -144,7 +144,10 @@ class GithubCoreDownloader(
             File(File(coresDirectory, versionFor(coreID)), coreID.libretroFileName)
                 .takeIf { it.isFile && it.length() > 0L }
 
-        fun versionFor(coreID: CoreID): String = CORES_VERSION
+        private val coreRevisions =
+            mapOf(CoreID.GEARSYSTEM to "82f48903667db8804e1d6898f647ee593a9f25dd")
+
+        fun versionFor(coreID: CoreID): String = coreRevisions[coreID] ?: CORES_VERSION
 
         // Keep in sync with omnidroid-app versionName / OmnidroidCores git tags.
         const val CORES_VERSION = "3.5.0"

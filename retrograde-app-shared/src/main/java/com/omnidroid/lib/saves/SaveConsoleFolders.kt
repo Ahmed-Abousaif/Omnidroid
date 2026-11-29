@@ -28,6 +28,7 @@ object SaveConsoleFolders {
             SystemID.GBA to "GBA",
             SystemID.NDS to "NDS",
             SystemID.NINTENDO_3DS to "3DS",
+            SystemID.SG1000 to "SG-1000",
             SystemID.SMS to "SMS",
             SystemID.GENESIS to "Genesis",
             SystemID.SEGACD to "SCD",

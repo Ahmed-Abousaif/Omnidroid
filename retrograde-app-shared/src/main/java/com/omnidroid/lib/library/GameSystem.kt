@@ -52,6 +52,21 @@ data class GameSystem(
             }
 
     companion object {
+        private fun gearsystemConfig(
+            handheld: Boolean = false,
+            sg1000: Boolean = false,
+        ) = SystemCoreConfig(
+            CoreID.GEARSYSTEM,
+            defaultSettings =
+                if (sg1000) listOf(CoreVariable("gearsystem_system", "SG-1000 / Multivision")) else emptyList(),
+            controllerConfigs =
+                hashMapOf(
+                    0 to arrayListOf(if (handheld) ControllerConfigs.GG else ControllerConfigs.SMS),
+                ).apply {
+                    if (!handheld) put(1, arrayListOf(ControllerConfigs.SMS))
+                },
+        )
+
         private fun picoDriveConfig(cd: Boolean = false) =
             SystemCoreConfig(
                 CoreID.PICODRIVE,
@@ -401,6 +416,7 @@ data class GameSystem(
                                     0 to arrayListOf(ControllerConfigs.SMS),
                                 ),
                         ),
+                        gearsystemConfig(),
                     ),
                     uniqueExtensions = listOf("sms"),
                 ),
@@ -497,6 +513,15 @@ data class GameSystem(
                         picoDriveConfig(),
                     ),
                     uniqueExtensions = listOf("gen", "smd", "md"),
+                ),
+                GameSystem(
+                    SystemID.SG1000,
+                    "Sega - SG-1000",
+                    R.string.game_system_title_sg1000,
+                    R.string.game_system_abbr_sg1000,
+                    listOf(gearsystemConfig(sg1000 = true)),
+                    uniqueExtensions = listOf("sg", "mv"),
+                    supportedExtensions = listOf("sg", "mv", "bin", "rom"),
                 ),
                 GameSystem(
                     SystemID.SEGA32X,
@@ -635,6 +660,7 @@ data class GameSystem(
                                     0 to arrayListOf(ControllerConfigs.GG),
                                 ),
                         ),
+                        gearsystemConfig(handheld = true),
                     ),
                     uniqueExtensions = listOf("gg"),
                 ),

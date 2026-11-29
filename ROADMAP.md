@@ -8,6 +8,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ### v3.5.0
 
+- Added Sega SG-1000 emulation via Gearsystem, also selectable for Master System and Game Gear ([#109](https://github.com/Ahmed-Abousaif/Omnidroid/issues/109)).
 - Added opt-in rewind on supported classic Libretro systems, bounded to 48 MiB and up to 30 seconds of history, with a compact hold-to-rewind touch control and Hardcore restrictions (_u/bboy_3431_).
 - Added a top-right 1×/2× speed toggle; both playback controls follow the selected Gray, Accent, or Black pad design and opacity.
 - Added Libretro cheat downloads and manual code management on verified cores, with full-name search followed by a retry without parenthesized text, region/version selection when needed, compact enabled/available totals and rows, filtering, editing, disable-all, red delete controls, and Hardcore enforcement (_u/madzleng_).

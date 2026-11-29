@@ -10,3 +10,7 @@ Cheat data is downloaded on request from the
 [Libretro database](https://github.com/libretro/libretro-database/tree/master/cht),
 licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 It is not bundled with Omnidroid.
+
+## Gearsystem
+
+SG-1000, Master System and Game Gear emulation uses [Gearsystem](https://github.com/drhelius/Gearsystem) by Ignacio Sanchez, licensed under GPL-3.0. Unmodified Android binaries are obtained from the Libretro buildbot; the full license is bundled in the core assets and app license viewer.

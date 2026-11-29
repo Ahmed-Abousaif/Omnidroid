@@ -1,6 +1,8 @@
 package com.omnidroid.lib.library
 
-enum class SystemID(val dbname: String) {
+enum class SystemID(
+    val dbname: String,
+) {
     NES("nes"),
     SNES("snes"),
     GENESIS("md"),
@@ -9,6 +11,7 @@ enum class SystemID(val dbname: String) {
     GBA("gba"),
     N64("n64"),
     SMS("sms"),
+    SG1000("sg1000"),
     PSP("psp"),
     NDS("nds"),
     GG("gg"),

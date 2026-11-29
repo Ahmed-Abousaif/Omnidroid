@@ -42,6 +42,7 @@ object RaCoreCatalog {
     private const val RC_CONSOLE_ATARI_2600 = 25
     private const val RC_CONSOLE_MS_DOS = 26
     private const val RC_CONSOLE_ARCADE = 27
+    private const val RC_CONSOLE_SG1000 = 33
     private const val RC_CONSOLE_DREAMCAST = 40
     private const val RC_CONSOLE_PSP = 41
     private const val RC_CONSOLE_ATARI_7800 = 51
@@ -59,6 +60,7 @@ object RaCoreCatalog {
             SystemID.GBA.dbname to RC_CONSOLE_GAMEBOY_ADVANCE,
             SystemID.N64.dbname to RC_CONSOLE_NINTENDO_64,
             SystemID.SMS.dbname to RC_CONSOLE_MASTER_SYSTEM,
+            SystemID.SG1000.dbname to RC_CONSOLE_SG1000,
             SystemID.PSP.dbname to RC_CONSOLE_PSP,
             SystemID.NDS.dbname to RC_CONSOLE_NINTENDO_DS,
             SystemID.GG.dbname to RC_CONSOLE_GAME_GEAR,
@@ -105,6 +107,7 @@ object RaCoreCatalog {
             "dolphin" to BuiltinCoreEntry(true, RC_CONSOLE_GAMECUBE, "dolphin-emu"),
             "melondsds" to BuiltinCoreEntry(true, RC_CONSOLE_NINTENDO_DS, "melonDS"),
             "genesis_plus_gx" to BuiltinCoreEntry(true, RC_CONSOLE_MEGA_DRIVE, "Genesis Plus GX"),
+            "gearsystem" to BuiltinCoreEntry(true, RC_CONSOLE_SG1000, "Gearsystem"),
             "picodrive" to BuiltinCoreEntry(true, RC_CONSOLE_MEGA_DRIVE, "PicoDrive"),
             "flycast" to BuiltinCoreEntry(true, RC_CONSOLE_DREAMCAST, "Flycast"),
             "pcsx_rearmed" to BuiltinCoreEntry(true, RC_CONSOLE_PLAYSTATION, "PCSX-ReARMed"),

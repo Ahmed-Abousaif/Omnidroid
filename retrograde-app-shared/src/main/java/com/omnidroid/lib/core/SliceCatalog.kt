@@ -26,11 +26,12 @@ object SliceCatalog {
             Slice("atari2600", listOf("atari2600"), listOf("stella")),
             Slice("nes", listOf("nes"), listOf("fceumm")),
             Slice("snes", listOf("snes"), listOf("snes9x")),
-            Slice("sms", listOf("sms"), listOf("genesis_plus_gx")),
+            Slice("sg1000", listOf("sg1000"), listOf("gearsystem")),
+            Slice("sms", listOf("sms"), listOf("genesis_plus_gx", "gearsystem")),
             Slice("md", listOf("md"), listOf("genesis_plus_gx", "picodrive")),
             Slice("scd", listOf("scd"), listOf("genesis_plus_gx", "picodrive")),
             Slice("32x", listOf("32x"), listOf("picodrive")),
-            Slice("gg", listOf("gg"), listOf("genesis_plus_gx")),
+            Slice("gg", listOf("gg"), listOf("genesis_plus_gx", "gearsystem")),
             Slice("gb", listOf("gb"), listOf("gambatte")),
             Slice("gbc", listOf("gbc"), listOf("gambatte")),
             Slice("gba", listOf("gba"), listOf("mgba")),
@@ -90,6 +91,7 @@ object SliceCatalog {
             "md" -> "Genesis / Mega Drive"
             "scd" -> "Sega CD"
             "32x" -> "Sega 32X"
+            "sg1000" -> "SG-1000"
             "sms" -> "Master System"
             "gg" -> "Game Gear"
             "gb" -> "Game Boy"

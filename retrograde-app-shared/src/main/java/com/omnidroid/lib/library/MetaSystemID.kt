@@ -52,6 +52,11 @@ enum class MetaSystemID(
         R.drawable.game_system_sms,
         listOf(SystemID.SMS),
     ),
+    SG1000(
+        R.string.game_system_title_sg1000,
+        R.drawable.game_system_sg1000,
+        listOf(SystemID.SG1000),
+    ),
     PSP(
         R.string.game_system_title_psp,
         R.drawable.game_system_psp,
@@ -189,6 +194,7 @@ enum class MetaSystemID(
                 SystemID.PSP -> PSP
                 SystemID.PSX -> PSX
                 SystemID.SMS -> SMS
+                SystemID.SG1000 -> SG1000
                 SystemID.SNES -> SNES
                 SystemID.PC_ENGINE -> PC_ENGINE
                 SystemID.LYNX -> LYNX

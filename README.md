@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>42 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
+  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>43 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
 </p>
 
 <p align="center">
@@ -138,7 +138,7 @@ Under **Settings → Saves & Backup**:
 
 ## 🕹️ Supported Consoles & Systems
 
-Omnidroid supports **42 consoles, handhelds, and computers**:
+Omnidroid supports **43 consoles, handhelds, and computers**:
 
 | System                           | Console / Generation     | Emulation Core                                                                                     |
 | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
@@ -163,8 +163,9 @@ Omnidroid supports **42 consoles, handhelds, and computers**:
 | **Sega 32X**                     | Add-on (5th Gen)         | PicoDrive                                                                                          |
 | **Sega Genesis / Mega Drive**    | Home Console (4th Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive                  |
 | **Sega CD / Mega CD**            | Add-on (4th Gen)         | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive                  |
-| **Sega Game Gear**               | Handheld (4th Gen)       | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                              |
-| **Sega Master System**           | Home Console (3rd Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                              |
+| **Sega Game Gear**               | Handheld (4th Gen)       | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
+| **Sega Master System**           | Home Console (3rd Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
+| **Sega SG-1000** | Home Console (3rd Gen) | [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
 | **Atari Jaguar**                 | Home Console             | Virtual Jaguar                                                                                     |
 | **Atari Lynx**                   | Handheld (4th Gen)       | [handy](https://docs.libretro.com/library/handy/)                                                  |
 | **Atari 7800**                   | Home Console (3rd Gen)   | [prosystem](https://docs.libretro.com/library/prosystem/)                                          |

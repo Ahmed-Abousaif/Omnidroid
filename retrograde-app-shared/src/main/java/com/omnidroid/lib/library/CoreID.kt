@@ -38,6 +38,7 @@ enum class CoreID(
         "PicoDrive",
         "libpicodrive_libretro_android.so",
     ),
+    GEARSYSTEM("gearsystem", "Gearsystem", "libgearsystem_libretro_android.so"),
     GENESIS_PLUS_GX(
         "genesis_plus_gx",
         "Genesis Plus GX",

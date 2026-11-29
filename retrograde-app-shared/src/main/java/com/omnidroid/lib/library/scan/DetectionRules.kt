@@ -48,6 +48,8 @@ object DetectionRules {
             "fig" to (SystemID.SNES to HashMode.SNES),
             "swc" to (SystemID.SNES to HashMode.SNES),
             "bs" to (SystemID.SNES to HashMode.SNES),
+            "sg" to (SystemID.SG1000 to HashMode.RAW),
+            "mv" to (SystemID.SG1000 to HashMode.RAW),
             "sms" to (SystemID.SMS to HashMode.RAW),
             "gg" to (SystemID.GG to HashMode.RAW),
             "gb" to (SystemID.GB to HashMode.RAW),

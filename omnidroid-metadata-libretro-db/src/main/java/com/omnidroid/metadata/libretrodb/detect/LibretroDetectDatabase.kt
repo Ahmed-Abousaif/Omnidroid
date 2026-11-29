@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [ArcadeSet::class, ArcadeMarker::class, BinCart::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class LibretroDetectDatabase : RoomDatabase() {

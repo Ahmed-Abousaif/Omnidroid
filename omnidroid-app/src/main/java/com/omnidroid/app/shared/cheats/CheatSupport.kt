@@ -27,13 +27,15 @@ object CheatSupport {
             "gbc" -> if (core == CoreID.GAMBATTE) "Nintendo - Game Boy Color" else folder(core)
             "sms" ->
                 if (core == CoreID.GENESIS_PLUS_GX ||
-                    core == CoreID.PICODRIVE
+                    core == CoreID.PICODRIVE ||
+                    core == CoreID.GEARSYSTEM
                 ) {
                     "Sega - Master System - Mark III"
                 } else {
                     null
                 }
-            "gg" -> if (core == CoreID.GENESIS_PLUS_GX) "Sega - Game Gear" else null
+            "gg" -> if (core in setOf(CoreID.GENESIS_PLUS_GX, CoreID.GEARSYSTEM)) "Sega - Game Gear" else null
+            "sg1000" -> if (core == CoreID.GEARSYSTEM) "Sega - SG-1000" else null
             "scd" ->
                 if (core == CoreID.GENESIS_PLUS_GX ||
                     core == CoreID.PICODRIVE

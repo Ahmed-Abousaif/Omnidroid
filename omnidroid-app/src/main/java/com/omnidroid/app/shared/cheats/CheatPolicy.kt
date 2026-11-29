@@ -16,7 +16,7 @@ package com.omnidroid.app.shared.cheats
  */
 object CheatPolicy {
     // Values of SystemID.dbname. Each of these cores was checked in its source code.
-    private val SYSTEMS_WITH_INDEPENDENT_PARTS = setOf("nes", "snes", "md", "sms", "gg", "scd", "pce")
+    private val SYSTEMS_WITH_INDEPENDENT_PARTS = setOf("nes", "snes", "md", "sms", "gg", "scd", "sg1000", "pce")
 
     // Cores whose retro_cheat_set does nothing at all (empty function in their source): Neo Geo Pocket,
     // Atari 2600, Atari 5200, Atari 7800, Atari 8-bit, Lynx, ColecoVision, 3DO, Apple II and MAME.
