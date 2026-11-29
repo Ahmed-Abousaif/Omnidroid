@@ -54,7 +54,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -266,119 +265,70 @@ internal fun ProfileContent(
                 }
                 when (selectedTab) {
                     ProfileTab.Sessions -> {
-                    item(
-                        key = "sessions_heading",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "section_heading",
-                    ) {
-                        if (showProfileRail) {
-                            if (state.recentSessions.isNotEmpty()) {
-                                Text(
-                                    pluralStringResource(
-                                        R.plurals.profile_latest_sessions,
-                                        state.recentSessions.size,
-                                        state.recentSessions.size,
-                                    ),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    color = chromeMutedContentColor,
-                                    style = MaterialTheme.typography.bodySmall,
+                        if (state.sessionsLoading) {
+                            item(
+                                key = "sessions_loading",
+                                span = { GridItemSpan(maxLineSpan) },
+                                contentType = "loading",
+                            ) {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                    color = libraryAccentColor,
+                                    trackColor = chromeColors.divider,
                                 )
+                            }
+                        } else if (sessionDays.isEmpty()) {
+                            item(
+                                key = "sessions_empty",
+                                span = { GridItemSpan(maxLineSpan) },
+                                contentType = "empty",
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
+                                    Text(
+                                        stringResource(R.string.profile_no_activity),
+                                        color = chromeContentColor,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        stringResource(R.string.profile_no_sessions),
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        color = chromeMutedContentColor,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
                             }
                         } else {
-                            ProfileSectionHeading(
-                                title = stringResource(R.string.profile_recent_sessions),
-                                subtitle =
-                                    if (state.recentSessions.isEmpty()) {
-                                        null
-                                    } else {
-                                        pluralStringResource(
-                                            R.plurals.profile_latest_sessions,
-                                            state.recentSessions.size,
-                                            state.recentSessions.size,
-                                        )
-                                    },
-                            )
-                        }
-                    }
-                    if (state.sessionsLoading) {
-                        item(key = "sessions_loading", span = { GridItemSpan(maxLineSpan) }, contentType = "loading") {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                                color = libraryAccentColor,
-                                trackColor = chromeColors.divider,
-                            )
-                        }
-                    } else if (sessionDays.isEmpty()) {
-                        item(key = "sessions_empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
-                                Text(
-                                    stringResource(R.string.profile_no_activity),
-                                    color = chromeContentColor,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    stringResource(R.string.profile_no_sessions),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    color = chromeMutedContentColor,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+                            sessionDays.forEach { day ->
+                                item(
+                                    key = "day_${day.startedAt}",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                    contentType = "day_heading",
+                                ) {
+                                    val dayLabel =
+                                        when (day.relativeDay) {
+                                            0 -> stringResource(R.string.profile_today)
+                                            -1 -> stringResource(R.string.profile_yesterday)
+                                            else -> dateFormat.format(Date(day.startedAt))
+                                        }
+                                    Text(
+                                        dayLabel,
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+                                        color = chromeMutedContentColor,
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                                items(
+                                    day.sessions,
+                                    key = { "session_${it.session.id}" },
+                                    contentType = { "session" },
+                                ) { item ->
+                                    ProfileSessionRow(item, onClick = { onGameClick(item.session.gameId) })
+                                    ProfileDivider()
+                                }
                             }
                         }
-                    } else {
-                        sessionDays.forEach { day ->
-                            item(
-                                key = "day_${day.startedAt}",
-                                span = { GridItemSpan(maxLineSpan) },
-                                contentType = "day_heading",
-                            ) {
-                                val dayLabel =
-                                    when (day.relativeDay) {
-                                        0 -> stringResource(R.string.profile_today)
-                                        -1 -> stringResource(R.string.profile_yesterday)
-                                        else -> dateFormat.format(Date(day.startedAt))
-                                    }
-                                Text(
-                                    dayLabel,
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
-                                    color = chromeMutedContentColor,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                            items(
-                                day.sessions,
-                                key = { "session_${it.session.id}" },
-                                contentType = { "session" },
-                            ) { item ->
-                                ProfileSessionRow(item, onClick = { onGameClick(item.session.gameId) })
-                                ProfileDivider()
-                            }
-                        }
-                    }
                     }
                     ProfileTab.Consoles -> {
-                        item(
-                            key = "consoles_heading",
-                            span = { GridItemSpan(maxLineSpan) },
-                            contentType = "section_heading",
-                        ) {
-                            ProfileSectionHeading(
-                                title = stringResource(R.string.profile_achievements),
-                                subtitle =
-                                    stringResource(
-                                        R.string.profile_consoles_unlocked,
-                                        state.unlockedConsoles,
-                                        state.totalConsoles,
-                                    ),
-                            )
-                            if (!showProfileRail) {
-                                Text(
-                                    stringResource(R.string.profile_console_help),
-                                    modifier = Modifier.padding(bottom = 12.dp),
-                                    color = chromeMutedContentColor,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
                         items(
                             state.achievements,
                             key = { it.metaSystemID.name },
@@ -494,30 +444,6 @@ internal fun ProfileContent(
                     Spacer(Modifier.height(12.dp))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ProfileSectionHeading(
-    title: String,
-    subtitle: String?,
-) {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
-        Text(
-            title,
-            color = chromeContentColor,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                modifier = Modifier.padding(top = 4.dp),
-                color = chromeMutedContentColor,
-                style = MaterialTheme.typography.bodySmall,
-            )
         }
     }
 }
