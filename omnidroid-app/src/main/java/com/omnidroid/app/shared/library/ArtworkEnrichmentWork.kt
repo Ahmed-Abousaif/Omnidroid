@@ -28,7 +28,6 @@ class ArtworkEnrichmentWork
         private val settings: MetadataSettings,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            if (!settings.enabled) return Result.success()
             repository.syncCorrections()
             val started = android.os.SystemClock.elapsedRealtime()
             var retry = false
@@ -53,10 +52,6 @@ class ArtworkEnrichmentWork
             ) {
                 val settings = MetadataSettings(context.applicationContext)
                 val manager = WorkManager.getInstance(context.applicationContext)
-                if (!settings.enabled) {
-                    manager.cancelUniqueWork(NAME)
-                    return
-                }
                 if (reset) settings.cursor = 0
                 val prefs =
                     com.omnidroid.lib.preferences.SharedPreferencesHelper

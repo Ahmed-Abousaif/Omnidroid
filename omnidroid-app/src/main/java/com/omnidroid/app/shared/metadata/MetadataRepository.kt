@@ -54,7 +54,7 @@ class MetadataRepository
         private val cache: CoverCacheStore get() = cacheProvider().also { it.attachAttempts(dao) }
 
         suspend fun syncCorrections() {
-            if (!settings.enabled || !settings.configured) return
+            if (!settings.configured) return
             try {
                 repeat(5) {
                     val changes = client.changes(settings.catalogRevision)
@@ -174,7 +174,6 @@ class MetadataRepository
 
         /** Local artwork is always attempted before an online catalog lookup. */
         suspend fun enrich(games: List<Game>): Boolean {
-            if (!settings.enabled) return false
             var retry = false
             val pending = ArrayList<Pair<Game, GameIdentity>>()
             for (snapshot in games) {
@@ -443,7 +442,7 @@ class MetadataRepository
             runCatching {
                 cache.ensureGrid(updatedGame.id, newCoverUrl)
             }
-            if (!catalogMatch.detailsComplete && settings.enabled && settings.configured) {
+            if (!catalogMatch.detailsComplete && settings.configured) {
                 locks.getOrPut("batch") { Mutex() }.withLock {
                     val hydrated = hydrateManualMatch(updatedGame, identity, catalogMatch)
                     if (hydrated != null) {

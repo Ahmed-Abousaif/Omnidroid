@@ -65,7 +65,7 @@ object LibraryCoverPrefetcher {
                         !settings.wifiOnly ||
                             capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
                     )
-            val canEnrich = settings.enabled && allowedNetwork && game.customCoverPath == null
+            val canEnrich = allowedNetwork && game.customCoverPath == null
             val hasMirrorOnDisk = mirror != null && cache.gridFile(game.id, mirror) != null
             val prepared =
                 if (url != null && game.customCoverPath == null && CoverUtils.isAllowedRemoteCoverUrl(url)) {

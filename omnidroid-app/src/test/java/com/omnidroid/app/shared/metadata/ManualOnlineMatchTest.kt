@@ -275,7 +275,7 @@ class ManualOnlineMatchTest {
                                 )
                             }.build(),
                     )
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -378,7 +378,7 @@ class ManualOnlineMatchTest {
                                 )
                             }.build(),
                     )
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,

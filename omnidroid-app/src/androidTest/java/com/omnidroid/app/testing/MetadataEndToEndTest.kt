@@ -7,7 +7,6 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import coil.request.SuccessResult
-import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.CoverUtils
@@ -21,7 +20,6 @@ import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.scan.ByteArraySource
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.BaseStorageFile
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
@@ -59,10 +57,6 @@ class MetadataEndToEndTest {
             assumeTrue("Set -e catalogOrigin http://127.0.0.1:3300 for the live suite", origin != null)
             require(origin!!.startsWith("http://127.0.0.1:") || origin.startsWith("https://localhost:"))
             val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val prefs = SharedPreferencesHelper.getSharedPreferences(context)
-            val onlineKey = context.getString(R.string.pref_key_online_artwork)
-            val wasEnabled = prefs.getBoolean(onlineKey, true)
-            prefs.edit().putBoolean(onlineKey, true).commit()
             val databaseName = "metadata-e2e-${UUID.randomUUID()}"
 
             fun openLibrary() = Room.databaseBuilder(context, RetrogradeDatabase::class.java, databaseName).build()
@@ -266,7 +260,6 @@ class MetadataEndToEndTest {
                 manager.dbInstance.close()
                 root.listFiles().orEmpty().forEach(File::delete)
                 root.delete()
-                prefs.edit().putBoolean(onlineKey, wasEnabled).commit()
             }
         }
 

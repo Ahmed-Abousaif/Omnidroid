@@ -230,7 +230,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -272,7 +272,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -314,7 +314,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -355,7 +355,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -397,7 +397,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -445,7 +445,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,
@@ -527,7 +527,7 @@ class MetadataRepositoryGithubFallbackTest {
                         },
                     )
                 val igdbCalls = AtomicInteger()
-                val settings = MetadataSettings(context, enabledOverride = true)
+                val settings = MetadataSettings(context)
                 val repository =
                     MetadataRepository(
                         context,

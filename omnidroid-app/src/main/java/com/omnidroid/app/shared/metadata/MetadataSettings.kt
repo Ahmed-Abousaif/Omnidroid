@@ -10,18 +10,11 @@ import javax.inject.Singleton
 
 @Singleton
 class MetadataSettings
-    internal constructor(
-        private val context: Context,
-        private val enabledOverride: Boolean?,
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
     ) {
-        @Inject
-        constructor(
-            @ApplicationContext context: Context,
-        ) : this(context, null)
-
         private val prefs get() = SharedPreferencesHelper.getSharedPreferences(context)
-        val enabled
-            get() = enabledOverride ?: prefs.getBoolean(context.getString(R.string.pref_key_online_artwork), true)
         val wifiOnly get() = prefs.getBoolean(context.getString(R.string.pref_key_artwork_wifi_only), true)
         val baseUrl get() = BuildConfig.METADATA_BASE_URL.trimEnd('/')
         val configured get() = baseUrl.startsWith("https://")

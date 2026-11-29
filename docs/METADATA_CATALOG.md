@@ -29,7 +29,7 @@ Existing covers are conservatively treated as user artwork during upgrade.
 `ArtworkEnrichmentWork` is independent connected WorkManager work. It pages the
 library, resumes after its time budget, retries temporary failures, and defaults
 to unmetered networks. Viewport prefetch prioritizes visible missing covers.
-Online enrichment and its background network constraint are configurable in
+The background network constraint for enrichment is configurable in
 Library settings. Explicit online cover search is never fired by typing.
 
 ## Permanent associations versus refreshable content

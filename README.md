@@ -129,6 +129,7 @@ Most retro consoles run immediately without external BIOS files. For systems tha
 ### 5. Saves, Backup & Lemuroid Migration
 
 Under **Settings → Saves & Backup**:
+
 - **Migrate from Lemuroid:** Move your battery saves (`.srm`) and save states (`.state`) seamlessly. If Lemuroid is detected on your device (Android ≤10, gaming handhelds, rooted devices), tap **Migrate from Lemuroid** for instant 1-tap migration. On Android 11+, use **Import from folder** or copy via PC USB using the in-app guide.
 - **Backup & Folder Import:** Import uncompressed save folders from SD cards or external storage, or export/import a local `.zip` backup.
 - **Cloud Saves (Play Build):** Connect **Google Drive**, **Dropbox**, or **OneDrive** for automatic cross-device synchronization and conflict management.
@@ -137,7 +138,7 @@ Under **Settings → Saves & Backup**:
 
 ## 🕹️ Supported Consoles & Systems
 
-Omnidroid supports **42 consoles, handhelds, and computers**, counting each system separately, including MSX and MSX2 and each Atari platform:
+Omnidroid supports **42 consoles, handhelds, and computers**:
 
 | System                           | Console / Generation     | Emulation Core                                                                                     |
 | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
@@ -287,7 +288,6 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 - **PlayStation 2 (ARMSX2):** PCSX2-derived 64-bit ARM core with Vulkan, OpenGL, and Software rendering pipelines. Features dedicated DualShock 2 touch layout with dual analog sticks, rumble support, and automatic BIOS verification.
 - **Nintendo Wii U (Cemu):** Vulkan-accelerated 64-bit ARM core with Multi-Core Recompiler support, interactive touch GamePad view, and side-by-side TV/GamePad rendering.
 </details>
-
 
 <details>
 <summary><b>📊 Device Profile & Hardware Benchmarking</b></summary>
@@ -511,8 +511,6 @@ Maintainer release examples:
 ```
 
 Publish a non-draft, non-prerelease tag such as `v3.1.0` with one signed APK asset for GitHub self-updates; an optional matching SHA-256 asset documents integrity. Updates must use the same signing key as the installed app. Play and GitHub signing keys may differ, so switching distributions can require reinstalling. Debug builds use debug signing; production signing and cloud-service credentials are maintainer setup, not prerequisites for the first source checks.
-
-
 
 ---
 

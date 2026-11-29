@@ -47,9 +47,7 @@ class CatalogClient internal constructor(
 
     suspend fun changes(after: Long): CatalogChanges =
         withContext(Dispatchers.IO) {
-            if (!settings.enabled ||
-                !settings.configured
-            ) {
+            if (!settings.configured) {
                 throw CatalogUnavailable(System.currentTimeMillis() + 3_600_000)
             }
             client
@@ -73,9 +71,7 @@ class CatalogClient internal constructor(
         payload: String,
     ): CatalogResponse =
         withContext(Dispatchers.IO) {
-            if (!settings.enabled ||
-                !settings.configured
-            ) {
+            if (!settings.configured) {
                 throw CatalogUnavailable(System.currentTimeMillis() + 3_600_000)
             }
             val request =

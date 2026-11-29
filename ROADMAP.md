@@ -8,17 +8,14 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ### v3.5.0
 
-Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/releases/tag/v3.2.0).
-
 - Added opt-in rewind on supported classic Libretro systems, bounded to 48 MiB and up to 30 seconds of history, with a compact hold-to-rewind touch control and Hardcore restrictions (_u/bboy_3431_).
 - Added a top-right 1×/2× speed toggle; both playback controls follow the selected Gray, Accent, or Black pad design and opacity.
 - Added Libretro cheat downloads and manual code management on verified cores, with full-name search followed by a retry without parenthesized text, region/version selection when needed, compact enabled/available totals and rows, filtering, editing, disable-all, red delete controls, and Hardcore enforcement (_u/madzleng_).
 - Added automatic missing/broken cover checks under Library settings, grouped repair results, the library search field with a missing count, and no automatic search focus; added a Google Images picker alongside local files, Libretro thumbnails, and IGDB, plus a wider, denser Find & Match dialog.
 - Added RetroAchievements integration via a dedicated pure-C `rcheevos` engine (`omni_ra` / `omnidroid-ra`) with token-based login, Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, leaderboards, Rich Presence, customizable unlock overlays with synthesized chimes, offline achievement caching, compact **Game Details -> Achievements** and in-game **Achievements** views, and a dedicated **Retro Achievements** tab in Profile ([#98](https://github.com/Ahmed-Abousaif/Omnidroid/pull/98), [#21](https://github.com/Ahmed-Abousaif/Omnidroid/issues/21)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
+- Added ColecoVision via Gearcoleco, Commodore 64 via VICE x64, Apple II via AppleWin, and separate MSX and MSX2 systems via fMSX, completing ten additional systems using nine new cores.
 - Added Sega Saturn emulation via YabaSanshiro, 3DO via Opera, and Atari Jaguar cartridge emulation via Virtual Jaguar.
 - Added Atari 5200 emulation via a5200 and Atari 8-bit (400/800/XL/XE) emulation via Atari800.
-- Added ColecoVision via Gearcoleco, Commodore 64 via VICE x64, Apple II via AppleWin, and separate MSX and MSX2 systems via fMSX, completing ten additional systems using nine new cores.
-- Added ROM and disc detection, local metadata catalogs, system artwork, console-specific save folders, touch controller/keypad layouts, and hardware keyboard input for the new systems.
 - Automatically installs and verifies Saturn, ColecoVision, and MSX/MSX2 firmware from OmnidroidCores support archives, with bundled copies for offline setup and repair of missing or corrupt files.
 - Added native 7z streaming extraction and integrated `.7z` archives into library scanning, ROM identification, external launches, and game loading, including companion files for disc images ([#100](https://github.com/Ahmed-Abousaif/Omnidroid/pull/100)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif)).
 - Kept games paused while reopening the in-game menu after returning from the background, replaced orphaned game processes before starting another session, serialized background saves on the emulation thread, and preserved pause state across Vulkan surface recreation.
@@ -32,9 +29,7 @@ Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/r
 - Made the Console view Start, favorite, and settings buttons reachable with a controller, with focus rings and navigation between the carousel, actions, and console bar ([#107](https://github.com/Ahmed-Abousaif/Omnidroid/pull/107)) ([@mlnchlc](https://github.com/mlnchlc)).
 - Kept the controller dock highlight aligned with the selected console, entered the dock on the active filter, and improved focus retention when moving between the dock and games or cycling consoles with equal game counts ([#108](https://github.com/Ahmed-Abousaif/Omnidroid/pull/108)) ([@mlnchlc](https://github.com/mlnchlc)).
 - Preserved original device filenames and display titles in catalog requests, including distinct names that share the same normalized lookup key.
-- Expanded the companion catalog service with permanent server-side match history, per-game match counts, original device name aliases, and metadata snapshots; improved the admin Game Matches tab with search, system/provider filters, count sorting, pagination starting at ten rows, and a names-only popover.
-- Removed parenthesized text from game names before IGDB searches to improve matching, and refreshed the README and companion website to list 42 supported systems individually, including separate MSX and MSX2 entries.
-- Updated the app to version 3.5.0 (version code 350) and aligned core/support-asset downloads with the latest OmnidroidCores commit through matching `3.5.0` and `v3.5.0` tags.
+- Improved IGDB matching, and refreshed the README and companion website to list 42 supported systems individually, including separate MSX and MSX2 entries.
 
 ### v3.2.0
 
