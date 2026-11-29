@@ -5003,9 +5003,9 @@
         <error line="24" column="41" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/library/CoreUpdateWork.kt">
-        <error line="89" column="35" source="standard:chain-method-continuation" />
-        <error line="89" column="45" source="standard:chain-method-continuation" />
-        <error line="93" column="59" source="standard:chain-method-continuation" />
+        <error line="90" column="35" source="standard:chain-method-continuation" />
+        <error line="90" column="45" source="standard:chain-method-continuation" />
+        <error line="94" column="59" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/library/GameStatsCache.kt">
         <error line="26" column="32" source="standard:chain-method-continuation" />
@@ -5037,8 +5037,6 @@
         <error line="34" column="52" source="standard:function-expression-body" />
         <error line="48" column="74" source="standard:function-expression-body" />
         <error line="49" column="27" source="standard:chain-method-continuation" />
-        <error line="54" column="66" source="standard:function-expression-body" />
-        <error line="58" column="74" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/library/SwitchIconExtractionWork.kt">
         <error line="42" column="35" source="standard:chain-method-continuation" />

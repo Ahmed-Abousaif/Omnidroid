@@ -13103,10 +13103,7 @@ PLcom/omnidroid/app/shared/library/PendingOperationsMonitor$operationsInProgress
 PLcom/omnidroid/app/shared/library/PendingOperationsMonitor$operationsInProgress$$inlined$combine$1$3;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 PLcom/omnidroid/app/shared/library/PendingOperationsMonitor$operationsInProgress$$inlined$combine$1$3;->invoke(Lkotlinx/coroutines/flow/FlowCollector;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 PLcom/omnidroid/app/shared/library/PendingOperationsMonitor$operationsInProgress$$inlined$combine$1$3;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
-PLcom/omnidroid/app/shared/library/PendingOperationsMonitor;->access$isJobRunning(Lcom/omnidroid/app/shared/library/PendingOperationsMonitor;Ljava/util/List;)Z
-PLcom/omnidroid/app/shared/library/PendingOperationsMonitor;->access$isPeriodicJobRunning(Lcom/omnidroid/app/shared/library/PendingOperationsMonitor;Ljava/util/List;)Z
-PLcom/omnidroid/app/shared/library/PendingOperationsMonitor;->isJobRunning(Ljava/util/List;)Z
-PLcom/omnidroid/app/shared/library/PendingOperationsMonitor;->isPeriodicJobRunning(Ljava/util/List;)Z
+PLcom/omnidroid/app/shared/library/PendingOperationsMonitorKt;->isOperationBusy(Ljava/util/List;Z)Z
 PLcom/omnidroid/app/shared/library/SwitchIconExtractionWork$doWork$1;-><init>(Lcom/omnidroid/app/shared/library/SwitchIconExtractionWork;Lkotlin/coroutines/Continuation;)V
 PLcom/omnidroid/app/shared/library/SwitchIconExtractionWork$doWork$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
 PLcom/omnidroid/app/shared/library/SwitchIconExtractionWork$doWork$2;-><init>(Lcom/omnidroid/app/shared/library/SwitchIconExtractionWork;Ljava/io/File;Ljava/util/List;Lkotlin/coroutines/Continuation;)V
