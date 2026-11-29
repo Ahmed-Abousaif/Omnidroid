@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
@@ -63,6 +64,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -84,10 +86,6 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import com.omnidroid.app.mobile.shared.controller.reportControllerGame
-import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -122,6 +120,8 @@ import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.selectionGlow
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
+import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
+import com.omnidroid.app.mobile.shared.controller.reportControllerGame
 import com.omnidroid.app.shared.covers.backdropRequest
 import com.omnidroid.app.shared.library.GameStatsCache
 import com.omnidroid.app.utils.games.GameUtils
@@ -517,14 +517,7 @@ private fun ConsoleLandscapeCarousel(
                                         animatedVisibilityScope,
                                         it,
                                         LandscapeCardCorner,
-                                        if (items.isFeatured(
-                                                index,
-                                            )
-                                        ) {
-                                            GameCoverOrigin.Continue
-                                        } else {
-                                            GameCoverOrigin.Library
-                                        },
+                                        GameCoverOrigin.of(continued = items.isFeatured(index)),
                                     )
                                 } ?: Modifier,
                             onClick = { game?.let { onCardClick(index, it) } },
@@ -719,7 +712,7 @@ private fun LandscapeInfoPanel(
         LibraryGameSubtext(game = game)
         Spacer(modifier = Modifier.height(if (compact) 6.dp else 10.dp))
         ConsoleActions(
-            label = stringResource(if (continueAction) R.string.continue_playing else R.string.library_console_start),
+            label = stringResource(consoleActionLabel(continued = continueAction)),
             showControllerGlyph = showControllerGlyph,
             game = game,
             onPlay = onPlay,
@@ -794,14 +787,7 @@ private fun ConsolePortraitCarousel(
                                         animatedVisibilityScope,
                                         it,
                                         PortraitCardCorner,
-                                        if (items.isFeatured(
-                                                index,
-                                            )
-                                        ) {
-                                            GameCoverOrigin.Continue
-                                        } else {
-                                            GameCoverOrigin.Library
-                                        },
+                                        GameCoverOrigin.of(continued = items.isFeatured(index)),
                                     )
                                 } ?: Modifier,
                             onClick = { game?.let { onCardClick(index, it) } },
@@ -811,17 +797,7 @@ private fun ConsolePortraitCarousel(
                 }
                 if (showButtons) {
                     ConsoleActions(
-                        label =
-                            stringResource(
-                                if (items.isFeatured(
-                                        selectedIndex,
-                                    )
-                                ) {
-                                    R.string.continue_playing
-                                } else {
-                                    R.string.library_console_start
-                                },
-                            ),
+                        label = stringResource(consoleActionLabel(continued = items.isFeatured(selectedIndex))),
                         showControllerGlyph = showControllerGlyph,
                         modifier = Modifier.consoleActionFade(settledAmount = { state.settledAmount() }),
                         game = items.gameAt(selectedIndex),
@@ -1441,3 +1417,7 @@ private fun consoleCoverSharedBounds(
     }
     return Modifier.gameCoverSharedBounds(sharedTransitionScope, animatedVisibilityScope, game.id, cornerAnim, origin)
 }
+
+/** The console view's main button starts a game, or continues the one played last. */
+private fun consoleActionLabel(continued: Boolean): Int =
+    if (continued) R.string.continue_playing else R.string.library_console_start

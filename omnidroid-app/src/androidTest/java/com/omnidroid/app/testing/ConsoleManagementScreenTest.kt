@@ -3,7 +3,6 @@ package com.omnidroid.app.testing
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,7 +26,9 @@ import com.omnidroid.app.mobile.feature.addconsole.AddConsoleViewModel
 import com.omnidroid.app.mobile.feature.addconsole.AddConsoleViewModel.BusyAction
 import com.omnidroid.app.mobile.feature.addconsole.AddConsoleViewModel.ConsoleItem
 import com.omnidroid.app.mobile.feature.addconsole.ConsoleManagementContent
-import com.omnidroid.app.mobile.feature.library.LibrarySyncEmpty
+import com.omnidroid.app.mobile.feature.library.LibraryEmptyKind
+import com.omnidroid.app.mobile.feature.library.LibraryEmptyState
+import com.omnidroid.app.mobile.feature.library.LibraryFilter
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
 import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
@@ -318,13 +319,23 @@ class ConsoleManagementScreenTest {
         val scanning = mutableStateOf(false)
         var picks = 0
         compose.setContent {
-            AppTheme { LibrarySyncEmpty(Modifier, scanning.value) { picks++ } }
+            AppTheme {
+                LibraryEmptyState(
+                    kind = LibraryEmptyKind.NO_FOLDER,
+                    filter = LibraryFilter.All,
+                    searchQuery = "",
+                    scanning = scanning.value,
+                    onPickFolder = { picks++ },
+                    onRescan = {},
+                    onClearSearch = {},
+                )
+            }
         }
         compose.onNodeWithText(label(R.string.rescan)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.library_pick_games_folder)).assertIsDisplayed().performClick()
         assertEquals(1, picks)
         compose.runOnIdle { scanning.value = true }
-        compose.onNodeWithText(label(R.string.library_scanning)).assertIsNotEnabled()
+        compose.onNodeWithText(label(R.string.library_pick_games_folder)).assertIsNotEnabled()
     }
 
     @Test

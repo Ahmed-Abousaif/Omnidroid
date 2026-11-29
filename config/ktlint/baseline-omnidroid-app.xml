@@ -662,76 +662,76 @@
         <error line="140" column="51" source="standard:chain-method-continuation" />
     </file>
     <file name="src/androidTest/java/com/omnidroid/app/testing/ConsoleManagementScreenTest.kt">
-        <error line="106" column="16" source="standard:chain-method-continuation" />
-        <error line="108" column="28" source="standard:chain-method-continuation" />
-        <error line="108" column="48" source="standard:chain-method-continuation" />
-        <error line="110" column="16" source="standard:chain-method-continuation" />
-        <error line="112" column="28" source="standard:chain-method-continuation" />
-        <error line="112" column="48" source="standard:chain-method-continuation" />
-        <error line="114" column="16" source="standard:chain-method-continuation" />
-        <error line="116" column="28" source="standard:chain-method-continuation" />
-        <error line="120" column="16" source="standard:chain-method-continuation" />
-        <error line="122" column="28" source="standard:chain-method-continuation" />
-        <error line="122" column="48" source="standard:chain-method-continuation" />
-        <error line="145" column="16" source="standard:chain-method-continuation" />
-        <error line="147" column="28" source="standard:chain-method-continuation" />
-        <error line="148" column="16" source="standard:chain-method-continuation" />
-        <error line="150" column="28" source="standard:chain-method-continuation" />
-        <error line="170" column="17" source="standard:chain-method-continuation" />
-        <error line="189" column="16" source="standard:chain-method-continuation" />
-        <error line="191" column="28" source="standard:chain-method-continuation" />
-        <error line="223" column="21" source="standard:multiline-expression-wrapping" />
-        <error line="224" column="43" source="standard:argument-list-wrapping" />
-        <error line="224" column="66" source="standard:argument-list-wrapping" />
-        <error line="225" column="41" source="standard:argument-list-wrapping" />
-        <error line="231" column="25" source="standard:argument-list-wrapping" />
-        <error line="231" column="29" source="standard:argument-list-wrapping" />
-        <error line="231" column="33" source="standard:argument-list-wrapping" />
-        <error line="231" column="37" source="standard:argument-list-wrapping" />
-        <error line="231" column="41" source="standard:argument-list-wrapping" />
-        <error line="243" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="244" column="35" source="standard:argument-list-wrapping" />
-        <error line="244" column="64" source="standard:argument-list-wrapping" />
-        <error line="244" column="82" source="standard:argument-list-wrapping" />
-        <error line="251" column="34" source="standard:argument-list-wrapping" />
-        <error line="251" column="38" source="standard:argument-list-wrapping" />
-        <error line="251" column="42" source="standard:argument-list-wrapping" />
-        <error line="251" column="46" source="standard:argument-list-wrapping" />
-        <error line="251" column="50" source="standard:argument-list-wrapping" />
-        <error line="252" column="54" source="standard:argument-list-wrapping" />
-        <error line="276" column="34" source="standard:argument-list-wrapping" />
-        <error line="276" column="38" source="standard:argument-list-wrapping" />
-        <error line="276" column="42" source="standard:argument-list-wrapping" />
-        <error line="276" column="46" source="standard:argument-list-wrapping" />
-        <error line="276" column="50" source="standard:argument-list-wrapping" />
-        <error line="276" column="54" source="standard:argument-list-wrapping" />
-        <error line="295" column="34" source="standard:argument-list-wrapping" />
-        <error line="295" column="38" source="standard:argument-list-wrapping" />
-        <error line="295" column="42" source="standard:argument-list-wrapping" />
-        <error line="295" column="46" source="standard:argument-list-wrapping" />
-        <error line="295" column="50" source="standard:argument-list-wrapping" />
-        <error line="299" column="39" source="standard:multiline-expression-wrapping" />
-        <error line="300" column="47" source="standard:argument-list-wrapping" />
-        <error line="300" column="56" source="standard:chain-method-continuation" />
-        <error line="300" column="62" source="standard:argument-list-wrapping" />
-        <error line="300" column="85" source="standard:argument-list-wrapping" />
-        <error line="300" column="113" source="standard:argument-list-wrapping" />
-        <error line="300" column="121" source="standard:max-line-length" />
-        <error line="300" column="137" source="standard:argument-list-wrapping" />
-        <error line="300" column="140" source="standard:argument-list-wrapping" />
-        <error line="300" column="145" source="standard:argument-list-wrapping" />
-        <error line="332" column="24" source="standard:multiline-expression-wrapping" />
-        <error line="333" column="46" source="standard:argument-list-wrapping" />
-        <error line="333" column="76" source="standard:argument-list-wrapping" />
-        <error line="334" column="35" source="standard:argument-list-wrapping" />
-        <error line="334" column="55" source="standard:argument-list-wrapping" />
-        <error line="335" column="40" source="standard:argument-list-wrapping" />
-        <error line="335" column="58" source="standard:argument-list-wrapping" />
-        <error line="342" column="25" source="standard:argument-list-wrapping" />
-        <error line="342" column="29" source="standard:argument-list-wrapping" />
-        <error line="342" column="33" source="standard:argument-list-wrapping" />
-        <error line="342" column="37" source="standard:argument-list-wrapping" />
-        <error line="342" column="41" source="standard:argument-list-wrapping" />
+        <error line="107" column="16" source="standard:chain-method-continuation" />
+        <error line="109" column="28" source="standard:chain-method-continuation" />
+        <error line="109" column="48" source="standard:chain-method-continuation" />
+        <error line="111" column="16" source="standard:chain-method-continuation" />
+        <error line="113" column="28" source="standard:chain-method-continuation" />
+        <error line="113" column="48" source="standard:chain-method-continuation" />
+        <error line="115" column="16" source="standard:chain-method-continuation" />
+        <error line="117" column="28" source="standard:chain-method-continuation" />
+        <error line="121" column="16" source="standard:chain-method-continuation" />
+        <error line="123" column="28" source="standard:chain-method-continuation" />
+        <error line="123" column="48" source="standard:chain-method-continuation" />
+        <error line="146" column="16" source="standard:chain-method-continuation" />
+        <error line="148" column="28" source="standard:chain-method-continuation" />
+        <error line="149" column="16" source="standard:chain-method-continuation" />
+        <error line="151" column="28" source="standard:chain-method-continuation" />
+        <error line="171" column="17" source="standard:chain-method-continuation" />
+        <error line="190" column="16" source="standard:chain-method-continuation" />
+        <error line="192" column="28" source="standard:chain-method-continuation" />
+        <error line="224" column="21" source="standard:multiline-expression-wrapping" />
+        <error line="225" column="43" source="standard:argument-list-wrapping" />
+        <error line="225" column="66" source="standard:argument-list-wrapping" />
+        <error line="226" column="41" source="standard:argument-list-wrapping" />
+        <error line="232" column="25" source="standard:argument-list-wrapping" />
+        <error line="232" column="29" source="standard:argument-list-wrapping" />
+        <error line="232" column="33" source="standard:argument-list-wrapping" />
+        <error line="232" column="37" source="standard:argument-list-wrapping" />
+        <error line="232" column="41" source="standard:argument-list-wrapping" />
+        <error line="244" column="23" source="standard:multiline-expression-wrapping" />
+        <error line="245" column="35" source="standard:argument-list-wrapping" />
+        <error line="245" column="64" source="standard:argument-list-wrapping" />
+        <error line="245" column="82" source="standard:argument-list-wrapping" />
+        <error line="252" column="34" source="standard:argument-list-wrapping" />
+        <error line="252" column="38" source="standard:argument-list-wrapping" />
+        <error line="252" column="42" source="standard:argument-list-wrapping" />
+        <error line="252" column="46" source="standard:argument-list-wrapping" />
+        <error line="252" column="50" source="standard:argument-list-wrapping" />
+        <error line="253" column="54" source="standard:argument-list-wrapping" />
+        <error line="277" column="34" source="standard:argument-list-wrapping" />
+        <error line="277" column="38" source="standard:argument-list-wrapping" />
+        <error line="277" column="42" source="standard:argument-list-wrapping" />
+        <error line="277" column="46" source="standard:argument-list-wrapping" />
+        <error line="277" column="50" source="standard:argument-list-wrapping" />
+        <error line="277" column="54" source="standard:argument-list-wrapping" />
+        <error line="296" column="34" source="standard:argument-list-wrapping" />
+        <error line="296" column="38" source="standard:argument-list-wrapping" />
+        <error line="296" column="42" source="standard:argument-list-wrapping" />
+        <error line="296" column="46" source="standard:argument-list-wrapping" />
+        <error line="296" column="50" source="standard:argument-list-wrapping" />
+        <error line="300" column="39" source="standard:multiline-expression-wrapping" />
+        <error line="301" column="47" source="standard:argument-list-wrapping" />
+        <error line="301" column="56" source="standard:chain-method-continuation" />
+        <error line="301" column="62" source="standard:argument-list-wrapping" />
+        <error line="301" column="85" source="standard:argument-list-wrapping" />
+        <error line="301" column="113" source="standard:argument-list-wrapping" />
+        <error line="301" column="121" source="standard:max-line-length" />
+        <error line="301" column="137" source="standard:argument-list-wrapping" />
+        <error line="301" column="140" source="standard:argument-list-wrapping" />
+        <error line="301" column="145" source="standard:argument-list-wrapping" />
+        <error line="343" column="24" source="standard:multiline-expression-wrapping" />
+        <error line="344" column="46" source="standard:argument-list-wrapping" />
+        <error line="344" column="76" source="standard:argument-list-wrapping" />
+        <error line="345" column="35" source="standard:argument-list-wrapping" />
+        <error line="345" column="55" source="standard:argument-list-wrapping" />
+        <error line="346" column="40" source="standard:argument-list-wrapping" />
+        <error line="346" column="58" source="standard:argument-list-wrapping" />
+        <error line="353" column="25" source="standard:argument-list-wrapping" />
+        <error line="353" column="29" source="standard:argument-list-wrapping" />
+        <error line="353" column="33" source="standard:argument-list-wrapping" />
+        <error line="353" column="37" source="standard:argument-list-wrapping" />
+        <error line="353" column="41" source="standard:argument-list-wrapping" />
     </file>
     <file name="src/androidTest/java/com/omnidroid/app/testing/CoreDownloadProgressTest.kt">
         <error line="72" column="20" source="standard:chain-method-continuation" />
@@ -1637,9 +1637,6 @@
         <error line="167" column="129" source="standard:function-literal" />
         <error line="167" column="131" source="standard:function-literal" />
     </file>
-    <file name="src/main/java/com/omnidroid/app/mobile/feature/library/ConsoleLibrary.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
-    </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryEmptyStates.kt">
         <error line="3" column="1" source="standard:import-ordering" />
     </file>
@@ -1648,7 +1645,6 @@
         <error line="10" column="53" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryGameCells.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
         <error line="65" column="31" source="standard:multiline-expression-wrapping" />
         <error line="66" column="32" source="standard:argument-list-wrapping" />
         <error line="66" column="57" source="standard:argument-list-wrapping" />
@@ -1702,172 +1698,32 @@
         <error line="10" column="20" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryScreen.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
-        <error line="122" column="1" source="standard:no-unused-imports" />
-        <error line="145" column="21" source="standard:function-signature" />
-        <error line="145" column="39" source="standard:function-signature" />
-        <error line="145" column="60" source="standard:function-signature" />
-        <error line="145" column="85" source="standard:function-signature" />
-        <error line="186" column="28" source="standard:function-signature" />
-        <error line="186" column="46" source="standard:function-signature" />
-        <error line="186" column="66" source="standard:function-signature" />
-        <error line="186" column="91" source="standard:function-signature" />
-        <error line="230" column="28" source="standard:multiline-expression-wrapping" />
-        <error line="268" column="25" source="standard:chain-method-continuation" />
-        <error line="432" column="21" source="standard:chain-method-continuation" />
-        <error line="471" column="13" source="standard:blank-line-before-declaration" />
-        <error line="471" column="22" source="standard:function-signature" />
-        <error line="471" column="48" source="standard:function-signature" />
-        <error line="471" column="60" source="standard:function-signature" />
-        <error line="472" column="58" source="standard:argument-list-wrapping" />
-        <error line="472" column="77" source="standard:argument-list-wrapping" />
-        <error line="472" column="88" source="standard:argument-list-wrapping" />
-        <error line="472" column="102" source="standard:argument-list-wrapping" />
-        <error line="472" column="115" source="standard:argument-list-wrapping" />
-        <error line="472" column="121" source="standard:max-line-length" />
-        <error line="472" column="132" source="standard:argument-list-wrapping" />
-        <error line="657" column="17" source="standard:chain-method-continuation" />
-        <error line="735" column="31" source="standard:argument-list-wrapping" />
-        <error line="735" column="121" source="standard:max-line-length" />
-        <error line="735" column="152" source="standard:argument-list-wrapping" />
-        <error line="805" column="37" source="standard:chain-method-continuation" />
-        <error line="850" column="1" source="standard:indent" />
-        <error line="851" column="1" source="standard:indent" />
-        <error line="852" column="1" source="standard:indent" />
-        <error line="853" column="1" source="standard:indent" />
-        <error line="854" column="1" source="standard:indent" />
-        <error line="855" column="1" source="standard:indent" />
-        <error line="856" column="1" source="standard:indent" />
-        <error line="857" column="1" source="standard:indent" />
-        <error line="858" column="1" source="standard:indent" />
-        <error line="859" column="1" source="standard:indent" />
-        <error line="860" column="1" source="standard:indent" />
-        <error line="861" column="1" source="standard:indent" />
-        <error line="862" column="1" source="standard:indent" />
-        <error line="863" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="865" column="1" source="standard:indent" />
-        <error line="866" column="1" source="standard:indent" />
-        <error line="867" column="1" source="standard:indent" />
-        <error line="868" column="1" source="standard:indent" />
-        <error line="869" column="1" source="standard:indent" />
-        <error line="870" column="1" source="standard:indent" />
-        <error line="871" column="1" source="standard:indent" />
-        <error line="872" column="1" source="standard:indent" />
-        <error line="873" column="1" source="standard:indent" />
-        <error line="874" column="1" source="standard:indent" />
-        <error line="875" column="1" source="standard:indent" />
-        <error line="876" column="1" source="standard:indent" />
-        <error line="877" column="1" source="standard:indent" />
-        <error line="878" column="1" source="standard:indent" />
-        <error line="879" column="1" source="standard:indent" />
-        <error line="880" column="1" source="standard:indent" />
-        <error line="881" column="1" source="standard:indent" />
-        <error line="882" column="1" source="standard:indent" />
-        <error line="883" column="1" source="standard:indent" />
-        <error line="884" column="1" source="standard:indent" />
-        <error line="885" column="1" source="standard:indent" />
-        <error line="886" column="1" source="standard:indent" />
-        <error line="887" column="1" source="standard:indent" />
-        <error line="888" column="1" source="standard:indent" />
-        <error line="889" column="1" source="standard:indent" />
-        <error line="890" column="1" source="standard:indent" />
-        <error line="891" column="1" source="standard:indent" />
-        <error line="892" column="1" source="standard:indent" />
-        <error line="893" column="1" source="standard:indent" />
-        <error line="894" column="1" source="standard:indent" />
-        <error line="895" column="1" source="standard:indent" />
-        <error line="896" column="1" source="standard:indent" />
-        <error line="897" column="1" source="standard:indent" />
-        <error line="898" column="1" source="standard:indent" />
-        <error line="899" column="1" source="standard:indent" />
-        <error line="900" column="1" source="standard:indent" />
-        <error line="901" column="1" source="standard:indent" />
-        <error line="902" column="1" source="standard:indent" />
-        <error line="903" column="1" source="standard:indent" />
-        <error line="904" column="1" source="standard:indent" />
-        <error line="905" column="1" source="standard:indent" />
-        <error line="906" column="1" source="standard:indent" />
-        <error line="907" column="1" source="standard:indent" />
-        <error line="908" column="1" source="standard:indent" />
-        <error line="909" column="1" source="standard:indent" />
-        <error line="910" column="1" source="standard:indent" />
-        <error line="911" column="1" source="standard:indent" />
-        <error line="912" column="1" source="standard:indent" />
-        <error line="913" column="1" source="standard:indent" />
-        <error line="914" column="1" source="standard:indent" />
-        <error line="915" column="1" source="standard:indent" />
-        <error line="916" column="1" source="standard:indent" />
-        <error line="917" column="1" source="standard:indent" />
-        <error line="918" column="1" source="standard:indent" />
-        <error line="919" column="1" source="standard:indent" />
-        <error line="921" column="1" source="standard:indent" />
-        <error line="922" column="1" source="standard:indent" />
-        <error line="923" column="1" source="standard:indent" />
-        <error line="924" column="1" source="standard:indent" />
-        <error line="925" column="1" source="standard:indent" />
-        <error line="926" column="1" source="standard:indent" />
-        <error line="927" column="1" source="standard:indent" />
-        <error line="928" column="1" source="standard:indent" />
-        <error line="929" column="1" source="standard:indent" />
-        <error line="930" column="1" source="standard:indent" />
-        <error line="931" column="1" source="standard:indent" />
-        <error line="932" column="1" source="standard:indent" />
-        <error line="933" column="1" source="standard:indent" />
-        <error line="934" column="1" source="standard:indent" />
-        <error line="935" column="1" source="standard:indent" />
-        <error line="937" column="1" source="standard:indent" />
-        <error line="938" column="1" source="standard:indent" />
-        <error line="939" column="1" source="standard:indent" />
-        <error line="940" column="1" source="standard:indent" />
-        <error line="941" column="1" source="standard:indent" />
-        <error line="942" column="1" source="standard:indent" />
-        <error line="943" column="1" source="standard:indent" />
-        <error line="944" column="1" source="standard:indent" />
-        <error line="945" column="1" source="standard:indent" />
-        <error line="946" column="1" source="standard:indent" />
-        <error line="947" column="1" source="standard:indent" />
-        <error line="948" column="1" source="standard:indent" />
-        <error line="949" column="1" source="standard:indent" />
-        <error line="950" column="1" source="standard:indent" />
-        <error line="951" column="1" source="standard:indent" />
-        <error line="952" column="1" source="standard:indent" />
-        <error line="953" column="1" source="standard:indent" />
-        <error line="954" column="1" source="standard:indent" />
-        <error line="955" column="1" source="standard:indent" />
-        <error line="956" column="1" source="standard:indent" />
-        <error line="957" column="1" source="standard:indent" />
-        <error line="958" column="1" source="standard:indent" />
-        <error line="959" column="1" source="standard:indent" />
-        <error line="960" column="1" source="standard:indent" />
-        <error line="961" column="1" source="standard:indent" />
-        <error line="962" column="1" source="standard:indent" />
-        <error line="963" column="1" source="standard:indent" />
-        <error line="964" column="1" source="standard:indent" />
-        <error line="965" column="1" source="standard:indent" />
-        <error line="966" column="1" source="standard:indent" />
-        <error line="967" column="1" source="standard:indent" />
-        <error line="968" column="1" source="standard:indent" />
-        <error line="969" column="1" source="standard:indent" />
-        <error line="970" column="1" source="standard:indent" />
-        <error line="971" column="1" source="standard:indent" />
-        <error line="972" column="1" source="standard:indent" />
-        <error line="973" column="1" source="standard:indent" />
-        <error line="974" column="1" source="standard:indent" />
-        <error line="975" column="1" source="standard:indent" />
-        <error line="976" column="1" source="standard:indent" />
-        <error line="977" column="1" source="standard:indent" />
-        <error line="978" column="1" source="standard:indent" />
-        <error line="979" column="1" source="standard:indent" />
-        <error line="980" column="1" source="standard:indent" />
-        <error line="981" column="1" source="standard:indent" />
-        <error line="982" column="1" source="standard:indent" />
-        <error line="983" column="1" source="standard:indent" />
-        <error line="984" column="1" source="standard:indent" />
-        <error line="985" column="1" source="standard:indent" />
-        <error line="1028" column="19" source="standard:property-naming" />
-        <error line="1150" column="21" source="standard:chain-method-continuation" />
-        <error line="1261" column="24" source="standard:multiline-expression-wrapping" />
+        <error line="140" column="21" source="standard:function-signature" />
+        <error line="140" column="39" source="standard:function-signature" />
+        <error line="140" column="60" source="standard:function-signature" />
+        <error line="140" column="85" source="standard:function-signature" />
+        <error line="181" column="28" source="standard:function-signature" />
+        <error line="181" column="46" source="standard:function-signature" />
+        <error line="181" column="66" source="standard:function-signature" />
+        <error line="181" column="91" source="standard:function-signature" />
+        <error line="225" column="28" source="standard:multiline-expression-wrapping" />
+        <error line="263" column="25" source="standard:chain-method-continuation" />
+        <error line="427" column="21" source="standard:chain-method-continuation" />
+        <error line="466" column="13" source="standard:blank-line-before-declaration" />
+        <error line="466" column="22" source="standard:function-signature" />
+        <error line="466" column="48" source="standard:function-signature" />
+        <error line="466" column="60" source="standard:function-signature" />
+        <error line="467" column="58" source="standard:argument-list-wrapping" />
+        <error line="467" column="77" source="standard:argument-list-wrapping" />
+        <error line="467" column="88" source="standard:argument-list-wrapping" />
+        <error line="467" column="102" source="standard:argument-list-wrapping" />
+        <error line="467" column="115" source="standard:argument-list-wrapping" />
+        <error line="467" column="121" source="standard:max-line-length" />
+        <error line="467" column="132" source="standard:argument-list-wrapping" />
+        <error line="652" column="17" source="standard:chain-method-continuation" />
+        <error line="777" column="37" source="standard:chain-method-continuation" />
+        <error line="1000" column="19" source="standard:property-naming" />
+        <error line="1122" column="21" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryStartupStore.kt">
         <error line="11" column="27" source="standard:class-signature" />
@@ -1877,41 +1733,36 @@
         <error line="49" column="1" source="standard:final-newline" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryTopBar.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
-        <error line="263" column="40" source="standard:multiline-expression-wrapping" />
-        <error line="271" column="27" source="standard:if-else-wrapping" />
-        <error line="271" column="32" source="standard:if-else-bracing" />
-        <error line="271" column="32" source="standard:if-else-wrapping" />
-        <error line="271" column="32" source="standard:multiline-if-else" />
-        <error line="272" column="40" source="standard:multiline-expression-wrapping" />
-        <error line="291" column="27" source="standard:if-else-wrapping" />
-        <error line="291" column="32" source="standard:if-else-bracing" />
-        <error line="291" column="32" source="standard:if-else-wrapping" />
-        <error line="291" column="32" source="standard:multiline-if-else" />
-        <error line="322" column="19" source="standard:if-else-wrapping" />
-        <error line="322" column="24" source="standard:if-else-bracing" />
-        <error line="322" column="24" source="standard:if-else-wrapping" />
-        <error line="322" column="24" source="standard:multiline-if-else" />
-        <error line="346" column="35" source="standard:if-else-wrapping" />
-        <error line="346" column="35" source="standard:multiline-if-else" />
-        <error line="347" column="14" source="standard:if-else-wrapping" />
-        <error line="347" column="14" source="standard:multiline-if-else" />
-        <error line="754" column="25" source="standard:chain-method-continuation" />
-        <error line="848" column="1" source="standard:no-consecutive-blank-lines" />
+        <error line="256" column="40" source="standard:multiline-expression-wrapping" />
+        <error line="264" column="27" source="standard:if-else-wrapping" />
+        <error line="264" column="32" source="standard:if-else-bracing" />
+        <error line="264" column="32" source="standard:if-else-wrapping" />
+        <error line="264" column="32" source="standard:multiline-if-else" />
+        <error line="265" column="40" source="standard:multiline-expression-wrapping" />
+        <error line="284" column="27" source="standard:if-else-wrapping" />
+        <error line="284" column="32" source="standard:if-else-bracing" />
+        <error line="284" column="32" source="standard:if-else-wrapping" />
+        <error line="284" column="32" source="standard:multiline-if-else" />
+        <error line="315" column="19" source="standard:if-else-wrapping" />
+        <error line="315" column="24" source="standard:if-else-bracing" />
+        <error line="315" column="24" source="standard:if-else-wrapping" />
+        <error line="315" column="24" source="standard:multiline-if-else" />
+        <error line="339" column="35" source="standard:if-else-wrapping" />
+        <error line="339" column="35" source="standard:multiline-if-else" />
+        <error line="340" column="14" source="standard:if-else-wrapping" />
+        <error line="340" column="14" source="standard:multiline-if-else" />
+        <error line="747" column="25" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryViewModel.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
-        <error line="54" column="70" source="standard:function-expression-body" />
-        <error line="101" column="32" source="standard:multiline-expression-wrapping" />
-        <error line="158" column="60" source="standard:chain-method-continuation" />
-        <error line="158" column="78" source="standard:chain-method-continuation" />
-        <error line="252" column="40" source="standard:function-expression-body" />
-        <error line="258" column="45" source="standard:function-expression-body" />
-        <error line="291" column="36" source="standard:chain-method-continuation" />
-        <error line="335" column="36" source="standard:chain-method-continuation" />
-        <error line="397" column="58" source="standard:function-expression-body" />
-        <error line="418" column="24" source="standard:class-signature" />
-        <error line="418" column="44" source="standard:class-signature" />
+        <error line="55" column="70" source="standard:function-expression-body" />
+        <error line="102" column="32" source="standard:multiline-expression-wrapping" />
+        <error line="159" column="60" source="standard:chain-method-continuation" />
+        <error line="159" column="78" source="standard:chain-method-continuation" />
+        <error line="257" column="45" source="standard:function-expression-body" />
+        <error line="290" column="36" source="standard:chain-method-continuation" />
+        <error line="334" column="36" source="standard:chain-method-continuation" />
+        <error line="416" column="24" source="standard:class-signature" />
+        <error line="416" column="44" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/RegisteredSystemsStore.kt">
         <error line="10" column="30" source="standard:class-signature" />
@@ -3396,8 +3247,8 @@
         <error line="65" column="85" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/shared/compose/ui/GameCoverTransition.kt">
-        <error line="24" column="15" source="standard:multiline-expression-wrapping" />
-        <error line="24" column="15" source="standard:function-signature" />
+        <error line="33" column="15" source="standard:multiline-expression-wrapping" />
+        <error line="33" column="15" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/shared/compose/ui/OmnidroidGameCard.kt">
         <error line="38" column="11" source="standard:property-naming" />

@@ -24,6 +24,7 @@ import com.omnidroid.lib.library.db.dao.selectPaged
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.Dispatchers
+import java.io.File
 
 class LibraryViewModel(
     private val appContext: Context,
@@ -249,9 +250,7 @@ class LibraryViewModel(
         preferences.edit().putString(LAYOUT_KEY, layout.name).apply()
     }
 
-    private fun readZoomDensity(): Int {
-        return preferences.getInt(ZOOM_DENSITY_KEY, 0).coerceIn(0, MAX_ZOOM_DENSITY)
-    }
+    private fun readZoomDensity(): Int = preferences.getInt(ZOOM_DENSITY_KEY, 0).coerceIn(0, MAX_ZOOM_DENSITY)
 
     private fun readListZoom(): Int = preferences.getInt(LIST_ZOOM_KEY, 0).coerceIn(0, MAX_LIST_ZOOM)
 
@@ -295,11 +294,11 @@ class LibraryViewModel(
     }
 
     suspend fun clearMissingGames(): Int =
-        withContext(kotlinx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             val missing = retrogradeDb.gameDao().selectUnavailable()
             missing.forEach { game ->
                 game.customCoverPath?.let { path ->
-                    runCatching { java.io.File(path.substringBefore('?')).delete() }
+                    runCatching { File(path.substringBefore('?')).delete() }
                 }
             }
             if (missing.isNotEmpty()) {
@@ -394,9 +393,8 @@ class LibraryViewModel(
 
     private fun LibraryFilter.System.systemIds() = metaSystemID.systemIDs.map { it.dbname }
 
-    private fun readConsoleBarBottomLandscape(): Boolean {
-        return preferences.getBoolean(CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY, false)
-    }
+    private fun readConsoleBarBottomLandscape(): Boolean =
+        preferences.getBoolean(CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY, false)
 
     companion object {
         private const val ZOOM_DENSITY_KEY = "pref_library_zoom_density"

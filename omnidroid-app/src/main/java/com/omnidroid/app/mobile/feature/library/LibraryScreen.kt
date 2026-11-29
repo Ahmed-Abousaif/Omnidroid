@@ -1,6 +1,5 @@
 package com.omnidroid.app.mobile.feature.library
 
-import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import android.content.Context
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -17,7 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -47,23 +45,23 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,9 +74,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -86,10 +84,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -101,10 +97,17 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -116,31 +119,23 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.omnidroid.BuildConfig
 import com.omnidroid.R
-import com.omnidroid.app.shared.settings.StorageFrameworkPickerLauncher
-import com.omnidroid.app.utils.android.benchmarkTag
-import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
-import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidEmptyView
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
-import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
-import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
+import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
+import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
+import com.omnidroid.app.shared.settings.StorageFrameworkPickerLauncher
+import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.MetaSystemID
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-
-val LibrarySidebarWidth = 80.dp
-val LibrarySidebarButtonSize = 48.dp
 
 fun libraryGridRows(zoomDensity: Int, availableHeight: Dp, isSquare: Boolean = false): Int {
     if (isSquare) {
@@ -730,29 +725,6 @@ internal fun BottomConsoleBar(
     }
 }
 
-@Deprecated(
-    message = "Use BottomConsoleBar instead",
-    replaceWith = ReplaceWith("BottomConsoleBar(filter, systems, selectedGameCount, startupFilter, onFilterSelected, onConsoleLongClick, onAddConsole)"),
-)
-@Composable
-internal fun PortraitConsoleBar(
-    filter: LibraryFilter,
-    systems: List<MetaSystemID>,
-    selectedGameCount: Int?,
-    startupFilter: LibraryFilter,
-    onFilterSelected: (LibraryFilter) -> Unit,
-    onConsoleLongClick: (MetaSystemID) -> Unit,
-    onAddConsole: () -> Unit,
-) = BottomConsoleBar(
-    filter = filter,
-    systems = systems,
-    selectedGameCount = selectedGameCount,
-    startupFilter = startupFilter,
-    onFilterSelected = onFilterSelected,
-    onConsoleLongClick = onConsoleLongClick,
-    onAddConsole = onAddConsole,
-)
-
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LibraryGames(
@@ -847,142 +819,142 @@ private fun LibraryGames(
                     ),
         ) {
             when {
-            isRefreshing && games.itemCount == 0 -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
+                isRefreshing && games.itemCount == 0 -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-            isEmpty -> {
-                LibraryEmptyState(
-                    kind = libraryEmptyKind(hasGamesFolder, state.filter, state.searchQuery),
-                    filter = state.filter,
-                    searchQuery = state.searchQuery,
-                    scanning = state.operationInProgress,
-                    onPickFolder = { StorageFrameworkPickerLauncher.pickFolder(context) },
-                    onRescan = { onSync(context) },
-                    onClearSearch = onClearSearch,
-                )
-            }
-            else -> {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = pinchScale.floatValue
-                                scaleY = pinchScale.floatValue
-                            },
-                ) {
-                    val featured = continueGame.takeIf { showContinue }
-                    if (state.layout == LibraryLayout.CONSOLE) {
-                        ConsoleLibrary(
-                            modifier = Modifier.fillMaxSize(),
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            games = games,
-                            featured = featured,
-                            selection = consoleSelection,
-                            portrait = portrait,
-                            showControllerGlyph = requestInitialFocus,
-                            focusRequester = firstItemRequester,
-                            onOpenGame = onGameClick,
-                            onOpenContinueGame = onOpenContinueGame,
-                            onPlayGame = onContinueClick,
-                            onGameLongClick = onGameLongClick,
-                            onFavoriteToggle = onFavoriteToggle,
-                            onBackdropGameChange = onBackdropGameChange,
-                        )
-                    } else {
-                        key(state.filter, state.searchQuery, state.sort) {
-                            LibraryPagedContent(
-                                games = games,
-                                featured = featured,
-                                layout = state.layout,
-                                zoomDensity = state.zoomDensity,
-                                listZoom = state.listZoom,
-                                portrait = portrait,
+                isEmpty -> {
+                    LibraryEmptyState(
+                        kind = libraryEmptyKind(hasGamesFolder, state.filter, state.searchQuery),
+                        filter = state.filter,
+                        searchQuery = state.searchQuery,
+                        scanning = state.operationInProgress,
+                        onPickFolder = { StorageFrameworkPickerLauncher.pickFolder(context) },
+                        onRescan = { onSync(context) },
+                        onClearSearch = onClearSearch,
+                    )
+                }
+                else -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = pinchScale.floatValue
+                                    scaleY = pinchScale.floatValue
+                                },
+                    ) {
+                        val featured = continueGame.takeIf { showContinue }
+                        if (state.layout == LibraryLayout.CONSOLE) {
+                            ConsoleLibrary(
+                                modifier = Modifier.fillMaxSize(),
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
-                                firstItemRequester = firstItemRequester,
-                                onGameClick = onGameClick,
-                                onContinueClick = onContinueClick,
+                                games = games,
+                                featured = featured,
+                                selection = consoleSelection,
+                                portrait = portrait,
+                                showControllerGlyph = requestInitialFocus,
+                                focusRequester = firstItemRequester,
+                                onOpenGame = onGameClick,
+                                onOpenContinueGame = onOpenContinueGame,
+                                onPlayGame = onContinueClick,
                                 onGameLongClick = onGameLongClick,
-                                scrollState = pagedScrollState,
+                                onFavoriteToggle = onFavoriteToggle,
+                                onBackdropGameChange = onBackdropGameChange,
                             )
+                        } else {
+                            key(state.filter, state.searchQuery, state.sort) {
+                                LibraryPagedContent(
+                                    games = games,
+                                    featured = featured,
+                                    layout = state.layout,
+                                    zoomDensity = state.zoomDensity,
+                                    listZoom = state.listZoom,
+                                    portrait = portrait,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    firstItemRequester = firstItemRequester,
+                                    onGameClick = onGameClick,
+                                    onContinueClick = onContinueClick,
+                                    onGameLongClick = onGameLongClick,
+                                    scrollState = pagedScrollState,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        if (showFloatingControls && !consoleBarAtBottom && !portrait && state.layout == LibraryLayout.CONSOLE) {
-            // Side rail mode (Console view): float layout toggle at bottom-right
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 12.dp),
-            ) {
-                LibraryLayoutToggle(
-                    layout = state.layout,
-                    onLayoutChange = onLayoutChange,
-                )
+            if (showFloatingControls && !consoleBarAtBottom && state.layout == LibraryLayout.CONSOLE) {
+                // Side rail mode (Console view): float layout toggle at bottom-right
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 12.dp),
+                ) {
+                    LibraryLayoutToggle(
+                        layout = state.layout,
+                        onLayoutChange = onLayoutChange,
+                    )
+                }
             }
         }
-    }
 
-    if (hasBottomBar) {
-        val barHeight = 36.dp * scale
-        if (portrait) {
-            // Portrait grid view: zoom takes full width on its own bottom bar
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(barHeight)
-                        .padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LibraryZoomControls(
-                    density = currentZoomDensity,
-                    onDensityChange = { currentOnZoomDensityChange(it) },
-                    trackWidth = null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        } else if (!consoleBarAtBottom && state.layout != LibraryLayout.CONSOLE) {
-            // Landscape side rail grid and list views: 36dp bar with zoom and view selector
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(barHeight)
-                        .padding(bottom = 6.dp),
-            ) {
-                if (showZoom) {
+        if (hasBottomBar) {
+            val barHeight = 36.dp * scale
+            if (portrait) {
+                // Portrait grid view: zoom takes full width on its own bottom bar
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(barHeight)
+                            .padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     LibraryZoomControls(
                         density = currentZoomDensity,
                         onDensityChange = { currentOnZoomDensityChange(it) },
-                        maxDensity = currentZoomMax,
-                        trackWidth = 168.dp,
-                        modifier = Modifier.align(Alignment.Center),
+                        trackWidth = null,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                LibraryLayoutToggle(
-                    layout = state.layout,
-                    onLayoutChange = onLayoutChange,
+            } else {
+                // Landscape side rail grid and list views: 36dp bar with zoom and view selector
+                Box(
                     modifier =
                         Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 8.dp),
-                )
+                            .fillMaxWidth()
+                            .height(barHeight)
+                            .padding(bottom = 6.dp),
+                ) {
+                    if (showZoom) {
+                        LibraryZoomControls(
+                            density = currentZoomDensity,
+                            onDensityChange = { currentOnZoomDensityChange(it) },
+                            maxDensity = currentZoomMax,
+                            trackWidth = 168.dp,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+                    LibraryLayoutToggle(
+                        layout = state.layout,
+                        onLayoutChange = onLayoutChange,
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 8.dp),
+                    )
+                }
             }
         }
     }
-}
 }
 
 /**
@@ -1232,35 +1204,6 @@ private fun ZoomTrack(
                 color = thumbColor,
                 radius = 7.dp.toPx(),
                 center = Offset(cx, y),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun LibrarySyncEmpty(
-    modifier: Modifier,
-    scanning: Boolean,
-    onSync: () -> Unit,
-) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        FilledTonalButton(
-            onClick = { if (!scanning) onSync() },
-            enabled = !scanning,
-            modifier = Modifier.controllerFocusGlow(),
-        ) {
-            RescanIcon(
-                spinning = scanning,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(
-                    if (scanning) R.string.library_scanning else R.string.library_pick_games_folder,
-                ),
             )
         }
     }
