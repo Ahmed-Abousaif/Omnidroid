@@ -65,6 +65,7 @@ fun AppTopBar(
         animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "topBarHeight",
     )
+    val topInset = spec.topBarTopInset
     val syncAlignment = if (portrait) Alignment.Top else Alignment.Bottom
     val syncOrigin = TransformOrigin(0.5f, if (portrait) 0f else 1f)
 
@@ -75,13 +76,14 @@ fun AppTopBar(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(height)
+                        .height(topInset + height)
                         .background(Brush.verticalGradient(listOf(homeChromeColor, Color.Transparent))),
             )
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .padding(top = topInset)
                         .height(height)
                         .clipToBounds()
                         .then(if (portrait) Modifier else Modifier.hugDisplayCutout(WindowInsetsSides.Horizontal)),
@@ -150,7 +152,10 @@ fun AppTopBar(
                 modifier =
                     Modifier
                         .align(if (portrait) Alignment.TopCenter else Alignment.BottomCenter)
-                        .padding(top = if (portrait) height else 0.dp, bottom = if (portrait) 0.dp else bottomPadding)
+                        .padding(
+                            top = if (portrait) topInset + height else 0.dp,
+                            bottom = if (portrait) 0.dp else bottomPadding,
+                        )
                         .fillMaxWidth(0.5f),
             ) {
                 SyncProgressNotch(
