@@ -58,6 +58,17 @@ internal fun rememberLibraryPagedScrollState(): LibraryPagedScrollState {
     return remember(list, grid) { LibraryPagedScrollState(list, grid) }
 }
 
+/** Names only fit at the largest zoom; smaller zooms show covers alone, keeping Continue. */
+internal fun libraryInfoStyle(
+    zoomDensity: Int,
+    portrait: Boolean,
+): GameCardInfoStyle =
+    when {
+        zoomDensity >= 1 -> GameCardInfoStyle.MINIMAL
+        portrait -> GameCardInfoStyle.OVERLAY
+        else -> GameCardInfoStyle.BELOW
+    }
+
 /** List is a one-column grid. All paged layouts share item identity, sizing and loading. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -96,11 +107,7 @@ internal fun LibraryPagedContent(
             else -> spacing + 4.dp
         }
         val verticalPadding = if (isList) 12.dp else spacing
-        val infoStyle = when {
-            zoomDensity >= 2 -> GameCardInfoStyle.MINIMAL
-            portrait || zoomDensity == 1 -> GameCardInfoStyle.OVERLAY
-            else -> GameCardInfoStyle.BELOW
-        }
+        val infoStyle = libraryInfoStyle(zoomDensity, portrait)
         val cellHeight = ((maxHeight - verticalPadding * 2 - spacing * (lanes - 1)) / lanes)
             .coerceAtLeast(1.dp)
         val coverWidth = if (vertical) {
