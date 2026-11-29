@@ -2,6 +2,7 @@ package com.omnidroid.app.mobile.feature.library
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -94,13 +95,30 @@ class LibraryViewModel(
     private val searchQueryFlow = MutableStateFlow("")
     private val scanRequested = MutableStateFlow(false)
     private val zoomDensityFlow = MutableStateFlow(readZoomDensity())
+    private val portraitFlow =
+        MutableStateFlow(appContext.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
+    private val separateLayoutsFlow = MutableStateFlow(readSeparateLayouts())
+    private val landscapeLayoutFlow = MutableStateFlow(readLayout(portrait = false))
+    private val portraitLayoutFlow = MutableStateFlow(readLayout(portrait = true))
+    private val layoutFlow =
+        combine(
+            portraitFlow,
+            separateLayoutsFlow,
+            landscapeLayoutFlow,
+            portraitLayoutFlow,
+        ) { portrait, separate, landscape, portraitLayout ->
+            LibraryLayout.forOrientation(portrait, separate, landscape, portraitLayout)
+        }
     private val listZoomFlow = MutableStateFlow(readListZoom())
-    private val layoutFlow = MutableStateFlow(readLayout())
     private val sortFlow = MutableStateFlow(readSort())
     private val consoleBarBottomLandscapeFlow = MutableStateFlow(readConsoleBarBottomLandscape())
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY) {
-            consoleBarBottomLandscapeFlow.value = readConsoleBarBottomLandscape()
+        when (key) {
+            CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY -> consoleBarBottomLandscapeFlow.value = readConsoleBarBottomLandscape()
+            // Settings > Display turns separate layouts on and off while the library stays alive.
+            SEPARATE_LAYOUTS_KEY -> separateLayoutsFlow.value = readSeparateLayouts()
+            LAYOUT_KEY -> landscapeLayoutFlow.value = readLayout(portrait = false)
+            PORTRAIT_LAYOUT_KEY -> portraitLayoutFlow.value = readLayout(portrait = true)
         }
     }
     private val syncProgressFlow = SyncProgressTracker.progress
@@ -179,7 +197,7 @@ class LibraryViewModel(
             UiState(
                 zoomDensity = zoomDensityFlow.value,
                 listZoom = listZoomFlow.value,
-                layout = layoutFlow.value,
+                layout = currentLayout(),
                 sort = sortFlow.value,
                 filter = filterFlow.value,
                 startupFilter = startupStore.get(),
@@ -259,24 +277,39 @@ class LibraryViewModel(
         preferences.edit().putInt(LIST_ZOOM_KEY, value).apply()
     }
 
-    fun setLayout(layout: LibraryLayout) {
-        layoutFlow.value = layout
-        preferences.edit().putString(LAYOUT_KEY, layout.name).apply()
+    /** The screen's orientation; with separate layouts on, the library shows the one chosen for it. */
+    fun setPortrait(portrait: Boolean) {
+        portraitFlow.value = portrait
     }
+
+    /** Changes the layout: for the current orientation when layouts are separate, else for both. */
+    fun setLayout(layout: LibraryLayout) {
+        val portraitOnly = portraitFlow.value && separateLayoutsFlow.value
+        (if (portraitOnly) portraitLayoutFlow else landscapeLayoutFlow).value = layout
+        preferences.edit().putString(layoutKey(portraitOnly), layout.name).apply()
+    }
+
+    private fun currentLayout(): LibraryLayout =
+        LibraryLayout.forOrientation(
+            portraitFlow.value,
+            separateLayoutsFlow.value,
+            landscapeLayoutFlow.value,
+            portraitLayoutFlow.value,
+        )
+
+    private fun readSeparateLayouts(): Boolean = preferences.getBoolean(SEPARATE_LAYOUTS_KEY, false)
+
+    /** Portrait's own layout; until one is picked there, the one already chosen. */
+    private fun readLayout(portrait: Boolean): LibraryLayout =
+        LibraryLayout.fromName(
+            preferences.getString(layoutKey(portrait), null) ?: preferences.getString(LAYOUT_KEY, null),
+        )
 
     private fun readZoomDensity(): Int {
         return preferences.getInt(ZOOM_DENSITY_KEY, 0).coerceIn(0, MAX_ZOOM_DENSITY)
     }
 
     private fun readListZoom(): Int = preferences.getInt(LIST_ZOOM_KEY, 0).coerceIn(0, MAX_LIST_ZOOM)
-
-    private fun readLayout(): LibraryLayout {
-        return when (preferences.getString(LAYOUT_KEY, LibraryLayout.CONSOLE.name)) {
-            LibraryLayout.LIST.name -> LibraryLayout.LIST
-            LibraryLayout.GRID.name -> LibraryLayout.GRID
-            else -> LibraryLayout.CONSOLE
-        }
-    }
 
     fun setSort(sort: LibrarySort) {
         sortFlow.value = sort
@@ -332,7 +365,7 @@ class LibraryViewModel(
         step: Int,
         portrait: Boolean,
     ) {
-        val layout = layoutFlow.value
+        val layout = currentLayout()
         when {
             layout == LibraryLayout.GRID -> setZoomDensity(zoomDensityFlow.value + step)
             usesListZoom(layout, portrait) -> setListZoom(listZoomFlow.value + step)
@@ -425,7 +458,15 @@ class LibraryViewModel(
     companion object {
         private const val ZOOM_DENSITY_KEY = "pref_library_zoom_density"
         private const val LIST_ZOOM_KEY = "pref_library_list_zoom"
+
+        /** The layout everywhere, or in landscape when portrait has its own ([PORTRAIT_LAYOUT_KEY]). */
         private const val LAYOUT_KEY = "pref_library_layout"
+        private const val PORTRAIT_LAYOUT_KEY = "pref_library_layout_portrait"
+
+        /** Settings > Display: portrait and landscape remember their own layout. */
+        const val SEPARATE_LAYOUTS_KEY = "pref_library_layout_per_orientation"
+
+        private fun layoutKey(portraitOnly: Boolean): String = if (portraitOnly) PORTRAIT_LAYOUT_KEY else LAYOUT_KEY
         private const val SORT_KEY = "pref_library_sort"
         private const val CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY = "pref_key_console_bar_bottom_landscape"
         const val MAX_ZOOM_DENSITY = 2
@@ -437,6 +478,19 @@ enum class LibraryLayout {
     CONSOLE,
     GRID,
     LIST,
+    ;
+
+    companion object {
+        fun fromName(name: String?): LibraryLayout = entries.firstOrNull { it.name == name } ?: CONSOLE
+
+        /** The layout to show: portrait's own only when [separate] layouts are on. */
+        fun forOrientation(
+            portrait: Boolean,
+            separate: Boolean,
+            landscapeLayout: LibraryLayout,
+            portraitLayout: LibraryLayout,
+        ): LibraryLayout = if (portrait && separate) portraitLayout else landscapeLayout
+    }
 }
 
 enum class LibrarySort(val order: GameOrder) {

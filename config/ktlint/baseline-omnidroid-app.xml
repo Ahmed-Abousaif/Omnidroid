@@ -1730,39 +1730,34 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryScreen.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="122" column="1" source="standard:no-unused-imports" />
-        <error line="145" column="21" source="standard:function-signature" />
-        <error line="145" column="39" source="standard:function-signature" />
-        <error line="145" column="60" source="standard:function-signature" />
-        <error line="145" column="85" source="standard:function-signature" />
-        <error line="186" column="28" source="standard:function-signature" />
-        <error line="186" column="46" source="standard:function-signature" />
-        <error line="186" column="66" source="standard:function-signature" />
-        <error line="186" column="91" source="standard:function-signature" />
-        <error line="230" column="28" source="standard:multiline-expression-wrapping" />
-        <error line="268" column="25" source="standard:chain-method-continuation" />
-        <error line="432" column="21" source="standard:chain-method-continuation" />
-        <error line="471" column="13" source="standard:blank-line-before-declaration" />
-        <error line="471" column="22" source="standard:function-signature" />
-        <error line="471" column="48" source="standard:function-signature" />
-        <error line="471" column="60" source="standard:function-signature" />
-        <error line="472" column="58" source="standard:argument-list-wrapping" />
-        <error line="472" column="77" source="standard:argument-list-wrapping" />
-        <error line="472" column="88" source="standard:argument-list-wrapping" />
-        <error line="472" column="102" source="standard:argument-list-wrapping" />
-        <error line="472" column="115" source="standard:argument-list-wrapping" />
-        <error line="472" column="121" source="standard:max-line-length" />
-        <error line="472" column="132" source="standard:argument-list-wrapping" />
-        <error line="657" column="17" source="standard:chain-method-continuation" />
-        <error line="735" column="31" source="standard:argument-list-wrapping" />
-        <error line="735" column="121" source="standard:max-line-length" />
-        <error line="735" column="152" source="standard:argument-list-wrapping" />
-        <error line="805" column="37" source="standard:chain-method-continuation" />
-        <error line="850" column="1" source="standard:indent" />
-        <error line="851" column="1" source="standard:indent" />
-        <error line="852" column="1" source="standard:indent" />
-        <error line="853" column="1" source="standard:indent" />
-        <error line="854" column="1" source="standard:indent" />
+        <error line="124" column="1" source="standard:no-unused-imports" />
+        <error line="147" column="21" source="standard:function-signature" />
+        <error line="147" column="39" source="standard:function-signature" />
+        <error line="147" column="60" source="standard:function-signature" />
+        <error line="147" column="85" source="standard:function-signature" />
+        <error line="188" column="28" source="standard:function-signature" />
+        <error line="188" column="46" source="standard:function-signature" />
+        <error line="188" column="66" source="standard:function-signature" />
+        <error line="188" column="91" source="standard:function-signature" />
+        <error line="232" column="28" source="standard:multiline-expression-wrapping" />
+        <error line="273" column="25" source="standard:chain-method-continuation" />
+        <error line="437" column="21" source="standard:chain-method-continuation" />
+        <error line="476" column="13" source="standard:blank-line-before-declaration" />
+        <error line="476" column="22" source="standard:function-signature" />
+        <error line="476" column="48" source="standard:function-signature" />
+        <error line="476" column="60" source="standard:function-signature" />
+        <error line="477" column="58" source="standard:argument-list-wrapping" />
+        <error line="477" column="77" source="standard:argument-list-wrapping" />
+        <error line="477" column="88" source="standard:argument-list-wrapping" />
+        <error line="477" column="102" source="standard:argument-list-wrapping" />
+        <error line="477" column="115" source="standard:argument-list-wrapping" />
+        <error line="477" column="121" source="standard:max-line-length" />
+        <error line="477" column="132" source="standard:argument-list-wrapping" />
+        <error line="662" column="17" source="standard:chain-method-continuation" />
+        <error line="740" column="31" source="standard:argument-list-wrapping" />
+        <error line="740" column="121" source="standard:max-line-length" />
+        <error line="740" column="152" source="standard:argument-list-wrapping" />
+        <error line="810" column="37" source="standard:chain-method-continuation" />
         <error line="855" column="1" source="standard:indent" />
         <error line="856" column="1" source="standard:indent" />
         <error line="857" column="1" source="standard:indent" />
@@ -1828,11 +1823,11 @@
         <error line="917" column="1" source="standard:indent" />
         <error line="918" column="1" source="standard:indent" />
         <error line="919" column="1" source="standard:indent" />
+        <error line="920" column="1" source="standard:indent" />
         <error line="921" column="1" source="standard:indent" />
         <error line="922" column="1" source="standard:indent" />
         <error line="923" column="1" source="standard:indent" />
         <error line="924" column="1" source="standard:indent" />
-        <error line="925" column="1" source="standard:indent" />
         <error line="926" column="1" source="standard:indent" />
         <error line="927" column="1" source="standard:indent" />
         <error line="928" column="1" source="standard:indent" />
@@ -1843,11 +1838,11 @@
         <error line="933" column="1" source="standard:indent" />
         <error line="934" column="1" source="standard:indent" />
         <error line="935" column="1" source="standard:indent" />
+        <error line="936" column="1" source="standard:indent" />
         <error line="937" column="1" source="standard:indent" />
         <error line="938" column="1" source="standard:indent" />
         <error line="939" column="1" source="standard:indent" />
         <error line="940" column="1" source="standard:indent" />
-        <error line="941" column="1" source="standard:indent" />
         <error line="942" column="1" source="standard:indent" />
         <error line="943" column="1" source="standard:indent" />
         <error line="944" column="1" source="standard:indent" />
@@ -1892,9 +1887,14 @@
         <error line="983" column="1" source="standard:indent" />
         <error line="984" column="1" source="standard:indent" />
         <error line="985" column="1" source="standard:indent" />
-        <error line="1028" column="19" source="standard:property-naming" />
-        <error line="1150" column="21" source="standard:chain-method-continuation" />
-        <error line="1261" column="24" source="standard:multiline-expression-wrapping" />
+        <error line="986" column="1" source="standard:indent" />
+        <error line="987" column="1" source="standard:indent" />
+        <error line="988" column="1" source="standard:indent" />
+        <error line="989" column="1" source="standard:indent" />
+        <error line="990" column="1" source="standard:indent" />
+        <error line="1033" column="19" source="standard:property-naming" />
+        <error line="1155" column="21" source="standard:chain-method-continuation" />
+        <error line="1266" column="24" source="standard:multiline-expression-wrapping" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryStartupStore.kt">
         <error line="11" column="27" source="standard:class-signature" />
@@ -1928,19 +1928,19 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryViewModel.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="54" column="70" source="standard:function-expression-body" />
-        <error line="101" column="32" source="standard:multiline-expression-wrapping" />
-        <error line="158" column="60" source="standard:chain-method-continuation" />
-        <error line="158" column="78" source="standard:chain-method-continuation" />
-        <error line="235" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="267" column="40" source="standard:function-expression-body" />
-        <error line="273" column="45" source="standard:function-expression-body" />
-        <error line="306" column="36" source="standard:chain-method-continuation" />
-        <error line="350" column="36" source="standard:chain-method-continuation" />
-        <error line="382" column="23" source="standard:chain-method-continuation" />
-        <error line="421" column="58" source="standard:function-expression-body" />
-        <error line="442" column="24" source="standard:class-signature" />
-        <error line="442" column="44" source="standard:class-signature" />
+        <error line="55" column="70" source="standard:function-expression-body" />
+        <error line="115" column="32" source="standard:multiline-expression-wrapping" />
+        <error line="176" column="60" source="standard:chain-method-continuation" />
+        <error line="176" column="78" source="standard:chain-method-continuation" />
+        <error line="253" column="23" source="standard:multiline-expression-wrapping" />
+        <error line="308" column="40" source="standard:function-expression-body" />
+        <error line="339" column="36" source="standard:chain-method-continuation" />
+        <error line="383" column="36" source="standard:chain-method-continuation" />
+        <error line="415" column="23" source="standard:chain-method-continuation" />
+        <error line="454" column="58" source="standard:function-expression-body" />
+        <error line="470" column="9" source="standard:blank-line-before-declaration" />
+        <error line="496" column="24" source="standard:class-signature" />
+        <error line="496" column="44" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/RegisteredSystemsStore.kt">
         <error line="10" column="30" source="standard:class-signature" />
@@ -2846,7 +2846,7 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/settings/general/DisplaySettingsSection.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="41" column="72" source="standard:chain-method-continuation" />
+        <error line="42" column="72" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/settings/general/EmulationSettingsSection.kt">
         <error line="27" column="121" source="standard:max-line-length" />
