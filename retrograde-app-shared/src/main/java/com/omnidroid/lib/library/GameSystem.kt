@@ -1995,6 +1995,9 @@ data class GameSystem(
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GAMECUBE),
+                                    1 to arrayListOf(ControllerConfigs.GAMECUBE),
+                                    2 to arrayListOf(ControllerConfigs.GAMECUBE),
+                                    3 to arrayListOf(ControllerConfigs.GAMECUBE),
                                 ),
                             rumbleSupported = true,
                             statesSupported = true,
@@ -2076,6 +2079,24 @@ data class GameSystem(
                             controllerConfigs =
                                 hashMapOf(
                                     0 to
+                                        arrayListOf(
+                                            ControllerConfigs.WII_SIDEWAYS,
+                                            ControllerConfigs.WII_REMOTE,
+                                            ControllerConfigs.WII_CLASSIC,
+                                        ),
+                                    1 to
+                                        arrayListOf(
+                                            ControllerConfigs.WII_SIDEWAYS,
+                                            ControllerConfigs.WII_REMOTE,
+                                            ControllerConfigs.WII_CLASSIC,
+                                        ),
+                                    2 to
+                                        arrayListOf(
+                                            ControllerConfigs.WII_SIDEWAYS,
+                                            ControllerConfigs.WII_REMOTE,
+                                            ControllerConfigs.WII_CLASSIC,
+                                        ),
+                                    3 to
                                         arrayListOf(
                                             ControllerConfigs.WII_SIDEWAYS,
                                             ControllerConfigs.WII_REMOTE,
