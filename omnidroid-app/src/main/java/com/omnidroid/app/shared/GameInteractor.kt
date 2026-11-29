@@ -44,28 +44,22 @@ class GameInteractor(
     private val appScope get() = OmnidroidApplication.scope(activity.activity())
 
     fun onGamePlay(game: Game) {
-        if (!ensureNotBusy()) {
-            return
-        }
         if (!game.isAvailable) {
             activity.activity().displayToast(R.string.game_unavailable)
             return
         }
         withNotificationsPermission {
-            gameLauncher.launchGameAsync(activity.activity(), game, true, useLeanback)
+            gameLauncher.launchGameAsync(activity.activity(), game, true, useLeanback, busy = activity)
         }
     }
 
     fun onGameRestart(game: Game) {
-        if (!ensureNotBusy()) {
-            return
-        }
         if (!game.isAvailable) {
             activity.activity().displayToast(R.string.game_unavailable)
             return
         }
         withNotificationsPermission {
-            gameLauncher.launchGameAsync(activity.activity(), game, false, useLeanback)
+            gameLauncher.launchGameAsync(activity.activity(), game, false, useLeanback, busy = activity)
         }
     }
 
@@ -248,13 +242,5 @@ class GameInteractor(
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         runCatching { context.startActivity(intent) }
             .onFailure { context.displayDetailsSettingsScreen() }
-    }
-
-    private fun ensureNotBusy(): Boolean {
-        if (activity.isBusy()) {
-            activity.activity().displayToast(R.string.game_interactory_busy)
-            return false
-        }
-        return true
     }
 }

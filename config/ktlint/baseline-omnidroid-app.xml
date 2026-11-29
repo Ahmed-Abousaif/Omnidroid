@@ -2697,7 +2697,7 @@
         <error line="13" column="21" source="standard:class-signature" />
         <error line="13" column="40" source="standard:class-signature" />
         <error line="17" column="70" source="standard:function-expression-body" />
-        <error line="27" column="45" source="standard:chain-method-continuation" />
+        <error line="33" column="13" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/profile/ConsoleAchievementsStore.kt">
         <error line="43" column="29" source="standard:multiline-expression-wrapping" />
