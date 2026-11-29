@@ -473,6 +473,9 @@ private class SortMenuState {
 
     /** The sort button, so a controller lands back on it when the menu closes. */
     val button = FocusRequester()
+
+    /** The current sort's option, where a controller lands in the open menu. */
+    val selected = FocusRequester()
 }
 
 @Composable
@@ -518,6 +521,8 @@ private fun SortMenuControllerNavigation(menu: SortMenuState) {
         controller.setHints(hints)
         controller.onBack = { menu.open = false }
         controller.onOptions = { menu.open = false }
+        // Opened by touch, the menu can't take focus yet; the first D-pad press then lands here.
+        controller.contentFocusRequester = menu.selected
     }
     DisposableEffect(parent, controller) {
         parent.modalNavigation = controller
@@ -548,9 +553,8 @@ private fun LibrarySortMenu(
     val gap = with(density) { 6.dp.roundToPx() }
     val edge = with(density) { 8.dp.roundToPx() }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val selectedRequester = remember { FocusRequester() }
     LaunchedEffect(menu.open) {
-        if (menu.open) runCatching { selectedRequester.requestFocus() }
+        if (menu.open) runCatching { menu.selected.requestFocus() }
     }
     Layout(
         modifier =
@@ -596,7 +600,7 @@ private fun LibrarySortMenu(
                                     onSortChange(option)
                                 },
                                 modifier =
-                                    if (option == sort) Modifier.focusRequester(selectedRequester) else Modifier,
+                                    if (option == sort) Modifier.focusRequester(menu.selected) else Modifier,
                             )
                         }
                     }
