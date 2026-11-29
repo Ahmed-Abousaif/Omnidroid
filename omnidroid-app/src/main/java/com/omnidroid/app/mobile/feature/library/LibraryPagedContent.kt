@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -25,12 +26,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -273,4 +277,63 @@ internal fun libraryCoverPrefetchRange(
     } else {
         (first - ahead).coerceAtLeast(0)..(first - 1).coerceAtMost(count - 1)
     }
+}
+
+fun libraryGridRows(zoomDensity: Int, availableHeight: Dp, isSquare: Boolean = false): Int {
+    if (isSquare) {
+        return when (zoomDensity) {
+            0 -> 2
+            1 -> 3
+            else -> 4
+        }
+    }
+    val h = availableHeight.value
+    return when {
+        h < 440f -> {
+            when (zoomDensity) {
+                0 -> 1
+                1 -> 2
+                else -> 3
+            }
+        }
+        h < 640f -> {
+            when (zoomDensity) {
+                0 -> 2
+                1 -> 3
+                else -> 5
+            }
+        }
+        h < 880f -> {
+            when (zoomDensity) {
+                0 -> 3
+                1 -> 5
+                else -> 7
+            }
+        }
+        else -> {
+            when (zoomDensity) {
+                0 -> 3
+                1 -> (h / 140f).toInt().coerceIn(5, 6)
+                else -> (h / 90f).toInt().coerceIn(7, 9)
+            }
+        }
+    }
+}
+
+fun libraryPortraitColumns(zoomDensity: Int, availableWidth: Dp, isSquare: Boolean = false): Int {
+    if (isSquare) {
+        return when (zoomDensity) {
+            0 -> 3
+            1 -> 4
+            else -> 5
+        }
+    }
+    val w = availableWidth.value
+    val cardWidth =
+        when (zoomDensity) {
+            0 -> if (w < 400f) 110f else 150f
+            1 -> if (w < 400f) 85f else 112f
+            else -> if (w < 400f) 65f else 84f
+        }
+    return (w / cardWidth).toInt().coerceIn(2, 6)
 }

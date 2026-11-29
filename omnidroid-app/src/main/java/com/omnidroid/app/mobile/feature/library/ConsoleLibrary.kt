@@ -33,10 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +44,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,7 +71,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -86,7 +81,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -102,9 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.offset
 import androidx.paging.compose.LazyPagingItems
-import coil.compose.AsyncImage
 import com.omnidroid.R
-import com.omnidroid.app.mobile.feature.gamedetails.PlayTimeStore
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
@@ -112,25 +104,20 @@ import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
-import com.omnidroid.app.mobile.shared.compose.ui.homeChromeColor
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.selectionGlow
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.mobile.shared.controller.reportControllerGame
-import com.omnidroid.app.shared.covers.backdropRequest
-import com.omnidroid.app.shared.library.GameStatsCache
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.GameSystem
-import com.omnidroid.lib.library.db.dao.GamePlayStats
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metaSystemID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -934,158 +921,6 @@ private fun ConsolePortraitCard(
 }
 
 @Composable
-internal fun LibraryGameSubtext(
-    game: Game,
-    modifier: Modifier = Modifier,
-    tint: Color = chromeColors.muted,
-    hasShadow: Boolean = false,
-) {
-    val context = LocalContext.current
-    val subtitle =
-        remember(game.id, game.systemId, game.developer) {
-            GameUtils.getGameSubtitle(context, game).trim()
-        }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text(
-                text = "-",
-                style = MaterialTheme.typography.labelMedium,
-                color = tint,
-            )
-        }
-        ConsoleGameStats(
-            game = game,
-            tint = tint,
-            hasShadow = hasShadow,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        )
-    }
-}
-
-@Composable
-internal fun ConsoleGameStats(
-    game: Game,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    hasShadow: Boolean = false,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(10.dp),
-) {
-    val context = LocalContext.current
-    val playTimeStore = remember(context) { PlayTimeStore(context) }
-    val initialPlayTime = remember(game.id) { playTimeStore.get(game.id) }
-    // One shared query for all rows instead of a Room observer per visible row.
-    val allStats by remember(context) { GameStatsCache.observe(context) }.collectAsState()
-    val stats = allStats[game.id] ?: GamePlayStats(totalDurationMs = initialPlayTime)
-
-    val totalPlayTimeMs = maxOf(stats.totalDurationMs, initialPlayTime)
-    val sessionCount = maxOf(stats.sessionCount, if (totalPlayTimeMs > 0L) 1 else 0)
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = horizontalArrangement,
-    ) {
-        ConsoleStatItem(
-            icon = Icons.Outlined.SportsEsports,
-            text = "$sessionCount",
-            tint = tint,
-            hasShadow = hasShadow,
-        )
-        ConsoleStatItem(
-            icon = Icons.Outlined.Timer,
-            text = formatPlayTime(totalPlayTimeMs),
-            tint = tint,
-            hasShadow = hasShadow,
-        )
-        ConsoleStatItem(
-            icon = Icons.Outlined.EmojiEvents,
-            text = "0/0",
-            tint = tint,
-            hasShadow = hasShadow,
-        )
-    }
-}
-
-@Composable
-private fun ConsolePortraitGameStats(
-    game: Game,
-    modifier: Modifier = Modifier,
-) {
-    ConsoleGameStats(
-        game = game,
-        tint = Color.White.copy(alpha = 0.72f),
-        hasShadow = true,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-internal fun ConsoleStatItem(
-    icon: ImageVector,
-    text: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    hasShadow: Boolean = false,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            text = text,
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Medium,
-                    shadow =
-                        if (hasShadow) {
-                            Shadow(
-                                color = Color.Black,
-                                offset = Offset(0f, 1f),
-                                blurRadius = 4f,
-                            )
-                        } else {
-                            null
-                        },
-                ),
-            color = tint,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
-internal fun formatPlayTime(playTimeMs: Long): String {
-    if (playTimeMs <= 0L) return "0m"
-    val hours = TimeUnit.MILLISECONDS.toHours(playTimeMs)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(playTimeMs) % 60
-    return when {
-        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
-        hours > 0 -> "${hours}h"
-        minutes > 0 -> "${minutes}m"
-        else -> "< 1m"
-    }
-}
-
-@Composable
 private fun ConsoleSystemBanner(
     game: Game,
     modifier: Modifier = Modifier,
@@ -1302,74 +1137,6 @@ private fun ConsoleStartButton(
     }
 }
 
-/** Blurred cover of the selected game, meant to sit behind the whole library chrome. */
-@Composable
-internal fun ConsoleBackdrop(
-    game: Game?,
-    modifier: Modifier = Modifier,
-    preferredCoverUrl: String? = null,
-) {
-    BoxWithConstraints(modifier = modifier) {
-        val context = LocalContext.current
-        val longest = maxOf(maxWidth.value, maxHeight.value, 1f)
-        val width = (128f * maxWidth.value / longest).roundToInt().coerceIn(1, 128)
-        val height = (128f * maxHeight.value / longest).roundToInt().coerceIn(1, 128)
-        val radius = (36f * 128f / longest).roundToInt().coerceIn(1, 32)
-        val request =
-            remember(
-                game?.id,
-                game?.coverFrontUrl,
-                game?.customCoverPath,
-                preferredCoverUrl,
-                width,
-                height,
-                radius,
-                context,
-            ) {
-                game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) }
-            }
-        val fallback = ColorPainter(homeChromeColor)
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds,
-            alpha = 0.5f,
-            fallback = fallback,
-            error = fallback,
-        )
-        val chrome = homeChromeColor
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to chrome.copy(alpha = 0.35f),
-                            0.6f to chrome.copy(alpha = 0.65f),
-                            1f to chrome.copy(alpha = 0.95f),
-                        ),
-                    ),
-        )
-    }
-}
-
-/** Extends the content upward by [amount], so it can reach under chrome laid over this area. */
-internal fun Modifier.bleedTop(amount: Dp): Modifier =
-    layout { measurable, constraints ->
-        val extra = amount.roundToPx().coerceAtLeast(0)
-        val placeable =
-            measurable.measure(
-                constraints.copy(
-                    minHeight = constraints.minHeight + extra,
-                    maxHeight = constraints.maxHeight + extra,
-                ),
-            )
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            placeable.place(0, -extra)
-        }
-    }
-
 /**
  * Lays the content out at a fixed size and scales it into the available bounds, so covers are
  * decoded at the selected card's resolution even while the card is small.
@@ -1413,3 +1180,16 @@ private fun consoleCoverSharedBounds(
 /** The console view's main button starts a game, or continues the one played last. */
 private fun consoleActionLabel(continued: Boolean): Int =
     if (continued) R.string.continue_playing else R.string.library_console_start
+
+@Composable
+private fun ConsolePortraitGameStats(
+    game: Game,
+    modifier: Modifier = Modifier,
+) {
+    ConsoleGameStats(
+        game = game,
+        tint = Color.White.copy(alpha = 0.72f),
+        hasShadow = true,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
