@@ -587,8 +587,9 @@ private fun LibrarySortMenu(
                             Modifier
                                 .width(IntrinsicSize.Max)
                                 .padding(vertical = 8.dp)
-                                // A controller stays on the options while the menu is open.
-                                .focusProperties { onExit = { cancelFocusChange() } }
+                                // A controller stays on the options while the menu is open; once it
+                                // closes, focus may leave for the sort button.
+                                .focusProperties { onExit = { if (menu.open) cancelFocusChange() } }
                                 .focusGroup(),
                     ) {
                         LibrarySort.entries.forEach { option ->
