@@ -55,6 +55,7 @@ import com.omnidroid.app.mobile.feature.library.BottomConsoleBar
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.calculateAdaptiveLayoutSpec
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
@@ -110,7 +111,8 @@ fun UiScalePreviewScreen(
                 calculateAdaptiveLayoutSpec(screenWidth, screenHeight, currentScale)
             }
         val libraryTopPadding =
-            if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
+            adaptiveSpec.topBarTopInset +
+                if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
 
         CompositionLocalProvider(
             LocalAdaptiveLayout provides adaptiveSpec,

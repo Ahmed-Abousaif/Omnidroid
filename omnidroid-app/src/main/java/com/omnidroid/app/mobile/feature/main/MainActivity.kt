@@ -94,6 +94,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.calculateAdaptiveLayoutSpec
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeColor
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBar
@@ -556,8 +557,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val portrait = maxHeight > maxWidth
             val portraitColumnWidth = maxWidth
             val libraryTopPadding =
-                if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
-            val standardTopPadding = adaptiveSpec.topBarRowHeight
+                adaptiveSpec.topBarTopInset +
+                    if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
+            val standardTopPadding = adaptiveSpec.topBarTopInset + adaptiveSpec.topBarRowHeight
             CompositionLocalProvider(
                 LocalControllerNavigation provides controllerNav,
                 LocalAdaptiveLayout provides adaptiveSpec,
