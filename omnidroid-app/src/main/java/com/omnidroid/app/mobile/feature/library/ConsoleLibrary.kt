@@ -84,6 +84,11 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import com.omnidroid.app.mobile.shared.controller.reportControllerGame
+import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -306,6 +311,10 @@ internal fun ConsoleLibrary(
         items.gameAt(state.selectedIndex)?.let(onPlayGame)
     }
 
+    // Down moves from the carousel to its Start / favourite / settings buttons, and Up back.
+    val actionFocus = remember(focusRequester) { ConsoleActionFocus(carousel = focusRequester) }
+    val focusActions: () -> Boolean = { runCatching { actionFocus.actions.requestFocus() }.isSuccess }
+
     val adaptiveSpec = LocalAdaptiveLayout.current
     BoxWithConstraints(
         modifier =
@@ -315,66 +324,83 @@ internal fun ConsoleLibrary(
                 .onFocusChanged { focusState ->
                     hasFocus = focusState.isFocused
                     if (!focusState.isFocused) navigation?.setFocusedGame(null)
-                }.onKeyEvent { event -> handleCarouselKey(event, state, scope, playSelected) }
+                }
+                // Only while the carousel itself has focus: keys its buttons (children) don't use
+                // bubble up here, and must not move the carousel.
+                .onKeyEvent { event -> hasFocus && handleCarouselKey(event, state, scope, playSelected, focusActions) }
                 .focusable(),
     ) {
-        val carouselRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
-        val isSmallSquarish =
-            (adaptiveSpec.isCompact || maxHeight <= 500.dp) &&
-                (adaptiveSpec.isSquare || carouselRatio <= 1.45f)
+        CompositionLocalProvider(LocalConsoleActionFocus provides actionFocus) {
+            val carouselRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
+            val isSmallSquarish =
+                (adaptiveSpec.isCompact || maxHeight <= 500.dp) &&
+                    (adaptiveSpec.isSquare || carouselRatio <= 1.45f)
 
-        if (portrait) {
-            ConsolePortraitCarousel(
-                state = state,
-                items = items,
-                selectedIndex = selectedIndex,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                showControllerGlyph = showControllerGlyph,
-                onCardClick = onCardClick,
-                onGameLongClick = onGameLongClick,
-                onFavoriteToggle = onFavoriteToggle,
-                onPlay = playSelected,
-                showButtons = true,
-            )
-        } else if (isSmallSquarish) {
-            ConsolePortraitCarousel(
-                state = state,
-                items = items,
-                selectedIndex = selectedIndex,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                showControllerGlyph = showControllerGlyph,
-                onCardClick = onCardClick,
-                onGameLongClick = onGameLongClick,
-                onFavoriteToggle = onFavoriteToggle,
-                onPlay = playSelected,
-                showButtons = false,
-            )
-        } else {
-            ConsoleLandscapeCarousel(
-                state = state,
-                items = items,
-                selectedIndex = selectedIndex,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                showControllerGlyph = showControllerGlyph,
-                onCardClick = onCardClick,
-                onGameLongClick = onGameLongClick,
-                onFavoriteToggle = onFavoriteToggle,
-                onPlay = playSelected,
-            )
+            if (portrait) {
+                ConsolePortraitCarousel(
+                    state = state,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    showControllerGlyph = showControllerGlyph,
+                    onCardClick = onCardClick,
+                    onGameLongClick = onGameLongClick,
+                    onFavoriteToggle = onFavoriteToggle,
+                    onPlay = playSelected,
+                    showButtons = true,
+                )
+            } else if (isSmallSquarish) {
+                ConsolePortraitCarousel(
+                    state = state,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    showControllerGlyph = showControllerGlyph,
+                    onCardClick = onCardClick,
+                    onGameLongClick = onGameLongClick,
+                    onFavoriteToggle = onFavoriteToggle,
+                    onPlay = playSelected,
+                    showButtons = false,
+                )
+            } else {
+                ConsoleLandscapeCarousel(
+                    state = state,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    showControllerGlyph = showControllerGlyph,
+                    onCardClick = onCardClick,
+                    onGameLongClick = onGameLongClick,
+                    onFavoriteToggle = onFavoriteToggle,
+                    onPlay = playSelected,
+                )
+            }
         }
     }
 }
+
+/** Focus targets for moving between the carousel and its action buttons with a controller. */
+private class ConsoleActionFocus(
+    val carousel: FocusRequester,
+) {
+    val actions = FocusRequester()
+}
+
+private val LocalConsoleActionFocus = staticCompositionLocalOf<ConsoleActionFocus?> { null }
 
 private fun handleCarouselKey(
     event: KeyEvent,
     state: ConsoleCarouselState,
     scope: CoroutineScope,
     onConfirm: () -> Unit,
+    onDown: () -> Boolean,
 ): Boolean {
     return when (event.key) {
+        // Only counts as handled when focus reaches the buttons; otherwise focus moves on as before.
+        Key.DirectionDown -> event.type == KeyEventType.KeyDown && onDown()
         // At either end the key is left unconsumed so focus can move on to the console rail.
         Key.DirectionLeft -> {
             if (event.type != KeyEventType.KeyDown || state.targetIndex <= 0) return false
@@ -1166,13 +1192,23 @@ private fun ConsoleActions(
 ) {
     // Paging only re-emits the game after the database write lands, so flip the heart immediately.
     var favorite by remember(game?.id, game?.isFavorite) { mutableStateOf(game?.isFavorite == true) }
+    val focus = LocalConsoleActionFocus.current
+    // While a button has focus, the game it acts on stays the controller's focused game.
+    val reportGame = if (game != null) Modifier.reportControllerGame(game) else Modifier
     Row(
-        modifier = modifier,
+        modifier =
+            modifier.onPreviewKeyEvent { event ->
+                // Up returns to the carousel; Left/Right move between the buttons as usual.
+                if (focus == null || event.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown) runCatching { focus.carousel.requestFocus() }
+                true
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ConsoleStartButton(
             label = label,
             showControllerGlyph = showControllerGlyph,
+            modifier = (if (focus != null) Modifier.focusRequester(focus.actions) else Modifier).then(reportGame),
             onClick = onPlay,
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -1188,6 +1224,7 @@ private fun ConsoleActions(
                     },
                 ),
             tint = if (favorite) libraryAccentColor else chromeColors.muted,
+            modifier = reportGame,
             onClick = {
                 game?.let {
                     favorite = !favorite
@@ -1199,6 +1236,7 @@ private fun ConsoleActions(
         ConsoleIconButton(
             imageVector = Icons.Outlined.Settings,
             contentDescription = stringResource(R.string.game_settings),
+            modifier = reportGame,
             onClick = onSettings,
         )
     }
@@ -1209,14 +1247,15 @@ private fun ConsoleIconButton(
     imageVector: ImageVector,
     contentDescription: String,
     tint: Color = chromeColors.muted,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         modifier =
-            Modifier
+            modifier
                 .size(ConsoleActionHeight)
-                .focusProperties { canFocus = false },
+                .controllerFocusGlow(ConsoleActionShape),
         shape = ConsoleActionShape,
         color = chromeColors.iconButton,
         border = BorderStroke(1.dp, chromeColors.iconButtonBorder),
@@ -1246,7 +1285,7 @@ private fun ConsoleStartButton(
             modifier
                 .height(ConsoleActionHeight)
                 .widthIn(min = ConsoleStartMinWidth)
-                .focusProperties { canFocus = false },
+                .controllerFocusGlow(ConsoleActionShape),
         shape = ConsoleActionShape,
         color = libraryAccentColor,
         shadowElevation = 6.dp,

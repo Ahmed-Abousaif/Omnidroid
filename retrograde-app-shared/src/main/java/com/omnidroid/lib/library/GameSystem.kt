@@ -1581,7 +1581,9 @@ data class GameSystem(
                                     CoreVariable("citra_shaders_accurate_mul", "disabled"),
                                     CoreVariable("citra_enable_touch_touchscreen", "enabled"),
                                     CoreVariable("citra_enable_mouse_touchscreen", "disabled"),
-                                    CoreVariable("citra_use_disk_shader_cache", "disabled"),
+                                    // Without the disk cache every shader is compiled again each session, so
+                                    // each new scene stutters while it builds; with it only the first visit does.
+                                    CoreVariable("citra_use_disk_shader_cache", "enabled"),
                                     CoreVariable("citra_graphics_api", "OpenGL"),
                                 ),
                             exposedSettings =

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import com.omnidroid.R
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.library.PendingOperationsMonitor
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -193,6 +195,10 @@ class LibraryViewModel(
                     gamesPagingSource(filter, query, sort)
                 }.flow
             }.cachedIn(viewModelScope)
+            // The pinned Continue tile already shows the last played game, so its ordinary copy is left out.
+            .combine(pinnedContinueId()) { games, pinnedId ->
+                if (pinnedId == null) games else games.filter { it.id != pinnedId }
+            }
 
     init {
         // Leave the startup view if the user changes it while already looking at it.
@@ -386,6 +392,11 @@ class LibraryViewModel(
 
     private fun continueGame(): Flow<List<Game>> = retrogradeDb.gameDao().selectLastPlayed()
 
+    private fun pinnedContinueId(): Flow<Int?> =
+        combine(filterFlow, searchQueryFlow, continueGame()) { filter, query, lastPlayed ->
+            pinnedContinueGameId(filter, query, lastPlayed.firstOrNull())
+        }.distinctUntilChanged()
+
     private fun gamesPagingSource(
         filter: LibraryFilter,
         query: String,
@@ -434,3 +445,13 @@ enum class LibrarySort(val order: GameOrder) {
     RECENTLY_PLAYED(GameOrder.RECENTLY_PLAYED),
     FAVORITES_FIRST(GameOrder.FAVORITES_FIRST),
 }
+
+/**
+ * The game shown as the pinned Continue tile, which the library shows for every game with no search,
+ * or null when there is none. Must match the screen's condition for showing the tile.
+ */
+internal fun pinnedContinueGameId(
+    filter: LibraryFilter,
+    query: String,
+    lastPlayed: Game?,
+): Int? = lastPlayed?.id?.takeIf { filter is LibraryFilter.All && query.isBlank() }

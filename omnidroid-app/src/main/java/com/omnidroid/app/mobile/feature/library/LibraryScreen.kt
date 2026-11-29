@@ -731,10 +731,7 @@ private fun LibraryGames(
     val navigation = LocalControllerNavigation.current
     navigation?.contentFocusRequester = firstItemRequester
     val continueGame = state.continueGame
-    val showContinue =
-        state.filter is LibraryFilter.All &&
-            state.searchQuery.isBlank() &&
-            continueGame != null
+    val showContinue = pinnedContinueGameId(state.filter, state.searchQuery, continueGame) != null
     LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout) {
         if (requestInitialFocus && (games.itemCount > 0 || showContinue)) {
             runCatching { firstItemRequester.requestFocus() }
