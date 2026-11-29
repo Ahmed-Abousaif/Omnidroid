@@ -92,6 +92,34 @@ fun LibraryScreen(
         val consoleBarAtBottom = portrait || state.consoleBarBottomInLandscape
         // Whether a controller is in the console bar or rail, so the games don't pull focus back.
         var dockFocused by remember { mutableStateOf(false) }
+        // The same games in either arrangement; only the dock around them differs.
+        val libraryGames: @Composable (Modifier) -> Unit = { gamesModifier ->
+            LibraryGames(
+                modifier = gamesModifier,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                state = state,
+                games = games,
+                onGameClick = onGameClick,
+                onOpenContinueGame = onOpenContinueGame,
+                onContinueClick = onContinueClick,
+                onGameLongClick = onGameLongClick,
+                onFavoriteToggle = onFavoriteToggle,
+                onSync = { viewModel.syncLibrary(it) },
+                onClearSearch = { viewModel.clearSearchQuery() },
+                onZoomDensityChange = { viewModel.setZoomDensity(it) },
+                onListZoomChange = { viewModel.setListZoom(it) },
+                onLayoutChange = { viewModel.setLayout(it) },
+                onBackdropGameChange = { backdropGame = it },
+                consoleSelection = consoleSelection,
+                pagedScrollState = pagedScrollState,
+                requestInitialFocus = controllerConnected,
+                dockFocused = { dockFocused },
+                showZoomBar = !controllerConnected,
+                portrait = portrait,
+                consoleBarAtBottom = consoleBarAtBottom,
+            )
+        }
         if (state.layout == LibraryLayout.CONSOLE) {
             ConsoleBackdrop(
                 game = backdropGame,
@@ -118,31 +146,7 @@ fun LibraryScreen(
                         .fillMaxHeight()
                         .align(Alignment.TopCenter),
             ) {
-                LibraryGames(
-                    modifier = Modifier.weight(1f),
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    state = state,
-                    games = games,
-                    onGameClick = onGameClick,
-                    onOpenContinueGame = onOpenContinueGame,
-                    onContinueClick = onContinueClick,
-                    onGameLongClick = onGameLongClick,
-                    onFavoriteToggle = onFavoriteToggle,
-                    onSync = { viewModel.syncLibrary(it) },
-                    onClearSearch = { viewModel.clearSearchQuery() },
-                    onZoomDensityChange = { viewModel.setZoomDensity(it) },
-                    onListZoomChange = { viewModel.setListZoom(it) },
-                    onLayoutChange = { viewModel.setLayout(it) },
-                    onBackdropGameChange = { backdropGame = it },
-                    consoleSelection = consoleSelection,
-                    pagedScrollState = pagedScrollState,
-                    requestInitialFocus = controllerConnected,
-                    dockFocused = { dockFocused },
-                    showZoomBar = !controllerConnected,
-                    portrait = portrait,
-                    consoleBarAtBottom = true,
-                )
+                libraryGames(Modifier.weight(1f))
                 BottomConsoleBar(
                     modifier = Modifier.onFocusChanged { dockFocused = it.hasFocus },
                     filter = state.filter,
@@ -173,31 +177,7 @@ fun LibraryScreen(
                     onConsoleLongClick = { startupTarget = it },
                     onAddConsole = onAddConsole,
                 )
-                LibraryGames(
-                    modifier = Modifier.weight(1f),
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    state = state,
-                    games = games,
-                    onGameClick = onGameClick,
-                    onOpenContinueGame = onOpenContinueGame,
-                    onContinueClick = onContinueClick,
-                    onGameLongClick = onGameLongClick,
-                    onFavoriteToggle = onFavoriteToggle,
-                    onSync = { viewModel.syncLibrary(it) },
-                    onClearSearch = { viewModel.clearSearchQuery() },
-                    onZoomDensityChange = { viewModel.setZoomDensity(it) },
-                    onListZoomChange = { viewModel.setListZoom(it) },
-                    onLayoutChange = { viewModel.setLayout(it) },
-                    onBackdropGameChange = { backdropGame = it },
-                    consoleSelection = consoleSelection,
-                    pagedScrollState = pagedScrollState,
-                    requestInitialFocus = controllerConnected,
-                    dockFocused = { dockFocused },
-                    showZoomBar = !controllerConnected,
-                    portrait = false,
-                    consoleBarAtBottom = false,
-                )
+                libraryGames(Modifier.weight(1f))
             }
         }
 

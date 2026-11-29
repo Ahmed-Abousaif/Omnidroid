@@ -105,38 +105,16 @@ internal fun LibrarySidebar(
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val selectedRequester = remember { FocusRequester() }
-    var railFocused by remember { mutableStateOf(false) }
-    FollowSelectionWithFocus(filter, { railFocused }, selectedRequester)
     Column(
         modifier =
             modifier
                 .fillMaxHeight()
                 .width(adaptiveSpec.sidebarWidth)
                 .padding(vertical = if (adaptiveSpec.isCompact) 6.dp else 12.dp)
-                .onFocusChanged { railFocused = it.hasFocus }
-                .dockEnterOnSelected(selectedRequester)
-                .focusGroup(),
+                .dockFocusGroup(filter, selectedRequester),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SidebarIconButton(
-            selected = filter is LibraryFilter.Favorites,
-            icon = if (filter is LibraryFilter.Favorites) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            contentDescription = stringResource(R.string.favorites),
-            onClick = { onFilterSelected(LibraryFilter.Favorites) },
-            pinned = startupFilter is LibraryFilter.Favorites,
-            selectOnFocus = true,
-            selectedRequester = selectedRequester,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        SidebarIconButton(
-            selected = filter is LibraryFilter.All,
-            icon = Icons.Filled.GridView,
-            contentDescription = stringResource(R.string.show_all),
-            onClick = { onFilterSelected(LibraryFilter.All) },
-            selectOnFocus = true,
-            selectedRequester = selectedRequester,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+        DockFilterButtons(filter, startupFilter, onFilterSelected, selectedRequester, gap = Modifier.height(4.dp))
         HorizontalDivider(
             modifier = Modifier.width((if (adaptiveSpec.isCompact) 20.dp else 28.dp) * adaptiveSpec.uiScale),
             color = chromeColors.divider,
@@ -175,6 +153,53 @@ internal fun LibrarySidebar(
             )
         }
     }
+}
+
+/** Favorites and All, the filters both docks start with, each followed by [gap]. */
+@Composable
+private fun DockFilterButtons(
+    filter: LibraryFilter,
+    startupFilter: LibraryFilter,
+    onFilterSelected: (LibraryFilter) -> Unit,
+    selectedRequester: FocusRequester,
+    gap: Modifier,
+) {
+    SidebarIconButton(
+        selected = filter is LibraryFilter.Favorites,
+        icon = if (filter is LibraryFilter.Favorites) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+        contentDescription = stringResource(R.string.favorites),
+        onClick = { onFilterSelected(LibraryFilter.Favorites) },
+        pinned = startupFilter is LibraryFilter.Favorites,
+        selectOnFocus = true,
+        selectedRequester = selectedRequester,
+    )
+    Spacer(modifier = gap)
+    SidebarIconButton(
+        selected = filter is LibraryFilter.All,
+        icon = Icons.Filled.GridView,
+        contentDescription = stringResource(R.string.show_all),
+        onClick = { onFilterSelected(LibraryFilter.All) },
+        selectOnFocus = true,
+        selectedRequester = selectedRequester,
+    )
+    Spacer(modifier = gap)
+}
+
+/**
+ * Either dock's focus group: entering it lands on the selected button, and while it has focus that
+ * button follows L1/R1.
+ */
+@Composable
+private fun Modifier.dockFocusGroup(
+    filter: LibraryFilter,
+    selectedRequester: FocusRequester,
+    horizontal: Boolean = false,
+): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    FollowSelectionWithFocus(filter, { focused }, selectedRequester)
+    return onFocusChanged { focused = it.hasFocus }
+        .dockEnterOnSelected(selectedRequester, horizontal)
+        .focusGroup()
 }
 
 private val DockFadeLength = 14.dp
@@ -350,8 +375,6 @@ internal fun BottomConsoleBar(
     val adaptiveSpec = LocalAdaptiveLayout.current
     val listState = rememberLazyListState()
     val selectedRequester = remember { FocusRequester() }
-    var barFocused by remember { mutableStateOf(false) }
-    FollowSelectionWithFocus(filter, { barFocused }, selectedRequester)
     val selectedSystemIndex =
         (filter as? LibraryFilter.System)?.let { systems.indexOf(it.metaSystemID) } ?: -1
     LaunchedEffect(selectedSystemIndex, systems.size) {
@@ -377,30 +400,10 @@ internal fun BottomConsoleBar(
                     bottom = adaptiveSpec.chromeEdgeGap,
                 )
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
-                .onFocusChanged { barFocused = it.hasFocus }
-                .dockEnterOnSelected(selectedRequester, horizontal = true)
-                .focusGroup(),
+                .dockFocusGroup(filter, selectedRequester, horizontal = true),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SidebarIconButton(
-            selected = filter is LibraryFilter.Favorites,
-            icon = if (filter is LibraryFilter.Favorites) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            contentDescription = stringResource(R.string.favorites),
-            onClick = { onFilterSelected(LibraryFilter.Favorites) },
-            pinned = startupFilter is LibraryFilter.Favorites,
-            selectOnFocus = true,
-            selectedRequester = selectedRequester,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        SidebarIconButton(
-            selected = filter is LibraryFilter.All,
-            icon = Icons.Filled.GridView,
-            contentDescription = stringResource(R.string.show_all),
-            onClick = { onFilterSelected(LibraryFilter.All) },
-            selectOnFocus = true,
-            selectedRequester = selectedRequester,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
+        DockFilterButtons(filter, startupFilter, onFilterSelected, selectedRequester, gap = Modifier.width(8.dp))
         Box(
             modifier =
                 Modifier

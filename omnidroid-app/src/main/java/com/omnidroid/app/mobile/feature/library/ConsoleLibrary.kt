@@ -320,7 +320,8 @@ internal fun ConsoleLibrary(
                 (adaptiveSpec.isCompact || maxHeight <= 500.dp) &&
                     (adaptiveSpec.isSquare || carouselRatio <= 1.45f)
 
-            if (portrait) {
+            // Small, squarish landscape screens use the portrait carousel without its buttons.
+            if (portrait || isSmallSquarish) {
                 ConsolePortraitCarousel(
                     state = state,
                     items = items,
@@ -332,21 +333,7 @@ internal fun ConsoleLibrary(
                     onGameLongClick = onGameLongClick,
                     onFavoriteToggle = onFavoriteToggle,
                     onPlay = playSelected,
-                    showButtons = true,
-                )
-            } else if (isSmallSquarish) {
-                ConsolePortraitCarousel(
-                    state = state,
-                    items = items,
-                    selectedIndex = selectedIndex,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    showControllerGlyph = showControllerGlyph,
-                    onCardClick = onCardClick,
-                    onGameLongClick = onGameLongClick,
-                    onFavoriteToggle = onFavoriteToggle,
-                    onPlay = playSelected,
-                    showButtons = false,
+                    showButtons = portrait,
                 )
             } else {
                 ConsoleLandscapeCarousel(
@@ -495,15 +482,13 @@ private fun ConsoleLandscapeCarousel(
                                 if (coverTransitioning) 0f else state.focusOf(index)
                             },
                             sharedModifier =
-                                game?.let {
-                                    consoleCoverSharedBounds(
-                                        sharedTransitionScope,
-                                        animatedVisibilityScope,
-                                        it,
-                                        LandscapeCardCorner,
-                                        GameCoverOrigin.of(continued = items.isFeatured(index)),
-                                    )
-                                } ?: Modifier,
+                                consoleCoverSharedBounds(
+                                    sharedTransitionScope,
+                                    animatedVisibilityScope,
+                                    game,
+                                    LandscapeCardCorner,
+                                    continued = items.isFeatured(index),
+                                ),
                             onClick = { game?.let { onCardClick(index, it) } },
                             onLongClick = { game?.let(onGameLongClick) },
                         )
@@ -765,15 +750,13 @@ private fun ConsolePortraitCarousel(
                                 if (coverTransitioning) 0f else state.focusOf(index)
                             },
                             sharedModifier =
-                                game?.let {
-                                    consoleCoverSharedBounds(
-                                        sharedTransitionScope,
-                                        animatedVisibilityScope,
-                                        it,
-                                        PortraitCardCorner,
-                                        GameCoverOrigin.of(continued = items.isFeatured(index)),
-                                    )
-                                } ?: Modifier,
+                                consoleCoverSharedBounds(
+                                    sharedTransitionScope,
+                                    animatedVisibilityScope,
+                                    game,
+                                    PortraitCardCorner,
+                                    continued = items.isFeatured(index),
+                                ),
                             onClick = { game?.let { onCardClick(index, it) } },
                             onLongClick = { game?.let(onGameLongClick) },
                         )
@@ -1169,11 +1152,13 @@ private fun systemColor(game: Game): Color =
 private fun consoleCoverSharedBounds(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
-    game: Game,
+    game: Game?,
     corner: Dp,
-    origin: GameCoverOrigin,
+    continued: Boolean,
 ): Modifier {
+    if (game == null) return Modifier
     val cornerAnim by libraryCoverCorner(animatedVisibilityScope, game.id, corner)
+    val origin = GameCoverOrigin.of(continued)
     return Modifier.gameCoverSharedBounds(sharedTransitionScope, animatedVisibilityScope, game.id, cornerAnim, origin)
 }
 
