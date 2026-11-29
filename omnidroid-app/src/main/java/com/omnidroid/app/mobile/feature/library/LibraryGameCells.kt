@@ -1,7 +1,6 @@
 package com.omnidroid.app.mobile.feature.library
 
 import com.omnidroid.app.mobile.shared.compose.ui.gameFocusGlow
-import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -11,22 +10,14 @@ import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +37,8 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.GameCardInfoStyle
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
-import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.ContinueChip
+import com.omnidroid.app.mobile.shared.compose.ui.FavoriteChip
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameCard
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
@@ -171,54 +163,10 @@ internal fun LibraryGameRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            // Trailing markers match the cover's height so the row inset frames them on every side.
-            val trailingShape = RoundedCornerShape(rowCorner - coverInset)
+            // Same pills as the grid covers, in the row's panel colours.
             when {
-                continueAction -> {
-                    Row(
-                        modifier =
-                            Modifier
-                                .height(thumbHeight)
-                                .clip(trailingShape)
-                                .background(libraryAccentColor)
-                                .padding(start = 12.dp, end = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = onLibraryAccentColor,
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.continue_playing),
-                            style =
-                                MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                            color = onLibraryAccentColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                game.isFavorite -> {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(thumbHeight)
-                                .clip(trailingShape)
-                                .background(libraryAccentColor.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = stringResource(R.string.favorites),
-                            modifier = Modifier.size(24.dp),
-                            tint = libraryAccentColor,
-                        )
-                    }
-                }
+                continueAction -> ContinueChip(modifier = Modifier.padding(end = 6.dp), height = 30.dp, onCover = false)
+                game.isFavorite -> FavoriteChip(modifier = Modifier.padding(end = 6.dp), size = 30.dp, onCover = false)
             }
         }
     }
