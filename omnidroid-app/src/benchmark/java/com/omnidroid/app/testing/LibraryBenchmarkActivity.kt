@@ -132,6 +132,7 @@ private fun BenchmarkLibrary(fixtures: List<Game>, layout: LibraryLayout) {
                                     featured = fixtures.first(),
                                     layout = layout,
                                     zoomDensity = 1,
+                                    listZoom = 0,
                                     portrait = false,
                                     sharedTransitionScope = shared,
                                     animatedVisibilityScope = this,
