@@ -186,45 +186,22 @@ class SaveSyncManagerImpl(
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
-                when {
-                    remote != null && local == null -> {
-                        val dest = File(localRoot, relativePath)
-                        provider.download(remote, dest)
+                when (syncAction(local, remote, snap)) {
+                    SyncAction.NOTHING -> Unit
+                    SyncAction.DOWNLOAD -> {
+                        val dest = local ?: File(localRoot, relativePath)
+                        provider.download(requireNotNull(remote), dest)
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(dest, remote)
                     }
-                    remote == null && local != null -> {
-                        uploads += PendingUpload(folder, local, relativePath, null)
-                    }
-                    remote != null && local != null -> {
-                        val localChanged = snap == null || !localMatches(local, snap)
-                        val remoteChanged = snap == null || !remoteMatches(remote, snap)
-                        when {
-                            !localChanged && !remoteChanged -> Unit
-                            localChanged && !remoteChanged ->
-                                uploads += PendingUpload(folder, local, relativePath, remote)
-                            !localChanged && remoteChanged -> {
-                                provider.download(remote, local)
-                                snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(local, remote)
-                            }
-                            snap == null -> {
-                                if (areDifferent(local, remote)) {
-                                    if (remote.modifiedTime < local.lastModified()) {
-                                        uploads += PendingUpload(folder, local, relativePath, remote)
-                                    } else if (remote.modifiedTime > local.lastModified()) {
-                                        provider.download(remote, local)
-                                        snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(local, remote)
-                                    } else {
-                                        snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(local, remote)
-                                    }
-                                } else {
-                                    snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(local, remote)
-                                }
-                            }
-                            else -> {
-                                createdConflicts += keepBoth(provider, folder, localRoot, local, remote)
-                                snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(local, remote)
-                            }
-                        }
+                    SyncAction.UPLOAD -> uploads += PendingUpload(folder, requireNotNull(local), relativePath, remote)
+                    SyncAction.ADOPT ->
+                        snapshot[snapshotKey(folder, relativePath)] =
+                            snapshotFrom(requireNotNull(local), requireNotNull(remote))
+                    SyncAction.CONFLICT -> {
+                        val localFile = requireNotNull(local)
+                        val remoteFile = requireNotNull(remote)
+                        createdConflicts += keepBoth(provider, folder, localRoot, localFile, remoteFile)
+                        snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(localFile, remoteFile)
                     }
                 }
             }
@@ -324,33 +301,6 @@ class SaveSyncManagerImpl(
             .walkBottomUp()
             .filter { it.exists() && !it.isDirectory && it.length() > 0 }
             .associate { it.toRelativeString(folder) to it }
-    }
-
-    private fun localMatches(
-        local: File,
-        snap: SnapshotEntry,
-    ): Boolean {
-        if (local.length() == snap.localSize && local.lastModified() == snap.localMtime) return true
-        return local.calculateMd5() == snap.localMd5
-    }
-
-    private fun remoteMatches(
-        remote: RemoteSaveFile,
-        snap: SnapshotEntry,
-    ): Boolean {
-        if (remote.size != snap.remoteSize) return false
-        if (remote.modifiedTime != snap.remoteMtime) return false
-        if (remote.hash != null && snap.remoteHash != null) return remote.hash == snap.remoteHash
-        return true
-    }
-
-    private fun areDifferent(
-        local: File,
-        remote: RemoteSaveFile,
-    ): Boolean {
-        if (remote.modifiedTime == local.lastModified() && remote.size == local.length()) return false
-        if (remote.size != local.length()) return true
-        return remote.hash != null && remote.hash != local.calculateMd5()
     }
 
     private fun snapshotFrom(

@@ -127,22 +127,22 @@
         <error line="48" column="47" source="standard:chain-method-continuation" />
         <error line="69" column="18" source="standard:chain-method-continuation" />
         <error line="69" column="47" source="standard:chain-method-continuation" />
-        <error line="290" column="35" source="standard:binary-expression-wrapping" />
-        <error line="290" column="56" source="standard:binary-expression-wrapping" />
-        <error line="290" column="70" source="standard:function-literal" />
-        <error line="290" column="96" source="standard:argument-list-wrapping" />
-        <error line="290" column="102" source="standard:argument-list-wrapping" />
-        <error line="290" column="106" source="standard:binary-expression-wrapping" />
-        <error line="290" column="121" source="standard:max-line-length" />
-        <error line="290" column="131" source="standard:argument-list-wrapping" />
-        <error line="290" column="133" source="standard:argument-list-wrapping" />
-        <error line="290" column="135" source="standard:function-literal" />
-        <error line="303" column="104" source="standard:binary-expression-wrapping" />
-        <error line="303" column="121" source="standard:max-line-length" />
-        <error line="303" column="128" source="standard:binary-expression-wrapping" />
-        <error line="322" column="68" source="standard:function-expression-body" />
-        <error line="384" column="39" source="standard:function-signature" />
-        <error line="413" column="45" source="standard:chain-method-continuation" />
-        <error line="417" column="49" source="standard:chain-method-continuation" />
+        <error line="267" column="35" source="standard:binary-expression-wrapping" />
+        <error line="267" column="56" source="standard:binary-expression-wrapping" />
+        <error line="267" column="70" source="standard:function-literal" />
+        <error line="267" column="96" source="standard:argument-list-wrapping" />
+        <error line="267" column="102" source="standard:argument-list-wrapping" />
+        <error line="267" column="106" source="standard:binary-expression-wrapping" />
+        <error line="267" column="121" source="standard:max-line-length" />
+        <error line="267" column="131" source="standard:argument-list-wrapping" />
+        <error line="267" column="133" source="standard:argument-list-wrapping" />
+        <error line="267" column="135" source="standard:function-literal" />
+        <error line="280" column="104" source="standard:binary-expression-wrapping" />
+        <error line="280" column="121" source="standard:max-line-length" />
+        <error line="280" column="128" source="standard:binary-expression-wrapping" />
+        <error line="299" column="68" source="standard:function-expression-body" />
+        <error line="334" column="39" source="standard:function-signature" />
+        <error line="363" column="45" source="standard:chain-method-continuation" />
+        <error line="367" column="49" source="standard:chain-method-continuation" />
     </file>
 </baseline>
