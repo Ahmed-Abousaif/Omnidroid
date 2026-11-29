@@ -940,21 +940,21 @@
         <error line="136" column="62" source="standard:function-signature" />
         <error line="136" column="85" source="standard:function-signature" />
         <error line="136" column="94" source="standard:function-signature" />
-        <error line="154" column="51" source="standard:argument-list-wrapping" />
-        <error line="154" column="73" source="standard:argument-list-wrapping" />
-        <error line="166" column="28" source="standard:multiline-expression-wrapping" />
-        <error line="166" column="35" source="standard:chain-method-continuation" />
-        <error line="167" column="39" source="standard:chain-method-continuation" />
-        <error line="173" column="25" source="standard:multiline-expression-wrapping" />
-        <error line="173" column="32" source="standard:chain-method-continuation" />
-        <error line="174" column="39" source="standard:chain-method-continuation" />
-        <error line="212" column="43" source="standard:multiline-expression-wrapping" />
-        <error line="212" column="43" source="standard:function-signature" />
-        <error line="213" column="25" source="standard:argument-list-wrapping" />
-        <error line="213" column="47" source="standard:argument-list-wrapping" />
-        <error line="214" column="66" source="standard:argument-list-wrapping" />
-        <error line="215" column="31" source="standard:argument-list-wrapping" />
-        <error line="215" column="53" source="standard:argument-list-wrapping" />
+        <error line="155" column="51" source="standard:argument-list-wrapping" />
+        <error line="155" column="73" source="standard:argument-list-wrapping" />
+        <error line="167" column="28" source="standard:multiline-expression-wrapping" />
+        <error line="167" column="35" source="standard:chain-method-continuation" />
+        <error line="168" column="39" source="standard:chain-method-continuation" />
+        <error line="174" column="25" source="standard:multiline-expression-wrapping" />
+        <error line="174" column="32" source="standard:chain-method-continuation" />
+        <error line="175" column="39" source="standard:chain-method-continuation" />
+        <error line="213" column="43" source="standard:multiline-expression-wrapping" />
+        <error line="213" column="43" source="standard:function-signature" />
+        <error line="214" column="25" source="standard:argument-list-wrapping" />
+        <error line="214" column="47" source="standard:argument-list-wrapping" />
+        <error line="215" column="66" source="standard:argument-list-wrapping" />
+        <error line="216" column="31" source="standard:argument-list-wrapping" />
+        <error line="216" column="53" source="standard:argument-list-wrapping" />
     </file>
     <file name="src/androidTest/java/com/omnidroid/app/testing/OmnidroidDialogTest.kt">
         <error line="3" column="1" source="standard:import-ordering" />

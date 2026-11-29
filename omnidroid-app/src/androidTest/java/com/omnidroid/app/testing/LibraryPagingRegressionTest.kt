@@ -147,6 +147,7 @@ class LibraryPagingRegressionTest {
                                 featured = fixture(1), // Also appears as the first ordinary item.
                                 layout = layout,
                                 zoomDensity = zoom,
+                                listZoom = 0,
                                 portrait = maxHeight > maxWidth,
                                 sharedTransitionScope = shared,
                                 animatedVisibilityScope = this,
