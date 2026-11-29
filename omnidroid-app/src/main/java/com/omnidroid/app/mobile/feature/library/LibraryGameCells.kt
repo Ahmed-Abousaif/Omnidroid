@@ -173,7 +173,7 @@ internal fun LibraryGameRow(
 }
 
 @Composable
-private fun libraryCoverCorner(
+internal fun libraryCoverCorner(
     visibility: AnimatedVisibilityScope,
     gameId: Int,
     restingCorner: Dp,

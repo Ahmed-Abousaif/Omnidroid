@@ -24,4 +24,24 @@ class LibraryListZoomTest {
         assertFalse(usesListZoom(LibraryLayout.GRID, portrait = false))
         assertFalse(usesListZoom(LibraryLayout.CONSOLE, portrait = false))
     }
+
+    @Test
+    fun gridAndLandscapeListZoomButNotTheConsoleView() {
+        assertTrue(libraryCanZoom(LibraryLayout.GRID, portrait = true))
+        assertTrue(libraryCanZoom(LibraryLayout.GRID, portrait = false))
+        assertTrue(libraryCanZoom(LibraryLayout.LIST, portrait = false))
+        assertFalse(libraryCanZoom(LibraryLayout.LIST, portrait = true))
+        assertFalse(libraryCanZoom(LibraryLayout.CONSOLE, portrait = false))
+    }
+
+    @Test
+    fun theControlsDriveTheListZoomOnlyInTheLandscapeList() {
+        val state = LibraryViewModel.UiState(zoomDensity = 2, listZoom = 1, layout = LibraryLayout.LIST)
+        assertEquals(1, state.activeZoom(portrait = false))
+        assertEquals(LibraryViewModel.MAX_LIST_ZOOM, activeZoomMax(LibraryLayout.LIST, portrait = false))
+        assertEquals(2, state.activeZoom(portrait = true))
+        assertEquals(LibraryViewModel.MAX_ZOOM_DENSITY, activeZoomMax(LibraryLayout.LIST, portrait = true))
+        assertEquals(2, state.copy(layout = LibraryLayout.GRID).activeZoom(portrait = false))
+        assertEquals(LibraryViewModel.MAX_ZOOM_DENSITY, activeZoomMax(LibraryLayout.GRID, portrait = false))
+    }
 }

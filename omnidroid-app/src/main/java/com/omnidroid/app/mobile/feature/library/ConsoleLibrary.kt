@@ -1,14 +1,10 @@
 package com.omnidroid.app.mobile.feature.library
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -114,6 +110,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeColor
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
@@ -1199,7 +1196,7 @@ private fun ConsoleActions(
                         R.string.game_context_menu_add_to_favorites
                     },
                 ),
-            tint = if (favorite) libraryAccentColor else chromeColors.muted,
+            tint = chromeSelectionTint(favorite),
             modifier = reportGame,
             onClick = {
                 game?.let {
@@ -1409,12 +1406,7 @@ private fun consoleCoverSharedBounds(
     corner: Dp,
     origin: GameCoverOrigin,
 ): Modifier {
-    val cornerAnim by animatedVisibilityScope.transition.animateDp(
-        label = "coverCorner-${game.id}",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
-    ) { targetState ->
-        if (targetState == EnterExitState.Visible) corner else 16.dp
-    }
+    val cornerAnim by libraryCoverCorner(animatedVisibilityScope, game.id, corner)
     return Modifier.gameCoverSharedBounds(sharedTransitionScope, animatedVisibilityScope, game.id, cornerAnim, origin)
 }
 

@@ -285,11 +285,7 @@ class LibraryViewModel(
     /** Reconcile folder changes on resume / watcher without prompting for a folder. */
     fun autoSyncLibrary(context: Context) {
         if (!preferences.getBoolean(context.getString(R.string.pref_key_auto_library_scan), true)) return
-        val folderKey = context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-        val folder =
-            SharedPreferencesHelper.getLegacySharedPreferences(context)
-                .getString(folderKey, null)
-        if (folder.isNullOrBlank()) return
+        if (!hasGamesFolder(context)) return
         syncLibrary(context, forceDeep = false)
     }
 
@@ -329,12 +325,7 @@ class LibraryViewModel(
     ) {
         if (scanRequested.value || state.value.operationInProgress) return
 
-        val folderKey = context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-        val folder =
-            SharedPreferencesHelper.getLegacySharedPreferences(context)
-                .getString(folderKey, null)
-
-        if (folder.isNullOrBlank()) {
+        if (!hasGamesFolder(context)) {
             StorageFrameworkPickerLauncher.pickFolder(context)
             return
         }
@@ -476,3 +467,10 @@ internal fun filterAfterStartupChange(
     previousStartup: LibraryFilter,
     startup: LibraryFilter,
 ): LibraryFilter = if (startup != previousStartup && current == previousStartup) LibraryFilter.All else current
+
+/** Whether the user has picked a games folder yet. */
+internal fun hasGamesFolder(context: Context): Boolean =
+    !SharedPreferencesHelper
+        .getLegacySharedPreferences(context)
+        .getString(context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder), null)
+        .isNullOrBlank()

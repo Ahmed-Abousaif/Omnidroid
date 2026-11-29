@@ -122,18 +122,20 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
+import com.omnidroid.app.mobile.shared.compose.ui.chromePill
+import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
+import com.omnidroid.app.mobile.shared.controller.trapFocusExit
 import com.omnidroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.MetaSystemID
 import com.omnidroid.lib.library.db.entity.Game
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -518,7 +520,7 @@ private fun SidebarIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(adaptiveSpec.sidebarIconSize),
-                tint = if (selected) libraryAccentColor else chromeColors.muted,
+                tint = chromeSelectionTint(selected),
             )
             StartupBadge(visible = pinned)
         }
@@ -773,25 +775,19 @@ private fun LibraryGames(
     val isEmpty = games.itemCount == 0 && !showContinue && !isRefreshing
     // Re-read after scans so "pick a folder" turns into "no games found" once one is chosen.
     val hasGamesFolder =
-        remember(state.operationInProgress, isEmpty) {
-            !SharedPreferencesHelper.getLegacySharedPreferences(context)
-                .getString(context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder), null)
-                .isNullOrBlank()
-        }
+        remember(state.operationInProgress, isEmpty) { hasGamesFolder(context) }
     val pinchScale = remember { mutableFloatStateOf(1f) }
     // The landscape list zooms between one and two columns, kept apart from the grid's zoom.
     val listZoomActive = usesListZoom(state.layout, portrait)
-    val currentZoomDensity by rememberUpdatedState(if (listZoomActive) state.listZoom else state.zoomDensity)
+    val currentZoomDensity by rememberUpdatedState(state.activeZoom(portrait))
     val currentOnZoomDensityChange by rememberUpdatedState(
         if (listZoomActive) onListZoomChange else onZoomDensityChange,
     )
-    val currentZoomMax by rememberUpdatedState(
-        if (listZoomActive) LibraryViewModel.MAX_LIST_ZOOM else LibraryViewModel.MAX_ZOOM_DENSITY,
-    )
+    val currentZoomMax by rememberUpdatedState(activeZoomMax(state.layout, portrait))
     val adaptiveSpec = LocalAdaptiveLayout.current
     val scale = adaptiveSpec.uiScale
     val showFloatingControls = games.itemCount > 0 || showContinue || portrait
-    val showZoom = showZoomBar && (state.layout == LibraryLayout.GRID || listZoomActive)
+    val showZoom = showZoomBar && libraryCanZoom(state.layout, portrait)
     val hasBottomBar =
         when {
             portrait -> state.layout == LibraryLayout.GRID && showZoom
@@ -811,7 +807,7 @@ private fun LibraryGames(
                     .weight(1f)
                     .fillMaxWidth()
                     .libraryPinchZoom(
-                        enabled = state.layout == LibraryLayout.GRID || listZoomActive,
+                        enabled = libraryCanZoom(state.layout, portrait),
                         density = { currentZoomDensity },
                         maxDensity = { currentZoomMax },
                         onDensityChange = { currentOnZoomDensityChange(it) },
@@ -1012,8 +1008,7 @@ internal fun LibraryLayoutToggle(
         modifier =
             modifier
                 .height(height)
-                .background(chromeColors.panel, CircleShape)
-                .border(BorderStroke(1.dp, chromeColors.panelBorder), CircleShape)
+                .chromePill()
                 .padding(2.dp * scale),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1070,7 +1065,7 @@ private fun LayoutToggleIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(iconSize),
-            tint = if (selected) libraryAccentColor else chromeColors.muted,
+            tint = chromeSelectionTint(selected),
         )
     }
 }
@@ -1272,16 +1267,8 @@ private fun Modifier.dockEnterOnSelected(
     selectedRequester: FocusRequester,
     horizontal: Boolean = false,
 ): Modifier =
-    focusProperties {
-        onEnter = { runCatching { selectedRequester.requestFocus() } }
-        if (horizontal) {
-            onExit = {
-                if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
-                    cancelFocusChange()
-                }
-            }
-        }
-    }
+    focusProperties { onEnter = { runCatching { selectedRequester.requestFocus() } } }
+        .then(if (horizontal) Modifier.trapFocusExit(::isHorizontal) else Modifier)
 
 /** Focus ring, circle clip and selectable click for a console bar button, kept within the button. */
 private fun Modifier.dockButtonClick(
@@ -1291,3 +1278,6 @@ private fun Modifier.dockButtonClick(
     controllerFocusGlow(CircleShape)
         .clip(CircleShape)
         .selectable(selected = selected, onClick = onClick)
+
+private fun isHorizontal(direction: FocusDirection): Boolean =
+    direction == FocusDirection.Left || direction == FocusDirection.Right

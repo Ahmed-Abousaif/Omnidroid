@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +30,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -38,14 +37,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
+import coil.size.Size
 import com.omnidroid.app.mobile.shared.compose.ui.GameCardInfoStyle
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryCardCaptionHeight
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.controller.trapFocusExit
 import com.omnidroid.app.shared.library.LibraryCoverPrefetcher
 import com.omnidroid.lib.library.db.entity.Game
-import coil.size.Size
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onEach
 import java.util.concurrent.atomic.AtomicReference
@@ -70,18 +70,6 @@ internal fun libraryInfoStyle(
         portrait -> GameCardInfoStyle.OVERLAY
         else -> GameCardInfoStyle.BELOW
     }
-
-/** True where the list has its own zoom: in landscape, between one and two columns. */
-internal fun usesListZoom(
-    layout: LibraryLayout,
-    portrait: Boolean,
-): Boolean = layout == LibraryLayout.LIST && !portrait
-
-/** Columns of the list: two when zoomed out in landscape, otherwise one. */
-internal fun libraryListLanes(
-    listZoom: Int,
-    portrait: Boolean,
-): Int = if (!portrait && listZoom >= 1) 2 else 1
 
 /** List is a grid of one or two columns. All paged layouts share item identity, sizing and loading. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -156,11 +144,14 @@ internal fun LibraryPagedContent(
         }
         val padding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding)
         val arrangement = Arrangement.spacedBy(spacing)
+        // Nothing sits right of the games, so Right past the last column would let focus search jump up
+        // to the top bar's buttons; focus stays on the game instead.
+        val gridModifier = Modifier.fillMaxSize().trapFocusExit { it == FocusDirection.Right }.focusGroup()
         if (vertical) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(lanes),
                 state = state,
-                modifier = Modifier.fillMaxSize().keepFocusAtRightEdge().focusGroup(),
+                modifier = gridModifier,
                 contentPadding = padding,
                 horizontalArrangement = arrangement,
                 verticalArrangement = arrangement,
@@ -170,7 +161,7 @@ internal fun LibraryPagedContent(
             LazyHorizontalGrid(
                 rows = GridCells.Fixed(lanes),
                 state = state,
-                modifier = Modifier.fillMaxSize().keepFocusAtRightEdge().focusGroup(),
+                modifier = gridModifier,
                 contentPadding = padding,
                 horizontalArrangement = arrangement,
                 verticalArrangement = arrangement,
@@ -283,12 +274,3 @@ internal fun libraryCoverPrefetchRange(
         (first - ahead).coerceAtLeast(0)..(first - 1).coerceAtMost(count - 1)
     }
 }
-
-/**
- * Nothing sits to the right of the games, so Right past the last column would let focus search jump
- * up to the top bar's buttons. Focus stays on the game instead; Up, Down and Left leave as usual.
- */
-private fun Modifier.keepFocusAtRightEdge(): Modifier =
-    focusProperties {
-        onExit = { if (requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
-    }
