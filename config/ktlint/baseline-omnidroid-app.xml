@@ -1824,7 +1824,10 @@
         <error line="680" column="31" source="standard:argument-list-wrapping" />
         <error line="680" column="121" source="standard:max-line-length" />
         <error line="680" column="152" source="standard:argument-list-wrapping" />
-        <error line="745" column="37" source="standard:chain-method-continuation" />
+        <error line="742" column="37" source="standard:chain-method-continuation" />
+        <error line="779" column="1" source="standard:indent" />
+        <error line="780" column="1" source="standard:indent" />
+        <error line="781" column="1" source="standard:indent" />
         <error line="782" column="1" source="standard:indent" />
         <error line="783" column="1" source="standard:indent" />
         <error line="784" column="1" source="standard:indent" />
@@ -1891,9 +1894,9 @@
         <error line="845" column="1" source="standard:indent" />
         <error line="846" column="1" source="standard:indent" />
         <error line="847" column="1" source="standard:indent" />
-        <error line="848" column="1" source="standard:indent" />
         <error line="849" column="1" source="standard:indent" />
         <error line="850" column="1" source="standard:indent" />
+        <error line="851" column="1" source="standard:indent" />
         <error line="852" column="1" source="standard:indent" />
         <error line="853" column="1" source="standard:indent" />
         <error line="854" column="1" source="standard:indent" />
@@ -1906,9 +1909,9 @@
         <error line="861" column="1" source="standard:indent" />
         <error line="862" column="1" source="standard:indent" />
         <error line="863" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
         <error line="865" column="1" source="standard:indent" />
         <error line="866" column="1" source="standard:indent" />
+        <error line="867" column="1" source="standard:indent" />
         <error line="868" column="1" source="standard:indent" />
         <error line="869" column="1" source="standard:indent" />
         <error line="870" column="1" source="standard:indent" />
@@ -1954,12 +1957,9 @@
         <error line="910" column="1" source="standard:indent" />
         <error line="911" column="1" source="standard:indent" />
         <error line="912" column="1" source="standard:indent" />
-        <error line="913" column="1" source="standard:indent" />
-        <error line="914" column="1" source="standard:indent" />
-        <error line="915" column="1" source="standard:indent" />
-        <error line="957" column="19" source="standard:property-naming" />
-        <error line="1077" column="21" source="standard:chain-method-continuation" />
-        <error line="1186" column="24" source="standard:multiline-expression-wrapping" />
+        <error line="954" column="19" source="standard:property-naming" />
+        <error line="1074" column="21" source="standard:chain-method-continuation" />
+        <error line="1183" column="24" source="standard:multiline-expression-wrapping" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryStartupStore.kt">
         <error line="11" column="27" source="standard:class-signature" />
@@ -1993,30 +1993,30 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryViewModel.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="52" column="70" source="standard:function-expression-body" />
-        <error line="96" column="32" source="standard:multiline-expression-wrapping" />
-        <error line="103" column="17" source="standard:argument-list-wrapping" />
-        <error line="103" column="34" source="standard:argument-list-wrapping" />
-        <error line="103" column="46" source="standard:argument-list-wrapping" />
-        <error line="103" column="56" source="standard:argument-list-wrapping" />
-        <error line="103" column="85" source="standard:argument-list-wrapping" />
-        <error line="103" column="89" source="standard:function-literal" />
-        <error line="103" column="95" source="standard:function-literal" />
-        <error line="103" column="103" source="standard:function-literal" />
-        <error line="103" column="109" source="standard:function-literal" />
-        <error line="103" column="121" source="standard:max-line-length" />
-        <error line="103" column="126" source="standard:function-literal" />
-        <error line="147" column="60" source="standard:chain-method-continuation" />
-        <error line="147" column="78" source="standard:chain-method-continuation" />
-        <error line="218" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="243" column="40" source="standard:function-expression-body" />
-        <error line="247" column="45" source="standard:function-expression-body" />
-        <error line="280" column="36" source="standard:chain-method-continuation" />
-        <error line="318" column="36" source="standard:chain-method-continuation" />
-        <error line="350" column="23" source="standard:chain-method-continuation" />
-        <error line="384" column="58" source="standard:function-expression-body" />
-        <error line="403" column="24" source="standard:class-signature" />
-        <error line="403" column="44" source="standard:class-signature" />
+        <error line="54" column="70" source="standard:function-expression-body" />
+        <error line="98" column="32" source="standard:multiline-expression-wrapping" />
+        <error line="105" column="17" source="standard:argument-list-wrapping" />
+        <error line="105" column="34" source="standard:argument-list-wrapping" />
+        <error line="105" column="46" source="standard:argument-list-wrapping" />
+        <error line="105" column="56" source="standard:argument-list-wrapping" />
+        <error line="105" column="85" source="standard:argument-list-wrapping" />
+        <error line="105" column="89" source="standard:function-literal" />
+        <error line="105" column="95" source="standard:function-literal" />
+        <error line="105" column="103" source="standard:function-literal" />
+        <error line="105" column="109" source="standard:function-literal" />
+        <error line="105" column="121" source="standard:max-line-length" />
+        <error line="105" column="126" source="standard:function-literal" />
+        <error line="149" column="60" source="standard:chain-method-continuation" />
+        <error line="149" column="78" source="standard:chain-method-continuation" />
+        <error line="224" column="23" source="standard:multiline-expression-wrapping" />
+        <error line="249" column="40" source="standard:function-expression-body" />
+        <error line="253" column="45" source="standard:function-expression-body" />
+        <error line="286" column="36" source="standard:chain-method-continuation" />
+        <error line="324" column="36" source="standard:chain-method-continuation" />
+        <error line="356" column="23" source="standard:chain-method-continuation" />
+        <error line="395" column="58" source="standard:function-expression-body" />
+        <error line="414" column="24" source="standard:class-signature" />
+        <error line="414" column="44" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/RegisteredSystemsStore.kt">
         <error line="10" column="30" source="standard:class-signature" />
