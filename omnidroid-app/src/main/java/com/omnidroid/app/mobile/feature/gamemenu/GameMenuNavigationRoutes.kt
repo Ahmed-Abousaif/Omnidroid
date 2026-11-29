@@ -44,6 +44,7 @@ enum class GameMenuRoute(
         titleId = R.string.game_menu_settings,
         parent = HOME,
     ),
+    CHEATS(route = "cheats", titleId = R.string.cheats_title, parent = HOME),
     ACHIEVEMENTS(
         route = "achievements",
         titleId = R.string.ra_menu_achievements,
@@ -51,13 +52,9 @@ enum class GameMenuRoute(
     ),
     ;
 
-    fun canGoBack(): Boolean {
-        return parent != null
-    }
+    fun canGoBack(): Boolean = parent != null
 
     companion object {
-        fun findByRoute(route: String): GameMenuRoute {
-            return values().first { it.route == route }
-        }
+        fun findByRoute(route: String): GameMenuRoute = values().first { it.route == route }
     }
 }

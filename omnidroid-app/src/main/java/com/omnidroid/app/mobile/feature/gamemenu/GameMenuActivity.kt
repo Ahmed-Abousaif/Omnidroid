@@ -1,10 +1,5 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
-import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuDestination
-import com.omnidroid.app.mobile.shared.compose.sidemenu.validateSideMenuDestinations
-import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuNavHost
-import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuScaffold
-import com.omnidroid.app.mobile.shared.compose.sidemenu.rememberSideMenuState
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -38,8 +33,13 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsScreen
 import com.omnidroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
 import com.omnidroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
-import com.omnidroid.app.mobile.feature.gamemenu.states.StatesMenuMode
 import com.omnidroid.app.mobile.feature.gamemenu.states.GameMenuStatesViewModel
+import com.omnidroid.app.mobile.feature.gamemenu.states.StatesMenuMode
+import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuDestination
+import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuNavHost
+import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuScaffold
+import com.omnidroid.app.mobile.shared.compose.sidemenu.rememberSideMenuState
+import com.omnidroid.app.mobile.shared.compose.sidemenu.validateSideMenuDestinations
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBar
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBarRowHeight
@@ -64,8 +64,8 @@ import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.saves.StatesPreviewManager
 import com.omnidroid.lib.savesync.SaveSyncManager
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
-import java.security.InvalidParameterException
 import dagger.hilt.android.AndroidEntryPoint
+import java.security.InvalidParameterException
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -91,7 +91,9 @@ class GameMenuActivity : RetrogradeComponentActivity() {
     private val controllerBridge = ControllerInputBridge()
 
     // Built once: dispatchGenericMotionEvent runs for every stick, trigger and mouse event.
-    private val stickKeyDispatch: (KeyEvent) -> Boolean by lazy { controllerBridge.keyed(this) { super.dispatchKeyEvent(it) } }
+    private val stickKeyDispatch: (
+        KeyEvent,
+    ) -> Boolean by lazy { controllerBridge.keyed(this) { super.dispatchKeyEvent(it) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -112,11 +114,13 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         val gameMenuRequest =
             GameMenuRequest(
                 coreOptions =
-                    intent.serializable<Array<OmnidroidCoreOption>>(GameMenuContract.EXTRA_CORE_OPTIONS)
+                    intent
+                        .serializable<Array<OmnidroidCoreOption>>(GameMenuContract.EXTRA_CORE_OPTIONS)
                         ?.toList()
                         ?: throw InvalidParameterException("Missing EXTRA_CORE_OPTIONS"),
                 advancedCoreOptions =
-                    intent.serializable<Array<OmnidroidCoreOption>>(GameMenuContract.EXTRA_ADVANCED_CORE_OPTIONS)
+                    intent
+                        .serializable<Array<OmnidroidCoreOption>>(GameMenuContract.EXTRA_ADVANCED_CORE_OPTIONS)
                         ?.toList()
                         ?: throw InvalidParameterException("Missing EXTRA_ADVANCED_CORE_OPTIONS"),
                 game =
@@ -138,9 +142,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     intent.serializable<TiltConfiguration>(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG)
                         ?: TiltConfiguration.Disabled,
                 allTiltConfigurations =
-                    intent.serializable<Array<TiltConfiguration>>(GameMenuContract.EXTRA_TILT_ALL_CONFIGS)
+                    intent
+                        .serializable<Array<TiltConfiguration>>(GameMenuContract.EXTRA_TILT_ALL_CONFIGS)
                         ?.toList()
                         ?: emptyList(),
+                rewindSupported = extras?.getBoolean(GameMenuContract.EXTRA_REWIND_SUPPORTED, false) ?: false,
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
             )
@@ -154,17 +160,27 @@ class GameMenuActivity : RetrogradeComponentActivity() {
     private fun GameMenuScreen(gameMenuRequest: GameMenuRequest) {
         AppTheme(syncSystemBars = false) {
             remember {
-                validateSideMenuDestinations(GameMenuRoute.entries.map { SideMenuDestination(it.route, it.titleId, it.parent?.route) })
+                validateSideMenuDestinations(
+                    GameMenuRoute.entries.map { SideMenuDestination(it.route, it.titleId, it.parent?.route) },
+                )
             }
             val navController = rememberNavController()
             val controllerNav = remember { ControllerNavigationState() }
             val menu = rememberSideMenuState()
             var pendingCommand by remember { mutableStateOf<InGameMenuCommand?>(null) }
-            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-                ?.let { GameMenuRoute.findByRoute(it) } ?: GameMenuRoute.HOME
+            val currentRoute =
+                navController
+                    .currentBackStackEntryAsState()
+                    .value
+                    ?.destination
+                    ?.route
+                    ?.let { GameMenuRoute.findByRoute(it) } ?: GameMenuRoute.HOME
             val gamePads = remember { inputDeviceManager.getGamePadsObservable() }
-            val gamepadConnected = gamePads.collectAsState(emptyList()).value
-                .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+            val gamepadConnected =
+                gamePads
+                    .collectAsState(emptyList())
+                    .value
+                    .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
             val raSessionState by hardcorePolicy.sessionState.collectAsState()
             val raActiveGame by raCoordinator.engine.activeGame.collectAsState()
             val raSummary by raCoordinator.engine.activeSummary.collectAsState()
@@ -192,10 +208,12 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                         "${s.numUnlockedAchievements}/${s.numCoreAchievements} • $badge"
                     } ?: raActiveGame?.title?.let { "$it ($badge)" }
                 }
-            val hints = ControllerHints.standard(
-                select = stringResource(R.string.controller_hint_select),
-                back = stringResource(R.string.controller_hint_back),
-            )
+            val hints =
+                ControllerHints.standard(
+                    select = stringResource(R.string.controller_hint_select),
+                    back = stringResource(R.string.controller_hint_back),
+                )
+
             fun requestClose(command: InGameMenuCommand) {
                 if (!menu.transition.targetState) return
                 pendingCommand = command
@@ -231,6 +249,20 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                             raResolution?.supported == true,
                                     hardcoreActive = hardcoreActive,
                                     raSummarySubtitle = raSummaryText,
+                                )
+                            }
+                            composable(GameMenuRoute.CHEATS) {
+                                com.omnidroid.app.mobile.feature.gamemenu.cheats.GameMenuCheatsScreen(
+                                    viewModel(
+                                        factory =
+                                            com.omnidroid.app.mobile.feature.gamemenu.cheats.GameMenuCheatsViewModel
+                                                .Factory(
+                                                    applicationContext,
+                                                    gameMenuRequest,
+                                                ),
+                                    ),
+                                    gameMenuRequest,
+                                    hardcoreActive,
                                 )
                             }
                             composable(GameMenuRoute.ACHIEVEMENTS) {
@@ -333,8 +365,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
-    private fun isNavigationKey(keyCode: Int): Boolean {
-        return keyCode == KeyEvent.KEYCODE_DPAD_UP ||
+    private fun isNavigationKey(keyCode: Int): Boolean =
+        keyCode == KeyEvent.KEYCODE_DPAD_UP ||
             keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
             keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
             keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
@@ -342,7 +374,6 @@ class GameMenuActivity : RetrogradeComponentActivity() {
             keyCode == KeyEvent.KEYCODE_BUTTON_A ||
             keyCode == KeyEvent.KEYCODE_BUTTON_1 ||
             keyCode == KeyEvent.KEYCODE_ENTER
-    }
 
     override fun onResume() {
         super.onResume()

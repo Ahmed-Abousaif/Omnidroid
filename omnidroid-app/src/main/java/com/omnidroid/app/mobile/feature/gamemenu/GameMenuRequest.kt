@@ -17,5 +17,6 @@ data class GameMenuRequest(
     val currentDisk: Int,
     val currentTiltConfiguration: TiltConfiguration,
     val allTiltConfigurations: List<TiltConfiguration>,
+    val rewindSupported: Boolean = false,
     val editTouchControlsSupported: Boolean = true,
 )

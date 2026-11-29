@@ -490,6 +490,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1
 
+                this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
 
                 this.putExtra(GameMenuContract.EXTRA_FRAME_SPEED, currentFrameSpeed)

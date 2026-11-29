@@ -1,12 +1,13 @@
 package com.omnidroid.app.mobile.feature.main
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.coversearch.CoverImageSearchActivity
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogScrollInfo
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
@@ -74,15 +78,20 @@ fun CoverSearchDialog(
     var selectedCandidate by remember { mutableStateOf<CoverSearchResult?>(null) }
     val gridState = rememberLazyGridState()
     val gridLayout = gridState.layoutInfo
+    val gridColumns = (gridLayout.visibleItemsInfo.maxOfOrNull { it.column } ?: 0) + 1
+    val imagePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) onDismiss()
+        }
     val gridSpacing = with(LocalDensity.current) { 8.dp.toPx() }
     val gridScrollInfo =
         if (!isLoading && (gridState.canScrollForward || gridState.canScrollBackward)) {
             val rowHeight = gridLayout.visibleItemsInfo.maxOfOrNull { it.size.height }?.toFloat() ?: 1f
-            val rowCount = (gridLayout.totalItemsCount + 1) / 2
+            val rowCount = (gridLayout.totalItemsCount + gridColumns - 1) / gridColumns
             val viewportHeight = (gridLayout.viewportEndOffset - gridLayout.viewportStartOffset).toFloat()
             val estimatedHeight = rowCount * (rowHeight + gridSpacing)
             val offset =
-                (gridState.firstVisibleItemIndex / 2) * (rowHeight + gridSpacing) +
+                (gridState.firstVisibleItemIndex / gridColumns) * (rowHeight + gridSpacing) +
                     gridState.firstVisibleItemScrollOffset
             DialogScrollInfo(
                 progress =
@@ -124,53 +133,73 @@ fun CoverSearchDialog(
     }
 
     OmnidroidDialog(
-        width = DialogWidth.Expanded,
+        width = DialogWidth.Wide,
         bodyScrollInfo = gridScrollInfo,
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.game_search_cover_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 OmnidroidDialogTextField(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text(stringResource(R.string.game_search_cover_hint)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("cover-match-query"),
                 )
 
-                // Online IGDB results are placed at the top of the list when requested.
-                OmnidroidDialogButton(
-                    onClick = {
-                        if (!isLoading && query.isNotBlank()) {
-                            onlineSearch = true
-                            searchFailed = false
-                            isLoading = true
-                            val searched = query
-                            scope.launch {
-                                try {
-                                    val online = MetadataRepository.get(context).search(game, searched)
-                                    if (query == searched) {
-                                        results = mergeOnlineCoverResults(results, online)
-                                        if (online.isNotEmpty()) gridState.scrollToItem(0)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Online IGDB results are placed at the top of the list when requested.
+                    OmnidroidDialogButton(
+                        onClick = {
+                            if (!isLoading && query.isNotBlank()) {
+                                onlineSearch = true
+                                searchFailed = false
+                                isLoading = true
+                                val searched = query
+                                scope.launch {
+                                    try {
+                                        val online = MetadataRepository.get(context).search(game, searched)
+                                        if (query == searched) {
+                                            results = mergeOnlineCoverResults(results, online)
+                                            if (online.isNotEmpty()) gridState.scrollToItem(0)
+                                        }
+                                    } catch (
+                                        cancelled: CancellationException,
+                                    ) {
+                                        throw cancelled
+                                    } catch (
+                                        _: Exception,
+                                    ) {
+                                        if (query == searched) searchFailed = true
+                                    } finally {
+                                        if (query == searched) isLoading = false
                                     }
-                                } catch (
-                                    cancelled: CancellationException,
-                                ) {
-                                    throw cancelled
-                                } catch (
-                                    _: Exception,
-                                ) {
-                                    if (query == searched) searchFailed = true
-                                } finally {
-                                    if (query == searched) isLoading = false
                                 }
                             }
-                        }
-                    },
-                ) { Text(stringResource(R.string.game_search_online_covers)) }
+                        },
+                        modifier = Modifier.weight(1f).testTag("cover-search-igdb"),
+                        enabled = !isLoading && query.trim().length >= 2,
+                        role = DialogActionRole.Alternative,
+                    ) { Text(stringResource(R.string.cover_search_igdb), style = MaterialTheme.typography.labelMedium) }
+                    OmnidroidDialogButton(
+                        onClick = {
+                            imagePicker.launch(
+                                CoverImageSearchActivity.intent(context, game, query + " box art"),
+                            )
+                        },
+                        modifier = Modifier.weight(1f).testTag("cover-search-online"),
+                        enabled = query.isNotBlank(),
+                        role = DialogActionRole.Alternative,
+                    ) {
+                        Text(
+                            stringResource(R.string.cover_search_online),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
                 if (onlineSearch) {
                     Text(
                         stringResource(R.string.metadata_attribution),
@@ -182,7 +211,7 @@ fun CoverSearchDialog(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 360.dp),
+                            .heightIn(max = 440.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
@@ -207,7 +236,7 @@ fun CoverSearchDialog(
                         else -> {
                             LazyVerticalGrid(
                                 state = gridState,
-                                columns = GridCells.Fixed(2),
+                                columns = GridCells.Adaptive(160.dp),
                                 contentPadding = PaddingValues(4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -321,27 +350,27 @@ private fun CoverCandidateCard(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             ),
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
                 model = ManagedCover(0, candidate.coverUrl, CoverCacheStore.Tier.GRID),
                 contentDescription = candidate.title,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(0.75f)
+                        .size(44.dp, 60.dp).testTag("cover-match-thumbnail")
                         .clip(RoundedCornerShape(6.dp)),
                 contentScale = ContentScale.Fit,
             )
             Text(
                 text = candidate.title,
                 style = MaterialTheme.typography.labelSmall,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
+                textAlign = TextAlign.Start,
+                modifier = Modifier.weight(1f),
             )
         }
     }

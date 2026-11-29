@@ -308,6 +308,11 @@
             android:name="com.omnidroid.app.shared.savesync.PreGameSyncActivity"
             android:theme="@style/OmnidroidMaterialTheme" />
 
+        <activity
+            android:name=".app.mobile.feature.coversearch.CoverImageSearchActivity"
+            android:exported="false"
+            android:theme="@style/OmnidroidMaterialTheme" />
+
         <!-- Android TV platform fallbacks (no SAF DocumentsUI on many TVs) -->
         <activity
             android:name=".app.tv.folderpicker.TVFolderPickerActivity"

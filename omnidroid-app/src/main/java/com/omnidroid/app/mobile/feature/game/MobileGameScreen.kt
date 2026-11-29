@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +28,8 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.OpenInFull
@@ -39,12 +44,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -54,41 +61,49 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
+import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
-import com.omnidroid.app.shared.game.GamepadColor
-import com.omnidroid.app.utils.android.settings.stringPreferenceState
-import com.omnidroid.app.shared.settings.HapticFeedbackMode
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
-import com.omnidroid.app.shared.ra.RaOverlayHost
+import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
+import com.omnidroid.app.shared.ra.RaOverlayHost
+import com.omnidroid.app.shared.settings.HapticFeedbackMode
+import com.omnidroid.app.utils.android.settings.stringPreferenceState
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.OmnidroidPadTheme
+import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.GlassSurface
+import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonPressFeedback
+import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
 import gg.padkit.PadKit
-import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import gg.padkit.config.DirectionHapticFeedback
 import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
@@ -120,13 +135,14 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
         val hapticMode = viewModel.getTouchHapticFeedbackMode().collectAsState(HapticFeedbackMode.NONE).value
         val hapticIntensity = viewModel.getTouchVibrationIntensity().collectAsState(0f).value
-        val hostFeedbackIds = remember {
-            setOf<Id>(
-                Id.Key(ComposeTouchLayouts.HOST_KEY_SCREEN_LAYOUT),
-                Id.Key(ComposeTouchLayouts.HOST_KEY_HIDE_PADS),
-                Id.Key(ComposeTouchLayouts.HOST_KEY_CLOSE_LID),
-            )
-        }
+        val hostFeedbackIds =
+            remember {
+                setOf<Id>(
+                    Id.Key(ComposeTouchLayouts.HOST_KEY_SCREEN_LAYOUT),
+                    Id.Key(ComposeTouchLayouts.HOST_KEY_HIDE_PADS),
+                    Id.Key(ComposeTouchLayouts.HOST_KEY_CLOSE_LID),
+                )
+            }
         val globalPadOpacity = viewModel.getVirtualPadOpacity().collectAsState(1f).value
         val touchControllerSettings = touchControllerSettingsState.value
         val padOpacity = resolvePadOpacity(touchControllerSettings?.opacity, globalPadOpacity)
@@ -204,31 +220,37 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
         // Preserve the whole visible touchscreen. PadKit excludes individual control gestures.
         val region = touchRegionState.value
-        val touchBounds = if (viewPos != null && region != null) {
-            Rect(
-                viewPos.left + viewPos.width * region.left,
-                viewPos.top + viewPos.height * region.top,
-                viewPos.left + viewPos.width * region.right,
-                viewPos.top + viewPos.height * region.bottom,
-            )
-        } else null
-        val gameTouchInput = rememberGameTouchInput(viewModel.hasTouchScreen, retroViewState.value, fullPos, touchBounds)
+        val touchBounds =
+            if (viewPos != null && region != null) {
+                Rect(
+                    viewPos.left + viewPos.width * region.left,
+                    viewPos.top + viewPos.height * region.top,
+                    viewPos.left + viewPos.width * region.right,
+                    viewPos.top + viewPos.height * region.bottom,
+                )
+            } else {
+                null
+            }
+        val gameTouchInput =
+            rememberGameTouchInput(viewModel.hasTouchScreen, retroViewState.value, fullPos, touchBounds)
         PadKit(
             modifier = Modifier.fillMaxSize(),
             onInputEvents = viewModel::handleVirtualInputEvent,
             onUnhandledPointers = gameTouchInput,
-            hapticFeedbackType = when (hapticMode) {
-                HapticFeedbackMode.NONE -> HapticFeedbackType.NONE
-                HapticFeedbackMode.PRESS -> HapticFeedbackType.PRESS
-                HapticFeedbackMode.PRESS_RELEASE -> HapticFeedbackType.PRESS_RELEASE
-            },
-            hapticFeedbackSettings = HapticFeedbackSettings(
-                intensity = hapticIntensity,
-                discreteDirections = DirectionHapticFeedback.ACTIVATION,
-                continuousDirections = false,
-                coalesceEffects = false,
-                excludedControlIds = hostFeedbackIds,
-            ),
+            hapticFeedbackType =
+                when (hapticMode) {
+                    HapticFeedbackMode.NONE -> HapticFeedbackType.NONE
+                    HapticFeedbackMode.PRESS -> HapticFeedbackType.PRESS
+                    HapticFeedbackMode.PRESS_RELEASE -> HapticFeedbackType.PRESS_RELEASE
+                },
+            hapticFeedbackSettings =
+                HapticFeedbackSettings(
+                    intensity = hapticIntensity,
+                    discreteDirections = DirectionHapticFeedback.ACTIVATION,
+                    continuousDirections = false,
+                    coalesceEffects = false,
+                    excludedControlIds = hostFeedbackIds,
+                ),
             simulatedState = tiltSimulatedStates,
             simulatedControlIds = tiltSimulatedControls,
         ) {
@@ -365,6 +387,74 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         if (!isLoading) {
             LegacyInputPanel(viewModel.system.id, retroViewState.value, Modifier.align(Alignment.TopCenter))
             RaOverlayHost(viewModel = viewModel)
+            val rewindState by viewModel.rewind.state.collectAsState()
+            val raState by viewModel.hardcorePolicy.sessionState.collectAsState()
+            val rewindLabel = stringResource(com.omnidroid.R.string.rewind_hold)
+            if (isVisible && rewindState.enabled && !raState.isHardcoreActive && rewindState.snapshots > 0) {
+                var pressed by remember { mutableStateOf(false) }
+                DisposableEffect(viewModel) { onDispose { viewModel.rewind.hold(false) } }
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .windowInsetsPadding(leftCutoutInsets)
+                            .padding(4.dp)
+                            .size(48.dp)
+                            .semantics {
+                                contentDescription = rewindLabel
+                                onClick {
+                                    viewModel.rewindStep()
+                                    true
+                                }
+                            }.pointerInput(viewModel) {
+                                detectTapGestures(onPress = {
+                                    pressed = true
+                                    viewModel.rewind.hold(true)
+                                    try {
+                                        tryAwaitRelease()
+                                    } finally {
+                                        pressed = false
+                                        viewModel.rewind.hold(false)
+                                    }
+                                })
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlaybackPadButtonFace(padTheme, padOpacity, pressed, Icons.Default.FastRewind)
+                }
+            }
+            if (isVisible && viewModel.system.fastForwardSupport) {
+                val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
+                val speedLabel = stringResource(com.omnidroid.R.string.game_playback_speed, frameSpeed)
+                val toggleLabel = stringResource(com.omnidroid.R.string.game_toggle_double_speed)
+                val interactions = remember { MutableInteractionSource() }
+                val pressed by interactions.collectIsPressedAsState()
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(rightCutoutInsets)
+                            .padding(4.dp)
+                            .size(48.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = toggleLabel
+                                stateDescription = speedLabel
+                            }.clickable(
+                                interactionSource = interactions,
+                                indication = null,
+                                onClickLabel = toggleLabel,
+                            ) { viewModel.toggleDoubleSpeed() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlaybackPadButtonFace(
+                        theme = padTheme,
+                        opacity = padOpacity,
+                        pressed = pressed || frameSpeed > 1,
+                        icon = Icons.Default.FastForward,
+                        label = speedLabel,
+                    )
+                }
+            }
         }
 
         if (isLoading) {
@@ -374,6 +464,50 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             ) {
                 CircularProgressIndicator()
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackPadButtonFace(
+    theme: OmnidroidPadTheme,
+    opacity: Float,
+    pressed: Boolean,
+    icon: ImageVector,
+    label: String? = null,
+) {
+    // Use the same ring, foreground and press treatment as the pads, scaled for a compact control.
+    val compactTheme = remember(theme) { theme.copy(foregroundPadding = theme.foregroundPadding / 2) }
+    val pressedState = rememberUpdatedState(pressed)
+    CompositionLocalProvider(LocalOmnidroidPadTheme provides compactTheme) {
+        Box(Modifier.size(36.dp).alpha(opacity)) {
+            OmnidroidControlBackground()
+            OmnidroidButtonForeground(
+                pressed = pressedState,
+                label = {},
+                icon = {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = compactTheme.icons(pressed),
+                            modifier = Modifier.size(if (label == null) 18.dp else 14.dp),
+                        )
+                        if (label != null) {
+                            Text(
+                                label,
+                                color = compactTheme.icons(pressed),
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                },
+            )
         }
     }
 }
@@ -606,7 +740,8 @@ private fun MenuEditTouchControls(
                                 modifier = Modifier.weight(1f),
                             )
                             Switch(
-                                checked = touchControllerSettings.dpadStyle == TouchControllerSettingsManager.DpadStyle.ANALOG,
+                                checked =
+                                    touchControllerSettings.dpadStyle == TouchControllerSettingsManager.DpadStyle.ANALOG,
                                 onCheckedChange = { isAnalog ->
                                     viewModel.updateTouchControllerSettings(
                                         touchControllerSettings.copy(
@@ -623,8 +758,6 @@ private fun MenuEditTouchControls(
                         }
                     }
                 }
-
-
             }
         },
     )

@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.navigation.NavController
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
@@ -66,6 +67,7 @@ fun SettingsScreen(
             SettingsSection.values().associateWith { FocusRequester() }
         }
     val controllerNav = LocalControllerNavigation.current
+    val focusManager = LocalFocusManager.current
 
     val cycleSection by rememberUpdatedState { delta: Int ->
         val values = SettingsSection.values()
@@ -99,6 +101,11 @@ fun SettingsScreen(
 
     LaunchedEffect(section, activeSubscreen, pendingContentFocus) {
         if (!pendingContentFocus) return@LaunchedEffect
+        if (activeSubscreen == SettingsSubscreen.COVER_MANAGER) {
+            focusManager.clearFocus(force = true)
+            pendingContentFocus = false
+            return@LaunchedEffect
+        }
         pendingContentFocus = false
         yield()
         runCatching { contentFocusRequester.requestFocus() }

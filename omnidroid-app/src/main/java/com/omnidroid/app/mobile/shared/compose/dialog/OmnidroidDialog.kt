@@ -111,7 +111,7 @@ object OmnidroidDialogStyle {
 }
 
 enum class DialogActionRole { Confirm, Cancel, Destructive, Alternative }
-enum class DialogWidth { Content, Standard, Input, Expanded }
+enum class DialogWidth { Content, Standard, Input, Expanded, Wide }
 
 /** Scroll metrics supplied by a bounded list/grid that manages its own scrolling. */
 data class DialogScrollInfo(val progress: Float, val visibleFraction: Float, val canScrollForward: Boolean)
@@ -247,6 +247,7 @@ internal fun OmnidroidDialogLayout(
                             DialogWidth.Standard -> OmnidroidDialogStyle.width
                             DialogWidth.Input -> OmnidroidDialogStyle.inputWidth
                             DialogWidth.Expanded -> OmnidroidDialogStyle.expandedWidth
+                            DialogWidth.Wide -> 860.dp
                         })
                         .then(if (width == DialogWidth.Content) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
                         .heightIn(max = maxHeight)

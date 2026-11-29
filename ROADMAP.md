@@ -10,6 +10,10 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/releases/tag/v3.2.0).
 
+- Added opt-in rewind on supported classic Libretro systems, bounded to 48 MiB and up to 30 seconds of history, with a compact hold-to-rewind touch control and Hardcore restrictions (_u/bboy_3431_).
+- Added a top-right 1×/2× speed toggle; both playback controls follow the selected Gray, Accent, or Black pad design and opacity.
+- Added Libretro cheat downloads and manual code management on verified cores, with full-name search followed by a retry without parenthesized text, region/version selection when needed, compact enabled/available totals and rows, filtering, editing, disable-all, red delete controls, and Hardcore enforcement (_u/madzleng_).
+- Added automatic missing/broken cover checks under Library settings, grouped repair results, the library search field with a missing count, and no automatic search focus; added a Google Images picker alongside local files, Libretro thumbnails, and IGDB, plus a wider, denser Find & Match dialog.
 - Added RetroAchievements integration via a dedicated pure-C `rcheevos` engine (`omni_ra` / `omnidroid-ra`) with token-based login, Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, leaderboards, Rich Presence, customizable unlock overlays with synthesized chimes, offline achievement caching, compact **Game Details -> Achievements** and in-game **Achievements** views, and a dedicated **Retro Achievements** tab in Profile ([#98](https://github.com/Ahmed-Abousaif/Omnidroid/pull/98), [#21](https://github.com/Ahmed-Abousaif/Omnidroid/issues/21)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
 - Added Sega Saturn emulation via YabaSanshiro, 3DO via Opera, and Atari Jaguar cartridge emulation via Virtual Jaguar.
 - Added Atari 5200 emulation via a5200 and Atari 8-bit (400/800/XL/XE) emulation via Atari800.
@@ -226,11 +230,9 @@ Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/r
 
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
-- Cheat codes (_u/madzleng_)
 - DOS (DOSBox Pure), Pico-8, and Sega Saturn (_u/milosmisic89_, _u/Kwametoure1_)
 - PSP custom texture support (needed for some English patches) (_u/DragonBane52_)
 - SNES widescreen patches (_u/Le_Sairo_)
-- Rewind (fast-forward already available) (_u/bboy_3431_)
 
 ### Controls & display
 

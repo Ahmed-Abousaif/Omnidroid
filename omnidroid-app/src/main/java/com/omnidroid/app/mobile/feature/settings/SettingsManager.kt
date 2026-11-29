@@ -1,15 +1,15 @@
 package com.omnidroid.app.mobile.feature.settings
 
-import com.omnidroid.app.shared.game.GamepadColor
 import android.content.Context
 import android.content.SharedPreferences
+import com.omnidroid.R
+import com.omnidroid.app.shared.game.GamepadColor
+import com.omnidroid.app.shared.settings.HDModeQuality
+import com.omnidroid.app.shared.settings.HdModeBatteryMonitor
 import com.omnidroid.app.utils.settings.safeGetBoolean
 import com.omnidroid.app.utils.settings.safeGetInt
 import com.omnidroid.app.utils.settings.safeGetString
 import com.omnidroid.app.utils.settings.safeGetStringSet
-import com.omnidroid.R
-import com.omnidroid.app.shared.settings.HDModeQuality
-import com.omnidroid.app.shared.settings.HdModeBatteryMonitor
 import com.omnidroid.common.math.Fraction
 import com.omnidroid.lib.ra.RaNotificationPosition
 import com.omnidroid.lib.ra.RetroAchievementsSettings
@@ -18,10 +18,15 @@ import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class SettingsManager(private val context: Context, sharedPreferences: Lazy<SharedPreferences>) {
+class SettingsManager(
+    private val context: Context,
+    sharedPreferences: Lazy<SharedPreferences>,
+) {
     private val sharedPreferences by lazy { sharedPreferences.get() }
 
     private fun getString(resId: Int) = context.getString(resId)
+
+    suspend fun rewindEnabled() = booleanPreference(R.string.pref_key_rewind_enabled, false)
 
     suspend fun autoSave() = booleanPreference(R.string.pref_key_autosave, true)
 

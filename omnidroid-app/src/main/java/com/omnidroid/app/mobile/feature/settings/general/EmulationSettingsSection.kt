@@ -11,6 +11,15 @@ internal fun EmulationSettings(
     onNavigateSubscreen: (SettingsSubscreen) -> Unit,
 ) {
     OmnidroidSettingsGroup {
+        com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch(
+            state =
+                com.omnidroid.app.utils.android.settings.booleanPreferenceState(
+                    R.string.pref_key_rewind_enabled,
+                    false,
+                ),
+            titleRes = R.string.rewind_enable,
+            subtitleRes = R.string.rewind_settings_hint,
+        )
         OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_open_cores_selection,
             subtitleRes = R.string.settings_description_open_cores_selection,

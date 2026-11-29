@@ -42,6 +42,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterIsInstance
@@ -80,6 +81,8 @@ class GameViewModelRetroGameView(
 
     private val retroGameViewFlow = MutableStateFlow<IRetroGameView?>(null)
     var retroGameView: IRetroGameView? by MutableStateProperty(retroGameViewFlow)
+    private val _frameSpeed = MutableStateFlow(1)
+    val frameSpeed = _frameSpeed.asStateFlow()
     private val frameSpeedPreferences = GameFrameSpeedPreferences(appContext)
     private var rendererSettingsGuard: RendererSettingsGuard? = null
 
@@ -96,6 +99,12 @@ class GameViewModelRetroGameView(
     private var loadedGameDataSnapshot: GameLoader.GameData? = null
 
     fun getGameState(): Flow<GameState> = gameState.debounce(200)
+
+    fun setFrameSpeed(multiplier: Int) {
+        val view = retroGameView ?: return
+        view.frameSpeed = multiplier
+        _frameSpeed.value = view.frameSpeed
+    }
 
     fun setLoadingForNative(message: String) {
         gameState.value = GameState.Loading(message)
@@ -239,6 +248,7 @@ class GameViewModelRetroGameView(
         }
 
         retroGameViewFlow.value = retroView
+        _frameSpeed.value = retroView.frameSpeed
         gameState.value = GameState.Ready
 
         return gameData to retroView

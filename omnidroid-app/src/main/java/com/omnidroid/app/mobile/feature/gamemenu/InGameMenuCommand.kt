@@ -1,23 +1,45 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
 import android.content.Intent
-import com.omnidroid.app.shared.GameMenuContract as Contract
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import java.io.Serializable
+import com.omnidroid.app.shared.GameMenuContract as Contract
 
 /** Explicit host commands; preference-only rows never dispatch one of these. */
 sealed interface InGameMenuCommand {
     data object Restart : InGameMenuCommand
+
     data object Quit : InGameMenuCommand
+
     data object EditTouchControls : InGameMenuCommand
-    data class Save(val slot: Int) : InGameMenuCommand
-    data class Load(val slot: Int) : InGameMenuCommand
+
+    data class Save(
+        val slot: Int,
+    ) : InGameMenuCommand
+
+    data class Load(
+        val slot: Int,
+    ) : InGameMenuCommand
+
     data object LoadAutoSave : InGameMenuCommand
+
     data object SaveNew : InGameMenuCommand
-    data class Audio(val enabled: Boolean) : InGameMenuCommand
-    data class Speed(val multiplier: Int) : InGameMenuCommand
-    data class Disc(val index: Int) : InGameMenuCommand
-    data class Tilt(val configuration: TiltConfiguration) : InGameMenuCommand
+
+    data class Audio(
+        val enabled: Boolean,
+    ) : InGameMenuCommand
+
+    data class Speed(
+        val multiplier: Int,
+    ) : InGameMenuCommand
+
+    data class Disc(
+        val index: Int,
+    ) : InGameMenuCommand
+
+    data class Tilt(
+        val configuration: TiltConfiguration,
+    ) : InGameMenuCommand
 
     data class SetHardcore(
         val enabled: Boolean,

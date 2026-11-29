@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -13,7 +14,9 @@ import androidx.lifecycle.viewModelScope
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
+import com.omnidroid.app.shared.cheats.GameCheatsController
 import com.omnidroid.app.shared.game.backend.libretro.LibretroBackendSession
+import com.omnidroid.app.shared.game.rewind.GameRewindController
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelInput
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
@@ -64,8 +67,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class BaseGameScreenViewModel(
@@ -213,6 +221,36 @@ class BaseGameScreenViewModel(
 
     val loadingState = MutableStateFlow(false)
 
+    private val sessionMutationLock = Mutex()
+    val rewind =
+        GameRewindController(
+            system.id in GameRewindController.SYSTEMS &&
+                systemCoreConfig.statesSupported &&
+                ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID)?.id == BackendID.LIBRETRO,
+            { settingsManager.rewindEnabled() },
+            { retroGameView.getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }; Unit },
+            { retroGameView.retroGameView },
+            hardcorePolicy,
+            raEngine,
+            viewModelScope,
+            sessionMutationLock,
+        )
+    private val cheats =
+        GameCheatsController(
+            appContext,
+            game,
+            systemCoreConfig.coreID,
+            retroGameView,
+            hardcorePolicy,
+            sessionMutationLock,
+            { rewind.clearLocked() },
+            { sideEffects.showToast(it) },
+        )
+
+    fun rewindStep() {
+        viewModelScope.launch { rewind.rewind(1) }
+    }
+
     private inline fun withLoading(block: () -> Unit) {
         loadingState.value = true
 
@@ -337,6 +375,26 @@ class BaseGameScreenViewModel(
 
             activeSession = session
             attachRetroAchievementsIfReady(retroView, playbackOwner)
+            playbackOwner.lifecycle.addObserver(rewind)
+            playbackOwner.lifecycle.addObserver(
+                object : DefaultLifecycleObserver {
+                    override fun onResume(owner: LifecycleOwner) {
+                        viewModelScope.launch {
+                            retroGameView.getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
+                            cheats.apply()
+                        }
+                    }
+                },
+            )
+            viewModelScope.launch {
+                com.omnidroid.app.shared.cheats.CheatsStore.changes.collect { uri ->
+                    if (uri == game.fileUri &&
+                        playbackOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    ) {
+                        cheats.apply()
+                    }
+                }
+            }
 
             return retroView.asView()
         }
@@ -437,7 +495,7 @@ class BaseGameScreenViewModel(
         if (!sessionState.moduleLoaded || !sessionState.loggedIn || !resolution.supported) return
 
         if (raCoordinator.hardcorePolicy.isHardcoreActive && retroView.frameSpeed < 1) {
-            retroView.frameSpeed = 1
+            retroGameView.setFrameSpeed(1)
         }
 
         engine.attachToLibretroSession(resolution.consoleId)
@@ -534,7 +592,7 @@ class BaseGameScreenViewModel(
     private fun enforceHardcoreRuntimeLimits(retroView: IRetroGameView) {
         if (!raCoordinator.hardcorePolicy.isHardcoreActive) return
         if (retroView.frameSpeed < 1) {
-            retroView.frameSpeed = 1
+            retroGameView.setFrameSpeed(1)
         }
         retroGameView.refreshCoreVariables()
     }
@@ -557,20 +615,29 @@ class BaseGameScreenViewModel(
         val decision = raCoordinator.hardcorePolicy.canSetFrameSpeedMultiplier(requestedSpeed.toFloat())
         if (decision is HardcoreDecision.Blocked) {
             showHardcoreBlockedToast(decision)
-            retroGameView.retroGameView?.frameSpeed = 1
+            retroGameView.setFrameSpeed(1)
             GameFrameSpeedPreferences(appContext).set(game.id, 1)
             return
         }
-        retroGameView.retroGameView?.frameSpeed = requestedSpeed
+        retroGameView.setFrameSpeed(requestedSpeed)
         GameFrameSpeedPreferences(appContext).set(game.id, requestedSpeed)
     }
 
+    fun toggleDoubleSpeed() {
+        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+        applyFrameSpeed(if (currentSpeed == 1) 2 else 1)
+    }
+
     fun onDiscChanged(discIndex: Int) {
-        retroGameView.retroGameView?.changeDisk(discIndex, false)
-        val prepared = preparedRaContent ?: return
-        if (!raCoordinator.engine.isModuleLoaded()) return
-        val discPath = RaContentResolverDelegate.resolveDiscPath(appContext, discIndex, game, prepared) ?: return
         viewModelScope.launch(Dispatchers.IO) {
+            sessionMutationLock.withLock {
+                rewind.clearLocked()
+                retroGameView.retroGameView?.changeDisk(discIndex, true)
+            }
+            val prepared = preparedRaContent ?: return@launch
+            if (!raCoordinator.engine.isModuleLoaded()) return@launch
+            val discPath =
+                RaContentResolverDelegate.resolveDiscPath(appContext, discIndex, game, prepared) ?: return@launch
             raCoordinator.engine
                 .identifyAndChangeMedia(
                     filePath = discPath,
@@ -583,9 +650,25 @@ class BaseGameScreenViewModel(
 
     fun setHardcoreModeEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            raCoordinator.setHardcorePreference(enabled)
-            raCoordinator.hardcorePolicy.updateSession(hardcoreRequested = enabled)
-            retroGameView.retroGameView?.let { enforceHardcoreRuntimeLimits(it) }
+            try {
+                withContext(Dispatchers.IO) {
+                    sessionMutationLock.withLock {
+                        if (enabled) {
+                            cheats.clearAppliedLocked()
+                            retroGameView.retroGameView?.reset(true)
+                        }
+                        raCoordinator.setHardcorePreference(enabled)
+                        raCoordinator.hardcorePolicy.updateSession(hardcoreRequested = enabled)
+                        retroGameView.retroGameView?.let { enforceHardcoreRuntimeLimits(it) }
+                    }
+                }
+                if (!enabled) cheats.apply()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Timber.e(failure, "Could not change Hardcore mode")
+                sideEffects.showToast(appContext.getString(R.string.cheats_hardcore_change_failed))
+            }
         }
     }
 
@@ -608,6 +691,7 @@ class BaseGameScreenViewModel(
     }
 
     override fun onCleared() {
+        cheats.endSession()
         raIdleJob?.cancel()
         raLoadJob?.cancel()
         runCatching { raCoordinator.engine.detachFromLibretroSession() }
@@ -648,6 +732,7 @@ class BaseGameScreenViewModel(
         retroGameView.refreshCoreVariables()
 
         inputs.refreshControllers()
+        viewModelScope.launch { cheats.apply() }
     }
 
     fun isTouchControllerVisible(): Flow<Boolean> = touchControls.isTouchControllerVisible()
@@ -678,7 +763,12 @@ class BaseGameScreenViewModel(
         if (loadingState.value) return
 
         withLoading {
-            saves.loadSlot(index)
+            withContext(Dispatchers.IO) {
+                sessionMutationLock.withLock {
+                    rewind.clearLocked()
+                    saves.loadSlot(index)
+                }
+            }
         }
     }
 
@@ -689,7 +779,14 @@ class BaseGameScreenViewModel(
 
     suspend fun loadAutoSave() {
         if (loadingState.value) return
-        withLoading { saves.loadAutoSave() }
+        withLoading {
+            withContext(Dispatchers.IO) {
+                sessionMutationLock.withLock {
+                    rewind.clearLocked()
+                    saves.loadAutoSave()
+                }
+            }
+        }
     }
 
     fun saveQuickSave() {
@@ -705,7 +802,16 @@ class BaseGameScreenViewModel(
 
         if (loadingState.value) return
 
-        viewModelScope.launch { withLoading { saves.loadQuickSave() } }
+        viewModelScope.launch {
+            withLoading {
+                withContext(Dispatchers.IO) {
+                    sessionMutationLock.withLock {
+                        rewind.clearLocked()
+                        saves.loadQuickSave()
+                    }
+                }
+            }
+        }
     }
 
     fun toggleFastForward() {
@@ -714,7 +820,7 @@ class BaseGameScreenViewModel(
 
             val index = cycle.indexOf(frameSpeed)
 
-            frameSpeed = if (index >= 0) cycle[(index + 1) % cycle.size] else 1
+            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1)
         }
     }
 
@@ -724,13 +830,20 @@ class BaseGameScreenViewModel(
             try {
                 delay(appContext.longAnimationDuration().toLong())
 
-                retroGameView.retroGameViewFlow().reset()
+                withContext(Dispatchers.IO) {
+                    sessionMutationLock.withLock {
+                        rewind.clearLocked()
+                        retroGameView.retroGameViewFlow().reset()
+                    }
+                }
             } catch (e: Throwable) {
                 Timber.e(e, "Error in reset")
             }
         }
 
     fun requestFinish() {
+        rewind.hold(false)
+        cheats.endSession()
         if (loadingState.value) return
 
         viewModelScope.launch {
@@ -752,7 +865,8 @@ class BaseGameScreenViewModel(
                     return@withLoading
                 }
 
-                val snapshot = saves.captureSaveSnapshot(true)
+                val snapshot =
+                    withContext(Dispatchers.IO) { sessionMutationLock.withLock { saves.captureSaveSnapshot(true) } }
 
                 if (!saves.writeSaveSnapshot(snapshot, notifyFailure = false)) {
                     sideEffects.requestSaveFailureOnQuit()
@@ -788,7 +902,7 @@ class BaseGameScreenViewModel(
             }
             // Serialize between frames, including when the UI is returning. Calling
             // a core directly from this service thread races its renderer and GPU.
-            val snapshot = saves.captureSaveSnapshot(true)
+            val snapshot = sessionMutationLock.withLock { saves.captureSaveSnapshot(true) }
 
             saves.writeSaveSnapshot(snapshot)
         }

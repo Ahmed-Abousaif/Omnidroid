@@ -21,6 +21,7 @@ internal enum class SettingsSubscreen(
     val section: SettingsSection,
     @param:StringRes val titleId: Int,
 ) {
+    COVER_MANAGER(SettingsSection.LIBRARY, R.string.cover_manager_title),
     UNRECOGNIZED_FILES(SettingsSection.LIBRARY, R.string.settings_title_unrecognized_files),
     INPUT_DEVICES(SettingsSection.CONTROLS, R.string.settings_title_gamepad_settings),
     SAVE_SYNC(SettingsSection.SAVES, R.string.settings_title_saves_backup),
@@ -31,6 +32,7 @@ internal enum class SettingsSubscreen(
 }
 
 /** Nested pages use this callback to open another settings page without owning shell state. */
-internal val LocalSettingsNavigation = staticCompositionLocalOf<(SettingsSubscreen) -> Unit> {
-    { error("Settings navigation requires the settings host") }
-}
+internal val LocalSettingsNavigation =
+    staticCompositionLocalOf<(SettingsSubscreen) -> Unit> {
+        { error("Settings navigation requires the settings host") }
+    }

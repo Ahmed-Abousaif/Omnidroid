@@ -37,6 +37,12 @@ Accepted game-to-provider associations, public game metadata and artwork referen
 
 You can disable online artwork and game details in Library settings, and restrict background artwork downloads to unmetered networks. Your manual cover selections and match corrections remain on your device; selecting a candidate does not publish a global correction. Additional game information and artwork are provided by [IGDB.com](https://www.igdb.com).
 
+### Manual image search and cheats
+
+Selecting **Search Online** opens Google Images in an in-app browser with the entered search text. Previewing or saving a selected image contacts the website hosting that image. The selected cover is saved locally on your device.
+
+**Find cheats online** retrieves cheat-file lists and selected files from the public Libretro database on GitHub. Game-name matching happens on your device; the game name is not sent in the cheat-list request. Imported codes are saved locally.
+
 ### Permissions
 
 Permissions are requested only as needed for features such as storage access for your ROM folder, network access, and optional controller or casting features.

@@ -91,6 +91,8 @@ If Omnidroid helps you play, you can fuel continued development here:
 - 📚 **Console Carousel & Library Sorting:** Dedicated console views with a portrait cover carousel, landscape details pane, flexible sorting (name, console, recently played, favorites), and random game selection.
 - 🔄 **Saves Backup & Lemuroid Migration:** Multi-tier save and state migration from Lemuroid (automatic 1-tap direct migration, uncompressed folder import via SAF, and lenient ZIP backup import), plus multi-provider cloud sync (**Google Drive**, **Dropbox**, **OneDrive**) with full conflict resolution.
 - 🏅 **RetroAchievements Integration:** Track achievements, leaderboards, and Rich Presence across supported Libretro cores using `rcheevos`, with Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, customizable unlock overlays with synthesized chimes, offline achievement caching, and a dedicated **Retro Achievements** tab in your Profile.
+- ⏪ **Rewind & Quick Speed Controls:** Opt-in rewind on supported classic systems, with compact hold-to-rewind and 1×/2× buttons that follow the selected Gray, Accent, or Black pad design.
+- 🧩 **Cheats & Cover Repair:** Find Libretro cheats by game name, manage codes in a compact in-game list, and repair missing or broken artwork with local files, Libretro thumbnails, IGDB, or Google Images.
 - 🏆 **Gamification & Profile System:** Earn XP from play sessions, maintain daily streaks, level up, and unlock collection badges (Collector → Enthusiast → Historian → Omnidroid Master). Browse day-grouped sessions with game-detail shortcuts, a compact console grid, and a Retro Achievements summary in separate tabs, with a dedicated profile rail in landscape.
 - 📺 **Android TV & Big-Screen Integration:** Full Android TV Leanback launcher support with dynamic home screen preview channels for recently played games, plus wireless and HDMI casting.
 - 🔋 **Battery-Aware HD Mode:** Intelligently disables heavy HD enhancements when battery drops below 15% to conserve power.
@@ -308,6 +310,25 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 - **Lenient ZIP Backup Import:** Supports Omnidroid backups, raw Lemuroid dumps, or loose `.srm` files without strict root folder hierarchies.
 - **Zero-Loss Conflict Resolution:** Existing files are preserved; differing incoming files are saved with timestamped backups and surfaced in an interactive conflict resolver.
 - **Built-in Migration Guide:** In-app walkthrough with step-by-step instructions for PC/USB file transfer and on-device file managers.
+</details>
+
+<details>
+<summary><b>⏪ Rewind, Fast-Forward & Cheats</b></summary>
+<br>
+
+- **Classic-System Rewind:** Enable rewind under **Settings → Emulation** or in the in-game menu. Supported Libretro systems keep up to 30 seconds of history within a 48 MiB memory limit; available history depends on the core's state size. Hold the top-left rewind button during touch play. Rewind is disabled in RetroAchievements Hardcore mode.
+- **Compact Pad Controls:** The top-right speed button switches between **1× and 2×** on supported systems. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
+- **Find Cheats Online:** Open **in-game menu → Cheats → Find cheats online**. Search uses the full game name first, then retries without parentheses and their contents if no files match. A single file imports directly; multiple matches offer a region/version choice. New codes start disabled.
+- **Compact Cheat Management:** See enabled and available totals, filter codes, add or edit a code, disable all, and delete individual entries. Cheat activation is limited to verified cores and blocked in Hardcore mode. Online codes come from the [Libretro cheat database](https://github.com/libretro/libretro-database/tree/master/cht).
+</details>
+
+<details>
+<summary><b>🖼️ Cover Repair & Online Image Picker</b></summary>
+<br>
+
+- **Missing & Broken Covers:** Open **Settings → Library → Missing & broken covers** to check artwork automatically. The library-style search field shows a missing-cover count; results are organized into missing, broken, and unverified artwork. Search stays unfocused until selected.
+- **Artwork Sources:** Use a local image, Libretro thumbnails, IGDB, or **Search Online** for Google Images. Long-press an online image to preview it before saving it as a local custom cover. Changing only the cover preserves the game's title and catalog match.
+- **Compact Find & Match:** A wider dialog uses smaller cover thumbnails and adjacent **Search IGDB** / **Search Online** buttons directly below the search field.
 </details>
 
 <details>

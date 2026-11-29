@@ -37,13 +37,22 @@ import retrofit2.Retrofit
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SettingsSubscreenEntryPoint {
+    fun coverSearcher(): com.omnidroid.metadata.libretrodb.CoverSearcher
+
     fun retrogradeDb(): RetrogradeDatabase
+
     fun biosManager(): BiosManager
+
     fun directoriesManager(): DirectoriesManager
+
     fun retrofit(): Retrofit
+
     fun sharedPreferences(): SharedPreferences
+
     fun coresSelection(): CoresSelection
+
     fun inputDeviceManager(): InputDeviceManager
+
     fun saveSyncManager(): SaveSyncManager
 }
 
@@ -68,6 +77,20 @@ internal fun SettingsSubscreenContent(
     val entryPoint = rememberSettingsSubscreenEntryPoint()
 
     when (subscreen) {
+        SettingsSubscreen.COVER_MANAGER -> {
+            com.omnidroid.app.mobile.feature.covermanager.CoverManagerScreen(
+                viewModel(
+                    factory =
+                        com.omnidroid.app.mobile.feature.covermanager.CoverManagerViewModel.Factory(
+                            context,
+                            entryPoint.retrogradeDb(),
+                        ),
+                    key = key,
+                ),
+                entryPoint.coverSearcher(),
+                modifier,
+            )
+        }
         SettingsSubscreen.UNRECOGNIZED_FILES -> {
             val vm: UnrecognizedFilesViewModel =
                 viewModel(

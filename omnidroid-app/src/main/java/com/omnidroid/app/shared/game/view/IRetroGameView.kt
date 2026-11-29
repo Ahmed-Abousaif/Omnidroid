@@ -62,6 +62,8 @@ interface IRetroGameView : DefaultLifecycleObserver {
 
     fun reset(useEmulationThread: Boolean = true)
 
+    fun resetCheats(useEmulationThread: Boolean = true): Boolean = false
+
     fun setCheat(
         index: Int,
         enabled: Boolean,

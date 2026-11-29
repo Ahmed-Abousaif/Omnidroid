@@ -38,6 +38,7 @@ __pycache__/
 *.py[cod]
 
 # Backups & internal notes
+/.comparison/
 /tmp/
 /temp_dex/
 *.bak

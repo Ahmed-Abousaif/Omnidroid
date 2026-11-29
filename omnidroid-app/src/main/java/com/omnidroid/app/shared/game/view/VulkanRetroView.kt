@@ -342,6 +342,9 @@ class VulkanRetroView(
         }
     }
 
+    override fun resetCheats(useEmulationThread: Boolean): Boolean =
+        runOnEmulationThread(useEmulationThread) { LibretroDroid.resetCheat(); true } ?: false
+
     override fun setCheat(index: Int, enabled: Boolean, code: String, useEmulationThread: Boolean) {
         runOnEmulationThread(useEmulationThread) {
             LibretroDroid.setCheat(index, enabled, code)

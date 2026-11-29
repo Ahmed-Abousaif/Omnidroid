@@ -97,6 +97,11 @@ class GLRetroGameViewWrapper(
         glRetroView.reset(useEmulationThread)
     }
 
+    override fun resetCheats(useEmulationThread: Boolean): Boolean {
+        glRetroView.resetCheats(useEmulationThread)
+        return true
+    }
+
     override fun setCheat(
         index: Int,
         enabled: Boolean,

@@ -123,6 +123,11 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
                 .schedule(context, reset = true)
         }
         OmnidroidSettingsMenuLink(
+            titleRes = R.string.cover_manager_title,
+            subtitleRes = R.string.cover_manager_description,
+            onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
+        )
+        OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_unrecognized_files,
             subtitleRes = R.string.settings_description_unrecognized_files,
             onClick = { onNavigateSubscreen(SettingsSubscreen.UNRECOGNIZED_FILES) },
