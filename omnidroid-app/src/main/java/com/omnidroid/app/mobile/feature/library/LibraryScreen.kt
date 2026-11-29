@@ -121,6 +121,8 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidEmptyView
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import androidx.compose.ui.input.key.Key
@@ -643,7 +645,13 @@ internal fun BottomConsoleBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(adaptiveSpec.consoleBarHeight)
+                // Gives back the space the top bar adds above its row: the buttons keep their gap to
+                // the bottom edge and lose the matching gap above them, so the library keeps its height.
+                .height(adaptiveSpec.consoleBarHeight - adaptiveSpec.topBarTopInset)
+                .padding(
+                    top = adaptiveSpec.chromeEdgeGap - adaptiveSpec.topBarTopInset,
+                    bottom = adaptiveSpec.chromeEdgeGap,
+                )
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
                 .onFocusChanged { barFocused = it.hasFocus }
                 .dockEnterOnSelected(selectedRequester, horizontal = true)
@@ -774,10 +782,7 @@ private fun LibraryGames(
     val navigation = LocalControllerNavigation.current
     navigation?.contentFocusRequester = firstItemRequester
     val continueGame = state.continueGame
-    val showContinue =
-        state.filter is LibraryFilter.All &&
-            state.searchQuery.isBlank() &&
-            continueGame != null
+    val showContinue = pinnedContinueGameId(state.filter, state.searchQuery, continueGame) != null
     // The first game is a key too: L1/R1 between two consoles with the same number of games would
     // otherwise leave focus on the disposed list and it would fall to the top bar. Keying on the
     // first game rather than the filter waits until the new console's games have loaded.
