@@ -25,17 +25,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.omnidroid.R
-import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.mobile.shared.controller.reportControllerGame
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.db.entity.Game
@@ -48,7 +43,6 @@ enum class GameCardInfoStyle {
     MINIMAL,
 }
 
-private val ContinueButtonCorner = RoundedCornerShape(4.dp)
 internal val LibraryCardCaptionHeight = 52.dp
 
 @Composable
@@ -87,7 +81,7 @@ fun OmnidroidGameCard(
         modifier =
             modifier
                 .alpha(availabilityAlpha)
-                .controllerFocusGlow(cardShape)
+                .gameFocusGlow(cornerRadius)
                 .reportControllerGame(game)
                 .combinedClickable(
                     onClick = onClick,
@@ -145,7 +139,7 @@ private fun CaptionBelowGameCard(
                     .width(coverWidth)
                     .fillMaxHeight()
                     .alpha(availabilityAlpha)
-                    .controllerFocusGlow(cardShape)
+                    .gameFocusGlow(cornerRadius)
                     .reportControllerGame(game)
                     .combinedClickable(
                         onClick = onClick,
@@ -158,17 +152,23 @@ private fun CaptionBelowGameCard(
             tonalElevation = 0.dp,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                OmnidroidGameImage(
+                Box(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .then(coverModifier),
-                    game = game,
-                    aspectRatio = null,
-                    decodeWidth = decodeWidth,
-                    contentDescription = if (continueAction) game.displayName else null,
-                )
+                            .fillMaxWidth(),
+                ) {
+                    OmnidroidGameImage(
+                        modifier = Modifier.fillMaxSize().then(coverModifier),
+                        game = game,
+                        aspectRatio = null,
+                        decodeWidth = decodeWidth,
+                        contentDescription = if (continueAction) game.displayName else null,
+                    )
+                    if (game.isFavorite) {
+                        FavoriteChip(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+                    }
+                }
                 Box(
                     modifier =
                         Modifier
@@ -176,10 +176,18 @@ private fun CaptionBelowGameCard(
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
+                    // The hidden caption keeps this card's cover the same height as its neighbours'.
+                    GameCardInfo(
+                        game = game,
+                        overlay = false,
+                        modifier = if (continueAction) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
+                    )
                     if (continueAction) {
-                        ContinueButton()
-                    } else {
-                        GameCardInfo(game = game, overlay = false)
+                        ContinueChip(
+                            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+                            height = 34.dp,
+                            fillWidth = true,
+                        )
                     }
                 }
             }
@@ -196,46 +204,38 @@ private fun BoxScope.CoverForeground(
     showTitles: Boolean,
 ) {
     val showOverlayInfo = infoStyle == GameCardInfoStyle.OVERLAY && showTitles && !continueAction
-    val showOverlayContinue = infoStyle == GameCardInfoStyle.OVERLAY && continueAction && showTitles
-    val showMinimalContinue = infoStyle == GameCardInfoStyle.MINIMAL && continueAction
-    if (showOverlayInfo || showOverlayContinue || showMinimalContinue) {
-        val scrimAlpha = if (showMinimalContinue) 0.72f else 0.88f
-        val padding = if (showMinimalContinue || showOverlayContinue) 6.dp else 10.dp
+    val showContinue =
+        continueAction &&
+            ((infoStyle == GameCardInfoStyle.OVERLAY && showTitles) || infoStyle == GameCardInfoStyle.MINIMAL)
+    if (showOverlayInfo) {
+        val scrim = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f))
         Box(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = scrimAlpha),
-                        ),
-                    )
-                    .padding(horizontal = padding, vertical = padding),
+                    .background(scrim)
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
         ) {
-            when {
-                showOverlayContinue -> ContinueButton()
-                showOverlayInfo -> GameCardInfo(game = game, overlay = true)
-                showMinimalContinue -> {
-                    Text(
-                        text = stringResource(R.string.continue_playing),
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                shadow =
-                                    Shadow(
-                                        color = Color.Black.copy(alpha = 0.85f),
-                                        blurRadius = 6f,
-                                    ),
-                            ),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            GameCardInfo(game = game, overlay = true)
         }
+    }
+    if (showContinue) {
+        // Spans the cover's foot so the word fits whenever there is room; small covers show the icon.
+        val large = infoStyle == GameCardInfoStyle.OVERLAY
+        ContinueChip(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(if (large) 8.dp else 6.dp),
+            height = if (large) 32.dp else 26.dp,
+            fillWidth = true,
+        )
+    }
+    if (game.isFavorite) {
+        FavoriteChip(
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp),
+        )
     }
     if (badge != null && !continueAction) {
         Surface(
@@ -257,65 +257,10 @@ private fun BoxScope.CoverForeground(
 }
 
 @Composable
-private fun ContinueButton() {
-    val label = stringResource(R.string.continue_playing)
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val measurer = rememberTextMeasurer()
-        val baseStyle =
-            MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-            )
-        val fit =
-            remember(maxWidth, label, baseStyle, density) {
-                val candidates =
-                    listOf(
-                        Triple(14.sp, 8.dp, 7.dp),
-                        Triple(13.sp, 6.dp, 6.dp),
-                        Triple(12.sp, 5.dp, 5.dp),
-                        Triple(11.sp, 4.dp, 4.dp),
-                        Triple(10.sp, 4.dp, 4.dp),
-                    )
-                candidates.firstOrNull { (fontSize, horizontal, _) ->
-                    val style = baseStyle.copy(fontSize = fontSize, lineHeight = fontSize)
-                    val textWidth =
-                        measurer.measure(
-                            text = label,
-                            style = style,
-                            maxLines = 1,
-                            softWrap = false,
-                        ).size.width
-                    with(density) { textWidth.toDp() } <= maxWidth - horizontal * 2
-                } ?: candidates.last()
-            }
-        val textStyle = baseStyle.copy(fontSize = fit.first, lineHeight = fit.first)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ContinueButtonCorner,
-            color = libraryAccentColor,
-        ) {
-            Text(
-                text = label,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = fit.second, vertical = fit.third),
-                style = textStyle,
-                color = onLibraryAccentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-            )
-        }
-    }
-}
-
-@Composable
 private fun GameCardInfo(
     game: Game,
     overlay: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val consoleName =
@@ -333,7 +278,7 @@ private fun GameCardInfo(
         }
     val titleColor = if (overlay) Color.White else chromeContentColor
     val subtitleColor = if (overlay) Color(0xFFBDBDBD) else chromeMutedContentColor
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = consoleName,
             style =

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import com.omnidroid.R
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.library.PendingOperationsMonitor
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -63,6 +65,7 @@ class LibraryViewModel(
         val operationInProgress: Boolean = false,
         val syncProgress: SyncProgress? = null,
         val zoomDensity: Int = 0,
+        val listZoom: Int = 0,
         val layout: LibraryLayout = LibraryLayout.CONSOLE,
         val sort: LibrarySort = LibrarySort.TITLE,
         val selectedSystemGameCount: Int? = null,
@@ -80,6 +83,7 @@ class LibraryViewModel(
 
     private data class LibraryPresentation(
         val zoomDensity: Int,
+        val listZoom: Int,
         val layout: LibraryLayout,
         val sort: LibrarySort,
         val consoleBarBottomInLandscape: Boolean,
@@ -105,6 +109,7 @@ class LibraryViewModel(
         ) { portrait, separate, landscape, portraitLayout ->
             LibraryLayout.forOrientation(portrait, separate, landscape, portraitLayout)
         }
+    private val listZoomFlow = MutableStateFlow(readListZoom())
     private val sortFlow = MutableStateFlow(readSort())
     private val consoleBarBottomLandscapeFlow = MutableStateFlow(readConsoleBarBottomLandscape())
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -118,8 +123,14 @@ class LibraryViewModel(
     }
     private val syncProgressFlow = SyncProgressTracker.progress
     private val presentationFlow =
-        combine(zoomDensityFlow, layoutFlow, sortFlow, consoleBarBottomLandscapeFlow) { zoom, layout, sort, consoleBarBottom ->
-            LibraryPresentation(zoom, layout, sort, consoleBarBottom)
+        combine(
+            zoomDensityFlow,
+            listZoomFlow,
+            layoutFlow,
+            sortFlow,
+            consoleBarBottomLandscapeFlow,
+        ) { zoom, listZoom, layout, sort, consoleBarBottom ->
+            LibraryPresentation(zoom, listZoom, layout, sort, consoleBarBottom)
         }
     private val libraryOperationInProgress =
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
@@ -173,6 +184,7 @@ class LibraryViewModel(
                 operationInProgress = chrome.operationInProgress,
                 syncProgress = if (chrome.operationInProgress) chrome.syncProgress else null,
                 zoomDensity = chrome.presentation.zoomDensity,
+                listZoom = chrome.presentation.listZoom,
                 layout = chrome.presentation.layout,
                 sort = chrome.presentation.sort,
                 selectedSystemGameCount = selectedCount,
@@ -184,6 +196,7 @@ class LibraryViewModel(
             SharingStarted.WhileSubscribed(5_000),
             UiState(
                 zoomDensity = zoomDensityFlow.value,
+                listZoom = listZoomFlow.value,
                 layout = currentLayout(),
                 sort = sortFlow.value,
                 filter = filterFlow.value,
@@ -200,6 +213,10 @@ class LibraryViewModel(
                     gamesPagingSource(filter, query, sort)
                 }.flow
             }.cachedIn(viewModelScope)
+            // The pinned Continue tile already shows the last played game, so its ordinary copy is left out.
+            .combine(pinnedContinueId()) { games, pinnedId ->
+                if (pinnedId == null) games else games.filter { it.id != pinnedId }
+            }
 
     init {
         // Leave the startup view if the user changes it while already looking at it.
@@ -253,6 +270,13 @@ class LibraryViewModel(
         preferences.edit().putInt(ZOOM_DENSITY_KEY, value).apply()
     }
 
+    /** Columns of the landscape list, kept apart from the grid zoom: 0 is one column, 1 is two. */
+    fun setListZoom(zoom: Int) {
+        val value = zoom.coerceIn(0, MAX_LIST_ZOOM)
+        listZoomFlow.value = value
+        preferences.edit().putInt(LIST_ZOOM_KEY, value).apply()
+    }
+
     /** The screen's orientation; with separate layouts on, the library shows the one chosen for it. */
     fun setPortrait(portrait: Boolean) {
         portraitFlow.value = portrait
@@ -284,6 +308,8 @@ class LibraryViewModel(
     private fun readZoomDensity(): Int {
         return preferences.getInt(ZOOM_DENSITY_KEY, 0).coerceIn(0, MAX_ZOOM_DENSITY)
     }
+
+    private fun readListZoom(): Int = preferences.getInt(LIST_ZOOM_KEY, 0).coerceIn(0, MAX_LIST_ZOOM)
 
     fun setSort(sort: LibrarySort) {
         sortFlow.value = sort
@@ -330,14 +356,20 @@ class LibraryViewModel(
             missing.size
         }
 
-    fun zoomIn() {
-        if (currentLayout() != LibraryLayout.GRID) return
-        setZoomDensity(zoomDensityFlow.value - 1)
-    }
+    /** Controller zoom (L2/R2): the grid's zoom, or the landscape list's columns. */
+    fun zoomIn(portrait: Boolean) = zoomBy(-1, portrait)
 
-    fun zoomOut() {
-        if (currentLayout() != LibraryLayout.GRID) return
-        setZoomDensity(zoomDensityFlow.value + 1)
+    fun zoomOut(portrait: Boolean) = zoomBy(1, portrait)
+
+    private fun zoomBy(
+        step: Int,
+        portrait: Boolean,
+    ) {
+        val layout = currentLayout()
+        when {
+            layout == LibraryLayout.GRID -> setZoomDensity(zoomDensityFlow.value + step)
+            usesListZoom(layout, portrait) -> setListZoom(listZoomFlow.value + step)
+        }
     }
 
     fun syncLibrary(
@@ -393,6 +425,11 @@ class LibraryViewModel(
 
     private fun continueGame(): Flow<List<Game>> = retrogradeDb.gameDao().selectLastPlayed()
 
+    private fun pinnedContinueId(): Flow<Int?> =
+        combine(filterFlow, searchQueryFlow, continueGame()) { filter, query, lastPlayed ->
+            pinnedContinueGameId(filter, query, lastPlayed.firstOrNull())
+        }.distinctUntilChanged()
+
     private fun gamesPagingSource(
         filter: LibraryFilter,
         query: String,
@@ -420,6 +457,7 @@ class LibraryViewModel(
 
     companion object {
         private const val ZOOM_DENSITY_KEY = "pref_library_zoom_density"
+        private const val LIST_ZOOM_KEY = "pref_library_list_zoom"
 
         /** The layout everywhere, or in landscape when portrait has its own ([PORTRAIT_LAYOUT_KEY]). */
         private const val LAYOUT_KEY = "pref_library_layout"
@@ -432,6 +470,7 @@ class LibraryViewModel(
         private const val SORT_KEY = "pref_library_sort"
         private const val CONSOLE_BAR_BOTTOM_LANDSCAPE_KEY = "pref_key_console_bar_bottom_landscape"
         const val MAX_ZOOM_DENSITY = 2
+        const val MAX_LIST_ZOOM = 1
     }
 }
 
@@ -460,3 +499,13 @@ enum class LibrarySort(val order: GameOrder) {
     RECENTLY_PLAYED(GameOrder.RECENTLY_PLAYED),
     FAVORITES_FIRST(GameOrder.FAVORITES_FIRST),
 }
+
+/**
+ * The game shown as the pinned Continue tile, which the library shows for every game with no search,
+ * or null when there is none. Must match the screen's condition for showing the tile.
+ */
+internal fun pinnedContinueGameId(
+    filter: LibraryFilter,
+    query: String,
+    lastPlayed: Game?,
+): Int? = lastPlayed?.id?.takeIf { filter is LibraryFilter.All && query.isBlank() }

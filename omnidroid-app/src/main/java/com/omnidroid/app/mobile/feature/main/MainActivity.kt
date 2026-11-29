@@ -74,6 +74,9 @@ import com.omnidroid.app.mobile.feature.library.LibraryScreen
 import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
 import com.omnidroid.app.mobile.feature.library.LibraryTopBar
 import com.omnidroid.app.mobile.feature.library.LibraryViewModel
+import com.omnidroid.app.mobile.feature.library.usesListZoom
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import com.omnidroid.app.mobile.feature.library.RegisteredSystemsStore
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenu
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenuActions
@@ -91,6 +94,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.calculateAdaptiveLayoutSpec
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeColor
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBar
@@ -108,9 +112,11 @@ import com.omnidroid.app.shared.input.omnidroiddevice.OmnidroidInputDeviceGamePa
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
 import com.omnidroid.app.shared.main.BusyActivity
 import com.omnidroid.app.shared.main.GameLaunchTaskHandler
+import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
 import com.omnidroid.app.shared.settings.SettingsInteractor
 import com.omnidroid.app.tv.channel.ChannelUpdateWork
 import com.omnidroid.app.tv.shared.TVHelper
+import com.omnidroid.app.mobile.shared.compose.ui.TvSafeMargin
 import com.omnidroid.app.update.AppUpdateOverlay
 import com.omnidroid.app.update.AppUpdater
 import com.omnidroid.common.coroutines.safeLaunch
@@ -206,6 +212,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     @Inject
     lateinit var coreVariablesManager: com.omnidroid.lib.core.CoreVariablesManager
+
+    @Inject
+    lateinit var raCoordinator: RetroAchievementsCoordinator
 
     @Inject
     lateinit var displayClient: DisplayClient
@@ -375,11 +384,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     .value
                     .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
 
-            val isGrid = libraryState.layout == LibraryLayout.GRID
+            val portraitNow = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+            // L2/R2 zoom the grid, and the list between one and two columns in landscape.
+            val canZoom = libraryState.layout == LibraryLayout.GRID || usesListZoom(libraryState.layout, portraitNow)
             val libraryHints =
                 ControllerHints.library(
                     switchConsoles = stringResource(R.string.controller_hint_switch_consoles),
-                    zoom = if (isGrid) stringResource(R.string.controller_hint_zoom) else null,
+                    zoom = if (canZoom) stringResource(R.string.controller_hint_zoom) else null,
                     select = stringResource(R.string.controller_hint_select),
                     back = stringResource(R.string.controller_hint_back),
                     options = stringResource(R.string.controller_hint_options),
@@ -468,12 +479,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
             controllerNav.onZoomIn = {
                 if (currentRoute == MainRoute.HOME) {
-                    libraryViewModel.zoomIn()
+                    libraryViewModel.zoomIn(resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
                 }
             }
             controllerNav.onZoomOut = {
                 if (currentRoute == MainRoute.HOME) {
-                    libraryViewModel.zoomOut()
+                    libraryViewModel.zoomOut(resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
                 }
             }
             controllerNav.onPrevConsole = {
@@ -519,7 +530,16 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 }
             }
 
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // On a TV, keep the app clear of the picture edges many sets crop (overscan).
+            val tvSafeArea =
+                remember {
+                    if (TVHelper.isTV(applicationContext)) {
+                        Modifier.padding(horizontal = TvSafeMargin.horizontal, vertical = TvSafeMargin.vertical)
+                    } else {
+                        Modifier
+                    }
+                }
+            BoxWithConstraints(modifier = Modifier.fillMaxSize().then(tvSafeArea)) {
             val uiScaleStep =
                 com.omnidroid.app.utils.settings.rememberSafePreferenceIntSettingState(
                     key = stringResource(id = R.string.pref_key_button_ui_scale_step),
@@ -537,8 +557,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val portrait = maxHeight > maxWidth
             val portraitColumnWidth = maxWidth
             val libraryTopPadding =
-                if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
-            val standardTopPadding = adaptiveSpec.topBarRowHeight
+                adaptiveSpec.topBarTopInset +
+                    if (portrait) adaptiveSpec.topBarPortraitHeight else adaptiveSpec.topBarRowHeight
+            val standardTopPadding = adaptiveSpec.topBarTopInset + adaptiveSpec.topBarRowHeight
             CompositionLocalProvider(
                 LocalControllerNavigation provides controllerNav,
                 LocalAdaptiveLayout provides adaptiveSpec,
@@ -617,8 +638,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                     searched,
                                     coverSearcher,
                                     onDismiss = { coverSearchGame = null },
-                                    onUpdateCoverOnly = { url -> gameInteractor.onSetCoverUrl(searched, url) },
-                                    onFixFullMatch = { title, url -> gameInteractor.onFixGameMatch(searched, title, url) },
+                                    onUpdateCoverOnly = { gameInteractor.onSetCoverUrl(searched, it) },
+                                    onFixFullMatch = { gameInteractor.onFixGameMatch(searched, it) },
                                 )
                             }
                             GameDetailsScreen(
@@ -765,6 +786,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     composable(MainRoute.PROFILE) {
                         ProfileScreen(
                             onGameClick = { gameId -> navController.navigateToGameDetails(gameId) },
+                            onOpenRetroAchievementsSettings = { navController.navigateToRoute(MainRoute.SETTINGS) },
                             modifier =
                                 Modifier
                                     .fillMaxSize()
@@ -777,6 +799,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                             applicationContext,
                                             retrogradeDb,
                                             registeredSystemsStore,
+                                            raCoordinator,
                                         ),
                                 ),
                         )
@@ -807,8 +830,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     syncNow = { gameInteractor.syncGameNow(it) },
                     setThumbnail = { game, uri -> gameInteractor.onSetCustomCover(game, uri) },
                     removeThumbnail = { gameInteractor.onRemoveCustomCover(it) },
-                    setCoverUrl = { game, url -> gameInteractor.onSetCoverUrl(game, url) },
-                    fixMatch = { game, title, url -> gameInteractor.onFixGameMatch(game, title, url) },
+                    setCoverUrl = { game, result -> gameInteractor.onSetCoverUrl(game, result) },
+                    fixMatch = { game, result -> gameInteractor.onFixGameMatch(game, result) },
                     setName = { game, name -> gameInteractor.onSetCustomName(game, name) },
                     removeName = { gameInteractor.onRemoveCustomName(it) },
                 ),
@@ -873,6 +896,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
 
             if (currentRoute != MainRoute.SETTINGS_UI_SCALE) {
+                val listZoomActive = usesListZoom(libraryState.layout, portrait)
+                val onTopBarZoomChange: (Int) -> Unit =
+                    if (listZoomActive) libraryViewModel::setListZoom else libraryViewModel::setZoomDensity
                 LibraryTopBar(
                     modifier = Modifier.fillMaxSize(),
                     bottomPadding = padding.calculateBottomPadding(),
@@ -901,9 +927,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     layout = libraryState.layout,
                     onLayoutChange = { libraryViewModel.setLayout(it) },
                     consoleBarAtBottom = portrait || libraryState.consoleBarBottomInLandscape,
-                    zoomDensity = libraryState.zoomDensity,
-                    onZoomDensityChange = { libraryViewModel.setZoomDensity(it) },
-                    showZoom = !gamepadConnected && libraryState.layout == LibraryLayout.GRID,
+                    zoomDensity = if (listZoomActive) libraryState.listZoom else libraryState.zoomDensity,
+                    onZoomDensityChange = onTopBarZoomChange,
+                    zoomMax = if (listZoomActive) LibraryViewModel.MAX_LIST_ZOOM else LibraryViewModel.MAX_ZOOM_DENSITY,
+                    showZoom = !gamepadConnected && (libraryState.layout == LibraryLayout.GRID || listZoomActive),
                     onBackPressed =
                         if (currentRoute == MainRoute.HOME) {
                             null

@@ -51,7 +51,8 @@ class SaveSyncWork
             displayNotification()
 
             val coresToSync =
-                settingsManager.syncStatesCores()
+                settingsManager
+                    .syncStatesCores()
                     .mapNotNull { findByName(it) }
                     .toSet()
 
@@ -71,6 +72,7 @@ class SaveSyncWork
                     SaveSyncRequest(
                         cores = coresToSync,
                         gameFileName = gameFileName,
+                        gameSystemId = inputData.getString(GAME_SYSTEM_ID),
                         includeSaves = includeSaves,
                         includeStates = includeStates,
                         includePreviews = includeStates,
@@ -102,13 +104,14 @@ class SaveSyncWork
             val isAutoSync = inputData.getBoolean(IS_AUTO, false)
             val isGameSync = inputData.getString(GAME_FILE_NAME) != null
             val isManualSync = !isAutoSync && !isGameSync
+            val syncPreferences = GameCloudSyncPreferences(applicationContext)
             val gameAlways =
                 inputData.getString(GAME_FILE_NAME)?.let { fileName ->
-                    retrogradeDb.gameDao().selectAll().any { it.fileName == fileName } &&
-                        GameCloudSyncPreferences(applicationContext).shouldSyncGame(
-                            retrogradeDb.gameDao().selectAll().first { it.fileName == fileName },
-                            settingsManager.syncSaves(),
-                        )
+                    val game =
+                        retrogradeDb.gameDao().selectAll().firstOrNull {
+                            it.fileName == fileName || syncPreferences.syncFileName(it) == fileName
+                        }
+                    game != null && syncPreferences.shouldSyncGame(game, settingsManager.syncSaves())
                 } ?: true
             return when {
                 isGameSync -> gameAlways
@@ -120,9 +123,13 @@ class SaveSyncWork
                                     .partitionGames(retrogradeDb.gameDao().selectAll())
                                     .alwaysFileNames
                                     .isNotEmpty()
-                            )
-                isManualSync -> settingsManager.syncSaves() || GameCloudSyncPreferences(applicationContext)
-                    .partitionGames(retrogradeDb.gameDao().selectAll()).alwaysFileNames.isNotEmpty()
+                        )
+                isManualSync ->
+                    settingsManager.syncSaves() ||
+                        GameCloudSyncPreferences(applicationContext)
+                            .partitionGames(retrogradeDb.gameDao().selectAll())
+                            .alwaysFileNames
+                            .isNotEmpty()
                 else -> false
             }
         }
@@ -142,6 +149,7 @@ class SaveSyncWork
             val UNIQUE_PERIODIC_WORK_ID: String = SaveSyncWork::class.java.simpleName + "Periodic"
             private const val IS_AUTO = "IS_AUTO"
             private const val GAME_FILE_NAME = "GAME_FILE_NAME"
+            private const val GAME_SYSTEM_ID = "GAME_SYSTEM_ID"
 
             fun enqueueManualWork(applicationContext: Context) {
                 enqueueOneShot(applicationContext, workDataOf(IS_AUTO to false))
@@ -150,10 +158,11 @@ class SaveSyncWork
             fun enqueueGameWork(
                 applicationContext: Context,
                 gameFileName: String,
+                gameSystemId: String,
             ) {
                 enqueueOneShot(
                     applicationContext,
-                    workDataOf(IS_AUTO to false, GAME_FILE_NAME to gameFileName),
+                    workDataOf(IS_AUTO to false, GAME_FILE_NAME to gameFileName, GAME_SYSTEM_ID to gameSystemId),
                 )
             }
 
@@ -162,7 +171,11 @@ class SaveSyncWork
                 delayMinutes: Long = 0,
             ) {
                 val prefs = SharedPreferencesHelper.getSharedPreferences(applicationContext)
-                val autoEnabled = prefs.getBoolean(applicationContext.getString(R.string.pref_key_save_sync_auto), false)
+                val autoEnabled =
+                    prefs.getBoolean(
+                        applicationContext.getString(R.string.pref_key_save_sync_auto),
+                        false,
+                    )
                 if (!autoEnabled) {
                     cancelAutoWork(applicationContext)
                     return
@@ -181,12 +194,12 @@ class SaveSyncWork
                     ExistingPeriodicWorkPolicy.REPLACE,
                     PeriodicWorkRequestBuilder<SaveSyncWork>(repeat, unit)
                         .setConstraints(
-                            Constraints.Builder()
+                            Constraints
+                                .Builder()
                                 .setRequiredNetworkType(NetworkType.UNMETERED)
                                 .setRequiresBatteryNotLow(true)
                                 .build(),
-                        )
-                        .setInputData(workDataOf(IS_AUTO to true))
+                        ).setInputData(workDataOf(IS_AUTO to true))
                         .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
                         .build(),
                 )

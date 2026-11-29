@@ -6,37 +6,94 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v3.5.0
+
+Changes since the [v3.2.0 release](https://github.com/Ahmed-Abousaif/Omnidroid/releases/tag/v3.2.0).
+
+- Added RetroAchievements integration via a dedicated pure-C `rcheevos` engine (`omni_ra` / `omnidroid-ra`) with token-based login, Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, leaderboards, Rich Presence, customizable unlock overlays with synthesized chimes, offline achievement caching, compact **Game Details -> Achievements** and in-game **Achievements** views, and a dedicated **Retro Achievements** tab in Profile ([#98](https://github.com/Ahmed-Abousaif/Omnidroid/pull/98), [#21](https://github.com/Ahmed-Abousaif/Omnidroid/issues/21)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
+- Added Sega Saturn emulation via YabaSanshiro, 3DO via Opera, and Atari Jaguar cartridge emulation via Virtual Jaguar.
+- Added Atari 5200 emulation via a5200 and Atari 8-bit (400/800/XL/XE) emulation via Atari800.
+- Added ColecoVision via Gearcoleco, Commodore 64 via VICE x64, Apple II via AppleWin, and separate MSX and MSX2 systems via fMSX, completing ten additional systems using nine new cores.
+- Added ROM and disc detection, local metadata catalogs, system artwork, console-specific save folders, touch controller/keypad layouts, and hardware keyboard input for the new systems.
+- Automatically installs and verifies Saturn, ColecoVision, and MSX/MSX2 firmware from OmnidroidCores support archives, with bundled copies for offline setup and repair of missing or corrupt files.
+- Added native 7z streaming extraction and integrated `.7z` archives into library scanning, ROM identification, external launches, and game loading, including companion files for disc images ([#100](https://github.com/Ahmed-Abousaif/Omnidroid/pull/100)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif)).
+- Kept games paused while reopening the in-game menu after returning from the background, replaced orphaned game processes before starting another session, serialized background saves on the emulation thread, and preserved pause state across Vulkan surface recreation.
+- Made Library top bar pill heights, button sizing, and text sizes consistent ([#99](https://github.com/Ahmed-Abousaif/Omnidroid/pull/99)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Hid game titles at the middle and smallest Library grid zooms to keep covers uncluttered in portrait and landscape ([#101](https://github.com/Ahmed-Abousaif/Omnidroid/pull/101)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Added independent one- and two-column zoom for the landscape Library list using the slider, pinch gestures, or controller triggers, while portrait keeps one column ([#102](https://github.com/Ahmed-Abousaif/Omnidroid/pull/102)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Unified Continue and favorite markers with shared pills and added favorite badges to grid covers ([#103](https://github.com/Ahmed-Abousaif/Omnidroid/pull/103)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Removed the duplicate last-played game from All Games while its Continue tile is pinned, preserving normal search, console, and favorites results ([#104](https://github.com/Ahmed-Abousaif/Omnidroid/pull/104)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Matched top bar button spacing from the screen edge to the bottom console bar across screen sizes and UI scales ([#105](https://github.com/Ahmed-Abousaif/Omnidroid/pull/105)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Enabled Azahar's disk shader cache by default so Vulkan games can reuse cached shaders on later launches ([#106](https://github.com/Ahmed-Abousaif/Omnidroid/pull/106)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Made the Console view Start, favorite, and settings buttons reachable with a controller, with focus rings and navigation between the carousel, actions, and console bar ([#107](https://github.com/Ahmed-Abousaif/Omnidroid/pull/107)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Kept the controller dock highlight aligned with the selected console, entered the dock on the active filter, and improved focus retention when moving between the dock and games or cycling consoles with equal game counts ([#108](https://github.com/Ahmed-Abousaif/Omnidroid/pull/108)) ([@mlnchlc](https://github.com/mlnchlc)).
+- Preserved original device filenames and display titles in catalog requests, including distinct names that share the same normalized lookup key.
+- Expanded the companion catalog service with permanent server-side match history, per-game match counts, original device name aliases, and metadata snapshots; improved the admin Game Matches tab with search, system/provider filters, count sorting, pagination starting at ten rows, and a names-only popover.
+- Removed parenthesized text from game names before IGDB searches to improve matching, and refreshed the README and companion website to list 42 supported systems individually, including separate MSX and MSX2 entries.
+- Updated the app to version 3.5.0 (version code 350) and aligned core/support-asset downloads with the latest OmnidroidCores commit through matching `3.5.0` and `v3.5.0` tags.
+
+### v3.2.0
+
+- Added PlayStation 3 emulation via an integrated ARMSX3 engine (Android 13+, ARM64, Vulkan), supporting ISO and extracted-folder games, firmware/PKG/license imports, 15 graphics settings, manual snapshot slots, quick saves, and native save-folder archiving ([#88](https://github.com/Ahmed-Abousaif/Omnidroid/pull/88), [#83](https://github.com/Ahmed-Abousaif/Omnidroid/issues/83)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
+- Added Sega 32X emulation via PicoDrive (`.32x`, `.bin`, `.gen`, `.md`, `.smd`, and `.zip`) with two 6-button controller ports, fixed SMD bank checksums, and made PicoDrive selectable alongside Genesis Plus GX for Genesis and Sega CD ([#93](https://github.com/Ahmed-Abousaif/Omnidroid/pull/93), [#89](https://github.com/Ahmed-Abousaif/Omnidroid/issues/89)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@102hedgehog](https://github.com/102hedgehog))
+- Automatically installs and verifies required Europe, Japan, and USA Sega CD BIOS files through core support assets so firmware survives rescans and repairs missing or corrupt copies from cache ([#92](https://github.com/Ahmed-Abousaif/Omnidroid/pull/92), [#91](https://github.com/Ahmed-Abousaif/Omnidroid/issues/91)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Added local-first metadata and artwork enrichment with IGDB fallback via `omnidroid.site` when local databases and Libretro thumbnails have no match, persisting accepted matches and cover art across rescans and restarts ([#90](https://github.com/Ahmed-Abousaif/Omnidroid/pull/90)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Always fall back to the official `libretro-thumbnails` GitHub repository when `thumbnails.libretro.com` fails or misses before consulting IGDB ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Preserved manual and curated game matches across library rescans ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Fixed a crash when choosing a custom save folder ([#79](https://github.com/Ahmed-Abousaif/Omnidroid/issues/79)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@raycke1234-spec](https://github.com/raycke1234-spec))
+- Organized custom save folder saves (`saves/<Console>/...`), save states (`states/<Console>/<core>/...`), and state previews (`state-previews/<Console>/<core>/...`) into per-console subfolders while keeping existing legacy saves compatible and safely migrated ([#94](https://github.com/Ahmed-Abousaif/Omnidroid/pull/94), [#84](https://github.com/Ahmed-Abousaif/Omnidroid/issues/84)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@NinFanBoyFTW](https://github.com/NinFanBoyFTW))
+- Enabled all four controller ports for Nintendo 64 games so multiplayer works with two or more physical controllers ([#86](https://github.com/Ahmed-Abousaif/Omnidroid/issues/86)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@raycke1234-spec](https://github.com/raycke1234-spec))
+- Added a "Reinstall app" option in the GitHub updater dialog when already on the latest release ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Added per-controller and per-orientation virtual pad opacity control in the touch-controls editor with global controller opacity fallback ([#85](https://github.com/Ahmed-Abousaif/Omnidroid/pull/85)) ([@SykikXO](https://github.com/SykikXO), [@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Highlighted controller-focused games in Library Grid and List views with the Console view's accent selection glow and outline, drawing above neighboring items ([#81](https://github.com/Ahmed-Abousaif/Omnidroid/pull/81)) ([@mlnchlc](https://github.com/mlnchlc))
+- Moved controller focus into open game and library menus (including touch-opened menus on first D-pad press) and kept D-pad navigation inside until Back or Close ([#82](https://github.com/Ahmed-Abousaif/Omnidroid/pull/82)) ([@mlnchlc](https://github.com/mlnchlc))
+- Prevented Settings slider rows from retaining a focus highlight in touch mode and kept focus on the row instead of the inner slider for clean D-pad navigation ([#80](https://github.com/Ahmed-Abousaif/Omnidroid/pull/80)) ([@mlnchlc](https://github.com/mlnchlc))
+
 ### v3.1.0
 
-- Switched on-screen controls to Omnidroid PadKit as a pinned in-repository submodule, making the same control-library sources available to clean checkouts and forks
-- Fixed stuck buttons and sticks when controls are removed, touch input is cancelled, or mappings change; simulated controls now update immediately and disabling tilt releases its input
-- Moved touch haptic intensity and feedback behavior into PadKit, with live vibration preferences, explicit mute, older-device fallbacks, and no background haptics dispatcher
-- Fixed analog-style D-pads to honor four-way/eight-way settings and dead zones immediately while held, while keeping smooth thumb movement
-- Made Omnidroid PadKit an Android-only library with standard source/test directories, built-in Kotlin support, and Android 7.0 / API 24 compatibility; removed unused desktop/iOS/browser targets, publishing machinery, hooks, and the bundled formatter executable
-- Optimized touch routing with indexed pointer capture, reusable buffers, cached bounds and input contributions, allocation-light event/haptic diffs, and analog thumb updates deferred to placement
-- Reduced face-button allocations by 65–68% while holding buttons, 37% while changing three-finger selections, and 29% in a mixed routing replay; these are warmed host allocation measurements, with workload details in the [PadKit README](https://github.com/Ahmed-Abousaif/Omnidroid-padkit/blob/da4a1c12a69eeb744217624c4ee7496b07a12700/README.md#performance-results)
-- Added reusable radial/grid button-layout geometry and fixed overlap hit priority, empty face-button layouts, invalid bounds, and non-finite geometry
-- Expanded input coverage to 114 PadKit tests plus five host tilt tests, including 24 explicit API 24 cases; added release AAR/lint/Android 7 compatibility gates and verified app release R8 processing
-- Redesigned the game launch loading screen with cover art, a compact rounded dark card, a green bar that repeatedly fills from left to right, and the console name before "Loading…"
-- Fixed the core-download progress bar briefly flashing on rotation when cores were already installed; genuine download progress now survives rotation, and finished background checks no longer clear progress from an active download
-- Made unbound gamepad shortcuts visible in Settings so Quick Save, Quick Load, and Toggle Fast Forward can be configured ([#40](https://github.com/Ahmed-Abousaif/Omnidroid/pull/40)) ([@mlnchlc](https://github.com/mlnchlc))
-- Added a four-state DS/3DS screen layout cycle (dual, swapped dual, top only, bottom only), a configurable gamepad shortcut, and preservation of swapped layouts across rotation ([#41](https://github.com/Ahmed-Abousaif/Omnidroid/pull/41)) ([@mlnchlc](https://github.com/mlnchlc))
-- Expanded DS/3DS single-screen layouts to fill the available landscape viewport, with PadKit routing individual fingers so unobstructed parts of the touchscreen remain usable while virtual buttons are held ([#42](https://github.com/Ahmed-Abousaif/Omnidroid/pull/42)) ([@mlnchlc](https://github.com/mlnchlc))
-- Removed the translucent panels behind DS/3DS landscape controls while retaining the portrait panel ([#43](https://github.com/Ahmed-Abousaif/Omnidroid/pull/43)) ([@mlnchlc](https://github.com/mlnchlc))
-- Fixed Vulkan garbage frames after layout or resolution changes in LibretroDroid 3.0.1 by rebinding image descriptors safely, handling geometry notifications natively, and applying related core options together between frames; updated the source pin and bundled AAR ([#44](https://github.com/Ahmed-Abousaif/Omnidroid/pull/44)) ([@mlnchlc](https://github.com/mlnchlc))
-- Prevented graphics backend changes from crashing or restarting an active game: the new backend applies on the next launch, with a notice, preserving the current session even when autosave is disabled or save states are unsupported ([#45](https://github.com/Ahmed-Abousaif/Omnidroid/pull/45)) ([@mlnchlc](https://github.com/mlnchlc))
-- Fixed clean builds using the bundled LibretroDroid AAR or its source checkout by resolving duplicate shared C++ runtime packaging and restoring required SoundTouch build templates ([#39](https://github.com/Ahmed-Abousaif/Omnidroid/pull/39), [#44](https://github.com/Ahmed-Abousaif/Omnidroid/pull/44)) ([@mlnchlc](https://github.com/mlnchlc))
-- Fixed controller navigation in game and library side menus ([#50](https://github.com/Ahmed-Abousaif/Omnidroid/pull/50)) ([@mlnchlc](https://github.com/mlnchlc))
-- Stopped gamepad shortcut hints repeating after rotation ([#51](https://github.com/Ahmed-Abousaif/Omnidroid/pull/51)) ([@mlnchlc](https://github.com/mlnchlc))
-- Restored Checkstyle CI builds ([#48](https://github.com/Ahmed-Abousaif/Omnidroid/pull/48)) ([@mlnchlc](https://github.com/mlnchlc))
-- Added confirmation dialogs before losing progress on restart, load, or save overwrite, with real active core options values, empty save slot indicators, and an opt-out toggle in Saves settings ([#53](https://github.com/Ahmed-Abousaif/Omnidroid/pull/53)) ([@mlnchlc](https://github.com/mlnchlc))
-- Added conflict prompts (Swap, Replace, Cancel) when binding gamepad controls, support for single-key shortcuts, binding clear buttons, reset confirmations, and disconnected controller states ([#54](https://github.com/Ahmed-Abousaif/Omnidroid/pull/54)) ([@mlnchlc](https://github.com/mlnchlc))
-- Preserved custom cover aspect ratios up to 1024px without double-cropping, sharper carousel cover decoding at rendered card widths, and high-resolution detail covers ([#55](https://github.com/Ahmed-Abousaif/Omnidroid/pull/55)) ([@mlnchlc](https://github.com/mlnchlc))
-- Added contextual library empty states (no folder, no games, no favorites, no search results) with direct rescan actions, and integrated cover management options into Game Details ([#56](https://github.com/Ahmed-Abousaif/Omnidroid/pull/56)) ([@mlnchlc](https://github.com/mlnchlc))
-- Clarified destructive actions for factory reset and missing games, corrected Material 3 slider discrete steps, added value labels for tilt and HD quality, kept vibration intensity usable for touch feedback, and fixed Device Profile in light mode ([#57](https://github.com/Ahmed-Abousaif/Omnidroid/pull/57)) ([@mlnchlc](https://github.com/mlnchlc))
-- Improved visual contrast with WCAG-compliant high-contrast button text, adaptive light-mode accents, TalkBack accessibility labels, and dynamic controller hint bar sizing ([#58](https://github.com/Ahmed-Abousaif/Omnidroid/pull/58)) ([@mlnchlc](https://github.com/mlnchlc))
-- Accelerated library scrolling with parallel memory-cache cover prefetching, throttled cache access disk writes, unified game play stats queries, and an idle-settling carousel glow ([#59](https://github.com/Ahmed-Abousaif/Omnidroid/pull/59)) ([@mlnchlc](https://github.com/mlnchlc))
-- Added custom save directory support in Saves settings to choose any local or network folder for in-game saves and save states, with on-demand permissions, zero replication, transactional migration, and offline stash sync ([#61](https://github.com/Ahmed-Abousaif/Omnidroid/issues/61))
+- Upgraded on-screen touch controls to Omnidroid PadKit for smoother, more reliable touch gameplay
+- Fixed virtual buttons and analog sticks getting stuck when lifting fingers, cancelling touches, changing settings, or turning off tilt controls
+- Improved touch vibration feedback with live intensity adjustment, instant muting, and broader compatibility across older devices
+- Fixed analog-style D-pads to immediately follow 4-way, 8-way, and dead-zone settings while held, providing smoother and more accurate directional control
+- Streamlined the touch control library for faster performance, lighter resource usage, and full compatibility with Android 7.0 and up
+- Optimized touch input processing to eliminate input lag, prevent dropped presses, and improve battery life during gameplay
+- Significantly reduced memory usage and stutter when holding multiple buttons or using multi-finger touch controls ([PadKit performance details](https://github.com/Ahmed-Abousaif/Omnidroid-padkit/blob/da4a1c12a69eeb744217624c4ee7496b07a12700/README.md#performance-results))
+- Improved on-screen button layouts and touch hit detection, preventing missed touches when sliding between overlapping buttons
+- Added extensive automated testing for touch, tilt, and button inputs across supported Android versions for greater overall stability
+- Redesigned the game loading screen with game cover art, console name, and a sleek animated progress bar
+- Fixed core download progress bars glitching or resetting when rotating the device
+- Gamepad shortcuts for Quick Save, Quick Load, and Fast Forward are now visible in Settings even when unassigned, making them easier to discover and configure ([#40](https://github.com/Ahmed-Abousaif/Omnidroid/pull/40)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added a 4-way screen layout toggle for Nintendo DS and 3DS (dual, swapped dual, top only, bottom only) with a configurable gamepad shortcut, keeping your layout intact across screen rotations ([#41](https://github.com/Ahmed-Abousaif/Omnidroid/pull/41)) ([@mlnchlc](https://github.com/mlnchlc))
+- DS and 3DS single-screen modes now fill the screen in landscape, and the touchscreen stays responsive even while holding on-screen buttons ([#42](https://github.com/Ahmed-Abousaif/Omnidroid/pull/42)) ([@mlnchlc](https://github.com/mlnchlc))
+- Removed the dark background panels behind DS and 3DS controls in landscape for an unobstructed view of the game ([#43](https://github.com/Ahmed-Abousaif/Omnidroid/pull/43)) ([@mlnchlc](https://github.com/mlnchlc))
+- Fixed visual glitches and corrupted frames in Vulkan games when changing screen orientation or resolution ([#44](https://github.com/Ahmed-Abousaif/Omnidroid/pull/44)) ([@mlnchlc](https://github.com/mlnchlc))
+- Changing the graphics renderer during gameplay now safely takes effect on the next launch with a notice, avoiding crashes and protecting your unsaved progress ([#45](https://github.com/Ahmed-Abousaif/Omnidroid/pull/45)) ([@mlnchlc](https://github.com/mlnchlc))
+- Fixed build errors caused by duplicate runtime libraries and missing audio build templates ([#39](https://github.com/Ahmed-Abousaif/Omnidroid/pull/39), [#44](https://github.com/Ahmed-Abousaif/Omnidroid/pull/44)) ([@mlnchlc](https://github.com/mlnchlc))
+- Fixed controller navigation issues in the game and library side menus ([#50](https://github.com/Ahmed-Abousaif/Omnidroid/pull/50)) ([@mlnchlc](https://github.com/mlnchlc))
+- Stopped gamepad shortcut notifications repeatedly appearing after rotating the screen ([#51](https://github.com/Ahmed-Abousaif/Omnidroid/pull/51)) ([@mlnchlc](https://github.com/mlnchlc))
+- Restored automated code quality checks in development builds ([#48](https://github.com/Ahmed-Abousaif/Omnidroid/pull/48)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added confirmation dialogs before restarting a game, loading a state, or overwriting a save, with empty slot indicators and an option to disable prompts in Saves settings ([#53](https://github.com/Ahmed-Abousaif/Omnidroid/pull/53)) ([@mlnchlc](https://github.com/mlnchlc))
+- Enhanced gamepad mapping with button conflict options (Swap, Replace, Cancel), single-key shortcuts, clear buttons, reset confirmations, and disconnected controller notices ([#54](https://github.com/Ahmed-Abousaif/Omnidroid/pull/54)) ([@mlnchlc](https://github.com/mlnchlc))
+- Improved game cover art display: custom covers keep their original proportions without cropping, with sharper images in the carousel and high-resolution art in Game Details ([#55](https://github.com/Ahmed-Abousaif/Omnidroid/pull/55)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added helpful empty-library screens with quick-action buttons when no games, folders, favorites, or search results are found, and added cover management directly to Game Details ([#56](https://github.com/Ahmed-Abousaif/Omnidroid/pull/56)) ([@mlnchlc](https://github.com/mlnchlc))
+- Cleaned up Settings UI: clearer reset warnings, visible numbers on sliders (tilt sensitivity, graphics quality), and visual fixes for Light Mode ([#57](https://github.com/Ahmed-Abousaif/Omnidroid/pull/57)) ([@mlnchlc](https://github.com/mlnchlc))
+- Improved readability and accessibility with higher-contrast text, cleaner Light Mode accents, TalkBack screen reader labels, and adaptive controller hint bars ([#58](https://github.com/Ahmed-Abousaif/Omnidroid/pull/58)) ([@mlnchlc](https://github.com/mlnchlc))
+- Made library browsing noticeably faster and smoother by preloading cover art and reducing disk access while scrolling ([#59](https://github.com/Ahmed-Abousaif/Omnidroid/pull/59)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added custom save folder support in Saves settings to store in-game saves and save states in any local or network/cloud folder, with safe data migration and offline backup sync ([#65](https://github.com/Ahmed-Abousaif/Omnidroid/pull/65), [#61](https://github.com/Ahmed-Abousaif/Omnidroid/issues/61)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif))
+- Added an option in Library settings to disable automatic library scanning when launching the app or returning from a game, speeding up launch times for large collections ([#63](https://github.com/Ahmed-Abousaif/Omnidroid/pull/63)) ([@SykikXO](https://github.com/SykikXO))
+- Improved physical controller responsiveness: analog stick tilts register cleanly one step at a time, holding shoulder buttons or sticks scrolls continuously, and menu focus remains stable ([#60](https://github.com/Ahmed-Abousaif/Omnidroid/pull/60)) ([@mlnchlc](https://github.com/mlnchlc))
+- Expanded button scaling in Display settings from 80% up to 140%, letting you shrink buttons for more screen room or enlarge them for easier tapping ([#66](https://github.com/Ahmed-Abousaif/Omnidroid/pull/66)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added an option in Library settings to place the console bar at the bottom in landscape mode (Switch-style layout), with responsive adjustments to keep titles and view buttons clearly visible ([#67](https://github.com/Ahmed-Abousaif/Omnidroid/pull/67)) ([@mlnchlc](https://github.com/mlnchlc), _u/calm_drink_)
+- Added an Accent Color setting in Display settings with 9 vibrant color choices that theme highlights, focus rings, switches, sliders, and battery indicators ([#68](https://github.com/Ahmed-Abousaif/Omnidroid/pull/68)) ([@mlnchlc](https://github.com/mlnchlc))
+- Replaced multi-step popup dialogs with one-tap inline choices for quick settings like Theme, Display Filter, and Touch Feedback ([#70](https://github.com/Ahmed-Abousaif/Omnidroid/pull/70)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added an on-screen gamepad color option in Controls settings to match virtual controller buttons to your chosen accent color while keeping clear transparency ([#71](https://github.com/Ahmed-Abousaif/Omnidroid/pull/71)) ([@mlnchlc](https://github.com/mlnchlc))
+- In-game menus and game detail menus now open from the bottom as convenient bottom sheets in portrait mode, keeping the game visible above ([#73](https://github.com/Ahmed-Abousaif/Omnidroid/pull/73)) ([@mlnchlc](https://github.com/mlnchlc))
+- Refined controller focus rings to draw cleanly inside buttons and cards, preventing outlines from being cut off by screen edges or adjacent cards ([#74](https://github.com/Ahmed-Abousaif/Omnidroid/pull/74)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added TV safe-area margins on Android TV and Google TV to prevent screen edges, the top bar, and the console bar from being cut off by display overscan ([#75](https://github.com/Ahmed-Abousaif/Omnidroid/pull/75)) ([@mlnchlc](https://github.com/mlnchlc))
+- Improved controller navigation in Settings: opening a section lands directly on the active tab, and Up/Down movement stays within the current page in landscape ([#77](https://github.com/Ahmed-Abousaif/Omnidroid/pull/77)) ([@mlnchlc](https://github.com/mlnchlc))
+- Fixed controller focus highlights on slider rows in Settings so it's always clear which slider is currently selected ([#78](https://github.com/Ahmed-Abousaif/Omnidroid/pull/78)) ([@mlnchlc](https://github.com/mlnchlc))
+- Added an official Discord community link to the About screen and README
+- Polished landscape carousel card sizes and spacing to make game titles and details clearer
 
 ### v3.0.0
 
@@ -170,7 +227,6 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
 - Cheat codes (_u/madzleng_)
-- RetroAchievements (planned after full release) (_u/Fein_shit_, _u/Abdallah_player1_, _u/Repulsive_Cow_2470_)
 - DOS (DOSBox Pure), Pico-8, and Sega Saturn (_u/milosmisic89_, _u/Kwametoure1_)
 - PSP custom texture support (needed for some English patches) (_u/DragonBane52_)
 - SNES widescreen patches (_u/Le_Sairo_)
@@ -184,7 +240,6 @@ Community requests, feature milestones, and bug reports from the community, orga
 ### Library & UI
 
 - Bulk import of RetroArch game covers (migration feature planned) (_u/JungleRollers_)
-- Switch-style UI layout (consoles/favorites at the bottom; search and system indicators at the top) (_u/calm_drink_)
 
 ### Platform & distribution
 

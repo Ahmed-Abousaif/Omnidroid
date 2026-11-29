@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
+  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>42 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
 </p>
 
 <p align="center">
@@ -90,7 +90,8 @@ If Omnidroid helps you play, you can fuel continued development here:
 - 🚀 **Frontend & File Manager Integration:** Exported launcher activity for external frontends (Daijishō, Pegasus, Beacon) and direct "Open With" file manager launching for ROMs and archives without requiring a prior library scan.
 - 📚 **Console Carousel & Library Sorting:** Dedicated console views with a portrait cover carousel, landscape details pane, flexible sorting (name, console, recently played, favorites), and random game selection.
 - 🔄 **Saves Backup & Lemuroid Migration:** Multi-tier save and state migration from Lemuroid (automatic 1-tap direct migration, uncompressed folder import via SAF, and lenient ZIP backup import), plus multi-provider cloud sync (**Google Drive**, **Dropbox**, **OneDrive**) with full conflict resolution.
-- 🏆 **Gamification & Profile System:** Earn XP from play sessions, maintain daily streaks, level up, and unlock collection badges (Collector → Enthusiast → Historian → Omnidroid Master). Browse day-grouped sessions with game-detail shortcuts and a compact console grid in separate tabs, with a dedicated profile rail in landscape.
+- 🏅 **RetroAchievements Integration:** Track achievements, leaderboards, and Rich Presence across supported Libretro cores using `rcheevos`, with Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, customizable unlock overlays with synthesized chimes, offline achievement caching, and a dedicated **Retro Achievements** tab in your Profile.
+- 🏆 **Gamification & Profile System:** Earn XP from play sessions, maintain daily streaks, level up, and unlock collection badges (Collector → Enthusiast → Historian → Omnidroid Master). Browse day-grouped sessions with game-detail shortcuts, a compact console grid, and a Retro Achievements summary in separate tabs, with a dedicated profile rail in landscape.
 - 📺 **Android TV & Big-Screen Integration:** Full Android TV Leanback launcher support with dynamic home screen preview channels for recently played games, plus wireless and HDMI casting.
 - 🔋 **Battery-Aware HD Mode:** Intelligently disables heavy HD enhancements when battery drops below 15% to conserve power.
 - 🛡️ **Lightweight & 16KB Page-Aligned:** Universal release APK is under 8.5 MB (~27% smaller than baseline) and fully aligned for Android 15+ 16KB memory page sizes.
@@ -134,33 +135,52 @@ Under **Settings → Saves & Backup**:
 
 ## 🕹️ Supported Consoles & Systems
 
-Omnidroid supports a massive range of retro and modern consoles powered by Libretro cores:
+Omnidroid supports **42 consoles, handhelds, and computers**, counting each system separately, including MSX and MSX2 and each Atari platform:
 
-| System                             | Console / Generation     | Emulation Core                                                                                                                                                      |
-| :--------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Nintendo Switch** _(Beta)_      | Hybrid Console (8th Gen) | [Eden](https://github.com/eden-emulator/eden)                                                                                                                       |
-| **Nintendo 3DS**                   | Handheld (8th Gen)       | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/)                                                                  |
-| **Nintendo Wii U** _(Beta)_        | Home Console (8th Gen)   | [Cemu](https://github.com/cemu-project/Cemu)                                                                                                                        |
-| **Nintendo Wii** _(Beta)_          | Home Console (7th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                                                                                               |
-| **Nintendo GameCube**              | Home Console (6th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                                                                                               |
-| **Nintendo DS (NDS)**              | Handheld (7th Gen)       | [melonDS DS](https://github.com/JesseTG/melonds-ds)                                                                                                                 |
-| **Nintendo 64 (N64)**              | Home Console (5th Gen)   | [mupen64plus](https://docs.libretro.com/library/mupen64plus/)                                                                                                       |
-| **Game Boy Advance (GBA)**         | Handheld (6th Gen)       | [mgba](https://docs.libretro.com/library/mgba/)                                                                                                                     |
-| **Game Boy / Color (GB/GBC)**      | Handheld (4th/5th Gen)   | [gambatte](https://docs.libretro.com/library/gambatte/)                                                                                                             |
-| **Super Nintendo (SNES)**          | Home Console (4th Gen)   | [snes9x](https://docs.libretro.com/library/snes9x/)                                                                                                                 |
-| **NES / Famicom**                  | Home Console (3rd Gen)   | [fceumm](https://docs.libretro.com/library/fceumm/)                                                                                                                 |
-| **PlayStation 2 (PS2)** _(Beta)_   | Home Console (6th Gen)   | [ARMSX2](https://github.com/Ahmed-Abousaif/ARMSX2)                                                                                                                  |
-| **PlayStation Portable (PSP)**     | Handheld (7th Gen)       | [ppsspp](https://docs.libretro.com/library/ppsspp/)                                                                                                                 |
-| **PlayStation (PSX)**              | Home Console (5th Gen)   | [PCSX-ReARMed](https://docs.libretro.com/library/pcsx_rearmed/)                                                                                                     |
-| **Sega Dreamcast**                 | Home Console (6th Gen)   | [flycast](https://docs.libretro.com/library/flycast/)                                                                                                               |
-| **Sega Genesis / Mega Drive**      | Home Console (4th Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Sega CD / Mega CD**              | Add-on (4th Gen)         | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Sega Master System / Game Gear** | 8-bit Console & Handheld | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                                                                                               |
-| **Arcade**                         | Classic Coin-Op Arcade   | [FBNeo](https://github.com/libretro/FBNeo/)                                                                                                                         |
-| **PC Engine / TurboGrafx-16**      | Home Console (4th Gen)   | [beetle_pce_fast](https://docs.libretro.com/library/beetle_pce_fast/)                                                                                               |
-| **Neo Geo Pocket / Color**         | Handheld (5th/6th Gen)   | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/)                                                                                                    |
-| **WonderSwan / Color**             | Handheld (5th/6th Gen)   | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                                                                                     |
-| **Atari 2600 / 7800 / Lynx**       | Classic Atari Family     | [stella](https://docs.libretro.com/library/stella/) / [prosystem](https://docs.libretro.com/library/prosystem/) / [handy](https://docs.libretro.com/library/handy/) |
+| System                           | Console / Generation     | Emulation Core                                                                                     |
+| :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
+| **Nintendo Switch** _(Beta)_     | Hybrid Console (8th Gen) | [Eden](https://github.com/eden-emulator/eden)                                                      |
+| **Nintendo 3DS**                 | Handheld (8th Gen)       | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/) |
+| **Nintendo Wii U** _(Beta)_      | Home Console (8th Gen)   | [Cemu](https://github.com/cemu-project/Cemu)                                                       |
+| **Nintendo Wii** _(Beta)_        | Home Console (7th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |
+| **Nintendo GameCube**            | Home Console (6th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |
+| **Nintendo DS (NDS)**            | Handheld (7th Gen)       | [melonDS DS](https://github.com/JesseTG/melonds-ds)                                                |
+| **Nintendo 64 (N64)**            | Home Console (5th Gen)   | [mupen64plus](https://docs.libretro.com/library/mupen64plus/)                                      |
+| **Game Boy Advance (GBA)**       | Handheld (6th Gen)       | [mgba](https://docs.libretro.com/library/mgba/)                                                    |
+| **Game Boy Color (GBC)**         | Handheld (5th Gen)       | [gambatte](https://docs.libretro.com/library/gambatte/)                                            |
+| **Game Boy (GB)**                | Handheld (4th Gen)       | [gambatte](https://docs.libretro.com/library/gambatte/)                                            |
+| **Super Nintendo (SNES)**        | Home Console (4th Gen)   | [snes9x](https://docs.libretro.com/library/snes9x/)                                                |
+| **NES / Famicom**                | Home Console (3rd Gen)   | [fceumm](https://docs.libretro.com/library/fceumm/)                                                |
+| **PlayStation 3 (PS3)** _(Beta)_ | Home Console (7th Gen)   | ARMSX3 (Android 13+, ARM64, Vulkan)                                                                |
+| **PlayStation 2 (PS2)** _(Beta)_ | Home Console (6th Gen)   | [ARMSX2](https://github.com/Ahmed-Abousaif/ARMSX2)                                                 |
+| **PlayStation Portable (PSP)**   | Handheld (7th Gen)       | [ppsspp](https://docs.libretro.com/library/ppsspp/)                                                |
+| **PlayStation (PSX)**            | Home Console (5th Gen)   | [PCSX-ReARMed](https://docs.libretro.com/library/pcsx_rearmed/)                                    |
+| **Sega Dreamcast**               | Home Console (6th Gen)   | [flycast](https://docs.libretro.com/library/flycast/)                                              |
+| **Sega Saturn**                  | Home Console             | YabaSanshiro                                                                                       |
+| **Sega 32X**                     | Add-on (5th Gen)         | PicoDrive                                                                                          |
+| **Sega Genesis / Mega Drive**    | Home Console (4th Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive                  |
+| **Sega CD / Mega CD**            | Add-on (4th Gen)         | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / PicoDrive                  |
+| **Sega Game Gear**               | Handheld (4th Gen)       | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                              |
+| **Sega Master System**           | Home Console (3rd Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/)                              |
+| **Atari Jaguar**                 | Home Console             | Virtual Jaguar                                                                                     |
+| **Atari Lynx**                   | Handheld (4th Gen)       | [handy](https://docs.libretro.com/library/handy/)                                                  |
+| **Atari 7800**                   | Home Console (3rd Gen)   | [prosystem](https://docs.libretro.com/library/prosystem/)                                          |
+| **Atari 5200**                   | Home Console             | a5200                                                                                              |
+| **Atari 2600**                   | Home Console (2nd Gen)   | [stella](https://docs.libretro.com/library/stella/)                                                |
+| **Atari 8-bit (400/800/XL/XE)**  | Home Computer            | Atari800                                                                                           |
+| **Neo Geo Pocket Color**         | Handheld (6th Gen)       | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/)                                   |
+| **Neo Geo Pocket**               | Handheld (5th Gen)       | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/)                                   |
+| **WonderSwan Color**             | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                    |
+| **WonderSwan**                   | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                    |
+| **PC Engine / TurboGrafx-16**    | Home Console (4th Gen)   | [beetle_pce_fast](https://docs.libretro.com/library/beetle_pce_fast/)                              |
+| **3DO**                          | Home Console             | Opera                                                                                              |
+| **ColecoVision**                 | Home Console             | Gearcoleco                                                                                         |
+| **Commodore 64**                 | Home Computer            | VICE x64                                                                                           |
+| **Apple II**                     | Home Computer            | AppleWin                                                                                           |
+| **MSX**                          | Home Computer            | fMSX                                                                                               |
+| **MSX2**                         | Home Computer            | fMSX                                                                                               |
+| **Arcade**                       | Classic Coin-Op Arcade   | [FBNeo](https://github.com/libretro/FBNeo/) / MAME 2003-Plus                                       |
+| **DOS**                          | Personal Computer        | DOSBox Pure                                                                                        |
 
 ---
 
@@ -290,6 +310,17 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 - **Built-in Migration Guide:** In-app walkthrough with step-by-step instructions for PC/USB file transfer and on-device file managers.
 </details>
 
+<details>
+<summary><b>🏅 RetroAchievements & Hardcore Mode</b></summary>
+<br>
+
+- **Native `rcheevos` Engine (`omni_ra`):** Pure-C module powered by `rcheevos` supporting Libretro memory maps, ROM hashing (including optical disc and CHD track inspection via `omnidroid-chd`), Rich Presence, leaderboards, and Softcore save-state progress serialization.
+- **Profile, Game Details & In-Game Views:** Inspect overall RetroAchievements stats, mastered/beaten titles, and unlocked achievements in **Profile -> Retro Achievements**, view compact achievement and leaderboard cards in **Game Details -> Achievements**, or check live progress from the in-game Achievements menu.
+- **Hardcore Mode & Fair-Play Guards:** Enforces RetroAchievements Hardcore rules by blocking save-state loading, rewind, slow-motion (`< 1x`), cheats, memory edits, pause cooldown abuse, and disallowed core enhancements.
+- **Flexible Modes & Custom Overlays:** Supports Encore, Spectator, and Unofficial achievement modes alongside configurable screen positions for unlock overlays, mastery/beaten/subset/leaderboard banners, and synthesized unlock chimes.
+- **Seamless Delivery:** Bundled into Play/bundle builds and downloaded cleanly on demand with offline metadata caching for GitHub builds.
+</details>
+
 ---
 
 ## 🛠️ For Contributors & Developers
@@ -311,6 +342,7 @@ Omnidroid/
 ├── omni-libretrodroid/             # Native Vulkan/GLES runtime submodule
 ├── omnidroid-cores/                # Core binaries, build/update tools, and SDL Java sources
 ├── omnidroid-chd/                  # CHD wrapper; libchdr submodule is under src/main/cpp/
+├── omnidroid-ra/                   # Kotlin/JNI bridge and dynamic loader for libomnidroid_ra.so
 ├── omnidroid-metadata-libretro-db/ # Offline identification database and title matching
 ├── retrograde-app-shared/          # Shared game, database, storage, and lifecycle code
 └── retrograde-util/                # Common utilities
@@ -443,6 +475,8 @@ Use the issue forms for bugs and feature requests; use Discussions or our [Disco
 - [Settings](docs/SETTINGS_TECHNICAL_GUIDE.md): feature sections, typed preferences, and navigation.
 - [Side menus](docs/SIDE_MENUS_TECHNICAL_GUIDE.md): shared panels, composable pages, and host actions.
 - [Save states](docs/SAVE_STATES_TECHNICAL_GUIDE.md): slots, autosave, errors, and backend support.
+- [RetroAchievements](docs/retroachievements.md): architecture, Hardcore Mode policy, module delivery, and UI surfaces.
+- [RetroAchievements testing](docs/retroachievements-testing.md): native C tests, Gradle unit suites, and device smoke checks.
 
 ### Distribution and app updates
 

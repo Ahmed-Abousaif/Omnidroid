@@ -19,6 +19,7 @@ import com.omnidroid.lib.library.scan.MetadataKey
 import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.lib.library.scan.PartialContentHasher
 import com.omnidroid.lib.library.scan.ScanInput
+import com.omnidroid.lib.library.scan.SevenZipOpener
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.saves.SaveFileRenamer
@@ -185,7 +186,11 @@ class OmnidroidLibrary(
                             savedStamps,
                             existing = null,
                         )
-                        val created = retrogradedb.gameDao().selectByFileUri(entry.group.primaryFile.uri.toString())
+                        val created =
+                            retrogradedb.gameDao().selectByFileUri(
+                                entry.group.primaryFile.uri
+                                    .toString(),
+                            )
                         if (created != null && created.systemId !in beforeSystems) {
                             newSystems += created.systemId
                         }
@@ -193,8 +198,8 @@ class OmnidroidLibrary(
                     is LibraryDiffEntry.Removed -> {
                         removed++
                         if (entry.game.isAvailable) {
-                            retrogradedb.gameDao().update(
-                                listOf(entry.game.copy(isAvailable = false, lastIndexedAt = startedAtMs)),
+                            retrogradedb.gameDao().updateFromScan(
+                                entry.game.copy(isAvailable = false, lastIndexedAt = startedAtMs),
                             )
                         }
                     }
@@ -228,6 +233,22 @@ class OmnidroidLibrary(
         provider: StorageProvider,
     ) {
         val game = entry.game
+        if (game.isManualMatch) {
+            val restored = !game.isAvailable
+            touch(
+                game,
+                entry.group.primaryFile,
+                startedAtMs,
+                backfill = game.fileSize == null,
+                forceAvailable = restored || game.isAvailable,
+            )
+            updateDataFiles(entry.group, game.id, startedAtMs)
+            retrogradedb.unrecognizedFileDao().deleteByUri(
+                entry.group.primaryFile.uri
+                    .toString(),
+            )
+            return
+        }
         val stampChanged =
             currentStamps[game.systemId] != null &&
                 currentStamps[game.systemId] != savedStamps[game.systemId]
@@ -252,7 +273,10 @@ class OmnidroidLibrary(
             forceAvailable = restored || game.isAvailable,
         )
         updateDataFiles(entry.group, game.id, startedAtMs)
-        retrogradedb.unrecognizedFileDao().deleteByUri(entry.group.primaryFile.uri.toString())
+        retrogradedb.unrecognizedFileDao().deleteByUri(
+            entry.group.primaryFile.uri
+                .toString(),
+        )
     }
 
     private fun applyRename(
@@ -271,7 +295,8 @@ class OmnidroidLibrary(
                     directoriesManager.getStatesPreviewDirectory(),
                     game.fileName,
                     newFileName,
-                    CustomSaveStorage(directoriesManager.context),
+                    CustomSaveStorage(directoriesManager.context, directoriesManager, retrogradedb.gameDao()),
+                    game.systemId,
                 )
             if (!renamedOk) {
                 Timber.w("Save rename collision for ${game.fileName}; keeping URIs but marking conflict")
@@ -288,7 +313,7 @@ class OmnidroidLibrary(
                 isAvailable = true,
                 partialHash = hash,
             )
-        retrogradedb.gameDao().update(listOf(updated))
+        retrogradedb.gameDao().updateFromScan(updated)
         // Replace data files for this game from the new group.
         val oldData = retrogradedb.dataFileDao().selectDataFilesForGame(game.id)
         if (oldData.isNotEmpty()) {
@@ -308,8 +333,7 @@ class OmnidroidLibrary(
                     val size = game.fileSize ?: return@mapNotNull null
                     val mtime = game.fileLastModified ?: return@mapNotNull null
                     LibraryDiff.SizeMtime(size, mtime) to game
-                }
-                .groupBy({ it.first }, { it.second })
+                }.groupBy({ it.first }, { it.second })
                 .filter { it.value.size > 1 }
 
         for (group in ambiguousKeys.values) {
@@ -323,7 +347,7 @@ class OmnidroidLibrary(
                         lastModified = game.fileLastModified ?: 0L,
                     )
                 val hash = hashFile(provider, file) ?: continue
-                retrogradedb.gameDao().update(listOf(game.copy(partialHash = hash)))
+                retrogradedb.gameDao().updateFromScan(game.copy(partialHash = hash))
             }
         }
     }
@@ -331,13 +355,12 @@ class OmnidroidLibrary(
     private fun hashFile(
         provider: StorageProvider,
         file: BaseStorageFile,
-    ): String? {
-        return runCatching {
+    ): String? =
+        runCatching {
             provider.openRandomAccess(file.uri)?.use { PartialContentHasher.hash(it) }
         }.onFailure {
             Timber.w(it, "Failed to hash ${file.name}")
         }.getOrNull()
-    }
 
     private fun gamesForProvider(provider: StorageProvider): List<Game> {
         val schemes = provider.uriSchemes.toSet()
@@ -365,6 +388,12 @@ class OmnidroidLibrary(
         existing: Game?,
     ) {
         val primary = group.primaryFile
+        if (existing != null && existing.isManualMatch) {
+            touch(existing, primary, startedAtMs, backfill = true, forceAvailable = true)
+            updateDataFiles(group, existing.id, startedAtMs)
+            retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
+            return
+        }
         val stampChanged =
             existing != null &&
                 currentStamps[existing.systemId] != null &&
@@ -408,6 +437,8 @@ class OmnidroidLibrary(
                     startedAtMs,
                     metadata,
                     detection.archiveEntry,
+                    detection.title,
+                    detection.cover,
                 )
             is Detection.HashedBin ->
                 saveHashedBin(
@@ -444,6 +475,8 @@ class OmnidroidLibrary(
         startedAtMs: Long,
         metadata: GameMetadataProvider,
         archiveEntry: String? = null,
+        nativeTitle: String? = null,
+        nativeCover: ByteArray? = null,
     ) {
         val primary = group.primaryFile
         if (existing != null && existing.systemId != system.dbname) {
@@ -452,8 +485,15 @@ class OmnidroidLibrary(
             updateDataFiles(group, existing.id, startedAtMs)
             return
         }
+        val nativeInfo =
+            if (system == SystemID.PS3) {
+                com.omnidroid.lib.library.scan.Ps3Content
+                    .read(directoriesManager.context, primary.uri)
+            } else {
+                null
+            }
         val fallbackTitle =
-            archiveEntry
+            nativeTitle ?: nativeInfo?.title ?: archiveEntry
                 ?.substringAfterLast('/')
                 ?.substringAfterLast('\\')
                 ?.substringBeforeLast('.')
@@ -466,6 +506,22 @@ class OmnidroidLibrary(
                 key,
                 primary.size,
             )
+        val nativeCoverPath =
+            nativeCover?.let { bytes ->
+                val directory = File(directoriesManager.context.filesDir, "ps3/covers").apply { mkdirs() }
+                val file = File(directory, "${primary.uri.toString().hashCode().toUInt()}.png")
+                file.writeBytes(bytes)
+                file.toURI().toString()
+            } ?: if (system == SystemID.PS3) {
+                File(
+                    directoriesManager.context.filesDir,
+                    "ps3/covers/${primary.uri.toString().hashCode().toUInt()}.png",
+                ).takeIf { it.isFile }
+                    ?.toURI()
+                    ?.toString()
+            } else {
+                null
+            }
         val gameId =
             upsert(
                 group,
@@ -474,10 +530,38 @@ class OmnidroidLibrary(
                 system,
                 described.name ?: fallbackTitle,
                 described.developer,
-                described.thumbnail,
+                nativeCoverPath ?: described.thumbnail,
                 startedAtMs,
                 archiveEntry,
             )
+        val canonicalTitle =
+            com.omnidroid.lib.library.metadata.catalog.CatalogKeys.cleanTitle(
+                described.name ?: fallbackTitle,
+            )
+        val keys = com.omnidroid.lib.library.metadata.catalog.CatalogKeys
+        retrogradedb.catalogDao().putIdentity(
+            com.omnidroid.lib.library.db.entity.GameIdentity(
+                gameId = gameId,
+                identityKey = keys.fingerprint(system.dbname, canonicalTitle, key?.type?.name, key?.value),
+                lookupKey = keys.lookup(system.dbname, canonicalTitle),
+                system = system.dbname,
+                title = canonicalTitle,
+                alternateTitle =
+                    keys.cleanTitle(fallbackTitle).takeIf {
+                        keys.normalize(it) !=
+                            keys.normalize(canonicalTitle)
+                    },
+                region = keys.region(described.rawTitle ?: fallbackTitle),
+                keyType = key?.type?.name,
+                keyValue = key?.value,
+                matchMethod = described.matchMethod,
+                libretroUrl = described.thumbnail,
+                thumbnailIndexed = described.thumbnailIndexed,
+                updatedAt = startedAtMs,
+                fileSize = primary.size,
+                fileLastModified = primary.lastModified,
+            ),
+        )
         updateDataFiles(group, gameId, startedAtMs)
         retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
     }
@@ -586,8 +670,13 @@ class OmnidroidLibrary(
             return
         }
         insertedId?.let { id ->
-            retrogradedb.gameDao().selectByIdBlocking(id)?.let { game ->
-                retrogradedb.gameDao().delete(listOf(game))
+            if (retrogradedb.gameDao().deleteAutomaticMatch(id) == 0) {
+                retrogradedb.gameDao().selectByIdBlocking(id)?.let { game ->
+                    touch(game, primary, startedAtMs, backfill = true, forceAvailable = true)
+                    updateDataFiles(group, game.id, startedAtMs)
+                    retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
+                    return
+                }
             }
         }
         retrogradedb.unrecognizedFileDao().insert(
@@ -626,10 +715,10 @@ class OmnidroidLibrary(
                     },
                 isAvailable = if (forceAvailable) true else existing.isAvailable,
             )
-        retrogradedb.gameDao().update(listOf(updated))
+        retrogradedb.gameDao().updateFromScan(updated)
     }
 
-    private fun upsert(
+    private suspend fun upsert(
         group: GroupedStorageFiles,
         existing: Game?,
         insertedId: Int?,
@@ -643,25 +732,38 @@ class OmnidroidLibrary(
         val primary = group.primaryFile
         val current = existing ?: insertedId?.let { retrogradedb.gameDao().selectByIdBlocking(it) }
         if (current != null) {
+            val finalTitle = if (current.isManualMatch) current.title else title
+            val finalDeveloper = if (current.isManualMatch) current.developer else developer
+            val selected = retrogradedb.catalogDao().artwork(current.id)
+            val keepSelected =
+                selected != null &&
+                    selected.sourceUrl == current.coverFrontUrl &&
+                    current.systemId == system.dbname &&
+                    current.fileSize == primary.size &&
+                    current.fileLastModified == primary.lastModified
+            val finalCover = if (current.isManualMatch || keepSelected) current.coverFrontUrl else cover
             val fileName = archiveEntry ?: current.fileName
             val changed =
-                current.title != title || current.developer != developer || current.coverFrontUrl != cover ||
+                current.title != finalTitle ||
+                    current.developer != finalDeveloper ||
+                    current.coverFrontUrl != finalCover ||
                     current.fileName != fileName ||
-                    current.fileSize != primary.size || current.fileLastModified != primary.lastModified ||
+                    current.fileSize != primary.size ||
+                    current.fileLastModified != primary.lastModified ||
                     !current.isAvailable
             val updated =
                 current.copy(
                     fileName = fileName,
-                    title = title,
-                    developer = developer,
-                    coverFrontUrl = cover,
+                    title = finalTitle,
+                    developer = finalDeveloper,
+                    coverFrontUrl = finalCover,
                     lastIndexedAt = startedAtMs,
                     fileSize = primary.size,
                     fileLastModified = primary.lastModified,
                     isAvailable = true,
                 )
             if (changed || current.lastIndexedAt != startedAtMs) {
-                retrogradedb.gameDao().update(listOf(updated))
+                retrogradedb.gameDao().updateFromScan(updated)
             }
             return current.id
         }
@@ -691,7 +793,11 @@ class OmnidroidLibrary(
                 fileLastModified = primary.lastModified,
                 isAvailable = true,
             )
-        return retrogradedb.gameDao().insert(listOf(game)).first().toInt()
+        return retrogradedb
+            .gameDao()
+            .insert(listOf(game))
+            .first()
+            .toInt()
     }
 
     private fun updateDataFiles(
@@ -730,9 +836,7 @@ class OmnidroidLibrary(
         }
     }
 
-    private fun systemByName(systemId: String): SystemID {
-        return SystemID.entries.first { it.dbname == systemId }
-    }
+    private fun systemByName(systemId: String): SystemID = SystemID.entries.first { it.dbname == systemId }
 
     private fun scanInput(
         provider: StorageProvider,
@@ -757,6 +861,12 @@ class OmnidroidLibrary(
                     ChdOpener { provider.openChd(file.uri) }
                 }
             },
+            openSevenZip =
+                if (primary.extension == "7z") {
+                    SevenZipOpener { provider.openSevenZip(primary.uri) }
+                } else {
+                    null
+                },
         )
     }
 
@@ -767,6 +877,16 @@ class OmnidroidLibrary(
     ): RomFiles {
         val provider = storageProviderRegistry.get()
         return provider.getProvider(game).getGameRomFiles(game, dataFiles, allowVirtualFiles)
+    }
+
+    suspend fun getGameFilesSuspend(
+        game: Game,
+        dataFiles: List<DataFile>,
+        allowVirtualFiles: Boolean,
+        onProgress: ((decodedBytes: Long, totalBytes: Long) -> Unit)? = null,
+    ): RomFiles {
+        val provider = storageProviderRegistry.get()
+        return provider.getProvider(game).getGameRomFilesSuspend(game, dataFiles, allowVirtualFiles, onProgress)
     }
 
     private fun entryLabel(entry: LibraryDiffEntry): String =
@@ -795,10 +915,12 @@ class SliceStampStore(
 ) {
     fun get(): Map<String, String> {
         val raw = preferences.getString(KEY, null) ?: return emptyMap()
-        return raw.lineSequence().mapNotNull { line ->
-            val parts = line.split('=', limit = 2)
-            if (parts.size == 2) parts[0] to parts[1] else null
-        }.toMap()
+        return raw
+            .lineSequence()
+            .mapNotNull { line ->
+                val parts = line.split('=', limit = 2)
+                if (parts.size == 2) parts[0] to parts[1] else null
+            }.toMap()
     }
 
     fun set(stamps: Map<String, String>) {

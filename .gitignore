@@ -33,7 +33,13 @@ bugreport*.zip
 .kotlin/
 /.perf-local/
 
+# Python build/test caches
+__pycache__/
+*.py[cod]
+
 # Backups & internal notes
+/tmp/
+/temp_dex/
 *.bak
 *.bak-*
 debug.keystore.bak*

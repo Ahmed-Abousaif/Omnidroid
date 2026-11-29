@@ -78,6 +78,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,8 +86,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -117,6 +123,8 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidEmptyView
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
+import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import androidx.compose.ui.input.key.Key
@@ -237,6 +245,8 @@ fun LibraryScreen(
         val portrait = maxHeight > maxWidth
         // Optional in landscape: the horizontal bar along the bottom instead of the side rail.
         val consoleBarAtBottom = portrait || state.consoleBarBottomInLandscape
+        // Whether a controller is in the console bar or rail, so the games don't pull focus back.
+        var dockFocused by remember { mutableStateOf(false) }
         if (state.layout == LibraryLayout.CONSOLE) {
             ConsoleBackdrop(
                 game = backdropGame,
@@ -277,16 +287,19 @@ fun LibraryScreen(
                     onSync = { viewModel.syncLibrary(it) },
                     onClearSearch = { viewModel.clearSearchQuery() },
                     onZoomDensityChange = { viewModel.setZoomDensity(it) },
+                    onListZoomChange = { viewModel.setListZoom(it) },
                     onLayoutChange = { viewModel.setLayout(it) },
                     onBackdropGameChange = { backdropGame = it },
                     consoleSelection = consoleSelection,
                     pagedScrollState = pagedScrollState,
                     requestInitialFocus = controllerConnected,
+                    dockFocused = { dockFocused },
                     showZoomBar = !controllerConnected,
                     portrait = portrait,
                     consoleBarAtBottom = true,
                 )
                 BottomConsoleBar(
+                    modifier = Modifier.onFocusChanged { dockFocused = it.hasFocus },
                     filter = state.filter,
                     systems = state.sidebarSystems,
                     selectedGameCount = state.selectedSystemGameCount,
@@ -307,7 +320,7 @@ fun LibraryScreen(
                         .hugDisplayCutout(WindowInsetsSides.Horizontal),
             ) {
                 LibrarySidebar(
-                    modifier = Modifier,
+                    modifier = Modifier.onFocusChanged { dockFocused = it.hasFocus },
                     filter = state.filter,
                     systems = state.sidebarSystems,
                     startupFilter = state.startupFilter,
@@ -329,11 +342,13 @@ fun LibraryScreen(
                     onSync = { viewModel.syncLibrary(it) },
                     onClearSearch = { viewModel.clearSearchQuery() },
                     onZoomDensityChange = { viewModel.setZoomDensity(it) },
+                    onListZoomChange = { viewModel.setListZoom(it) },
                     onLayoutChange = { viewModel.setLayout(it) },
                     onBackdropGameChange = { backdropGame = it },
                     consoleSelection = consoleSelection,
                     pagedScrollState = pagedScrollState,
                     requestInitialFocus = controllerConnected,
+                    dockFocused = { dockFocused },
                     showZoomBar = !controllerConnected,
                     portrait = false,
                     consoleBarAtBottom = false,
@@ -372,12 +387,17 @@ internal fun LibrarySidebar(
     onAddConsole: () -> Unit,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
+    val selectedRequester = remember { FocusRequester() }
+    var railFocused by remember { mutableStateOf(false) }
+    FollowSelectionWithFocus(filter, { railFocused }, selectedRequester)
     Column(
         modifier =
             modifier
                 .fillMaxHeight()
                 .width(adaptiveSpec.sidebarWidth)
                 .padding(vertical = if (adaptiveSpec.isCompact) 6.dp else 12.dp)
+                .onFocusChanged { railFocused = it.hasFocus }
+                .dockEnterOnSelected(selectedRequester)
                 .focusGroup(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -387,6 +407,8 @@ internal fun LibrarySidebar(
             contentDescription = stringResource(R.string.favorites),
             onClick = { onFilterSelected(LibraryFilter.Favorites) },
             pinned = startupFilter is LibraryFilter.Favorites,
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.height(4.dp))
         SidebarIconButton(
@@ -394,6 +416,8 @@ internal fun LibrarySidebar(
             icon = Icons.Filled.GridView,
             contentDescription = stringResource(R.string.show_all),
             onClick = { onFilterSelected(LibraryFilter.All) },
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.height(4.dp))
         HorizontalDivider(
@@ -422,6 +446,8 @@ internal fun LibrarySidebar(
                     pinned = startupFilter == LibraryFilter.System(system),
                     onClick = { onFilterSelected(LibraryFilter.System(system)) },
                     onLongClick = { onConsoleLongClick(system) },
+                    selectOnFocus = true,
+                    selectedRequester = selectedRequester,
                 )
             }
             SidebarIconButton(
@@ -473,13 +499,20 @@ private fun SidebarIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     pinned: Boolean = false,
+    selectOnFocus: Boolean = false,
+    selectedRequester: FocusRequester? = null,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
+    val dockFocus = dockFocusBinding(selected, selectOnFocus, selectedRequester, onClick)
     Surface(
-        // The selectable Surface tells screen readers which console or filter is showing.
-        selected = selected,
-        onClick = onClick,
-        modifier = Modifier.size(adaptiveSpec.sidebarButtonSize).controllerFocusGlow(CircleShape),
+        // A plain Surface: a clickable one pads itself out to the 48 dp touch minimum, which put the
+        // focus ring outside this smaller button where the bar cuts it off. Selectable still tells
+        // screen readers which console or filter is showing.
+        modifier =
+            Modifier
+                .size(adaptiveSpec.sidebarButtonSize)
+                .then(dockFocus.modifier)
+                .dockButtonClick(selected, dockFocus.onClick),
         shape = CircleShape,
         color = chromeColors.panel,
         tonalElevation = 0.dp,
@@ -527,9 +560,12 @@ private fun SidebarSystemLogoButton(
     onLongClick: (() -> Unit)? = null,
     pinned: Boolean = false,
     label: String? = null,
+    selectOnFocus: Boolean = false,
+    selectedRequester: FocusRequester? = null,
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val buttonSize = adaptiveSpec.sidebarButtonSize
+    val dockFocus = dockFocusBinding(selected, selectOnFocus, selectedRequester, onClick)
     val dockIdle = chromeColors.panel
     val background by animateColorAsState(
         targetValue = if (selected) Color(meta.color()) else dockIdle,
@@ -541,11 +577,12 @@ private fun SidebarSystemLogoButton(
             Modifier
                 .height(buttonSize)
                 .widthIn(min = buttonSize)
+                .then(dockFocus.modifier)
                 .controllerFocusGlow(CircleShape)
                 .clip(CircleShape)
                 .combinedClickable(
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = dockFocus.onClick,
                     onLongClick = onLongClick,
                 ),
         shape = CircleShape,
@@ -584,6 +621,7 @@ private fun SidebarSystemLogoButton(
 
 @Composable
 internal fun BottomConsoleBar(
+    modifier: Modifier = Modifier,
     filter: LibraryFilter,
     systems: List<MetaSystemID>,
     selectedGameCount: Int?,
@@ -594,6 +632,9 @@ internal fun BottomConsoleBar(
 ) {
     val adaptiveSpec = LocalAdaptiveLayout.current
     val listState = rememberLazyListState()
+    val selectedRequester = remember { FocusRequester() }
+    var barFocused by remember { mutableStateOf(false) }
+    FollowSelectionWithFocus(filter, { barFocused }, selectedRequester)
     val selectedSystemIndex =
         (filter as? LibraryFilter.System)?.let { systems.indexOf(it.metaSystemID) } ?: -1
     LaunchedEffect(selectedSystemIndex, systems.size) {
@@ -609,10 +650,18 @@ internal fun BottomConsoleBar(
     }
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .height(adaptiveSpec.consoleBarHeight)
+                // Gives back the space the top bar adds above its row: the buttons keep their gap to
+                // the bottom edge and lose the matching gap above them, so the library keeps its height.
+                .height(adaptiveSpec.consoleBarHeight - adaptiveSpec.topBarTopInset)
+                .padding(
+                    top = adaptiveSpec.chromeEdgeGap - adaptiveSpec.topBarTopInset,
+                    bottom = adaptiveSpec.chromeEdgeGap,
+                )
                 .padding(horizontal = if (adaptiveSpec.isCompact) 8.dp else 12.dp)
+                .onFocusChanged { barFocused = it.hasFocus }
+                .dockEnterOnSelected(selectedRequester, horizontal = true)
                 .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -622,6 +671,8 @@ internal fun BottomConsoleBar(
             contentDescription = stringResource(R.string.favorites),
             onClick = { onFilterSelected(LibraryFilter.Favorites) },
             pinned = startupFilter is LibraryFilter.Favorites,
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.width(8.dp))
         SidebarIconButton(
@@ -629,6 +680,8 @@ internal fun BottomConsoleBar(
             icon = Icons.Filled.GridView,
             contentDescription = stringResource(R.string.show_all),
             onClick = { onFilterSelected(LibraryFilter.All) },
+            selectOnFocus = true,
+            selectedRequester = selectedRequester,
         )
         Spacer(modifier = Modifier.width(8.dp))
         Box(
@@ -666,6 +719,8 @@ internal fun BottomConsoleBar(
                     onClick = { onFilterSelected(LibraryFilter.System(system)) },
                     onLongClick = { onConsoleLongClick(system) },
                     label = if (selectedGameCount != null) "$title • $selectedGameCount" else title,
+                    selectOnFocus = true,
+                    selectedRequester = selectedRequester,
                 )
             }
             item(key = "add_console") {
@@ -719,11 +774,13 @@ private fun LibraryGames(
     onSync: (Context) -> Unit,
     onClearSearch: () -> Unit,
     onZoomDensityChange: (Int) -> Unit,
+    onListZoomChange: (Int) -> Unit,
     onLayoutChange: (LibraryLayout) -> Unit,
     onBackdropGameChange: (Game?) -> Unit,
     consoleSelection: MutableIntState,
     pagedScrollState: LibraryPagedScrollState,
     requestInitialFocus: Boolean = false,
+    dockFocused: () -> Boolean = { false },
     showZoomBar: Boolean = true,
     portrait: Boolean = false,
     consoleBarAtBottom: Boolean = false,
@@ -733,12 +790,15 @@ private fun LibraryGames(
     val navigation = LocalControllerNavigation.current
     navigation?.contentFocusRequester = firstItemRequester
     val continueGame = state.continueGame
-    val showContinue =
-        state.filter is LibraryFilter.All &&
-            state.searchQuery.isBlank() &&
-            continueGame != null
-    LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout) {
-        if (requestInitialFocus && (games.itemCount > 0 || showContinue)) {
+    val showContinue = pinnedContinueGameId(state.filter, state.searchQuery, continueGame) != null
+    // The first game is a key too: L1/R1 between two consoles with the same number of games would
+    // otherwise leave focus on the disposed list and it would fall to the top bar. Keying on the
+    // first game rather than the filter waits until the new console's games have loaded.
+    val firstGameId = if (games.itemCount > 0) games.peek(0)?.id else null
+    LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout, firstGameId) {
+        // Moving along the dock switches console, which changes the count; re-focusing the games then
+        // would pull a controller out of the dock after every step.
+        if (requestInitialFocus && (games.itemCount > 0 || showContinue) && !dockFocused()) {
             runCatching { firstItemRequester.requestFocus() }
         }
     }
@@ -752,16 +812,23 @@ private fun LibraryGames(
                 .isNullOrBlank()
         }
     val pinchScale = remember { mutableFloatStateOf(1f) }
-    val currentZoomDensity by rememberUpdatedState(state.zoomDensity)
-    val currentOnZoomDensityChange by rememberUpdatedState(onZoomDensityChange)
+    // The landscape list zooms between one and two columns, kept apart from the grid's zoom.
+    val listZoomActive = usesListZoom(state.layout, portrait)
+    val currentZoomDensity by rememberUpdatedState(if (listZoomActive) state.listZoom else state.zoomDensity)
+    val currentOnZoomDensityChange by rememberUpdatedState(
+        if (listZoomActive) onListZoomChange else onZoomDensityChange,
+    )
+    val currentZoomMax by rememberUpdatedState(
+        if (listZoomActive) LibraryViewModel.MAX_LIST_ZOOM else LibraryViewModel.MAX_ZOOM_DENSITY,
+    )
     val adaptiveSpec = LocalAdaptiveLayout.current
     val scale = adaptiveSpec.uiScale
     val showFloatingControls = games.itemCount > 0 || showContinue || portrait
-    val showZoom = showZoomBar && state.layout == LibraryLayout.GRID
+    val showZoom = showZoomBar && (state.layout == LibraryLayout.GRID || listZoomActive)
     val hasBottomBar =
         when {
             portrait -> state.layout == LibraryLayout.GRID && showZoom
-            !consoleBarAtBottom -> state.layout == LibraryLayout.GRID
+            !consoleBarAtBottom -> state.layout != LibraryLayout.CONSOLE
             else -> false
         }
 
@@ -777,8 +844,9 @@ private fun LibraryGames(
                     .weight(1f)
                     .fillMaxWidth()
                     .libraryPinchZoom(
-                        enabled = state.layout == LibraryLayout.GRID,
+                        enabled = state.layout == LibraryLayout.GRID || listZoomActive,
                         density = { currentZoomDensity },
+                        maxDensity = { currentZoomMax },
                         onDensityChange = { currentOnZoomDensityChange(it) },
                         liveScale = pinchScale,
                     ),
@@ -839,6 +907,7 @@ private fun LibraryGames(
                                 featured = featured,
                                 layout = state.layout,
                                 zoomDensity = state.zoomDensity,
+                                listZoom = state.listZoom,
                                 portrait = portrait,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
@@ -854,8 +923,8 @@ private fun LibraryGames(
             }
         }
 
-        if (showFloatingControls && !consoleBarAtBottom && !portrait && state.layout != LibraryLayout.GRID) {
-            // Side rail mode (Console / List view): float layout toggle at bottom-right
+        if (showFloatingControls && !consoleBarAtBottom && !portrait && state.layout == LibraryLayout.CONSOLE) {
+            // Side rail mode (Console view): float layout toggle at bottom-right
             Box(
                 modifier =
                     Modifier
@@ -889,8 +958,8 @@ private fun LibraryGames(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        } else if (!consoleBarAtBottom && state.layout == LibraryLayout.GRID) {
-            // Landscape side rail grid view: 36dp bar with zoom and view selector
+        } else if (!consoleBarAtBottom && state.layout != LibraryLayout.CONSOLE) {
+            // Landscape side rail grid and list views: 36dp bar with zoom and view selector
             Box(
                 modifier =
                     Modifier
@@ -902,6 +971,7 @@ private fun LibraryGames(
                     LibraryZoomControls(
                         density = currentZoomDensity,
                         onDensityChange = { currentOnZoomDensityChange(it) },
+                        maxDensity = currentZoomMax,
                         trackWidth = 168.dp,
                         modifier = Modifier.align(Alignment.Center),
                     )
@@ -927,6 +997,7 @@ private fun LibraryGames(
 private fun Modifier.libraryPinchZoom(
     enabled: Boolean,
     density: () -> Int,
+    maxDensity: () -> Int,
     onDensityChange: (Int) -> Unit,
     liveScale: MutableFloatState,
 ): Modifier {
@@ -945,7 +1016,7 @@ private fun Modifier.libraryPinchZoom(
                             onDensityChange(current - 1)
                             scale = 1f
                         }
-                        scale < 1f / PinchStepScale && current < LibraryViewModel.MAX_ZOOM_DENSITY -> {
+                        scale < 1f / PinchStepScale && current < maxDensity() -> {
                             onDensityChange(current + 1)
                             scale = 1f
                         }
@@ -966,12 +1037,14 @@ internal fun LibraryLayoutToggle(
     layout: LibraryLayout,
     onLayoutChange: (LibraryLayout) -> Unit,
     modifier: Modifier = Modifier,
+    height: Dp = 28.dp * LocalAdaptiveLayout.current.uiScale,
 ) {
     val scale = LocalAdaptiveLayout.current.uiScale
+    val segment = height - 4.dp * scale
     Row(
         modifier =
             modifier
-                .height(28.dp * scale)
+                .height(height)
                 .background(chromeColors.panel, CircleShape)
                 .border(BorderStroke(1.dp, chromeColors.panelBorder), CircleShape)
                 .padding(2.dp * scale),
@@ -982,7 +1055,7 @@ internal fun LibraryLayoutToggle(
             icon = Icons.Outlined.ViewCarousel,
             contentDescription = stringResource(R.string.library_view_console),
             onClick = { onLayoutChange(LibraryLayout.CONSOLE) },
-            boxSize = 24.dp * scale,
+            boxSize = segment,
             iconSize = 16.dp * scale,
         )
         LayoutToggleIcon(
@@ -990,7 +1063,7 @@ internal fun LibraryLayoutToggle(
             icon = Icons.Filled.GridView,
             contentDescription = stringResource(R.string.library_view_grid),
             onClick = { onLayoutChange(LibraryLayout.GRID) },
-            boxSize = 24.dp * scale,
+            boxSize = segment,
             iconSize = 16.dp * scale,
         )
         LayoutToggleIcon(
@@ -998,7 +1071,7 @@ internal fun LibraryLayoutToggle(
             icon = Icons.AutoMirrored.Outlined.ViewList,
             contentDescription = stringResource(R.string.library_view_list),
             onClick = { onLayoutChange(LibraryLayout.LIST) },
-            boxSize = 24.dp * scale,
+            boxSize = segment,
             iconSize = 16.dp * scale,
         )
     }
@@ -1041,8 +1114,9 @@ internal fun LibraryZoomControls(
     onDensityChange: (Int) -> Unit,
     trackWidth: Dp?,
     modifier: Modifier = Modifier,
+    maxDensity: Int = LibraryViewModel.MAX_ZOOM_DENSITY,
 ) {
-    val zoomOutEnabled = density < LibraryViewModel.MAX_ZOOM_DENSITY
+    val zoomOutEnabled = density < maxDensity
     val zoomInEnabled = density > 0
     Row(
         modifier = modifier,
@@ -1066,8 +1140,9 @@ internal fun LibraryZoomControls(
             )
         }
         ZoomTrack(
-            position = LibraryViewModel.MAX_ZOOM_DENSITY - density,
-            onPositionChange = { onDensityChange(LibraryViewModel.MAX_ZOOM_DENSITY - it) },
+            position = maxDensity - density,
+            steps = maxDensity,
+            onPositionChange = { onDensityChange(maxDensity - it) },
             modifier =
                 Modifier
                     .then(
@@ -1119,19 +1194,21 @@ internal fun LibraryZoomControls(
 @Composable
 private fun ZoomTrack(
     position: Int,
+    steps: Int,
     onPositionChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val thumbColor = libraryAccentColor
     val trackColor = chromeColors.muted.copy(alpha = 0.45f)
+    val currentOnPositionChange by rememberUpdatedState(onPositionChange)
     Box(
         modifier =
-            modifier.pointerInput(Unit) {
+            modifier.pointerInput(steps) {
                 val snap = { x: Float ->
                     val pad = size.height / 2f
                     val usable = (size.width - 2f * pad).coerceAtLeast(1f)
                     val t = ((x - pad) / usable).coerceIn(0f, 1f)
-                    onPositionChange((t * LibraryViewModel.MAX_ZOOM_DENSITY).roundToInt())
+                    currentOnPositionChange((t * steps).roundToInt())
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -1155,7 +1232,7 @@ private fun ZoomTrack(
                 strokeWidth = 3.dp.toPx(),
                 cap = StrokeCap.Round,
             )
-            val cx = start + (end - start) * (position / LibraryViewModel.MAX_ZOOM_DENSITY.toFloat())
+            val cx = start + (end - start) * (position / steps.coerceAtLeast(1).toFloat())
             drawCircle(
                 color = thumbColor,
                 radius = 7.dp.toPx(),
@@ -1193,3 +1270,86 @@ internal fun LibrarySyncEmpty(
         }
     }
 }
+
+/**
+ * With a controller the dock keeps one highlight: moving focus onto Favorites, All or a console shows
+ * it, as L1/R1 do, and A on the one that is showing moves on to its games. Touch is unchanged.
+ */
+private class DockFocusBinding(
+    val modifier: Modifier,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun dockFocusBinding(
+    selected: Boolean,
+    selectOnFocus: Boolean,
+    selectedRequester: FocusRequester?,
+    onClick: () -> Unit,
+): DockFocusBinding {
+    if (!selectOnFocus) return DockFocusBinding(Modifier, onClick)
+    val navigation = LocalControllerNavigation.current
+    val inputModeManager = LocalInputModeManager.current
+    val modifier =
+        (if (selected && selectedRequester != null) Modifier.focusRequester(selectedRequester) else Modifier)
+            .onFocusChanged { if (it.isFocused && !selected) onClick() }
+    val click = {
+        val content = navigation?.contentFocusRequester
+        if (selected && content != null && inputModeManager.inputMode == InputMode.Keyboard) {
+            runCatching { content.requestFocus() }
+        } else {
+            onClick()
+        }
+        Unit
+    }
+    return DockFocusBinding(modifier, click)
+}
+
+/**
+ * While a controller is in the dock, focus follows the console that is showing, so L1/R1 move the
+ * focus ring with the selection. The new console may first need scrolling into view, so it retries
+ * briefly until its button is composed.
+ */
+@Composable
+private fun FollowSelectionWithFocus(
+    filter: LibraryFilter,
+    dockFocused: () -> Boolean,
+    selectedRequester: FocusRequester,
+) {
+    LaunchedEffect(filter) {
+        if (!dockFocused()) return@LaunchedEffect
+        repeat(5) {
+            withFrameNanos { }
+            if (runCatching { selectedRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            delay(60)
+        }
+    }
+}
+
+/**
+ * Entering the dock lands on what is showing, so arriving there doesn't switch console. A horizontal
+ * bar also keeps focus at its ends: past either end, focus search would jump to the top bar.
+ */
+private fun Modifier.dockEnterOnSelected(
+    selectedRequester: FocusRequester,
+    horizontal: Boolean = false,
+): Modifier =
+    focusProperties {
+        onEnter = { runCatching { selectedRequester.requestFocus() } }
+        if (horizontal) {
+            onExit = {
+                if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
+                    cancelFocusChange()
+                }
+            }
+        }
+    }
+
+/** Focus ring, circle clip and selectable click for a console bar button, kept within the button. */
+private fun Modifier.dockButtonClick(
+    selected: Boolean,
+    onClick: () -> Unit,
+): Modifier =
+    controllerFocusGlow(CircleShape)
+        .clip(CircleShape)
+        .selectable(selected = selected, onClick = onClick)

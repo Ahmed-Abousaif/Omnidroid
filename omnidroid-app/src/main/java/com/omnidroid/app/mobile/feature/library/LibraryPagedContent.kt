@@ -58,7 +58,30 @@ internal fun rememberLibraryPagedScrollState(): LibraryPagedScrollState {
     return remember(list, grid) { LibraryPagedScrollState(list, grid) }
 }
 
-/** List is a one-column grid. All paged layouts share item identity, sizing and loading. */
+/** Names only fit at the largest zoom; smaller zooms show covers alone, keeping Continue. */
+internal fun libraryInfoStyle(
+    zoomDensity: Int,
+    portrait: Boolean,
+): GameCardInfoStyle =
+    when {
+        zoomDensity >= 1 -> GameCardInfoStyle.MINIMAL
+        portrait -> GameCardInfoStyle.OVERLAY
+        else -> GameCardInfoStyle.BELOW
+    }
+
+/** True where the list has its own zoom: in landscape, between one and two columns. */
+internal fun usesListZoom(
+    layout: LibraryLayout,
+    portrait: Boolean,
+): Boolean = layout == LibraryLayout.LIST && !portrait
+
+/** Columns of the list: two when zoomed out in landscape, otherwise one. */
+internal fun libraryListLanes(
+    listZoom: Int,
+    portrait: Boolean,
+): Int = if (!portrait && listZoom >= 1) 2 else 1
+
+/** List is a grid of one or two columns. All paged layouts share item identity, sizing and loading. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun LibraryPagedContent(
@@ -66,6 +89,7 @@ internal fun LibraryPagedContent(
     featured: Game?,
     layout: LibraryLayout,
     zoomDensity: Int,
+    listZoom: Int,
     portrait: Boolean,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -85,7 +109,7 @@ internal fun LibraryPagedContent(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val vertical = isList || portrait
         val lanes = when {
-            isList -> 1
+            isList -> libraryListLanes(listZoom, portrait)
             portrait -> libraryPortraitColumns(zoomDensity, maxWidth, adaptive.isSquare)
             else -> libraryGridRows(zoomDensity, maxHeight, adaptive.isSquare)
         }
@@ -96,11 +120,7 @@ internal fun LibraryPagedContent(
             else -> spacing + 4.dp
         }
         val verticalPadding = if (isList) 12.dp else spacing
-        val infoStyle = when {
-            zoomDensity >= 2 -> GameCardInfoStyle.MINIMAL
-            portrait || zoomDensity == 1 -> GameCardInfoStyle.OVERLAY
-            else -> GameCardInfoStyle.BELOW
-        }
+        val infoStyle = libraryInfoStyle(zoomDensity, portrait)
         val cellHeight = ((maxHeight - verticalPadding * 2 - spacing * (lanes - 1)) / lanes)
             .coerceAtLeast(1.dp)
         val coverWidth = if (vertical) {
