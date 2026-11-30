@@ -216,18 +216,16 @@
         <error line="5" column="59" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/core/CoreVariablesManager.kt">
-        <error line="11" column="28" source="standard:class-signature" />
-        <error line="11" column="82" source="standard:class-signature" />
-        <error line="32" column="62" source="standard:function-expression-body" />
-        <error line="50" column="98" source="standard:function-expression-body" />
-        <error line="54" column="99" source="standard:function-expression-body" />
-        <error line="67" column="52" source="standard:chain-method-continuation" />
-        <error line="70" column="30" source="standard:chain-method-continuation" />
-        <error line="70" column="36" source="standard:chain-method-continuation" />
-        <error line="70" column="40" source="standard:chain-method-continuation" />
-        <error line="88" column="19" source="standard:function-expression-body" />
-        <error line="95" column="19" source="standard:function-expression-body" />
-        <error line="99" column="78" source="standard:function-expression-body" />
+        <error line="41" column="62" source="standard:function-expression-body" />
+        <error line="59" column="98" source="standard:function-expression-body" />
+        <error line="63" column="99" source="standard:function-expression-body" />
+        <error line="76" column="52" source="standard:chain-method-continuation" />
+        <error line="79" column="30" source="standard:chain-method-continuation" />
+        <error line="79" column="36" source="standard:chain-method-continuation" />
+        <error line="79" column="40" source="standard:chain-method-continuation" />
+        <error line="98" column="19" source="standard:function-expression-body" />
+        <error line="105" column="19" source="standard:function-expression-body" />
+        <error line="109" column="78" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/core/CoresSelection.kt">
         <error line="35" column="23" source="standard:chain-method-continuation" />
@@ -435,9 +433,6 @@
         <error line="14" column="74" source="standard:class-signature" />
         <error line="22" column="33" source="standard:class-signature" />
         <error line="22" column="63" source="standard:class-signature" />
-    </file>
-    <file name="src/main/java/com/omnidroid/lib/graphics/VulkanDetector.kt">
-        <error line="8" column="1" source="standard:no-empty-first-line-in-class-body" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/launch/ExternalLaunchResolver.kt">
         <error line="11" column="1" source="standard:no-empty-first-line-in-class-body" />

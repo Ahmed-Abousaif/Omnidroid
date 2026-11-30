@@ -50,6 +50,7 @@ import com.omnidroid.lib.core.CoresSelection
 import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SliceInstallListener
 import com.omnidroid.lib.game.GameLoader
+import com.omnidroid.lib.graphics.VulkanDetector
 import com.omnidroid.lib.library.OmnidroidLibrary
 import com.omnidroid.lib.library.SliceStampStore
 import com.omnidroid.lib.library.db.RetrogradeDatabase
@@ -310,7 +311,10 @@ object OmnidroidApplicationModule {
 
     @Provides
     @Singleton
-    fun coreVariablesManager(sharedPreferences: Lazy<SharedPreferences>) = CoreVariablesManager(sharedPreferences)
+    fun coreVariablesManager(
+        @ApplicationContext context: Context,
+        sharedPreferences: Lazy<SharedPreferences>,
+    ) = CoreVariablesManager(sharedPreferences, VulkanDetector.isVulkan11Supported(context))
 
     @Provides
     @Singleton

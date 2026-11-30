@@ -1599,18 +1599,14 @@ data class GameSystem(
                                 ),
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("citra_use_acc_mul", "disabled"),
-                                    CoreVariable("citra_touch_touchscreen", "enabled"),
-                                    CoreVariable("citra_mouse_touchscreen", "disabled"),
-                                    CoreVariable("citra_render_touchscreen", "disabled"),
-                                    CoreVariable("citra_use_hw_shader_cache", "disabled"),
                                     CoreVariable("citra_shaders_accurate_mul", "disabled"),
                                     CoreVariable("citra_enable_touch_touchscreen", "enabled"),
                                     CoreVariable("citra_enable_mouse_touchscreen", "disabled"),
                                     // Without the disk cache every shader is compiled again each session, so
                                     // each new scene stutters while it builds; with it only the first visit does.
                                     CoreVariable("citra_use_disk_shader_cache", "enabled"),
-                                    CoreVariable("citra_graphics_api", "OpenGL"),
+                                    // Vulkan keeps its disk shader cache under libretro; OpenGL lost it until Azahar #2914.
+                                    CoreVariable("citra_graphics_api", "Vulkan"),
                                 ),
                             exposedSettings =
                                 listOf(
@@ -1673,12 +1669,8 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "citra_use_acc_mul",
+                                        "citra_shaders_accurate_mul",
                                         R.string.setting_citra_use_acc_mul,
-                                    ),
-                                    ExposedSetting(
-                                        "citra_use_acc_geo_shaders",
-                                        R.string.setting_citra_use_acc_geo_shaders,
                                     ),
                                 ),
                             statesSupported = true,

@@ -1,6 +1,7 @@
 package com.omnidroid.lib.core
 
 import android.content.SharedPreferences
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.SystemID
 import dagger.Lazy
@@ -8,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.InvalidParameterException
 
-class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences>) {
+class CoreVariablesManager(
+    private val sharedPreferences: Lazy<SharedPreferences>,
+    private val vulkan11Supported: Boolean,
+) {
     suspend fun getOptionsForCore(
         systemID: SystemID,
         systemCoreConfig: SystemCoreConfig,
@@ -24,6 +28,11 @@ class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences
 
         if (systemID == SystemID.GAMECUBE || systemID == SystemID.WII) {
             coreVariablesMap["dolphin_call_back_audio_method"] = "0"
+        }
+
+        // Azahar fails to load if the device cannot provide its minimum Vulkan version.
+        if (systemCoreConfig.coreID == CoreID.AZAHAR && !vulkan11Supported && coreVariablesMap[CITRA_API] == "Vulkan") {
+            coreVariablesMap[CITRA_API] = "OpenGL"
         }
 
         return convertMapToCoreVariables(coreVariablesMap)
@@ -80,6 +89,7 @@ class CoreVariablesManager(private val sharedPreferences: Lazy<SharedPreferences
         }
 
     companion object {
+        private const val CITRA_API = "citra_graphics_api"
         private const val RETRO_OPTION_PREFIX = "cv"
 
         fun computeSharedPreferenceKey(
