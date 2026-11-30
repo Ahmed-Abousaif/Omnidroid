@@ -8,7 +8,11 @@ package com.omnidroid.app.shared.game
  * core that can't download doesn't block the rest. [coreInstalled] is only checked while busy.
  */
 internal suspend fun mustWaitToLaunch(
-    savesSyncing: Boolean,
+    savesSyncing: () -> Boolean,
     libraryBusy: Boolean,
     coreInstalled: suspend () -> Boolean,
-): Boolean = savesSyncing || (libraryBusy && !coreInstalled())
+): Boolean {
+    if (savesSyncing()) return true
+    if (!libraryBusy) return false
+    return !coreInstalled() || savesSyncing()
+}

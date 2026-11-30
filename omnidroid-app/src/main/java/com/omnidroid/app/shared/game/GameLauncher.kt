@@ -99,7 +99,7 @@ class GameLauncher(
 
                 val mustWait =
                     busy != null &&
-                        mustWaitToLaunch(busy.isSyncingSaves(), busy.isBusy()) {
+                        mustWaitToLaunch(busy::isSyncingSaves, busy.isBusy()) {
                             isCoreInstalled(activity, coreConfig.coreID)
                         }
                 if (mustWait) {

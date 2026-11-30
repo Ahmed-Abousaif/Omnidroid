@@ -10,7 +10,7 @@ class LaunchGateTest {
         savesSyncing: Boolean,
         libraryBusy: Boolean,
         coreInstalled: Boolean,
-    ): Boolean = runBlocking { mustWaitToLaunch(savesSyncing, libraryBusy) { coreInstalled } }
+    ): Boolean = runBlocking { mustWaitToLaunch({ savesSyncing }, libraryBusy) { coreInstalled } }
 
     @Test
     fun launchesWhenIdle() {
@@ -37,11 +37,24 @@ class LaunchGateTest {
     fun coreIsOnlyLookedUpWhileLibraryWorkIsPending() {
         var lookedUp = false
         runBlocking {
-            mustWaitToLaunch(savesSyncing = false, libraryBusy = false) {
+            mustWaitToLaunch(savesSyncing = { false }, libraryBusy = false) {
                 lookedUp = true
                 true
             }
         }
         assertFalse(lookedUp)
+    }
+
+    @Test
+    fun waitsIfSaveSyncStartsDuringCoreLookup() {
+        var savesSyncing = false
+        val blocked =
+            runBlocking {
+                mustWaitToLaunch(savesSyncing = { savesSyncing }, libraryBusy = true) {
+                    savesSyncing = true
+                    true
+                }
+            }
+        assertTrue(blocked)
     }
 }

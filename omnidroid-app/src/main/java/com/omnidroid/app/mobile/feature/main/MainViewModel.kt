@@ -27,8 +27,8 @@ class MainViewModel(appContext: Context) : ViewModel() {
     private val operations = PendingOperationsMonitor(appContext)
 
     val state: StateFlow<UiState> =
-        combine(operations.anyOperationInProgress(), operations.anySaveOperationInProgress()) { any, saves ->
-            UiState(operationInProgress = any, saveSyncInProgress = saves)
+        combine(operations.anyLibraryOperationInProgress(), operations.anySaveOperationInProgress()) { library, saves ->
+            UiState(operationInProgress = library || saves, saveSyncInProgress = saves)
         }
             .stateIn(
                 scope = viewModelScope,
