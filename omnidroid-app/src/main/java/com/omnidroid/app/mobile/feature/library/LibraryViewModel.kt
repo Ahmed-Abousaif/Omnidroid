@@ -357,15 +357,14 @@ class LibraryViewModel(
         }
     }
 
-    private fun sidebarSystems(): Flow<List<MetaSystemID>> {
-        return combine(
+    private fun sidebarSystems(): Flow<List<MetaSystemID>> =
+        combine(
             registeredSystemsStore.observe(),
             retrogradeDb.gameDao().selectSystemsWithCount(),
             startupFilterFlow,
         ) { registered, counts, startup ->
             dockSystems(registered, counts, startup) { appContext.getString(it.titleResId) }
         }
-    }
 
     private fun continueGame(): Flow<List<Game>> = retrogradeDb.gameDao().selectLastPlayed()
 
@@ -463,10 +462,11 @@ internal fun dockSystems(
     title: (MetaSystemID) -> String,
 ): List<MetaSystemID> {
     val withGames =
-        counts.mapNotNull { count ->
-            if (count.count <= 0) return@mapNotNull null
-            runCatching { GameSystem.findById(count.systemId).metaSystemID() }.getOrNull()
-        }.toSet()
+        counts
+            .mapNotNull { count ->
+                if (count.count <= 0) return@mapNotNull null
+                runCatching { GameSystem.findById(count.systemId).metaSystemID() }.getOrNull()
+            }.toSet()
     return (registered + withGames + listOfNotNull((startup as? LibraryFilter.System)?.metaSystemID))
         .distinct()
         .sortedBy(title)
@@ -478,4 +478,3 @@ internal fun filterAfterStartupChange(
     previousStartup: LibraryFilter,
     startup: LibraryFilter,
 ): LibraryFilter = if (startup != previousStartup && current == previousStartup) LibraryFilter.All else current
-
