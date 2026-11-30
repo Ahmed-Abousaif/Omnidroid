@@ -205,12 +205,8 @@ class LibraryViewModel(
         viewModelScope.launch {
             var previous = startupStore.get()
             startupFilterFlow.collect { startup ->
-                if (startup != previous) {
-                    if (filterFlow.value == previous) {
-                        filterFlow.value = LibraryFilter.All
-                    }
-                    previous = startup
-                }
+                filterFlow.value = filterAfterStartupChange(filterFlow.value, previous, startup)
+                previous = startup
             }
         }
     }
@@ -224,18 +220,7 @@ class LibraryViewModel(
     }
 
     fun cycleFilter(delta: Int) {
-        val systems = state.value.sidebarSystems
-        val items =
-            buildList {
-                add(LibraryFilter.Favorites)
-                add(LibraryFilter.All)
-                systems.forEach { add(LibraryFilter.System(it)) }
-            }
-        if (items.isEmpty()) return
-        val current = items.indexOfFirst { it == state.value.filter }.let { index ->
-            if (index < 0) 1 else index
-        }
-        selectFilter(items[(current + delta).mod(items.size)])
+        selectFilter(cycledFilter(state.value.filter, state.value.sidebarSystems, delta))
     }
 
     fun changeQueryString(query: String) {
@@ -378,15 +363,7 @@ class LibraryViewModel(
             retrogradeDb.gameDao().selectSystemsWithCount(),
             startupFilterFlow,
         ) { registered, counts, startup ->
-            val withGames =
-                counts.mapNotNull { count ->
-                    if (count.count <= 0) return@mapNotNull null
-                    runCatching { GameSystem.findById(count.systemId).metaSystemID() }.getOrNull()
-                }.toSet()
-
-            (registered + withGames + listOfNotNull((startup as? LibraryFilter.System)?.metaSystemID))
-                .distinct()
-                .sortedBy { appContext.getString(it.titleResId) }
+            dockSystems(registered, counts, startup) { appContext.getString(it.titleResId) }
         }
     }
 
@@ -455,3 +432,50 @@ internal fun pinnedContinueGameId(
     query: String,
     lastPlayed: Game?,
 ): Int? = lastPlayed?.id?.takeIf { filter is LibraryFilter.All && query.isBlank() }
+
+/**
+ * L1/R1 order: Favorites, All, then each console in the dock, wrapping at both ends. From a view
+ * that isn't in the list, stepping starts at All.
+ */
+internal fun cycledFilter(
+    current: LibraryFilter,
+    systems: List<MetaSystemID>,
+    delta: Int,
+): LibraryFilter {
+    val items =
+        buildList {
+            add(LibraryFilter.Favorites)
+            add(LibraryFilter.All)
+            systems.forEach { add(LibraryFilter.System(it)) }
+        }
+    val index = items.indexOf(current).let { if (it < 0) 1 else it }
+    return items[(index + delta).mod(items.size)]
+}
+
+/**
+ * The consoles in the dock, each once and ordered by [title]: those added by hand, those with
+ * games, and the startup view's console so it can always be shown.
+ */
+internal fun dockSystems(
+    registered: Set<MetaSystemID>,
+    counts: List<SystemCount>,
+    startup: LibraryFilter,
+    title: (MetaSystemID) -> String,
+): List<MetaSystemID> {
+    val withGames =
+        counts.mapNotNull { count ->
+            if (count.count <= 0) return@mapNotNull null
+            runCatching { GameSystem.findById(count.systemId).metaSystemID() }.getOrNull()
+        }.toSet()
+    return (registered + withGames + listOfNotNull((startup as? LibraryFilter.System)?.metaSystemID))
+        .distinct()
+        .sortedBy(title)
+}
+
+/** When the startup view changes while it is showing, the library moves to All. */
+internal fun filterAfterStartupChange(
+    current: LibraryFilter,
+    previousStartup: LibraryFilter,
+    startup: LibraryFilter,
+): LibraryFilter = if (startup != previousStartup && current == previousStartup) LibraryFilter.All else current
+
