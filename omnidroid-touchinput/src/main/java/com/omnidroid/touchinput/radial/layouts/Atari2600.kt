@@ -10,8 +10,10 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlButton
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import gg.padkit.PadKitScope
@@ -40,6 +42,7 @@ fun PadKitScope.Atari2600Left(
                 label = "DIFF.B",
             )
             SecondaryButtonMenuPlaceholder(settings)
+            SecondaryButtonRewind()
         },
     )
 }
@@ -73,6 +76,7 @@ fun PadKitScope.Atari2600Right(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_SELECT),
                 label = "SELECT",
             )
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
             Box(modifier = Modifier.fillMaxSize().radialPosition(-120f))
         },

@@ -10,14 +10,16 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogRight
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL2
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR2
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonScreenLayout
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
@@ -48,6 +50,7 @@ fun PadKitScope.WiiUGamepadLeft(
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
             SecondaryButtonScreenLayout(positionDegrees = -120f)
+            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -73,6 +76,7 @@ fun PadKitScope.WiiClassicLeft(
             SecondaryButtonSelect(position = 2)
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
+            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -108,6 +112,7 @@ fun PadKitScope.WiiClassicRight(
             SecondaryButtonR2()
             SecondaryButtonStart(position = 2)
             SecondaryAnalogRight()
+            SecondaryButtonFastForward(positionDegrees = 150f)
             SecondaryButtonMenu(settings)
         },
     )
@@ -146,6 +151,7 @@ fun PadKitScope.WiiRemoteLeft(
                 label = "-",
             )
             SecondaryButtonMenuPlaceholder(settings)
+            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -182,6 +188,7 @@ fun PadKitScope.WiiRemoteRight(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
                 label = "+",
             )
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )
@@ -209,6 +216,7 @@ fun PadKitScope.WiiSidewaysLeft(
                 label = "-",
             )
             SecondaryButtonMenuPlaceholder(settings)
+            SecondaryButtonRewind()
         },
     )
 }
@@ -245,6 +253,7 @@ fun PadKitScope.WiiSidewaysRight(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_START),
                 label = "+",
             )
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

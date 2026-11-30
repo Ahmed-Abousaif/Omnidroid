@@ -10,10 +10,12 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -37,6 +39,7 @@ fun PadKitScope.PSPLeft(
             SecondaryButtonSelect(position = 2)
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
+            SecondaryButtonRewind()
         },
     )
 }
@@ -96,6 +99,7 @@ fun PadKitScope.PSPRight(
                         .radialPosition(+80f - 180f)
                         .radialScale(2.0f),
             )
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

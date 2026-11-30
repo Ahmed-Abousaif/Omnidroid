@@ -8,7 +8,9 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlButton
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
@@ -37,6 +39,7 @@ fun PadKitScope.LynxLeft(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
                 label = "OPTION 2",
             )
+            SecondaryButtonRewind()
         },
     )
 }
@@ -66,6 +69,7 @@ fun PadKitScope.LynxRight(
         },
         secondaryDials = {
             SecondaryButtonStart()
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )
