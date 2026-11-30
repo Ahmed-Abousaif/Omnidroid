@@ -522,6 +522,7 @@ private fun SortMenuControllerNavigation(menu: SortMenuState) {
         controller.setHints(hints)
         controller.onBack = { menu.open = false }
         controller.onOptions = { menu.open = false }
+        controller.contentFocusRequester = menu.selected
     }
     DisposableEffect(parent, controller) {
         parent.modalNavigation = controller

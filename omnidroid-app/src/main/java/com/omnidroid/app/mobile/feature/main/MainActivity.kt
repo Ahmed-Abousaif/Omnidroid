@@ -14,6 +14,8 @@ import android.view.MotionEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -539,7 +541,23 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         Modifier
                     }
                 }
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().then(tvSafeArea)) {
+            BoxWithConstraints(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(tvSafeArea)
+                        // The first D-pad press after a touch leaves touch mode and hands focus to the
+                        // app from the top, which landed on the top bar's first icon. Send it to the
+                        // screen's content instead (the games, a menu's rows).
+                        .focusProperties {
+                            onEnter = {
+                                val navigation = controllerNav.modalNavigation ?: controllerNav
+                                if (!navigation.searchArmed.value && !navigation.textInputActive) {
+                                    navigation.contentFocusRequester?.let { runCatching { it.requestFocus() } }
+                                }
+                            }
+                        }.focusGroup(),
+            ) {
             val uiScaleStep =
                 com.omnidroid.app.utils.settings.rememberSafePreferenceIntSettingState(
                     key = stringResource(id = R.string.pref_key_button_ui_scale_step),
