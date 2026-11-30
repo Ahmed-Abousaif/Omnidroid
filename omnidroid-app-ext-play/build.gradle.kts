@@ -48,4 +48,6 @@ dependencies {
 
     implementation(deps.libs.kotlinxCoroutinesAndroid)
     implementation(deps.libs.timber)
+
+    testImplementation("junit:junit:4.13.2")
 }
