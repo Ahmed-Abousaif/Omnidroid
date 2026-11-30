@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>43 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
+  <strong>Omnidroid</strong> is a modern, landscape-first, Libretro-powered multi-console emulation platform for Android with support for <strong>44 systems</strong>. Forked from <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, Omnidroid elevates mobile and handheld gaming with native <strong>Vulkan hardware acceleration</strong>, complete <strong>controller-first navigation</strong>, multi-provider <strong>cloud saves</strong>, and a built-in <strong>gamer profile & XP progression system</strong> — all packaged into a lightweight release (&lt;8.5 MB APK).
 </p>
 
 <p align="center">
@@ -119,6 +119,7 @@ Most retro consoles run immediately without external BIOS files. For systems tha
 
 - **Nintendo Switch (Eden):** Requires `prod.keys` and supports optional System Firmware for games that require system applets or fonts (import via Settings → BIOS/Keys or place in your Switch storage directory).
 - **PlayStation 2 (ARMSX2):** Compatible with USA, Europe, and Japan BIOS images.
+- **Philips CD-i (Beta):** ARM64/ARMv7 devices. Add `cdi220b.rom` (recommended) or `cdi200.rom` to your scanned library for BIOS import. Digital Video titles also require `vmpega.rom`. Load `.cue`/`.bin`, `.iso`, or `.chd` discs; Dreamcast retains the `.cdi` file extension. Touch controls include pointer movement, buttons 1/2/1+2, pad speed and cursor boost.
 - Other BIOS files (e.g., PS1, Sega CD, GBA) can be placed in the standard Libretro system folder.
 
 ### 4. Controller Setup
@@ -138,7 +139,7 @@ Under **Settings → Saves & Backup**:
 
 ## 🕹️ Supported Consoles & Systems
 
-Omnidroid supports **43 consoles, handhelds, and computers**:
+Omnidroid supports **44 consoles, handhelds, and computers**:
 
 | System                           | Console / Generation     | Emulation Core                                                                                     |
 | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
@@ -166,6 +167,7 @@ Omnidroid supports **43 consoles, handhelds, and computers**:
 | **Sega Game Gear**               | Handheld (4th Gen)       | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
 | **Sega Master System**           | Home Console (3rd Gen)   | [genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/) / [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
 | **Sega SG-1000** | Home Console (3rd Gen) | [Gearsystem](https://docs.libretro.com/library/gearsystem/) |
+| **Philips CD-i** _(Beta)_ | Home Console (4th Gen) | [OpenCDi](https://github.com/sigsantilio/opencdi) · ARM64/ARMv7 |
 | **Atari Jaguar**                 | Home Console             | Virtual Jaguar                                                                                     |
 | **Atari Lynx**                   | Handheld (4th Gen)       | [handy](https://docs.libretro.com/library/handy/)                                                  |
 | **Atari 7800**                   | Home Console (3rd Gen)   | [prosystem](https://docs.libretro.com/library/prosystem/)                                          |

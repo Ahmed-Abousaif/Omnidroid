@@ -16,6 +16,7 @@ object SliceCatalog {
             Slice("atari5200", listOf("atari5200"), listOf("a5200")),
             Slice("atari800", listOf("atari800"), listOf("atari800")),
             Slice("saturn", listOf("saturn"), listOf("yabasanshiro")),
+            Slice("cdi", listOf("cdi"), listOf("opencdi")),
             Slice("3do", listOf("3do"), listOf("opera")),
             Slice("colecovision", listOf("colecovision"), listOf("gearcoleco")),
             Slice("c64", listOf("c64"), listOf("vice_x64")),
@@ -77,6 +78,7 @@ object SliceCatalog {
             "atari5200" -> "Atari 5200"
             "atari800" -> "Atari 8-bit"
             "saturn" -> "Sega Saturn"
+            "cdi" -> "Philips CD-i"
             "3do" -> "3DO"
             "colecovision" -> "ColecoVision"
             "c64" -> "Commodore 64"

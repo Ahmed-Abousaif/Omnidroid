@@ -38,8 +38,9 @@ class BiosManager(
         val systemDir = directoriesManager.getSystemDirectory()
 
         fun present(biosName: String): Boolean =
-            File(systemDir, biosName).exists() ||
-                File(systemDir, "pcsx2/bios/$biosName").exists()
+            (listOf(biosName) + coreConfig.alternativeBIOSFiles[biosName].orEmpty()).any { name ->
+                File(systemDir, name).isFile || File(systemDir, "pcsx2/bios/$name").isFile
+            }
 
         val gameLabels = regionLabels(game.title)
         val matchedRegions = gameLabels.intersect(regionalBiosFiles.keys)
@@ -300,6 +301,32 @@ class BiosManager(
 
         private val SUPPORTED_BIOS =
             listOf(
+                Bios(
+                    "cdi220b.rom",
+                    "ac0d468be366779c9df633be98da250a",
+                    "CD-i Mono-I BIOS (recommended)",
+                    SystemID.CDI,
+                    "279683CA",
+                ),
+                Bios(
+                    "cdi200.rom",
+                    "2969341396aa61e0143dc2351aaa6ef6",
+                    "CD-i Mono-I BIOS (alternative)",
+                    SystemID.CDI,
+                    "40C4E6B9",
+                ),
+                Bios(
+                    "cdi.rom",
+                    "ac0d468be366779c9df633be98da250a",
+                    "CD-i Mono-I BIOS (generic filename)",
+                    SystemID.CDI,
+                ),
+                Bios(
+                    "vmpega.rom",
+                    "53ba3bf7443187a657baa272d01d3771",
+                    "CD-i Digital Video Cartridge (optional)",
+                    SystemID.CDI,
+                ),
                 Bios(
                     "5200.rom",
                     "281F20EA4320404EC820FB7EC0693B38",

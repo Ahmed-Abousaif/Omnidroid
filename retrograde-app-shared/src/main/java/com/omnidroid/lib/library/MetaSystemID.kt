@@ -171,6 +171,7 @@ enum class MetaSystemID(
     MSX2(R.string.game_system_title_msx2, R.drawable.game_system_msx2, listOf(SystemID.MSX2)),
     APPLE2(R.string.game_system_title_apple2, R.drawable.game_system_apple2, listOf(SystemID.APPLE2)),
     JAGUAR(R.string.game_system_title_jaguar, R.drawable.game_system_jaguar, listOf(SystemID.JAGUAR)),
+    CDI(R.string.game_system_title_cdi, R.drawable.game_system_cdi, listOf(SystemID.CDI)),
     ;
 
     fun color(): Int = ColorUtils.color(ordinal.toFloat() / values().size)
@@ -222,6 +223,7 @@ enum class MetaSystemID(
                 SystemID.MSX2 -> MSX2
                 SystemID.APPLE2 -> APPLE2
                 SystemID.JAGUAR -> JAGUAR
+                SystemID.CDI -> CDI
             }
     }
 }

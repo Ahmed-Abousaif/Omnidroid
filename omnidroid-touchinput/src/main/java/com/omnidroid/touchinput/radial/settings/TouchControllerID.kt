@@ -10,6 +10,8 @@ import com.omnidroid.touchinput.radial.layouts.Atari2600Left
 import com.omnidroid.touchinput.radial.layouts.Atari2600Right
 import com.omnidroid.touchinput.radial.layouts.Atari7800Left
 import com.omnidroid.touchinput.radial.layouts.Atari7800Right
+import com.omnidroid.touchinput.radial.layouts.CdiLeft
+import com.omnidroid.touchinput.radial.layouts.CdiRight
 import com.omnidroid.touchinput.radial.layouts.DOSLeft
 import com.omnidroid.touchinput.radial.layouts.DOSRight
 import com.omnidroid.touchinput.radial.layouts.DreamcastLeft
@@ -110,6 +112,7 @@ enum class TouchControllerID {
     MSX,
     APPLE2,
     JAGUAR,
+    CDI,
     ;
 
     class Config(
@@ -130,6 +133,12 @@ enum class TouchControllerID {
                     Config(
                         { modifier, settings -> LegacyPadLeft(id, modifier, settings) },
                         { modifier, settings -> LegacyPadRight(id, modifier, settings) },
+                    )
+
+                CDI ->
+                    Config(
+                        { modifier, settings -> CdiLeft(modifier, settings) },
+                        { modifier, settings -> CdiRight(modifier, settings) },
                     )
 
                 GB ->

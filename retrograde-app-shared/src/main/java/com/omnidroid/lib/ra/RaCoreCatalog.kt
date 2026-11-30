@@ -138,6 +138,8 @@ object RaCoreCatalog {
                     libraryName = "Azahar",
                     disabledReason = "Azahar core does not expose RetroAchievements memory",
                 ),
+            "opencdi" to
+                BuiltinCoreEntry(false, RC_CONSOLE_UNKNOWN, "OpenCDi", "CD-i is not supported by RetroAchievements"),
             "cemu" to
                 BuiltinCoreEntry(
                     supported = false,

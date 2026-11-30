@@ -362,6 +362,15 @@ object ControllerConfigs {
             hasAnalogStick = false,
         )
 
+    val CDI =
+        ControllerConfig(
+            "default",
+            R.string.controller_default,
+            TouchControllerID.CDI,
+            libretroId = 1,
+            hasAnalogStick = true,
+        )
+
     val COLECOVISION =
         ControllerConfig(
             "default",

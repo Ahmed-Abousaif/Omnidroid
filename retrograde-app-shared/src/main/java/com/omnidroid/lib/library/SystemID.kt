@@ -47,4 +47,5 @@ enum class SystemID(
     MSX2("msx2"),
     APPLE2("apple2"),
     JAGUAR("jaguar"),
+    CDI("cdi"),
 }

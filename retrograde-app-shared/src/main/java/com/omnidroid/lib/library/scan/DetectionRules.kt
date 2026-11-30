@@ -285,8 +285,9 @@ object DetectionRules {
         ) {
             return true
         }
-        val marker = source.read(0x8001, 5)
-        return marker.size >= 5 && marker.startsWithAscii("CD001")
+        val layout = DiscImages.layout(source)
+        val marker = source.read(16L * layout.sectorSize + layout.userOffset + 1, 5)
+        return marker.size >= 5 && (marker.startsWithAscii("CD001") || marker.startsWithAscii("CD-I "))
     }
 
     private fun cue(input: ScanInput): Detection {

@@ -8,6 +8,27 @@ internal object LegacySystems {
     fun all(): List<GameSystem> =
         listOf(
             GameSystem(
+                SystemID.CDI,
+                "Philips - CD-i",
+                R.string.game_system_title_cdi,
+                R.string.game_system_abbr_cdi,
+                listOf(
+                    SystemCoreConfig(
+                        CoreID.OPENCDI,
+                        controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.CDI)),
+                        requiredBIOSFiles = listOf("cdi220b.rom"),
+                        alternativeBIOSFiles =
+                            mapOf(
+                                "cdi220b.rom" to listOf("cdi200.rom", "cdi.rom", "cdimono1.zip", "cdibios.zip"),
+                            ),
+                        defaultSettings = listOf(CoreVariable("opencdi_nvram_mode", "per_game")),
+                        supportedOnlyArchitectures = setOf("arm64-v8a", "armeabi-v7a"),
+                    ),
+                ),
+                uniqueExtensions = emptyList(),
+                supportedExtensions = listOf("cue", "chd", "bin", "iso"),
+            ),
+            GameSystem(
                 SystemID.ATARI5200,
                 "Atari - 5200",
                 R.string.game_system_title_atari5200,

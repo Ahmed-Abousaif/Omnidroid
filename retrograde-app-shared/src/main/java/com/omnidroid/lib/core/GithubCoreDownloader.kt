@@ -145,7 +145,10 @@ class GithubCoreDownloader(
                 .takeIf { it.isFile && it.length() > 0L }
 
         private val coreRevisions =
-            mapOf(CoreID.GEARSYSTEM to "82f48903667db8804e1d6898f647ee593a9f25dd")
+            mapOf(
+                CoreID.GEARSYSTEM to "82f48903667db8804e1d6898f647ee593a9f25dd",
+                CoreID.OPENCDI to "7fc7b350f4fe265623bfe5a5d887fce4bca916d9",
+            )
 
         fun versionFor(coreID: CoreID): String = coreRevisions[coreID] ?: CORES_VERSION
 

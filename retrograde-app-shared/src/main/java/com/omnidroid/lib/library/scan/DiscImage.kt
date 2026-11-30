@@ -36,15 +36,28 @@ internal object DiscImages {
         source: RandomAccessBytes,
         base: Long = 0,
     ): SectorLayout {
-        val head = source.read(base, 32 * 1024)
-        if (head.size > 0x8006 && head.copyOfRange(0x8001, minOf(head.size, 0x8006)).startsWithAscii("CD001")) {
-            return SectorLayout(2048, 0, base)
-        }
-        if (head.size >= 12 && head.copyOfRange(0, 12).contentEquals(SYNC)) {
-            if (head.size > 2448 + 12 && head.copyOfRange(2448, 2460).contentEquals(SYNC)) {
-                return SectorLayout(2448, 16, base)
+        // CD-i uses Green Book descriptors and Mode 2 sectors; the descriptor can
+        // start after a 16-byte header and an additional 8-byte XA subheader.
+        val candidates = listOf(2048 to 0, 2352 to 24, 2352 to 16, 2336 to 8, 2448 to 24, 2448 to 16)
+        for ((size, offset) in candidates) {
+            val descriptor = source.read(base + 16L * size + offset, 7)
+            if (descriptor.size == 7 &&
+                descriptor[0] == 1.toByte() &&
+                (
+                    descriptor.copyOfRange(1, 6).startsWithAscii("CD001") ||
+                        descriptor.copyOfRange(1, 6).startsWithAscii("CD-I ")
+                )
+            ) {
+                return SectorLayout(size, offset, base)
             }
-            return SectorLayout(2352, 16, base)
+        }
+        val head = source.read(base, 2460)
+        if (head.size >= 12 && head.copyOfRange(0, 12).contentEquals(SYNC)) {
+            val userOffset = if (head.size > 15 && head[15] == 2.toByte()) 24 else 16
+            if (head.size > 2448 + 12 && head.copyOfRange(2448, 2460).contentEquals(SYNC)) {
+                return SectorLayout(2448, userOffset, base)
+            }
+            return SectorLayout(2352, userOffset, base)
         }
         return SectorLayout(2048, 0, base)
     }
@@ -84,10 +97,18 @@ internal object DiscIdentifier {
             return DiscHit(SystemID.THREE_DO, null)
         }
         val pvd = sectors.readUserSector(16) ?: return null
+        if (pvd.size >= 40 &&
+            pvd[0] == 1.toByte() &&
+            pvd.copyOfRange(1, 6).startsWithAscii("CD-I ") &&
+            pvd.asciiAt(8, 32).startsWith("CD-RTOS")
+        ) {
+            return DiscHit(SystemID.CDI, null)
+        }
         if (pvd.size < 8 || !pvd.copyOfRange(1, 6).startsWithAscii("CD001")) return null
         val system = pvd.asciiAt(8, 32)
         val volume = pvd.asciiAt(40, 32)
         return when {
+            system == "CD-RTOS" || system == "CD-I" -> DiscHit(SystemID.CDI, null)
             system.startsWith("PSP GAME") -> DiscHit(SystemID.PSP, pspSerial(sectors))
             system.startsWith("PLAYSTATION") -> playstation(sectors, volume)
             else -> null

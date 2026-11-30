@@ -8,6 +8,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ### v3.5.0
 
+- Added Philips CD-i (Beta) via OpenCDi on ARM64/ARMv7, with Green Book disc detection, CD-i touch controls, imported Mono-I BIOS/DVC support, metadata and per-game saves ([#127](https://github.com/Ahmed-Abousaif/Omnidroid/issues/127)).
 - Added Sega SG-1000 emulation via Gearsystem, also selectable for Master System and Game Gear ([#109](https://github.com/Ahmed-Abousaif/Omnidroid/issues/109)).
 - Added opt-in rewind on supported classic Libretro systems, bounded to 48 MiB and up to 30 seconds of history, with a compact hold-to-rewind touch control and Hardcore restrictions (_u/bboy_3431_).
 - Added a top-right 1×/2× speed toggle; both playback controls follow the selected Gray, Accent, or Black pad design and opacity.

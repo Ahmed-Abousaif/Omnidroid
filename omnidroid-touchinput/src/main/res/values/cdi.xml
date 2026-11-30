@@ -1,0 +1,4 @@
+<resources>
+    <string name="cdi_pad_speed">Speed</string>
+    <string name="cdi_cursor_boost">Boost</string>
+</resources>

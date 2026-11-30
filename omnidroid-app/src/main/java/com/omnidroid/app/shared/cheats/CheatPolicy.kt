@@ -31,6 +31,7 @@ object CheatPolicy {
             "lynx",
             "colecovision",
             "3do",
+            "cdi",
             "apple2",
             "mame2003plus",
         )

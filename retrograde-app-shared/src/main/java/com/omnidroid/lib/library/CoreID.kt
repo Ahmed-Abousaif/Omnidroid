@@ -154,6 +154,7 @@ enum class CoreID(
         "ARMSX3",
         "libomnidroid-armsx3.so",
     ),
+    OPENCDI("opencdi", "OpenCDi", "libopencdi_libretro_android.so"),
     A5200("a5200", "a5200", "liba5200_libretro_android.so", buildbotName = "a5200"),
     ATARI800("atari800", "Atari800", "libatari800_libretro_android.so", buildbotName = "atari800"),
     YABASANSHIRO("yabasanshiro", "YabaSanshiro", "libyabasanshiro_libretro_android.so", buildbotName = "yabasanshiro"),

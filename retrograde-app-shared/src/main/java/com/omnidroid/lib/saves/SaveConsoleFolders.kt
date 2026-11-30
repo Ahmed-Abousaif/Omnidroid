@@ -33,6 +33,7 @@ object SaveConsoleFolders {
             SystemID.GENESIS to "Genesis",
             SystemID.SEGACD to "SCD",
             SystemID.SEGA32X to "32X",
+            SystemID.CDI to "CD-i",
             SystemID.GG to "GG",
             SystemID.DREAMCAST to "Dreamcast",
             SystemID.PSX to "PSX",
