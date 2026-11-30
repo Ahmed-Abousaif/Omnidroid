@@ -11,6 +11,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogAction
 import com.omnidroid.app.mobile.shared.compose.dialog.showOmnidroidDialog
 import com.omnidroid.app.shared.game.backend.RequirementPickerLauncherActivity
 import com.omnidroid.app.shared.input.InputDeviceManager
+import com.omnidroid.app.shared.main.BusyActivity
 import com.omnidroid.app.shared.main.GameLaunchTaskHandler
 import com.omnidroid.app.shared.savesync.PreGameSyncActivity
 import com.omnidroid.app.tv.shared.TVHelper
@@ -19,7 +20,9 @@ import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.backend.RequirementDescriptor
 import com.omnidroid.lib.backend.RequirementItem
 import com.omnidroid.lib.backend.RequirementSeverity
+import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.CoresSelection
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
@@ -27,6 +30,7 @@ import com.omnidroid.lib.savesync.SaveSyncManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GameLauncher(
     private val coresSelection: CoresSelection,
@@ -45,6 +49,7 @@ class GameLauncher(
         leanback: Boolean,
         isExternalLaunch: Boolean = false,
         onLaunched: (() -> Unit)? = null,
+        busy: BusyActivity? = null,
     ): Boolean {
         val system = GameSystem.findById(game.systemId)
 
@@ -91,6 +96,16 @@ class GameLauncher(
         scope.launch(Dispatchers.Main) {
             try {
                 val coreConfig = coresSelection.getCoreConfigForSystem(system)
+
+                val mustWait =
+                    busy != null &&
+                        mustWaitToLaunch(busy.isSyncingSaves(), busy.isBusy()) {
+                            isCoreInstalled(activity, coreConfig.coreID)
+                        }
+                if (mustWait) {
+                    activity.displayToast(R.string.game_interactory_busy)
+                    return@launch
+                }
 
                 val descriptor = ConsoleBackendRegistry.findDescriptorForCore(coreConfig.coreID)
 
@@ -151,6 +166,11 @@ class GameLauncher(
 
         return true
     }
+
+    private suspend fun isCoreInstalled(
+        activity: Activity,
+        coreID: CoreID,
+    ): Boolean = withContext(Dispatchers.IO) { CoreLibraryLocator.findCurrent(activity, coreID) != null }
 
     private fun showMissingRequirementsDialog(
         activity: Activity,

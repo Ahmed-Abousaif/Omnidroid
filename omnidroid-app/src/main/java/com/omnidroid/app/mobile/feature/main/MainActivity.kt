@@ -1093,6 +1093,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     override fun isBusy(): Boolean = mainViewModel.state.value.operationInProgress
 
+    override fun isSyncingSaves(): Boolean = mainViewModel.state.value.saveSyncInProgress
+
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
