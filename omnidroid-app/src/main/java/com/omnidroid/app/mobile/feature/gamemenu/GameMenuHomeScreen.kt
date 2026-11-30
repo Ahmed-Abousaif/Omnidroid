@@ -85,23 +85,13 @@ fun GameMenuHomeScreen(
             request.coreOptions.isNotEmpty() ||
             request.coreConfig.controllerConfigs.values
                 .any { it.size >= 2 }
-    val hasControls =
-        request.editTouchControlsSupported ||
-            saveSyncSupported ||
-            hasSettings ||
-            request.allTiltConfigurations.isNotEmpty()
+    val hasControls = request.editTouchControlsSupported || request.allTiltConfigurations.isNotEmpty()
     SideMenuPage("game-home") {
-        MenuSection("commands") {
-            if (raVisible) {
-                MenuAction(
-                    id = "achievements",
-                    titleRes = R.string.ra_menu_achievements,
-                    subtitle = raSummarySubtitle?.let { text -> { Text(text) } },
-                    icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
-                ) {
-                    navController.navigateToRoute(GameMenuRoute.ACHIEVEMENTS)
-                }
-            }
+        MenuSection(
+            "saves",
+            visible = request.coreConfig.statesSupported || saveSyncSupported,
+            titleRes = R.string.settings_category_saves,
+        ) {
             if (request.coreConfig.statesSupported) {
                 MenuAction(
                     "save",
@@ -125,6 +115,15 @@ fun GameMenuHomeScreen(
                     navController.navigateToRoute(GameMenuRoute.LOAD)
                 }
             }
+            if (saveSyncSupported) {
+                val context = LocalContext.current
+                val prefs = remember(context) { GameCloudSyncPreferences(context) }
+                val changes = remember(prefs, request.game.id) { prefs.observeOverride(request.game.id) }
+                val override by changes.collectAsState(prefs.getOverride(request.game.id))
+                CloudSaveMenuChoice(override) { prefs.setOverride(request.game.id, it) }
+            }
+        }
+        MenuSection("session", titleRes = R.string.game_menu_section_session) {
             MenuAction(
                 "restart",
                 titleRes = R.string.game_menu_restart,
@@ -140,19 +139,27 @@ fun GameMenuHomeScreen(
                 onCommand(InGameMenuCommand.Quit)
             }
         }
-        MenuSection("playback") {
+        MenuSection("achievements", visible = raVisible, titleRes = R.string.settings_category_retroachievements) {
             MenuAction(
-                "cheats",
-                titleRes = R.string.cheats_title,
-                subtitle = {
-                    Text(
-                        stringResource(
-                            if (hardcoreActive) R.string.ra_hardcore_blocked_cheats else R.string.cheats_menu_hint,
-                        ),
-                    )
-                },
+                id = "achievements",
+                titleRes = R.string.ra_menu_achievements,
+                subtitle = raSummarySubtitle?.let { text -> { Text(text) } },
+                icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
             ) {
-                navController.navigateToRoute(GameMenuRoute.CHEATS)
+                navController.navigateToRoute(GameMenuRoute.ACHIEVEMENTS)
+            }
+            MenuToggle(
+                id = "ra-hardcore",
+                titleRes = R.string.ra_hardcore_title,
+                value = hardcoreActive,
+                icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
+            ) { desired ->
+                confirmHardcoreValue = desired
+            }
+        }
+        MenuSection("gameplay", titleRes = R.string.game_menu_section_gameplay) {
+            if (request.fastForwardSupported) {
+                FrameSpeedMenuChoice(request.frameSpeed) { onCommand(InGameMenuCommand.Speed(it)) }
             }
             if (request.rewindSupported) {
                 val enabled =
@@ -166,31 +173,21 @@ fun GameMenuHomeScreen(
                     value = enabled.value,
                     enabled = !hardcoreActive,
                 ) {
-                    enabled.value =
-                        it
+                    enabled.value = it
                 }
             }
-            if (raVisible) {
-                MenuToggle(
-                    id = "ra-hardcore",
-                    titleRes = R.string.ra_hardcore_title,
-                    value = hardcoreActive,
-                    icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
-                ) { desired ->
-                    confirmHardcoreValue = desired
-                }
-            }
-            MenuToggle(
-                "mute",
-                titleRes = R.string.game_menu_mute_audio,
-                value = !audioEnabled,
-                icon = { MenuDrawableIcon(R.drawable.ic_menu_mute) },
+            MenuAction(
+                "cheats",
+                titleRes = R.string.cheats_title,
+                subtitle = {
+                    Text(
+                        stringResource(
+                            if (hardcoreActive) R.string.ra_hardcore_blocked_cheats else R.string.cheats_menu_hint,
+                        ),
+                    )
+                },
             ) {
-                audioEnabled = !it
-                onCommand(InGameMenuCommand.Audio(!it))
-            }
-            if (request.fastForwardSupported) {
-                FrameSpeedMenuChoice(request.frameSpeed) { onCommand(InGameMenuCommand.Speed(it)) }
+                navController.navigateToRoute(GameMenuRoute.CHEATS)
             }
             if (request.numDisks > 1) {
                 MenuChoice(
@@ -211,27 +208,13 @@ fun GameMenuHomeScreen(
                 ) { onCommand(InGameMenuCommand.Disc(it)) }
             }
         }
-        MenuSection("controls", visible = hasControls) {
+        MenuSection("controls", visible = hasControls, titleRes = R.string.settings_category_controllers) {
             if (request.editTouchControlsSupported) {
                 MenuAction(
                     "touch-controls",
                     titleRes = R.string.game_menu_edit_touch_controls,
                     icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
                 ) { onCommand(InGameMenuCommand.EditTouchControls) }
-            }
-            if (saveSyncSupported) {
-                val context = LocalContext.current
-                val prefs = remember(context) { GameCloudSyncPreferences(context) }
-                val changes = remember(prefs, request.game.id) { prefs.observeOverride(request.game.id) }
-                val override by changes.collectAsState(prefs.getOverride(request.game.id))
-                CloudSaveMenuChoice(override) { prefs.setOverride(request.game.id, it) }
-            }
-            if (hasSettings) {
-                MenuAction("options", titleRes = R.string.game_menu_settings, icon = {
-                    MenuDrawableIcon(R.drawable.ic_menu_settings)
-                }) {
-                    navController.navigateToRoute(GameMenuRoute.OPTIONS)
-                }
             }
             if (request.allTiltConfigurations.isNotEmpty()) {
                 val entries = request.allTiltConfigurations.map { TiltConfigurationMenuEntry.fromTiltConfiguration(it) }
@@ -242,6 +225,24 @@ fun GameMenuHomeScreen(
                     value = request.currentTiltConfiguration,
                     icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
                 ) { onCommand(InGameMenuCommand.Tilt(it)) }
+            }
+        }
+        MenuSection("emulation", titleRes = R.string.settings_category_emulation) {
+            MenuToggle(
+                "mute",
+                titleRes = R.string.game_menu_mute_audio,
+                value = !audioEnabled,
+                icon = { MenuDrawableIcon(R.drawable.ic_menu_mute) },
+            ) {
+                audioEnabled = !it
+                onCommand(InGameMenuCommand.Audio(!it))
+            }
+            if (hasSettings) {
+                MenuAction("options", titleRes = R.string.game_menu_emulator_settings, icon = {
+                    MenuDrawableIcon(R.drawable.ic_menu_settings)
+                }) {
+                    navController.navigateToRoute(GameMenuRoute.OPTIONS)
+                }
             }
         }
     }

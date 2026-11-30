@@ -55,13 +55,11 @@ internal fun SettingsContentPane(
             SettingsSection.LIBRARY -> {
                 RomsSettings(state, { viewModel.changeLocalStorageFolder() }, indexingInProgress, scanInProgress)
                 SettingsHorizontalDivider()
-                LibraryLayoutSettings()
-                SettingsHorizontalDivider()
-                StartupScreenSettings(availableConsoles)
+                LibraryArtworkSettings(onNavigateSubscreen)
                 SettingsHorizontalDivider()
                 LibraryMaintenanceSettings(onNavigateSubscreen)
             }
-            SettingsSection.DISPLAY -> DisplaySettings(navController)
+            SettingsSection.DISPLAY -> DisplaySettings(navController, availableConsoles)
             SettingsSection.CONTROLS -> ControllerSettings(onNavigateSubscreen)
             SettingsSection.SAVES ->
                 SavesSettings(

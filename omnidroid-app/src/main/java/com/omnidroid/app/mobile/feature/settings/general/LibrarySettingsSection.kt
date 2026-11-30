@@ -2,26 +2,19 @@ package com.omnidroid.app.mobile.feature.settings.general
 
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
-import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
-import com.omnidroid.app.mobile.feature.library.StartupDestinationPickerDialog
-import com.omnidroid.app.mobile.feature.library.startupDestinationLabel
-import com.omnidroid.app.mobile.feature.library.startupDestinations
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
@@ -31,82 +24,24 @@ import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsMenuLink
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
-import com.omnidroid.lib.library.MetaSystemID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-internal fun LibraryLayoutSettings() {
-    OmnidroidSettingsGroup(
-        titleRes = R.string.settings_section_layout,
-    ) {
-        OmnidroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_console_bar_bottom_landscape, false),
-            titleRes = R.string.settings_title_console_bar_bottom_landscape,
-            subtitleRes = R.string.settings_description_console_bar_bottom_landscape,
-        )
-    }
-}
-
-@Composable
-internal fun StartupScreenSettings(availableConsoles: List<MetaSystemID>) {
+internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> Unit) {
     val context = LocalContext.current
-    val startupStore = remember { LibraryStartupStore(context) }
-    val selected by startupStore.observe().collectAsState(initial = startupStore.get())
-    var showPicker by remember { mutableStateOf(false) }
-
-    val destinations = remember(availableConsoles) { startupDestinations(availableConsoles) }
-
-    OmnidroidSettingsGroup(
-        titleRes = R.string.settings_section_startup,
-    ) {
-        OmnidroidSettingsMenuLink(
-            titleRes = R.string.settings_title_startup_destination,
-            subtitle = { Text(text = startupDestinationLabel(selected)) },
-            onClick = { showPicker = true },
-        )
-    }
-
-    if (!showPicker) return
-
-    StartupDestinationPickerDialog(
-        destinations = destinations,
-        selected = selected,
-        onSelected = { destination ->
-            startupStore.set(destination)
-            showPicker = false
-        },
-        onDismiss = { showPicker = false },
-    )
-}
-
-@Composable
-internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val clearMissingDialogState = remember { mutableStateOf(false) }
-    val autoScan = booleanPreferenceState(R.string.pref_key_auto_library_scan, true)
-    val periodicScan = booleanPreferenceState(R.string.pref_key_periodic_library_scan, false)
     val artworkWifiOnly = booleanPreferenceState(R.string.pref_key_artwork_wifi_only, true)
 
     OmnidroidSettingsGroup(
-        titleRes = R.string.settings_section_maintenance,
+        titleRes = R.string.settings_section_artwork,
     ) {
-        OmnidroidSettingsSwitch(
-            state = autoScan,
-            titleRes = R.string.settings_title_auto_library_scan,
-            subtitleRes = R.string.settings_description_auto_library_scan,
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.cover_manager_title,
+            subtitleRes = R.string.cover_manager_description,
+            onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
         )
-        OmnidroidSettingsSwitch(
-            state = periodicScan,
-            titleRes = R.string.settings_title_periodic_library_scan,
-            subtitleRes = R.string.settings_description_periodic_library_scan,
-        )
-        LaunchedEffect(periodicScan.value) {
-            LibraryPeriodicScanScheduler.syncWithPreference(context)
-        }
         OmnidroidSettingsSwitch(
             state = artworkWifiOnly,
             titleRes = R.string.settings_title_artwork_wifi_only,
@@ -116,11 +51,18 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
             com.omnidroid.app.shared.library.ArtworkEnrichmentWork
                 .schedule(context, reset = true)
         }
-        OmnidroidSettingsMenuLink(
-            titleRes = R.string.cover_manager_title,
-            subtitleRes = R.string.cover_manager_description,
-            onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
-        )
+    }
+}
+
+@Composable
+internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clearMissingDialogState = remember { mutableStateOf(false) }
+
+    OmnidroidSettingsGroup(
+        titleRes = R.string.settings_section_maintenance,
+    ) {
         OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_unrecognized_files,
             subtitleRes = R.string.settings_description_unrecognized_files,
@@ -191,6 +133,12 @@ internal fun RomsSettings(
     scanInProgress: Boolean,
 ) {
     val context = LocalContext.current
+    val autoScan = booleanPreferenceState(R.string.pref_key_auto_library_scan, true)
+    val periodicScan = booleanPreferenceState(R.string.pref_key_periodic_library_scan, false)
+
+    LaunchedEffect(periodicScan.value) {
+        LibraryPeriodicScanScheduler.syncWithPreference(context)
+    }
 
     val currentDirectory = state.currentDirectory
     val emptyDirectory = stringResource(R.string.none)
@@ -235,5 +183,15 @@ internal fun RomsSettings(
                 enabled = !indexingInProgress,
             )
         }
+        OmnidroidSettingsSwitch(
+            state = autoScan,
+            titleRes = R.string.settings_title_auto_library_scan,
+            subtitleRes = R.string.settings_description_auto_library_scan,
+        )
+        OmnidroidSettingsSwitch(
+            state = periodicScan,
+            titleRes = R.string.settings_title_periodic_library_scan,
+            subtitleRes = R.string.settings_description_periodic_library_scan,
+        )
     }
 }

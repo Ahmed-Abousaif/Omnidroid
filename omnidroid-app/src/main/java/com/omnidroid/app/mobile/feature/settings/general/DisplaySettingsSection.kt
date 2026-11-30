@@ -1,52 +1,58 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
 import androidx.compose.material3.MaterialTheme
-import com.omnidroid.app.shared.settings.HDModeQuality
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
-import com.omnidroid.app.mobile.shared.compose.ui.AccentPreset
-import com.omnidroid.app.mobile.shared.compose.ui.LocalAppDarkTheme
-import com.omnidroid.app.utils.android.settings.OmnidroidSettingsColorChoice
-import com.omnidroid.app.utils.android.settings.stringPreferenceState
+import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
+import com.omnidroid.app.mobile.feature.library.StartupDestinationPickerDialog
+import com.omnidroid.app.mobile.feature.library.startupDestinationLabel
+import com.omnidroid.app.mobile.feature.library.startupDestinations
 import com.omnidroid.app.mobile.feature.main.MainRoute
 import com.omnidroid.app.mobile.feature.main.navigateToRoute
+import com.omnidroid.app.mobile.feature.settings.uiscale.UiScaleHelper
+import com.omnidroid.app.mobile.shared.compose.ui.AccentPreset
+import com.omnidroid.app.mobile.shared.compose.ui.LocalAppDarkTheme
+import com.omnidroid.app.shared.settings.HDModeQuality
 import com.omnidroid.app.shared.settings.rememberHdModeAllowed
+import com.omnidroid.app.utils.android.settings.OmnidroidSettingsColorChoice
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsList
-import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSegmented
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsMenuLink
+import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSegmented
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSlider
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch
+import com.omnidroid.app.utils.android.settings.SettingsHorizontalDivider
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
 import com.omnidroid.app.utils.android.settings.indexPreferenceState
 import com.omnidroid.app.utils.android.settings.intPreferenceState
+import com.omnidroid.app.utils.android.settings.stringPreferenceState
 import com.omnidroid.app.utils.android.stringListResource
+import com.omnidroid.lib.library.MetaSystemID
 
 @Composable
-internal fun DisplaySettings(navController: NavController) {
-    val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
-    val immersiveMode = booleanPreferenceState(R.string.pref_key_enable_immersive_mode, false)
-    val hdModeAllowed = rememberHdModeAllowed()
-    val uiScaleStep =
-        intPreferenceState(
-            key = stringResource(id = R.string.pref_key_button_ui_scale_step),
-            default = com.omnidroid.app.mobile.feature.settings.uiscale.UiScaleHelper.DEFAULT_STEP,
-        )
-    val scalePercentage =
-        com.omnidroid.app.mobile.feature.settings.uiscale.UiScaleHelper.percentageForStep(uiScaleStep.value)
+internal fun DisplaySettings(navController: NavController, availableConsoles: List<MetaSystemID>) {
+    DisplayAppearanceSettings()
+    SettingsHorizontalDivider()
+    DisplayLayoutSettings(navController)
+    SettingsHorizontalDivider()
+    StartupScreenSettings(availableConsoles)
+    SettingsHorizontalDivider()
+    GameVisualSettings()
+}
 
-    LaunchedEffect(hdModeAllowed) {
-        if (!hdModeAllowed && hdMode.value) {
-            hdMode.value = false
-        }
-    }
-
-    OmnidroidSettingsGroup {
+@Composable
+private fun DisplayAppearanceSettings() {
+    OmnidroidSettingsGroup(titleRes = R.string.settings_section_appearance) {
         OmnidroidSettingsSegmented(
             state =
                 indexPreferenceState(
@@ -68,6 +74,22 @@ internal fun DisplaySettings(navController: NavController) {
             titleRes = R.string.settings_title_accent_color,
             subtitleRes = R.string.settings_description_accent_color,
         )
+    }
+}
+
+@Composable
+private fun DisplayLayoutSettings(navController: NavController) {
+    val uiScaleStep =
+        intPreferenceState(
+            key = stringResource(id = R.string.pref_key_button_ui_scale_step),
+            default = UiScaleHelper.DEFAULT_STEP,
+        )
+    val scalePercentage =
+        UiScaleHelper.percentageForStep(uiScaleStep.value)
+
+    OmnidroidSettingsGroup(
+        titleRes = R.string.settings_section_layout,
+    ) {
         OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_button_ui_scale,
             subtitle = {
@@ -81,6 +103,59 @@ internal fun DisplaySettings(navController: NavController) {
             },
             onClick = { navController.navigateToRoute(MainRoute.SETTINGS_UI_SCALE) },
         )
+        OmnidroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_console_bar_bottom_landscape, false),
+            titleRes = R.string.settings_title_console_bar_bottom_landscape,
+            subtitleRes = R.string.settings_description_console_bar_bottom_landscape,
+        )
+    }
+}
+
+@Composable
+private fun StartupScreenSettings(availableConsoles: List<MetaSystemID>) {
+    val context = LocalContext.current
+    val startupStore = remember { LibraryStartupStore(context) }
+    val selected by startupStore.observe().collectAsState(initial = startupStore.get())
+    var showPicker by remember { mutableStateOf(false) }
+
+    val destinations = remember(availableConsoles) { startupDestinations(availableConsoles) }
+
+    OmnidroidSettingsGroup(
+        titleRes = R.string.settings_section_startup,
+    ) {
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.settings_title_startup_destination,
+            subtitle = { Text(text = startupDestinationLabel(selected)) },
+            onClick = { showPicker = true },
+        )
+    }
+
+    if (!showPicker) return
+
+    StartupDestinationPickerDialog(
+        destinations = destinations,
+        selected = selected,
+        onSelected = { destination ->
+            startupStore.set(destination)
+            showPicker = false
+        },
+        onDismiss = { showPicker = false },
+    )
+}
+
+@Composable
+private fun GameVisualSettings() {
+    val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
+    val immersiveMode = booleanPreferenceState(R.string.pref_key_enable_immersive_mode, false)
+    val hdModeAllowed = rememberHdModeAllowed()
+
+    LaunchedEffect(hdModeAllowed) {
+        if (!hdModeAllowed && hdMode.value) {
+            hdMode.value = false
+        }
+    }
+
+    OmnidroidSettingsGroup(titleRes = R.string.settings_section_game_visuals) {
         OmnidroidSettingsSwitch(
             state = immersiveMode,
             titleRes = R.string.settings_title_immersive_mode,
