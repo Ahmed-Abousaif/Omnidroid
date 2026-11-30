@@ -1905,15 +1905,13 @@
         <error line="101" column="32" source="standard:multiline-expression-wrapping" />
         <error line="158" column="60" source="standard:chain-method-continuation" />
         <error line="158" column="78" source="standard:chain-method-continuation" />
-        <error line="235" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="267" column="40" source="standard:function-expression-body" />
-        <error line="273" column="45" source="standard:function-expression-body" />
-        <error line="306" column="36" source="standard:chain-method-continuation" />
-        <error line="350" column="36" source="standard:chain-method-continuation" />
-        <error line="382" column="23" source="standard:chain-method-continuation" />
-        <error line="421" column="58" source="standard:function-expression-body" />
-        <error line="442" column="24" source="standard:class-signature" />
-        <error line="442" column="44" source="standard:class-signature" />
+        <error line="252" column="40" source="standard:function-expression-body" />
+        <error line="258" column="45" source="standard:function-expression-body" />
+        <error line="291" column="36" source="standard:chain-method-continuation" />
+        <error line="335" column="36" source="standard:chain-method-continuation" />
+        <error line="397" column="58" source="standard:function-expression-body" />
+        <error line="418" column="24" source="standard:class-signature" />
+        <error line="418" column="44" source="standard:class-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/RegisteredSystemsStore.kt">
         <error line="10" column="30" source="standard:class-signature" />
