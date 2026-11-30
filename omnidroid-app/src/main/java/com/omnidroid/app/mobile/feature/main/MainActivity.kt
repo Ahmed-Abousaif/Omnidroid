@@ -551,10 +551,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         // screen's content instead (the games, a menu's rows).
                         .focusProperties {
                             onEnter = {
-                                val content =
-                                    controllerNav.modalNavigation?.contentFocusRequester
-                                        ?: controllerNav.contentFocusRequester
-                                if (content != null) runCatching { content.requestFocus() }
+                                val navigation = controllerNav.modalNavigation ?: controllerNav
+                                if (!navigation.searchArmed.value && !navigation.textInputActive) {
+                                    navigation.contentFocusRequester?.let { runCatching { it.requestFocus() } }
+                                }
                             }
                         }.focusGroup(),
             ) {

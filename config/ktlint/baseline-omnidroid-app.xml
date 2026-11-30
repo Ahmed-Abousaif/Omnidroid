@@ -1923,8 +1923,8 @@
         <error line="346" column="35" source="standard:multiline-if-else" />
         <error line="347" column="14" source="standard:if-else-wrapping" />
         <error line="347" column="14" source="standard:multiline-if-else" />
-        <error line="753" column="25" source="standard:chain-method-continuation" />
-        <error line="847" column="1" source="standard:no-consecutive-blank-lines" />
+        <error line="754" column="25" source="standard:chain-method-continuation" />
+        <error line="848" column="1" source="standard:no-consecutive-blank-lines" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryViewModel.kt">
         <error line="3" column="1" source="standard:import-ordering" />
