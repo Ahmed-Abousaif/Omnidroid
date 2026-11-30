@@ -1,3 +1,30 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:pathData="M8,18 L56,18 L60,46 L4,46 Z M16,23 L35,23 L35,28 L16,28 Z M11,36 L26,36 M44,27 A7,7 0,1 0,58,27 A7,7 0,1 0,44,27 M42,40 L47,40 M51,40 L56,40" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="114"
+    android:viewportHeight="114">
+    <!-- Editable SVG source: docs/assets/game_system_atari5200.svg. -->
+    <group
+        android:translateX="7"
+        android:translateY="7">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M35 7 H65 Q67 7 67 9 V13 H68 Q69.5 13 69.5 14.5 V23 Q69.5 24.5 68 24.5
+                H67 V53 L64.5 91 Q64.4 93 62.5 93 H37.5 Q35.6 93 35.5 91 L33 53 V24.5
+                H32 Q30.5 24.5 30.5 23 V14.5 Q30.5 13 32 13 H33 V9 Q33 7 35 7Z
+                M38 10.5 h5.5 q1 0 1 1 v4.5 q0 1 -1 1 h-5.5 q-1 0 -1 -1 v-4.5 q0 -1 1 -1Z
+                M47.25 10.5 h5.5 q1 0 1 1 v4.5 q0 1 -1 1 h-5.5 q-1 0 -1 -1 v-4.5 q0 -1 1 -1Z
+                M56.5 10.5 h5.5 q1 0 1 1 v4.5 q0 1 -1 1 h-5.5 q-1 0 -1 -1 v-4.5 q0 -1 1 -1Z
+                M37.5 32 A12.5 12.5 0 1 1 62.5 32 A12.5 12.5 0 1 1 37.5 32Z
+                M40.5 32 A9.5 9.5 0 1 1 59.5 32 A9.5 9.5 0 1 1 40.5 32Z
+                M42.3 32 A7.7 7.7 0 1 1 57.7 32 A7.7 7.7 0 1 1 42.3 32Z
+                M44 32 A6 6 0 1 1 56 32 A6 6 0 1 1 44 32Z
+                M36.5 53 H63.5 L61.5 89 H54 Q52 87.5 50 87.5 Q48 87.5 46 89 H38.5Z
+                M38.3 55 H61.7 L59.9 87 H54.6 Q52.5 85.7 50 85.7 Q47.5 85.7 45.4 87 H40.1Z
+                M40.8 59 h5.1 v4.3 h-5.1Z M47.45 59 h5.1 v4.3 h-5.1Z M54.1 59 h5.1 v4.3 h-5.1Z
+                M41.2 65.5 h4.7 v4.3 h-4.7Z M47.45 65.5 h5.1 v4.3 h-5.1Z M54.1 65.5 h4.7 v4.3 h-4.7Z
+                M41.5 72 h4.4 v4.3 h-4.4Z M47.45 72 h5.1 v4.3 h-5.1Z M54.1 72 h4.4 v4.3 h-4.4Z
+                M41.8 78.5 h4.1 v4.3 h-4.1Z M47.45 78.5 h5.1 v4.3 h-5.1Z M54.1 78.5 h4.1 v4.3 h-4.1Z" />
+    </group>
 </vector>

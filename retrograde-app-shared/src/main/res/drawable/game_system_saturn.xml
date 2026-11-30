@@ -1,3 +1,27 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:pathData="M8,18 L56,18 L60,46 L4,46 Z M16,23 L35,23 L35,28 L16,28 Z M11,36 L26,36 M44,27 A7,7 0,1 0,58,27 A7,7 0,1 0,44,27 M42,40 L47,40 M51,40 L56,40" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="114"
+    android:viewportHeight="114">
+    <!-- Editable SVG source: docs/assets/game_system_saturn.svg. -->
+    <group
+        android:translateX="7"
+        android:translateY="7">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M17 32 C22 27 27 25 33 25 L34 26 C40 26 44 29 50 29 C56 29 60 26 66 26
+                L67 25 C73 25 78 27 83 32 L84 34 C89 39 94 50 94 61 C94 68 90 73 85 74
+                C79 76 72 71 65 67 C60 64 55 62 50 62 C45 62 40 64 35 67 C28 71 21 76 15 74
+                C10 73 6 68 6 61 C6 50 11 39 16 34Z
+                M17 50 A9.5 9.5 0 1 1 36 50 A9.5 9.5 0 1 1 17 50Z
+                M24.3 43 H28.7 V47.8 H33.5 V52.2 H28.7 V57 H24.3 V52.2 H19.5 V47.8 H24.3Z
+                M47.5 56 h5 a1.6 1.6 0 0 1 0 3.2 h-5 a1.6 1.6 0 0 1 0 -3.2Z
+                M59.5 47 A3 3 0 1 1 65.5 47 A3 3 0 1 1 59.5 47Z
+                M66 41.5 A3 3 0 1 1 72 41.5 A3 3 0 1 1 66 41.5Z
+                M73 37 A3 3 0 1 1 79 37 A3 3 0 1 1 73 37Z
+                M61.9 56 A3.9 3.9 0 1 1 69.7 56 A3.9 3.9 0 1 1 61.9 56Z
+                M70 51.2 A3.9 3.9 0 1 1 77.8 51.2 A3.9 3.9 0 1 1 70 51.2Z
+                M78.1 46.8 A3.9 3.9 0 1 1 85.9 46.8 A3.9 3.9 0 1 1 78.1 46.8Z" />
+    </group>
 </vector>

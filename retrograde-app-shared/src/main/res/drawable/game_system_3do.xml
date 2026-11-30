@@ -1,3 +1,25 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:pathData="M8,18 L56,18 L60,46 L4,46 Z M16,23 L35,23 L35,28 L16,28 Z M11,36 L26,36 M44,27 A7,7 0,1 0,58,27 A7,7 0,1 0,44,27 M42,40 L47,40 M51,40 L56,40" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="114"
+    android:viewportHeight="114">
+    <!-- Editable SVG source: docs/assets/game_system_3do.svg. -->
+    <group
+        android:translateX="7"
+        android:translateY="7">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M41 30 V23 A2 2 0 0 1 45 23 V29.8 C60 29 75 31 84 36
+                C92 40 96 49 93 59 C90 69 80 74 70 71 C63 69 57 67 50 67
+                C43 67 36 69 29 71 C19 74 9 69 6 59 C3 49 7 40 15 36 C21 33 31 31 41 30Z
+                M14 50 A11 11 0 1 1 36 50 A11 11 0 1 1 14 50Z
+                M22.5 42.5 Q25 41.8 27.5 42.5 V47.5 H32.5 Q33.2 50 32.5 52.5
+                H27.5 V57.5 Q25 58.2 22.5 57.5 V52.5 H17.5 Q16.8 50 17.5 47.5 H22.5Z
+                M65 55 A4.2 4.2 0 1 1 73.4 55 A4.2 4.2 0 1 1 65 55Z
+                M72.8 49 A4.2 4.2 0 1 1 81.2 49 A4.2 4.2 0 1 1 72.8 49Z
+                M81 44.5 A4.2 4.2 0 1 1 89.4 44.5 A4.2 4.2 0 1 1 81 44.5Z
+                M42 49 h3.7 a1.6 1.6 0 0 1 0 3.2 h-3.7 a1.6 1.6 0 0 1 0 -3.2Z
+                M54.5 49 h3.7 a1.6 1.6 0 0 1 0 3.2 h-3.7 a1.6 1.6 0 0 1 0 -3.2Z" />
+    </group>
 </vector>
