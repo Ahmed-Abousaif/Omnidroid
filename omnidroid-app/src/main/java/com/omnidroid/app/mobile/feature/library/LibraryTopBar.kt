@@ -74,6 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -521,8 +522,6 @@ private fun SortMenuControllerNavigation(menu: SortMenuState) {
         controller.setHints(hints)
         controller.onBack = { menu.open = false }
         controller.onOptions = { menu.open = false }
-        // Opened by touch, the menu can't take focus yet; the first D-pad press then lands here.
-        controller.contentFocusRequester = menu.selected
     }
     DisposableEffect(parent, controller) {
         parent.modalNavigation = controller
@@ -550,11 +549,15 @@ private fun LibrarySortMenu(
     if (!visibility.currentState && !visibility.targetState) return
 
     val density = LocalDensity.current
+    val inputModeManager = LocalInputModeManager.current
     val gap = with(density) { 6.dp.roundToPx() }
     val edge = with(density) { 8.dp.roundToPx() }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    LaunchedEffect(menu.open) {
-        if (menu.open) runCatching { menu.selected.requestFocus() }
+    LaunchedEffect(menu.open, inputModeManager) {
+        if (!menu.open) return@LaunchedEffect
+        snapshotFlow { inputModeManager.inputMode }.collect { mode ->
+            if (mode == InputMode.Keyboard) runCatching { menu.selected.requestFocus() }
+        }
     }
     Layout(
         modifier =

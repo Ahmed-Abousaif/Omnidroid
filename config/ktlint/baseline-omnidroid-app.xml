@@ -1905,26 +1905,26 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryTopBar.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="262" column="40" source="standard:multiline-expression-wrapping" />
-        <error line="270" column="27" source="standard:if-else-wrapping" />
-        <error line="270" column="32" source="standard:if-else-bracing" />
-        <error line="270" column="32" source="standard:if-else-wrapping" />
-        <error line="270" column="32" source="standard:multiline-if-else" />
-        <error line="271" column="40" source="standard:multiline-expression-wrapping" />
-        <error line="290" column="27" source="standard:if-else-wrapping" />
-        <error line="290" column="32" source="standard:if-else-bracing" />
-        <error line="290" column="32" source="standard:if-else-wrapping" />
-        <error line="290" column="32" source="standard:multiline-if-else" />
-        <error line="321" column="19" source="standard:if-else-wrapping" />
-        <error line="321" column="24" source="standard:if-else-bracing" />
-        <error line="321" column="24" source="standard:if-else-wrapping" />
-        <error line="321" column="24" source="standard:multiline-if-else" />
-        <error line="345" column="35" source="standard:if-else-wrapping" />
-        <error line="345" column="35" source="standard:multiline-if-else" />
-        <error line="346" column="14" source="standard:if-else-wrapping" />
-        <error line="346" column="14" source="standard:multiline-if-else" />
-        <error line="750" column="25" source="standard:chain-method-continuation" />
-        <error line="844" column="1" source="standard:no-consecutive-blank-lines" />
+        <error line="263" column="40" source="standard:multiline-expression-wrapping" />
+        <error line="271" column="27" source="standard:if-else-wrapping" />
+        <error line="271" column="32" source="standard:if-else-bracing" />
+        <error line="271" column="32" source="standard:if-else-wrapping" />
+        <error line="271" column="32" source="standard:multiline-if-else" />
+        <error line="272" column="40" source="standard:multiline-expression-wrapping" />
+        <error line="291" column="27" source="standard:if-else-wrapping" />
+        <error line="291" column="32" source="standard:if-else-bracing" />
+        <error line="291" column="32" source="standard:if-else-wrapping" />
+        <error line="291" column="32" source="standard:multiline-if-else" />
+        <error line="322" column="19" source="standard:if-else-wrapping" />
+        <error line="322" column="24" source="standard:if-else-bracing" />
+        <error line="322" column="24" source="standard:if-else-wrapping" />
+        <error line="322" column="24" source="standard:multiline-if-else" />
+        <error line="346" column="35" source="standard:if-else-wrapping" />
+        <error line="346" column="35" source="standard:multiline-if-else" />
+        <error line="347" column="14" source="standard:if-else-wrapping" />
+        <error line="347" column="14" source="standard:multiline-if-else" />
+        <error line="753" column="25" source="standard:chain-method-continuation" />
+        <error line="847" column="1" source="standard:no-consecutive-blank-lines" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryViewModel.kt">
         <error line="3" column="1" source="standard:import-ordering" />
