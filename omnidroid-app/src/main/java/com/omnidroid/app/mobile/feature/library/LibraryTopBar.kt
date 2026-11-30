@@ -74,6 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -113,6 +114,11 @@ import com.omnidroid.app.mobile.shared.compose.ui.chromeTextSize
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
+import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
+import com.omnidroid.app.mobile.shared.controller.ControllerHints
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.foundation.focusGroup
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.lib.core.SyncProgress
 import kotlin.math.roundToInt
@@ -465,6 +471,12 @@ private fun ProfileChromeButton(
 private class SortMenuState {
     var open by mutableStateOf(false)
     var anchor by mutableStateOf(Rect.Zero)
+
+    /** The sort button, so a controller lands back on it when the menu closes. */
+    val button = FocusRequester()
+
+    /** The current sort's option, where a controller lands in the open menu. */
+    val selected = FocusRequester()
 }
 
 @Composable
@@ -478,6 +490,7 @@ private fun LibrarySortButton(
             Modifier
                 .size(chromeButtonSize() - 6.dp * scale)
                 .onGloballyPositioned { menu.anchor = it.boundsInRoot() }
+                .focusRequester(menu.button)
                 .controllerFocusGlow(CircleShape)
                 .clip(CircleShape)
                 .clickable { menu.open = true },
@@ -493,6 +506,33 @@ private fun LibrarySortButton(
 }
 
 /**
+ * While the sort menu is open a controller drives only the menu: B and X close it, the library's
+ * shortcuts (L1/R1, zoom, search) do nothing, and on close focus returns to the sort button.
+ */
+@Composable
+private fun SortMenuControllerNavigation(menu: SortMenuState) {
+    val parent = LocalControllerNavigation.current ?: return
+    val inputModeManager = LocalInputModeManager.current
+    val select = stringResource(R.string.controller_hint_select)
+    val back = stringResource(R.string.controller_hint_back)
+    val hints = ControllerHints.standard(select, back)
+    if (!menu.open) return
+    val controller = remember { ControllerNavigationState() }
+    SideEffect {
+        controller.setHints(hints)
+        controller.onBack = { menu.open = false }
+        controller.onOptions = { menu.open = false }
+    }
+    DisposableEffect(parent, controller) {
+        parent.modalNavigation = controller
+        onDispose {
+            if (parent.modalNavigation == controller) parent.modalNavigation = null
+            if (inputModeManager.inputMode == InputMode.Keyboard) runCatching { menu.button.requestFocus() }
+        }
+    }
+}
+
+/**
  * Drawn in the activity window rather than a popup window: some foldable configurations leave
  * popup surfaces hidden after a display switch.
  */
@@ -503,17 +543,21 @@ private fun LibrarySortMenu(
     onSortChange: (LibrarySort) -> Unit,
 ) {
     BackHandler(enabled = menu.open) { menu.open = false }
+    SortMenuControllerNavigation(menu)
     val visibility = remember { MutableTransitionState(false) }
     visibility.targetState = menu.open
     if (!visibility.currentState && !visibility.targetState) return
 
     val density = LocalDensity.current
+    val inputModeManager = LocalInputModeManager.current
     val gap = with(density) { 6.dp.roundToPx() }
     val edge = with(density) { 8.dp.roundToPx() }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val selectedRequester = remember { FocusRequester() }
-    LaunchedEffect(menu.open) {
-        if (menu.open) runCatching { selectedRequester.requestFocus() }
+    LaunchedEffect(menu.open, inputModeManager) {
+        if (!menu.open) return@LaunchedEffect
+        snapshotFlow { inputModeManager.inputMode }.collect { mode ->
+            if (mode == InputMode.Keyboard) runCatching { menu.selected.requestFocus() }
+        }
     }
     Layout(
         modifier =
@@ -545,7 +589,11 @@ private fun LibrarySortMenu(
                         modifier =
                             Modifier
                                 .width(IntrinsicSize.Max)
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 8.dp)
+                                // A controller stays on the options while the menu is open; once it
+                                // closes, focus may leave for the sort button.
+                                .focusProperties { onExit = { if (menu.open) cancelFocusChange() } }
+                                .focusGroup(),
                     ) {
                         LibrarySort.entries.forEach { option ->
                             LibrarySortMenuItem(
@@ -556,7 +604,7 @@ private fun LibrarySortMenu(
                                     onSortChange(option)
                                 },
                                 modifier =
-                                    if (option == sort) Modifier.focusRequester(selectedRequester) else Modifier,
+                                    if (option == sort) Modifier.focusRequester(menu.selected) else Modifier,
                             )
                         }
                     }
