@@ -28,7 +28,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -158,7 +160,7 @@ internal fun LibraryPagedContent(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(lanes),
                 state = state,
-                modifier = Modifier.fillMaxSize().focusGroup(),
+                modifier = Modifier.fillMaxSize().keepFocusAtRightEdge().focusGroup(),
                 contentPadding = padding,
                 horizontalArrangement = arrangement,
                 verticalArrangement = arrangement,
@@ -168,7 +170,7 @@ internal fun LibraryPagedContent(
             LazyHorizontalGrid(
                 rows = GridCells.Fixed(lanes),
                 state = state,
-                modifier = Modifier.fillMaxSize().focusGroup(),
+                modifier = Modifier.fillMaxSize().keepFocusAtRightEdge().focusGroup(),
                 contentPadding = padding,
                 horizontalArrangement = arrangement,
                 verticalArrangement = arrangement,
@@ -281,3 +283,12 @@ internal fun libraryCoverPrefetchRange(
         (first - ahead).coerceAtLeast(0)..(first - 1).coerceAtMost(count - 1)
     }
 }
+
+/**
+ * Nothing sits to the right of the games, so Right past the last column would let focus search jump
+ * up to the top bar's buttons. Focus stays on the game instead; Up, Down and Left leave as usual.
+ */
+private fun Modifier.keepFocusAtRightEdge(): Modifier =
+    focusProperties {
+        onExit = { if (requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+    }
