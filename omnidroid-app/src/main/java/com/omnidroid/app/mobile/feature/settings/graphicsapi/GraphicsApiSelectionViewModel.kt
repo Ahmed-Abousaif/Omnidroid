@@ -61,8 +61,9 @@ class GraphicsApiSelectionViewModel(
 
     fun loadConfigurations() {
         viewModelScope.launch(Dispatchers.IO) {
+            val citraDefault = if (VulkanDetector.isVulkanSupported(context)) "Vulkan" else "OpenGL"
             val supportedSystems = listOf(
-                GraphicsApiSystem(SystemID.NINTENDO_3DS, "citra_graphics_api", listOf("OpenGL", "Vulkan"), "OpenGL"),
+                GraphicsApiSystem(SystemID.NINTENDO_3DS, "citra_graphics_api", listOf("OpenGL", "Vulkan"), citraDefault),
                 GraphicsApiSystem(SystemID.GAMECUBE, "dolphin_graphics_api", listOf("OpenGL", "Vulkan"), "OpenGL"),
                 GraphicsApiSystem(SystemID.WII, "dolphin_graphics_api", listOf("OpenGL", "Vulkan"), "OpenGL"),
                 GraphicsApiSystem(SystemID.PSP, "ppsspp_rendering_backend", listOf("OpenGL", "Vulkan"), "OpenGL"),
