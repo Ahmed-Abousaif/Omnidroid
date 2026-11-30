@@ -15,6 +15,7 @@ import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SyncProgressTracker
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
+import com.omnidroid.lib.library.MetaSystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.metaSystemID
 import dagger.assisted.Assisted
@@ -94,10 +95,24 @@ class CoreUpdateWork
                     .flatMap { it.systemIDs }
                     .mapNotNull { systemId -> runCatching { GameSystem.findById(systemId.dbname) }.getOrNull() }
 
-            return (systemsWithGames + registeredSystems)
-                .distinctBy { it.id }
-                .filter { it.metaSystemID() !in ConsoleInstallPreferences(applicationContext).uninstalled() }
-                .map { coresSelection.getCoreConfigForSystem(it).coreID }
-                .distinct()
+            return requiredCoreIds(
+                systemsWithGames + registeredSystems,
+                ConsoleInstallPreferences(applicationContext).uninstalled(),
+            ) { coresSelection.getCoreConfigForSystem(it).coreID }
         }
     }
+
+/**
+ * The cores to keep installed: one for each system that has games or was added by hand, except
+ * consoles the user uninstalled. Systems sharing a core need it only once.
+ */
+internal suspend fun requiredCoreIds(
+    systems: List<GameSystem>,
+    uninstalled: Set<MetaSystemID>,
+    coreFor: suspend (GameSystem) -> CoreID,
+): List<CoreID> =
+    systems
+        .distinctBy { it.id }
+        .filter { it.metaSystemID() !in uninstalled }
+        .map { coreFor(it) }
+        .distinct()

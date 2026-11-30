@@ -48,14 +48,16 @@ class PendingOperationsMonitor(private val appContext: Context) {
     private fun operationInProgress(operation: Operation): Flow<Boolean> {
         return WorkManager.getInstance(appContext)
             .getWorkInfosForUniqueWorkFlow(operation.uniqueId)
-            .map { if (operation.isPeriodic) isPeriodicJobRunning(it) else isJobRunning(it) }
-    }
-
-    private fun isJobRunning(workInfos: List<WorkInfo>): Boolean {
-        return workInfos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
-    }
-
-    private fun isPeriodicJobRunning(workInfos: List<WorkInfo>): Boolean {
-        return workInfos.any { it.state == WorkInfo.State.RUNNING }
+            .map { isOperationBusy(it, operation.isPeriodic) }
     }
 }
+
+/**
+ * Whether work in these states counts as in progress. A one-off job is also busy while queued,
+ * including a retry's wait; a periodic job is always queued between runs, so only a run counts.
+ */
+internal fun isOperationBusy(
+    workInfos: List<WorkInfo>,
+    isPeriodic: Boolean,
+): Boolean =
+    workInfos.any { it.state == WorkInfo.State.RUNNING || (!isPeriodic && it.state == WorkInfo.State.ENQUEUED) }
