@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.omnidroid.app.shared.library.PendingOperationsMonitor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 class MainViewModel(appContext: Context) : ViewModel() {
@@ -21,11 +21,15 @@ class MainViewModel(appContext: Context) : ViewModel() {
 
     data class UiState(
         val operationInProgress: Boolean = false,
+        val saveSyncInProgress: Boolean = false,
     )
 
+    private val operations = PendingOperationsMonitor(appContext)
+
     val state: StateFlow<UiState> =
-        PendingOperationsMonitor(appContext).anyOperationInProgress()
-            .map { UiState(operationInProgress = it) }
+        combine(operations.anyLibraryOperationInProgress(), operations.anySaveOperationInProgress()) { library, saves ->
+            UiState(operationInProgress = library || saves, saveSyncInProgress = saves)
+        }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.Lazily,
