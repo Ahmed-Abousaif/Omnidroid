@@ -314,7 +314,7 @@ object OmnidroidApplicationModule {
     fun coreVariablesManager(
         @ApplicationContext context: Context,
         sharedPreferences: Lazy<SharedPreferences>,
-    ) = CoreVariablesManager(sharedPreferences, VulkanDetector.isVulkanSupported(context))
+    ) = CoreVariablesManager(sharedPreferences, VulkanDetector.isVulkan11Supported(context))
 
     @Provides
     @Singleton

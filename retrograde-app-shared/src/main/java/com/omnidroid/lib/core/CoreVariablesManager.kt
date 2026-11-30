@@ -1,6 +1,7 @@
 package com.omnidroid.lib.core
 
 import android.content.SharedPreferences
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.SystemID
 import dagger.Lazy
@@ -10,7 +11,7 @@ import java.security.InvalidParameterException
 
 class CoreVariablesManager(
     private val sharedPreferences: Lazy<SharedPreferences>,
-    private val vulkanSupported: Boolean = true,
+    private val vulkan11Supported: Boolean,
 ) {
     suspend fun getOptionsForCore(
         systemID: SystemID,
@@ -29,8 +30,8 @@ class CoreVariablesManager(
             coreVariablesMap["dolphin_call_back_audio_method"] = "0"
         }
 
-        // Azahar doesn't fall back by itself: asked for Vulkan on a device without it, the game fails to load.
-        if (systemID == SystemID.NINTENDO_3DS && !vulkanSupported && coreVariablesMap[CITRA_API] == "Vulkan") {
+        // Azahar fails to load if the device cannot provide its minimum Vulkan version.
+        if (systemCoreConfig.coreID == CoreID.AZAHAR && !vulkan11Supported && coreVariablesMap[CITRA_API] == "Vulkan") {
             coreVariablesMap[CITRA_API] = "OpenGL"
         }
 
