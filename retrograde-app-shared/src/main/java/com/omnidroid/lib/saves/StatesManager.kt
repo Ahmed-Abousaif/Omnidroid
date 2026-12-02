@@ -100,10 +100,15 @@ class StatesManager(
                 return@withContext slots.indices().map { SlotInfo(it, slots.info(it)) }
             }
             writes.withLock {
-                getSlotIndices(game, coreID.coreName).map { index ->
-                    val slotFileName = getSlotSaveFileName(game, index)
-                    val info = findStateInfo(game, slotFileName, coreID.coreName)
-                    SlotInfo(index, info)
+                val pattern = slotFilePattern(game)
+                val saved = mutableMapOf<Int, SaveInfo>()
+                for (directory in stateSearchDirs(game, coreID.coreName)) {
+                    for ((name, info) in customSaveStorage.listSaveFileInfos(directory, pattern::matches)) {
+                        getSlotIndex(pattern, name)?.let { saved.putIfAbsent(it, info) }
+                    }
+                }
+                allSlotIndices(saved.keys).map { index ->
+                    SlotInfo(index, saved[index] ?: SaveInfo(false, 0L))
                 }
             }
         }
@@ -112,35 +117,29 @@ class StatesManager(
         game: Game,
         coreName: String,
     ): List<Int> {
-        val pattern = Regex("${Regex.escape(game.fileName)}\\.slot([1-9][0-9]*)")
-        val savedIndices = mutableListOf<Int>()
-
-        val consoleDir = consoleStateDir(game, coreName)
-        val files =
-            if (customSaveStorage.isConfigured()) {
-                customSaveStorage.listSaveFiles(consoleDir) +
-                    customSaveStorage.listSaveFiles("states/$coreName") +
-                    customSaveStorage.listSaveFiles("states") +
-                    customSaveStorage.listSaveFiles()
-            } else {
-                customSaveStorage.listSaveFiles("states/$coreName") +
-                    customSaveStorage.listSaveFiles(consoleDir) +
-                    customSaveStorage.listSaveFiles("states") +
-                    customSaveStorage.listSaveFiles()
-            }
-        files.forEach { name ->
-            val number =
-                pattern
-                    .matchEntire(name)
-                    ?.groupValues
-                    ?.get(1)
-                    ?.toIntOrNull()
-            if (number != null) {
-                savedIndices.add(number - 1)
-            }
-        }
-        return ((0 until DEFAULT_STATES) + savedIndices).distinct().sorted()
+        val pattern = slotFilePattern(game)
+        val savedIndices =
+            stateSearchDirs(game, coreName)
+                .flatMap(customSaveStorage::listSaveFiles)
+                .mapNotNull { getSlotIndex(pattern, it) }
+        return allSlotIndices(savedIndices)
     }
+
+    private fun slotFilePattern(game: Game) = Regex("${Regex.escape(game.fileName)}\\.slot([1-9][0-9]*)")
+
+    private fun getSlotIndex(
+        pattern: Regex,
+        name: String,
+    ): Int? =
+        pattern
+            .matchEntire(name)
+            ?.groupValues
+            ?.get(1)
+            ?.toIntOrNull()
+            ?.minus(1)
+
+    private fun allSlotIndices(saved: Collection<Int>): List<Int> =
+        ((0 until DEFAULT_STATES) + saved).distinct().sorted()
 
     private suspend fun getSaveState(
         game: Game,
@@ -227,13 +226,21 @@ class StatesManager(
         game: Game,
         coreName: String,
         fileName: String,
-    ): List<String> {
-        val consolePath = "${consoleStateDir(game, coreName)}/$fileName"
-        val corePath = "states/$coreName/$fileName"
+    ): List<String> =
+        stateSearchDirs(game, coreName).map { directory ->
+            if (directory == null) fileName else "$directory/$fileName"
+        }
+
+    private fun stateSearchDirs(
+        game: Game,
+        coreName: String,
+    ): List<String?> {
+        val consoleDir = consoleStateDir(game, coreName)
+        val coreDir = "states/$coreName"
         return if (customSaveStorage.isConfigured()) {
-            listOf(consolePath, corePath, "states/$fileName", fileName)
+            listOf(consoleDir, coreDir, "states", null)
         } else {
-            listOf(corePath, consolePath, "states/$fileName", fileName)
+            listOf(coreDir, consoleDir, "states", null)
         }
     }
 

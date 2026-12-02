@@ -3,14 +3,16 @@ package com.omnidroid.lib.saves
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import com.omnidroid.lib.R
 import com.omnidroid.lib.library.db.dao.GameDao
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
+import com.omnidroid.lib.preferences.SharedPreferencesHelper.CUSTOM_SAVES_FOLDER
+import com.omnidroid.lib.preferences.SharedPreferencesHelper.OFFLINE_SAVE_STASH
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 
 /**
  * Manages reading, writing, and querying game saves and save states from a user-selected custom directory
@@ -34,15 +36,10 @@ class CustomSaveStorage(
         ) : MigrationResult()
     }
 
-    private fun getPreferenceKey(): String =
-        runCatching { context.getString(R.string.pref_key_custom_saves_folder) }
-            .getOrDefault(PREF_KEY_CUSTOM_SAVES_FOLDER)
+    private val preferences by lazy { SharedPreferencesHelper.getSaveStoragePreferences(context) }
 
-    fun getCustomSavesFolderUriString(): String? {
-        val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        val key = getPreferenceKey()
-        return prefs.getString(key, null)?.takeIf { it.isNotBlank() }
-    }
+    fun getCustomSavesFolderUriString(): String? =
+        preferences.getString(CUSTOM_SAVES_FOLDER, null)?.takeIf { it.isNotBlank() }
 
     fun isConfigured(): Boolean = getCustomSavesFolderUriString() != null
 
@@ -52,19 +49,15 @@ class CustomSaveStorage(
             val uri = Uri.parse(folderStr)
             if (isContentUri(uri)) {
                 val doc = DocumentFile.fromTreeUri(context, uri)
-                doc != null && doc.exists() && doc.canWrite()
+                doc != null && doc.isDirectory && doc.canRead() && doc.canWrite()
             } else {
                 val file = getFileDirectory(uri, folderStr)
-                file.exists() && file.canWrite()
+                file.isDirectory && file.canRead() && file.canWrite()
             }
         }.getOrDefault(false)
     }
 
-    fun clear() {
-        val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        val key = getPreferenceKey()
-        prefs.edit().remove(key).apply()
-    }
+    fun clear() = setCustomFolderPreference(null)
 
     fun getDisplayName(): String? {
         val folderStr = getCustomSavesFolderUriString() ?: return null
@@ -89,25 +82,22 @@ class CustomSaveStorage(
 
     private fun getOfflineStashedPaths(): MutableSet<String> =
         synchronized(stashLock) {
-            val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-            prefs.getStringSet(PREF_KEY_OFFLINE_STASH, emptySet())?.toMutableSet() ?: mutableSetOf()
+            preferences.getStringSet(OFFLINE_SAVE_STASH, emptySet())?.toMutableSet() ?: mutableSetOf()
         }
 
     private fun markStashedLocally(relativePath: String) {
         synchronized(stashLock) {
-            val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-            val current = prefs.getStringSet(PREF_KEY_OFFLINE_STASH, emptySet())?.toMutableSet() ?: mutableSetOf()
+            val current = getOfflineStashedPaths()
             current.add(relativePath)
-            prefs.edit().putStringSet(PREF_KEY_OFFLINE_STASH, current.toSet()).apply()
+            preferences.edit().putStringSet(OFFLINE_SAVE_STASH, current).apply()
         }
     }
 
     private fun unmarkStashedLocally(relativePath: String) {
         synchronized(stashLock) {
-            val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-            val current = prefs.getStringSet(PREF_KEY_OFFLINE_STASH, emptySet())?.toMutableSet() ?: mutableSetOf()
+            val current = getOfflineStashedPaths()
             if (current.remove(relativePath)) {
-                prefs.edit().putStringSet(PREF_KEY_OFFLINE_STASH, current.toSet()).apply()
+                preferences.edit().putStringSet(OFFLINE_SAVE_STASH, current).apply()
             }
         }
     }
@@ -210,24 +200,38 @@ class CustomSaveStorage(
     }
 
     fun listSaveFiles(subPath: String? = null): List<String> {
-        val folderStr = getCustomSavesFolderUriString()
-        if (folderStr != null) {
-            val uri = Uri.parse(folderStr)
-            val customFiles = listFromTarget(uri, folderStr, subPath)
-            val normalizedSub = subPath?.trim('/')?.takeIf { it.isNotEmpty() }
-            val stashed =
-                getOfflineStashedPaths().mapNotNull { path ->
-                    val rel =
-                        when {
-                            normalizedSub == null -> path
-                            path.startsWith("$normalizedSub/") -> path.removePrefix("$normalizedSub/")
-                            else -> return@mapNotNull null
-                        }
-                    rel.takeIf { '/' !in it }
+        val folderStr = getCustomSavesFolderUriString() ?: return listInternal(subPath)
+        return (listFromTarget(Uri.parse(folderStr), folderStr, subPath) + listInternal(subPath)).distinct()
+    }
+
+    internal fun listSaveFileInfos(
+        subPath: String?,
+        matches: (String) -> Boolean,
+    ): Map<String, SaveInfo> {
+        fun path(name: String) = if (subPath.isNullOrBlank()) name else "$subPath/$name"
+
+        val local =
+            listInternal(subPath)
+                .filter(matches)
+                .mapNotNull { name ->
+                    getInfoInternal(path(name))?.takeIf { it.exists }?.let { name to it }
+                }.toMap()
+        val folder = getCustomSavesFolderUriString() ?: return local
+        val uri = Uri.parse(folder)
+        val custom =
+            runCatching {
+                if (isContentUri(uri)) {
+                    safFolder(uri).listInfo(subPath, matches).filterValues { it.exists }
+                } else {
+                    listFromTarget(uri, folder, subPath)
+                        .filter(matches)
+                        .mapNotNull { name ->
+                            getInfoFromTarget(uri, folder, path(name))?.takeIf { it.exists }?.let { name to it }
+                        }.toMap()
                 }
-            return (customFiles + stashed).distinct()
-        }
-        return listInternal(subPath)
+            }.getOrDefault(emptyMap())
+        val stashed = getOfflineStashedPaths()
+        return local + custom + local.filterKeys { path(it) in stashed }
     }
 
     suspend fun canSafelyDeleteLegacySave(
@@ -292,10 +296,9 @@ class CustomSaveStorage(
         }
         if (toRemove.isNotEmpty()) {
             synchronized(stashLock) {
-                val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-                val current = prefs.getStringSet(PREF_KEY_OFFLINE_STASH, emptySet())?.toMutableSet() ?: mutableSetOf()
+                val current = getOfflineStashedPaths()
                 current.removeAll(toRemove.toSet())
-                prefs.edit().putStringSet(PREF_KEY_OFFLINE_STASH, current.toSet()).apply()
+                preferences.edit().putStringSet(OFFLINE_SAVE_STASH, current).apply()
             }
 
             cleanEmptyDirectories(directoriesManager.getSavesDirectory())
@@ -323,7 +326,13 @@ class CustomSaveStorage(
             }
 
             // 1. Collect all files from source location and build console-aware transfer plan
-            val filesToMove = listAllFiles(fromUriString)
+            val filesToMove =
+                try {
+                    listAllFiles(fromUriString)
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to list the previous save location")
+                    return@withContext MigrationResult.Failure("Failed to list source storage")
+                }
             if (filesToMove.isEmpty()) {
                 setCustomFolderPreference(toUriString)
                 return@withContext MigrationResult.Success
@@ -383,46 +392,62 @@ class CustomSaveStorage(
             }
 
             // 2. Copy and verify each planned transfer
-            val successfullyCopied = mutableListOf<Pair<String, String>>()
-            val rollbackableDestinations = mutableListOf<String>()
-            for ((sourcePath, destPath) in transferPlan) {
-                val isSameInternalFile =
-                    toUriString == null &&
+            val destinationBackups = linkedMapOf<String, File?>()
+            val stashedInPlace = mutableSetOf<String>()
+            try {
+                for ((sourcePath, destPath) in transferPlan) {
+                    val data =
+                        readFromLocation(fromUriString, sourcePath)
+                            ?: throw IOException("Failed to read $sourcePath from source")
+                    if (toUriString == null &&
                         fromUriString != null &&
                         isStashedLocally(sourcePath) &&
-                        getInternalFile(sourcePath).canonicalPath == getInternalFile(destPath).canonicalPath
+                        getInternalFile(sourcePath).canonicalFile == getInternalFile(destPath).canonicalFile &&
+                        data.contentEquals(readInternal(sourcePath))
+                    ) {
+                        stashedInPlace.add(sourcePath)
+                        continue
+                    }
 
-                if (!isSameInternalFile) {
-                    val data = readFromLocation(fromUriString, sourcePath)
-                    if (data == null) {
-                        cleanupPartialDestination(toUriString, rollbackableDestinations)
-                        return@withContext MigrationResult.Failure("Failed to read $sourcePath from source")
+                    val previous = readAtLocation(toUriString, destPath)
+                    if (data.contentEquals(previous)) continue
+                    val backup =
+                        previous?.let {
+                            val file = File.createTempFile("save-migration-", ".bak", context.cacheDir)
+                            try {
+                                file.writeBytes(it)
+                            } catch (e: IOException) {
+                                file.delete()
+                                throw e
+                            }
+                            file
+                        }
+                    destinationBackups[destPath] = backup
+                    if (!writeToLocation(toUriString, destPath, data)) {
+                        throw IOException("Failed to write $destPath to destination")
                     }
-                    val writeOk = writeToLocation(toUriString, destPath, data)
-                    if (!writeOk) {
-                        cleanupPartialDestination(toUriString, rollbackableDestinations)
-                        return@withContext MigrationResult.Failure("Failed to write $destPath to destination")
+                    if (!data.contentEquals(readAtLocation(toUriString, destPath))) {
+                        throw IOException("Verification failed for $destPath at destination")
                     }
-                    val info = getInfoFromLocation(toUriString, destPath)
-                    if (info == null || !info.exists) {
-                        cleanupPartialDestination(toUriString, rollbackableDestinations)
-                        return@withContext MigrationResult.Failure(
-                            "Verification failed for $destPath at destination",
-                        )
-                    }
-                    rollbackableDestinations.add(destPath)
                 }
-                successfullyCopied.add(sourcePath to destPath)
+            } catch (e: Exception) {
+                for ((path, backup) in destinationBackups.entries.reversed()) {
+                    val restored =
+                        if (backup == null) {
+                            deleteAtLocation(toUriString, path)
+                        } else {
+                            runCatching { writeToLocation(toUriString, path, backup.readBytes()) }.getOrDefault(false)
+                        }
+                    if (restored) backup?.delete()
+                }
+                Timber.w(e, "Save-folder migration failed")
+                return@withContext MigrationResult.Failure(e.message.orEmpty())
             }
+            destinationBackups.values.forEach { it?.delete() }
 
             // 3. Only delete from previous location if EVERY file was moved and verified
-            for ((sourcePath, destPath) in successfullyCopied) {
-                val isSameInternalFile =
-                    toUriString == null &&
-                        fromUriString != null &&
-                        isStashedLocally(sourcePath) &&
-                        getInternalFile(sourcePath).canonicalPath == getInternalFile(destPath).canonicalPath
-                if (isSameInternalFile) {
+            for ((sourcePath, _) in transferPlan) {
+                if (sourcePath in stashedInPlace && fromUriString != null) {
                     unmarkStashedLocally(sourcePath)
                     deleteFromTarget(Uri.parse(fromUriString), fromUriString, sourcePath)
                 } else {
@@ -440,17 +465,6 @@ class CustomSaveStorage(
             syncOfflineStash()
             MigrationResult.Success
         }
-
-    private fun cleanupPartialDestination(
-        toUriString: String?,
-        copiedPaths: List<String>,
-    ) {
-        for (relativePath in copiedPaths) {
-            runCatching {
-                deleteFromLocation(toUriString, relativePath)
-            }
-        }
-    }
 
     fun listAllFiles(locationUriString: String?): List<String> {
         if (locationUriString == null) {
@@ -474,8 +488,7 @@ class CustomSaveStorage(
         val uri = Uri.parse(locationUriString)
         val files = mutableListOf<String>()
         if (isContentUri(uri)) {
-            val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return emptyList()
-            listAllDocumentTreeFiles(rootDoc, "", files)
+            files.addAll(safFolder(uri).listAll())
         } else {
             val root = getFileDirectory(uri, locationUriString)
             if (root.exists()) {
@@ -488,30 +501,12 @@ class CustomSaveStorage(
         return (files + stashed).distinct()
     }
 
-    private fun listAllDocumentTreeFiles(
-        dir: DocumentFile,
-        currentPath: String,
-        outList: MutableList<String>,
-    ) {
-        val files = dir.listFiles()
-        for (file in files) {
-            val name = file.name ?: continue
-            val relPath = if (currentPath.isEmpty()) name else "$currentPath/$name"
-            if (file.isDirectory) {
-                listAllDocumentTreeFiles(file, relPath, outList)
-            } else {
-                outList.add(relPath)
-            }
-        }
-    }
-
     fun setCustomFolderPreference(toUriString: String?) {
-        val prefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        val key = getPreferenceKey()
+        val prefs = preferences
         if (toUriString.isNullOrBlank()) {
-            prefs.edit().remove(key).apply()
+            prefs.edit().remove(CUSTOM_SAVES_FOLDER).apply()
         } else {
-            prefs.edit().putString(key, toUriString).apply()
+            prefs.edit().putString(CUSTOM_SAVES_FOLDER, toUriString).apply()
         }
     }
 
@@ -568,7 +563,7 @@ class CustomSaveStorage(
     private fun readInternal(relativePath: String): ByteArray? =
         runCatching {
             val file = getInternalFile(relativePath)
-            if (file.exists() && file.length() > 0L) file.readBytes() else null
+            if (file.isFile && file.length() > 0L) file.readBytes() else null
         }.getOrNull()
 
     private fun getInfoInternal(relativePath: String): SaveInfo? =
@@ -632,13 +627,10 @@ class CustomSaveStorage(
     ): ByteArray? =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return@runCatching null
-                val fileDoc = findDocumentFile(rootDoc, relativePath) ?: return@runCatching null
-                if (!fileDoc.exists() || fileDoc.length() <= 0L) return@runCatching null
-                context.contentResolver.openInputStream(fileDoc.uri)?.use { it.readBytes() }
+                safFolder(uri).read(relativePath)
             } else {
                 val file = getFile(uri, folderStr, relativePath)
-                if (file.exists() && file.length() > 0L) file.readBytes() else null
+                if (file.isFile && file.length() > 0L) file.readBytes() else null
             }
         }.onFailure {
             Timber.w(it, "Error reading $relativePath from target storage")
@@ -652,30 +644,7 @@ class CustomSaveStorage(
     ): Boolean =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc =
-                    DocumentFile.fromTreeUri(context, uri)
-                        ?: run {
-                            Timber.w("Target rootDoc is null for $folderStr")
-                            return@runCatching false
-                        }
-                if (!rootDoc.exists() || !rootDoc.canWrite()) {
-                    Timber.w("Target rootDoc is not writable: $folderStr")
-                    return@runCatching false
-                }
-                val targetDoc =
-                    findOrCreateDocumentFile(rootDoc, relativePath)
-                        ?: run {
-                            Timber.w("Could not find or create $relativePath in target folder")
-                            return@runCatching false
-                        }
-                context.contentResolver.openOutputStream(targetDoc.uri, "wt")?.use { stream ->
-                    stream.write(data)
-                    stream.flush()
-                } ?: run {
-                    Timber.w("Could not open output stream for ${targetDoc.uri}")
-                    return@runCatching false
-                }
-                true
+                safFolder(uri).write(relativePath, data)
             } else {
                 val file = getFile(uri, folderStr, relativePath)
                 file.parentFile?.mkdirs()
@@ -700,10 +669,7 @@ class CustomSaveStorage(
     ): SaveInfo? =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return@runCatching null
-                val fileDoc = findDocumentFile(rootDoc, relativePath) ?: return@runCatching null
-                val exists = fileDoc.exists() && fileDoc.length() > 0L
-                SaveInfo(exists, if (exists) fileDoc.lastModified() else 0L)
+                safFolder(uri).info(relativePath)
             } else {
                 val file = getFile(uri, folderStr, relativePath)
                 val exists = file.exists() && file.length() > 0L
@@ -718,9 +684,7 @@ class CustomSaveStorage(
     ): Boolean =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return@runCatching false
-                val fileDoc = findDocumentFile(rootDoc, relativePath) ?: return@runCatching false
-                fileDoc.delete()
+                safFolder(uri).delete(relativePath)
             } else {
                 val file = getFile(uri, folderStr, relativePath)
                 file.delete()
@@ -735,10 +699,7 @@ class CustomSaveStorage(
     ): Boolean =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return@runCatching false
-                val fileDoc = findDocumentFile(rootDoc, oldRelativePath) ?: return@runCatching false
-                val newName = newRelativePath.substringAfterLast('/')
-                fileDoc.renameTo(newName)
+                safFolder(uri).rename(oldRelativePath, newRelativePath)
             } else {
                 val oldFile = getFile(uri, folderStr, oldRelativePath)
                 val newFile = getFile(uri, folderStr, newRelativePath)
@@ -758,12 +719,7 @@ class CustomSaveStorage(
     ): List<String> =
         runCatching {
             if (isContentUri(uri)) {
-                val rootDoc = DocumentFile.fromTreeUri(context, uri) ?: return@runCatching emptyList()
-                val targetDir = if (subPath.isNullOrBlank()) rootDoc else findDocumentFile(rootDoc, subPath)
-                targetDir
-                    ?.listFiles()
-                    ?.filter { !it.isDirectory }
-                    ?.mapNotNull { it.name } ?: emptyList()
+                safFolder(uri).list(subPath).toList()
             } else {
                 val root = getFileDirectory(uri, folderStr)
                 val targetDir = if (subPath.isNullOrBlank()) root else File(root, subPath)
@@ -780,15 +736,29 @@ class CustomSaveStorage(
         uriString: String?,
         relativePath: String,
     ): ByteArray? =
-        if (uriString == null) {
-            readInternal(relativePath)
+        if (uriString != null && isStashedLocally(relativePath)) {
+            readInternal(relativePath) ?: readAtLocation(uriString, relativePath)
         } else {
-            if (isStashedLocally(relativePath)) {
-                readInternal(relativePath) ?: readFromTarget(Uri.parse(uriString), uriString, relativePath)
-            } else {
-                readFromTarget(Uri.parse(uriString), uriString, relativePath)
+            readAtLocation(uriString, relativePath)
+        }
+
+    private fun readAtLocation(
+        uriString: String?,
+        relativePath: String,
+    ): ByteArray? =
+        when {
+            uriString == null -> readMigrationFile(getInternalFile(relativePath))
+            else -> {
+                val uri = Uri.parse(uriString)
+                if (isContentUri(uri)) {
+                    safFolder(uri).read(relativePath)
+                } else {
+                    readMigrationFile(getFile(uri, uriString, relativePath))
+                }
             }
         }
+
+    private fun readMigrationFile(file: File): ByteArray? = if (file.exists()) file.readBytes() else null
 
     private fun writeToLocation(
         uriString: String?,
@@ -801,29 +771,26 @@ class CustomSaveStorage(
             writeToTarget(Uri.parse(uriString), uriString, relativePath, data)
         }
 
-    private fun getInfoFromLocation(
-        uriString: String?,
-        relativePath: String,
-    ): SaveInfo? =
-        if (uriString == null) {
-            getInfoInternal(relativePath)
-        } else {
-            getInfoFromTarget(Uri.parse(uriString), uriString, relativePath)
-        }
-
-    private fun deleteFromLocation(
+    private fun deleteAtLocation(
         uriString: String?,
         relativePath: String,
     ): Boolean =
         if (uriString == null) {
             deleteInternal(relativePath)
         } else {
-            if (isStashedLocally(relativePath)) {
-                deleteInternal(relativePath)
-                unmarkStashedLocally(relativePath)
-            }
             deleteFromTarget(Uri.parse(uriString), uriString, relativePath)
         }
+
+    private fun deleteFromLocation(
+        uriString: String?,
+        relativePath: String,
+    ): Boolean {
+        if (uriString != null && isStashedLocally(relativePath)) {
+            deleteInternal(relativePath)
+            unmarkStashedLocally(relativePath)
+        }
+        return deleteAtLocation(uriString, relativePath)
+    }
 
     private fun cleanEmptyDirectories(directory: File) {
         directory.listFiles()?.filter { it.isDirectory }?.forEach { subDir ->
@@ -834,37 +801,7 @@ class CustomSaveStorage(
         }
     }
 
-    private fun findDocumentFile(
-        rootDoc: DocumentFile,
-        relativePath: String,
-    ): DocumentFile? {
-        val segments = relativePath.split('/').filter { it.isNotEmpty() }
-        var current: DocumentFile = rootDoc
-        for (segment in segments) {
-            current = current.findFile(segment) ?: return null
-        }
-        return current
-    }
-
-    private fun findOrCreateDocumentFile(
-        rootDoc: DocumentFile,
-        relativePath: String,
-        mimeType: String = "application/octet-stream",
-    ): DocumentFile? {
-        val segments = relativePath.split('/').filter { it.isNotEmpty() }
-        if (segments.isEmpty()) return null
-        var current: DocumentFile = rootDoc
-        for (i in 0 until segments.size - 1) {
-            val dirName = segments[i]
-            val nextDir =
-                current.findFile(dirName)?.takeIf { it.isDirectory }
-                    ?: current.createDirectory(dirName)
-                    ?: return null
-            current = nextDir
-        }
-        val fileName = segments.last()
-        return current.findFile(fileName) ?: current.createFile(mimeType, fileName)
-    }
+    private fun safFolder(uri: Uri) = SafSaveFolder(context.contentResolver, uri)
 
     private fun isContentUri(uri: Uri): Boolean = uri.scheme == "content"
 
@@ -885,10 +822,5 @@ class CustomSaveStorage(
     ): File {
         val root = getFileDirectory(uri, folderStr)
         return File(root, relativePath)
-    }
-
-    companion object {
-        const val PREF_KEY_CUSTOM_SAVES_FOLDER = "custom_saves_folder"
-        private const val PREF_KEY_OFFLINE_STASH = "custom_saves_offline_stash"
     }
 }

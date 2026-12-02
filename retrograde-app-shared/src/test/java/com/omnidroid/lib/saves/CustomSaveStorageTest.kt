@@ -2,10 +2,19 @@ package com.omnidroid.lib.saves
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.DocumentsProvider
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.omnidroid.lib.R
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.RetrogradeDatabase
@@ -26,7 +35,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -70,10 +81,25 @@ class CustomSaveStorageTest {
         context =
             object : ContextWrapper(appCtx) {
                 override fun getExternalFilesDir(type: String?): File = externalDir
+
+                override fun checkCallingOrSelfUriPermission(
+                    uri: Uri,
+                    modeFlags: Int,
+                ): Int =
+                    if (uri.authority == SAVE_PROVIDER_AUTHORITY) {
+                        PackageManager.PERMISSION_GRANTED
+                    } else {
+                        super.checkCallingOrSelfUriPermission(uri, modeFlags)
+                    }
             }
         // Clear any leftover preferences
         SharedPreferencesHelper
             .getLegacySharedPreferences(context)
+            .edit()
+            .clear()
+            .commit()
+        SharedPreferencesHelper
+            .getSharedPreferences(context)
             .edit()
             .clear()
             .commit()
@@ -95,6 +121,16 @@ class CustomSaveStorageTest {
 
     @After
     fun tearDown() {
+        SharedPreferencesHelper
+            .getSharedPreferences(context)
+            .edit()
+            .clear()
+            .commit()
+        SharedPreferencesHelper
+            .getLegacySharedPreferences(context)
+            .edit()
+            .clear()
+            .commit()
         db.close()
     }
 
@@ -507,6 +543,113 @@ class CustomSaveStorageTest {
     }
 
     @Test
+    fun migratesLegacyFolderAndStashSettings() {
+        val path = "states/GBA/mgba/${game.fileName}.slot1"
+        SharedPreferencesHelper
+            .getLegacySharedPreferences(context)
+            .edit()
+            .putString(SharedPreferencesHelper.CUSTOM_SAVES_FOLDER, customFolder.absolutePath)
+            .putStringSet(SharedPreferencesHelper.OFFLINE_SAVE_STASH, setOf(path))
+            .commit()
+
+        assertEquals(customFolder.absolutePath, customStorage.getCustomSavesFolderUriString())
+        assertTrue(customStorage.isStashedLocally(path))
+        customStorage.clear()
+        assertNull(CustomSaveStorage(context, directories).getCustomSavesFolderUriString())
+    }
+
+    @Test
+    @Config(sdk = [25])
+    fun restoresManualSlotsFromSafWithUnknownSizesAndLegacyBinaryNames() =
+        runBlocking {
+            val tree = registerSaveProvider()
+            setCustomFolderPref(tree.toString())
+            val core = CoreID.MGBA
+            val bytes = byteArrayOf(11, 22, 33)
+            val metadata = SaveState.Metadata(diskIndex = 2)
+            val state = SaveState(bytes, metadata)
+            val path = "states/GBA/${core.coreName}/${game.fileName}.slot6"
+            val previewPath = "state-previews/GBA/${core.coreName}/${game.fileName}.slot6.jpg"
+            File(customFolder, "$path.bin").apply {
+                parentFile!!.mkdirs()
+                writeBytes(bytes)
+            }
+            File(customFolder, "$previewPath.bin").apply {
+                parentFile!!.mkdirs()
+                writeBytes(sampleJpegBytes())
+            }
+            File(directories.getStatesDirectory(), "${core.coreName}/${game.fileName}.slot7").apply {
+                parentFile!!.mkdirs()
+                writeBytes(bytes)
+            }
+
+            assertTrue(customStorage.isReachable())
+            assertEquals(listOf("${game.fileName}.slot6"), customStorage.listSaveFiles("states/GBA/${core.coreName}"))
+            assertArrayEquals(bytes, customStorage.readSave(path))
+            val slots = statesManager.getSavedSlotsInfo(game, core)
+            assertEquals(listOf(0, 1, 2, 3, 5, 6), slots.map { it.index })
+            assertTrue(slots.last { it.index == 5 }.saveInfo.exists)
+            assertArrayEquals(bytes, statesManager.getSlotSave(game, core, 5)?.state)
+            assertNotNull(previewManager.getPreviewForSlot(game, core, 5, 8))
+
+            val next = statesManager.setNewSlotSave(game, core, state)
+            assertEquals(7, next)
+            val written = statesManager.getSlotSave(game, core, next)!!
+            assertArrayEquals(bytes, written.state)
+            assertEquals(metadata, written.metadata)
+        }
+
+    @Test
+    @Config(sdk = [25])
+    fun movesSafStatesAndPreviewsInBothDirections() =
+        runBlocking {
+            val core = CoreID.MGBA
+            val bytes = byteArrayOf(12, 34, 56)
+            val tree = registerSaveProvider().toString()
+            val state = SaveState(bytes, SaveState.Metadata())
+            val preview = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            statesManager.setAutoSave(game, core, state)
+            statesManager.setSlotSave(game, state, core, 0)
+            previewManager.setPreviewForSlot(game, preview, core, 0)
+            preview.recycle()
+            File(directories.getSavesDirectory(), "empty.srm").createNewFile()
+
+            assertEquals(CustomSaveStorage.MigrationResult.Success, customStorage.migrateStorage(null, tree))
+            assertTrue(File(customFolder, "state-previews/GBA/${core.coreName}/${game.fileName}.slot1.jpg").isFile)
+            assertArrayEquals(bytes, statesManager.getSlotSave(game, core, 0)?.state)
+            assertArrayEquals(bytes, statesManager.getAutoSave(game, core)?.state)
+            assertNotNull(previewManager.getPreviewForSlot(game, core, 0, 8))
+
+            assertEquals(CustomSaveStorage.MigrationResult.Success, customStorage.migrateStorage(tree, null))
+            assertArrayEquals(bytes, statesManager.getSlotSave(game, core, 0)?.state)
+            assertNotNull(previewManager.getPreviewForSlot(game, core, 0, 8))
+            assertTrue(File(directories.getSavesDirectory(), "empty.srm").isFile)
+            assertTrue(customFolder.walkTopDown().none { it.isFile })
+        }
+
+    @Test
+    fun migrationFailureRestoresDestinationFilesAlreadyOverwritten() =
+        runBlocking {
+            val old = byteArrayOf(1)
+            val incoming = byteArrayOf(2)
+            val source = File(directories.getSavesDirectory(), "A.srm").apply { writeBytes(incoming) }
+            val target =
+                File(customFolder, "saves/A.srm").apply {
+                    parentFile!!.mkdirs()
+                    writeBytes(old)
+                }
+            File(directories.getStatesDirectory(), "B.state").writeBytes(incoming)
+            File(customFolder, "states").writeText("blocks the destination directory")
+
+            val result = customStorage.migrateStorage(null, customFolder.absolutePath)
+
+            assertTrue(result is CustomSaveStorage.MigrationResult.Failure)
+            assertArrayEquals(old, target.readBytes())
+            assertArrayEquals(incoming, source.readBytes())
+            assertNull(customStorage.getCustomSavesFolderUriString())
+        }
+
+    @Test
     fun migrationFromInternalToCustomMovesFilesIntoConsoleFoldersAndDeletesInternal() =
         runBlocking {
             // Save in internal storage before migration
@@ -751,13 +894,105 @@ class CustomSaveStorageTest {
     }
 
     private fun setCustomFolderPref(path: String) {
-        val key =
-            runCatching { context.getString(R.string.pref_key_custom_saves_folder) }
-                .getOrDefault(CustomSaveStorage.PREF_KEY_CUSTOM_SAVES_FOLDER)
-        SharedPreferencesHelper
-            .getLegacySharedPreferences(context)
-            .edit()
-            .putString(key, path)
-            .commit()
+        customStorage.setCustomFolderPreference(path)
+    }
+
+    private fun registerSaveProvider(): Uri {
+        shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+            .grantPermissions(android.Manifest.permission.MANAGE_DOCUMENTS)
+        val provider = SaveDocumentsProvider(customFolder)
+        provider.attachInfo(
+            context,
+            ProviderInfo().apply {
+                authority = SAVE_PROVIDER_AUTHORITY
+                packageName = context.packageName
+                exported = true
+                grantUriPermissions = true
+                readPermission = android.Manifest.permission.MANAGE_DOCUMENTS
+                writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
+            },
+        )
+        ShadowContentResolver.registerProviderInternal(SAVE_PROVIDER_AUTHORITY, provider)
+        return DocumentsContract.buildTreeDocumentUri(SAVE_PROVIDER_AUTHORITY, "root")
+    }
+
+    private class SaveDocumentsProvider(
+        private val root: File,
+    ) : DocumentsProvider() {
+        private fun file(id: String) = File(root, id.removePrefix("root").trimStart('/'))
+
+        private fun id(file: File) = "root/${file.relativeTo(root).invariantSeparatorsPath}".trimEnd('/')
+
+        override fun onCreate(): Boolean = true
+
+        override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(projection ?: emptyArray())
+
+        override fun queryDocument(
+            documentId: String,
+            projection: Array<out String>?,
+        ): Cursor = cursor(projection, listOf(file(documentId)))
+
+        override fun queryChildDocuments(
+            parentDocumentId: String,
+            projection: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor = cursor(projection, file(parentDocumentId).listFiles().orEmpty().toList())
+
+        private fun cursor(
+            projection: Array<out String>?,
+            files: List<File>,
+        ): Cursor {
+            val columns = projection ?: arrayOf(Document.COLUMN_DOCUMENT_ID)
+            return MatrixCursor(columns).apply {
+                for (file in files) {
+                    addRow(
+                        columns.map { column ->
+                            when (column) {
+                                Document.COLUMN_DOCUMENT_ID -> id(file)
+                                Document.COLUMN_DISPLAY_NAME -> file.name
+                                Document.COLUMN_MIME_TYPE ->
+                                    if (file.isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream"
+                                Document.COLUMN_LAST_MODIFIED -> file.lastModified()
+                                Document.COLUMN_FLAGS ->
+                                    Document.FLAG_DIR_SUPPORTS_CREATE or
+                                        Document.FLAG_SUPPORTS_WRITE
+                                else -> null
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        override fun isChildDocument(
+            parentDocumentId: String,
+            documentId: String,
+        ): Boolean = documentId.startsWith("$parentDocumentId/")
+
+        override fun createDocument(
+            parentDocumentId: String,
+            mimeType: String,
+            displayName: String,
+        ): String {
+            val name =
+                if (displayName.endsWith(".jpg") && mimeType != "image/jpeg") "$displayName.bin" else displayName
+            val created = File(file(parentDocumentId), name)
+            if (mimeType == Document.MIME_TYPE_DIR) created.mkdir() else created.createNewFile()
+            return id(created)
+        }
+
+        override fun deleteDocument(documentId: String) {
+            check(file(documentId).delete())
+        }
+
+        override fun openDocument(
+            documentId: String,
+            mode: String,
+            signal: CancellationSignal?,
+        ): ParcelFileDescriptor = ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))
+    }
+
+    companion object {
+        private const val SAVE_PROVIDER_AUTHORITY = "test.save.documents"
     }
 }

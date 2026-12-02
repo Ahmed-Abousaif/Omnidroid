@@ -155,16 +155,21 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
     ) {
         val currentUri = customSaveStorage.getCustomSavesFolderUriString()
 
+        val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val previousGrant = safUri?.let { uri -> contentResolver.persistedUriPermissions.firstOrNull { it.uri == uri } }
+        if (safUri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(safUri, takeFlags)
+            } catch (e: SecurityException) {
+                Timber.w(e, "Could not retain access to the selected save folder")
+                showMigrationError()
+                return
+            }
+        }
+
         if (newFolderValue == currentUri) {
             finish()
             return
-        }
-
-        val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        if (safUri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(safUri, takeFlags)
-            }
         }
 
         val handle =
@@ -191,20 +196,30 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
                     finish()
                 }
                 is CustomSaveStorage.MigrationResult.Failure -> {
+                    Timber.w("Save-folder migration failed: %s", result.error)
                     if (safUri != null) {
-                        runCatching {
-                            contentResolver.releasePersistableUriPermission(safUri, takeFlags)
+                        var newFlags = takeFlags
+                        if (previousGrant?.isReadPermission == true) {
+                            newFlags = newFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION.inv()
+                        }
+                        if (previousGrant?.isWritePermission == true) {
+                            newFlags = newFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION.inv()
+                        }
+                        if (newFlags != 0) {
+                            runCatching { contentResolver.releasePersistableUriPermission(safUri, newFlags) }
                         }
                     }
-                    displayErrorDialog(
-                        message = getString(R.string.settings_migrating_saves_failed),
-                        actionLabel = getString(R.string.ok),
-                    ) {
-                        finish()
-                    }
+                    showMigrationError()
                 }
             }
         }
+    }
+
+    private fun showMigrationError() {
+        displayErrorDialog(
+            message = getString(R.string.settings_migrating_saves_failed),
+            actionLabel = getString(R.string.ok),
+        ) { finish() }
     }
 
     private fun releaseOldPersistedUris(newUri: Uri) {

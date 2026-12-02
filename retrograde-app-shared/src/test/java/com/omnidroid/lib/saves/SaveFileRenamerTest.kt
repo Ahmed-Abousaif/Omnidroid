@@ -3,7 +3,6 @@ package com.omnidroid.lib.saves
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
-import com.omnidroid.lib.R
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.DirectoriesManager
 import org.junit.Assert.assertFalse
@@ -76,26 +75,17 @@ class SaveFileRenamerTest {
     @Test
     fun renamesConsoleScopedCustomFolderArtifactsWithoutTouchingOtherConsoles() {
         val root = createTempDirectory("save-rename-custom").toFile()
+        val appCtx = ApplicationProvider.getApplicationContext<Context>()
         try {
             val externalDir = File(root, "external").also { it.mkdirs() }
             val customRoot = File(root, "custom").also { it.mkdirs() }
-            val appCtx = ApplicationProvider.getApplicationContext<Context>()
             val context =
                 object : ContextWrapper(appCtx) {
                     override fun getExternalFilesDir(type: String?): File = externalDir
                 }
-            val key =
-                runCatching { context.getString(R.string.pref_key_custom_saves_folder) }
-                    .getOrDefault(CustomSaveStorage.PREF_KEY_CUSTOM_SAVES_FOLDER)
-            SharedPreferencesHelper
-                .getLegacySharedPreferences(context)
-                .edit()
-                .clear()
-                .putString(key, customRoot.absolutePath)
-                .commit()
-
             val directories = DirectoriesManager(context)
             val customStorage = CustomSaveStorage(context, directories)
+            customStorage.setCustomFolderPreference(customRoot.absolutePath)
 
             val gbaSave =
                 File(customRoot, "saves/GBA/Tetris.srm").apply {
@@ -138,6 +128,11 @@ class SaveFileRenamerTest {
             assertFalse(gbaPreview.exists())
             assertTrue(File(customRoot, "state-previews/GBA/mgba/Tetris Advance.gba.slot1.jpg").exists())
         } finally {
+            SharedPreferencesHelper
+                .getSharedPreferences(appCtx)
+                .edit()
+                .clear()
+                .commit()
             root.deleteRecursively()
         }
     }

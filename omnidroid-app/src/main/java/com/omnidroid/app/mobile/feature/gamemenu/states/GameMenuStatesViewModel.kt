@@ -15,8 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
 
@@ -34,15 +34,14 @@ class GameMenuStatesViewModel(
         private val disableMissingEntries: Boolean,
         private val statesPreviewManager: StatesPreviewManager,
     ) : ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return GameMenuStatesViewModel(
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            GameMenuStatesViewModel(
                 application,
                 gameMenuRequest,
                 statesManager,
                 disableMissingEntries,
                 statesPreviewManager,
             ) as T
-        }
     }
 
     data class StateEntry(
@@ -54,13 +53,17 @@ class GameMenuStatesViewModel(
         val exists: Boolean = false,
     )
 
-    data class AutoSaveEntry(val description: String, val enabled: Boolean)
+    data class AutoSaveEntry(
+        val description: String,
+        val enabled: Boolean,
+    )
 
     data class State(
         val entries: List<StateEntry> = emptyList(),
         val autoSave: AutoSaveEntry? = null,
         val canAddSlot: Boolean = false,
         val loadFailed: Boolean = false,
+        val loading: Boolean = true,
     )
 
     private val refresh = MutableStateFlow(0)
@@ -70,60 +73,72 @@ class GameMenuStatesViewModel(
     }
 
     val uiStates =
-        refresh.map {
-            try {
-                val slotsInfo = statesManager.getSavedSlotsInfo(gameMenuRequest.game, gameMenuRequest.coreConfig.coreID)
+        refresh
+            .transform {
+                emit(State())
+                try {
+                    val slotsInfo =
+                        statesManager.getSavedSlotsInfo(
+                            gameMenuRequest.game,
+                            gameMenuRequest.coreConfig.coreID,
+                        )
 
-                val entries =
-                    slotsInfo.map { (index, slotInfo) ->
-                        val title =
-                            application.applicationContext.getString(
-                                R.string.game_menu_state,
-                                (index + 1).toString(),
-                            )
-                        val description =
-                            if (slotInfo.exists) {
-                                GameMenuHelper.getSaveStateDescription(slotInfo)
-                            } else {
-                                application.applicationContext.getString(R.string.game_menu_state_empty)
-                            }
-                        val isEnabled = !disableMissingEntries || slotInfo.exists
-                        val preview =
-                            runCatching {
-                                GameMenuHelper.getSaveStateBitmap(
-                                    application.applicationContext,
-                                    statesPreviewManager,
-                                    slotInfo,
+                    val entries =
+                        slotsInfo.map { (index, slotInfo) ->
+                            val title =
+                                application.applicationContext.getString(
+                                    R.string.game_menu_state,
+                                    (index + 1).toString(),
+                                )
+                            val description =
+                                if (slotInfo.exists) {
+                                    GameMenuHelper.getSaveStateDescription(slotInfo)
+                                } else {
+                                    application.applicationContext.getString(R.string.game_menu_state_empty)
+                                }
+                            val isEnabled = !disableMissingEntries || slotInfo.exists
+                            StateEntry(index, title, description, isEnabled, null, slotInfo.exists)
+                        }
+
+                    val autoSave =
+                        if (disableMissingEntries && gameMenuRequest.coreConfig.autoSaveSupported) {
+                            val info =
+                                statesManager.getAutoSaveInfo(
                                     gameMenuRequest.game,
                                     gameMenuRequest.coreConfig.coreID,
-                                    index,
                                 )
-                            }.getOrElse {
-                                if (it is CancellationException) throw it
-                                Timber.w(it, "Cannot load save preview")
-                                null
-                            }
-
-                        StateEntry(index, title, description, isEnabled, preview, slotInfo.exists)
-                    }
-
-                val autoSave =
-                    if (disableMissingEntries && gameMenuRequest.coreConfig.autoSaveSupported) {
-                        val info =
-                            statesManager.getAutoSaveInfo(
-                                gameMenuRequest.game,
-                                gameMenuRequest.coreConfig.coreID,
-                            )
-                        AutoSaveEntry(GameMenuHelper.getSaveStateDescription(info), info.exists)
-                    } else {
-                        null
-                    }
-                State(entries, autoSave, canAddSlot = !disableMissingEntries)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Cannot list save states")
-                State(loadFailed = true)
-            }
-        }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State())
+                            AutoSaveEntry(GameMenuHelper.getSaveStateDescription(info), info.exists)
+                        } else {
+                            null
+                        }
+                    val state = State(entries, autoSave, canAddSlot = !disableMissingEntries, loading = false)
+                    emit(state)
+                    val updatedEntries =
+                        entries.zip(slotsInfo) { entry, (index, slotInfo) ->
+                            val preview =
+                                runCatching {
+                                    GameMenuHelper.getSaveStateBitmap(
+                                        application.applicationContext,
+                                        statesPreviewManager,
+                                        slotInfo,
+                                        gameMenuRequest.game,
+                                        gameMenuRequest.coreConfig.coreID,
+                                        index,
+                                    )
+                                }.getOrElse {
+                                    if (it is CancellationException) throw it
+                                    Timber.w(it, "Cannot load save preview")
+                                    null
+                                }
+                            entry.copy(preview = preview)
+                        }
+                    emit(state.copy(entries = updatedEntries))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Cannot list save states")
+                    emit(State(loadFailed = true, loading = false))
+                }
+            }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State())
 }

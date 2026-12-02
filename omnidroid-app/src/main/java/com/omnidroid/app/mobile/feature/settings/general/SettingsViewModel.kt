@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.omnidroid.app.shared.library.PendingOperationsMonitor
 import com.omnidroid.app.shared.settings.SettingsInteractor
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.savesync.SaveSyncManager
 import com.omnidroid.lib.storage.cache.CacheCleaner
@@ -68,14 +69,16 @@ class SettingsViewModel(
 
     val uiState =
         combine(
-            sharedPreferences.getString(
-                context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder),
-                "",
-            ).asFlow(),
-            sharedPreferences.getString(
-                context.getString(com.omnidroid.lib.R.string.pref_key_custom_saves_folder),
-                "",
-            ).asFlow(),
+            sharedPreferences
+                .getString(
+                    context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder),
+                    "",
+                ).asFlow(),
+            FlowSharedPreferences(SharedPreferencesHelper.getSaveStoragePreferences(context))
+                .getString(
+                    context.getString(com.omnidroid.lib.R.string.pref_key_custom_saves_folder),
+                    "",
+                ).asFlow(),
             isMigrating,
             migrationError,
         ) { romsDir, savesDir, migrating, error ->
@@ -86,8 +89,7 @@ class SettingsViewModel(
                 isMigrating = migrating,
                 migrationError = error,
             )
-        }
-            .flowOn(Dispatchers.IO)
+        }.flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),

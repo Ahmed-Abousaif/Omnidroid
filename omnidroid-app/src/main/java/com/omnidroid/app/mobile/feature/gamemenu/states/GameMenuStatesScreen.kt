@@ -32,7 +32,11 @@ enum class StatesMenuMode {
 }
 
 /** A slot click waiting for confirmation; [slot] is null for the autosave. */
-private data class PendingSlot(val slot: Int?, val title: String, val description: String)
+private data class PendingSlot(
+    val slot: Int?,
+    val title: String,
+    val description: String,
+)
 
 @Composable
 fun GameMenuStatesScreen(
@@ -80,6 +84,13 @@ fun GameMenuStatesScreen(
                 enabled = false,
             ) {}
         }
+        MenuSection("loading", visible = state.value.loading) {
+            MenuAction(
+                "loading-states",
+                titleRes = R.string.game_menu_states_loading,
+                enabled = false,
+            ) {}
+        }
         MenuSection("error", visible = state.value.loadFailed) {
             MenuAction(
                 "retry",
@@ -96,7 +107,11 @@ fun GameMenuStatesScreen(
                     subtitle = { Text(autoSave.description) },
                     enabled = autoSave.enabled && !loadBlocked,
                 ) {
-                    if (askToConfirm) pending = PendingSlot(null, autoSaveTitle, autoSave.description) else onAutoSaveClicked()
+                    if (askToConfirm) {
+                        pending = PendingSlot(null, autoSaveTitle, autoSave.description)
+                    } else {
+                        onAutoSaveClicked()
+                    }
                 }
             }
         }

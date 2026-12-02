@@ -75,9 +75,9 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
     }
 
     private fun updatePersistableUris(uri: Uri) {
-        val legacyPrefs = SharedPreferencesHelper.getLegacySharedPreferences(this)
+        val savePrefs = SharedPreferencesHelper.getSaveStoragePreferences(this)
         val customSavesKey = getString(com.omnidroid.lib.R.string.pref_key_custom_saves_folder)
-        val customSavesUriString = legacyPrefs.getString(customSavesKey, null)
+        val customSavesUriString = savePrefs.getString(customSavesKey, null)
 
         contentResolver.persistedUriPermissions
             .filter { it.isReadPermission }

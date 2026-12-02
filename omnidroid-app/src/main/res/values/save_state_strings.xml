@@ -4,6 +4,7 @@
     <string name="game_menu_save_new">Save to new slot</string>
     <string name="game_menu_save_new_description">Create an additional save state for this game</string>
     <string name="game_menu_states_retry">Retry</string>
+    <string name="game_menu_states_loading">Reading save states…</string>
     <string name="game_menu_states_load_failed">Could not read save states</string>
     <string name="game_toast_save_state_failed">Could not save state. Please try again.</string>
     <string name="game_toast_save_state_saved">State saved</string>
