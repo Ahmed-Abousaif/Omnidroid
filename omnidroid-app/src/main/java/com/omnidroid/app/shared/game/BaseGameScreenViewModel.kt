@@ -200,6 +200,8 @@ class BaseGameScreenViewModel(
             systemCoreConfig,
             sharedPreferences,
             system.hasTouchScreen,
+            onFastForward = { toggleDoubleSpeed() },
+            onRewindHold = { rewind.hold(it) },
         )
 
     private val saves =
@@ -246,10 +248,6 @@ class BaseGameScreenViewModel(
             { rewind.clearLocked() },
             { sideEffects.showToast(it) },
         )
-
-    fun rewindStep() {
-        viewModelScope.launch { rewind.rewind(1) }
-    }
 
     private inline fun withLoading(block: () -> Unit) {
         loadingState.value = true

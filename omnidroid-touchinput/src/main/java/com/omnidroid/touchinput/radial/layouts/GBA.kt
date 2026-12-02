@@ -7,10 +7,12 @@ import androidx.compose.ui.Modifier
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -33,6 +35,7 @@ fun PadKitScope.GBALeft(
             SecondaryButtonL()
             SecondaryButtonSelect(position = 2)
             SecondaryButtonMenuPlaceholder(settings)
+            SecondaryButtonRewind()
         },
     )
 }
@@ -63,6 +66,7 @@ fun PadKitScope.GBARight(
         secondaryDials = {
             SecondaryButtonR()
             SecondaryButtonStart(position = 2)
+            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

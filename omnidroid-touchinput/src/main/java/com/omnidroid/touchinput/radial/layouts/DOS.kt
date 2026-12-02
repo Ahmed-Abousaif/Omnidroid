@@ -11,11 +11,13 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogRight
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL2
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR2
+import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -47,6 +49,7 @@ fun PadKitScope.DOSLeft(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_THUMBL),
                 icon = R.drawable.button_keyboard,
             )
+            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -82,6 +85,7 @@ fun PadKitScope.DOSRight(
             SecondaryButtonR2()
             SecondaryButtonStart(position = 2)
             SecondaryAnalogRight()
+            SecondaryButtonFastForward(positionDegrees = 150f)
             SecondaryButtonMenu(settings)
         },
     )
