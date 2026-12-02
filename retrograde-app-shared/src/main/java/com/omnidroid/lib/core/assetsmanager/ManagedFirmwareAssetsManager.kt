@@ -2,11 +2,11 @@ package com.omnidroid.lib.core.assetsmanager
 
 import android.content.SharedPreferences
 import com.omnidroid.lib.core.CoreUpdater
+import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.InputStream
 import java.security.MessageDigest
 
 internal data class FirmwareFile(
@@ -50,7 +50,7 @@ enum class FirmwarePackage(
 }
 
 /** Verified firmware is staged, published and owned separately from user imports. */
-open class ManagedFirmwareAssetsManager(
+class ManagedFirmwareAssetsManager(
     private val profile: FirmwarePackage,
 ) : ArchiveAssetsManager() {
     override val directoryName = ".${profile.archiveName}-firmware-assets"
@@ -58,11 +58,8 @@ open class ManagedFirmwareAssetsManager(
     override val version = profile.version
     override val downloadUrl =
         "https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/" +
-            "master/assets/${profile.archiveName}.zip"
+            "${GithubCoreDownloader.CORES_VERSION}/assets/${profile.archiveName}.zip"
     private val ownedKey = "${profile.archiveName}_managed_firmware"
-
-    override fun openBundledArchive(directories: DirectoriesManager): InputStream? =
-        runCatching { directories.context.assets.open("firmware/${profile.archiveName}.zip") }.getOrNull()
 
     override fun mapEntry(name: String): String? = name.takeIf { it in profile.files }
 

@@ -10,7 +10,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 
 abstract class ArchiveAssetsManager : CoreID.AssetsManager {
     protected abstract val directoryName: String
@@ -22,7 +21,6 @@ abstract class ArchiveAssetsManager : CoreID.AssetsManager {
 
     protected open fun mapEntry(name: String): String? = name
 
-    protected open fun openBundledArchive(directories: DirectoriesManager): InputStream? = null
 
     protected abstract fun validate(directory: File): Boolean
 
@@ -61,10 +59,16 @@ abstract class ArchiveAssetsManager : CoreID.AssetsManager {
             val currentVersion = File(destination, ".omnidroid-version").takeIf { it.isFile }?.readText()
             if (force || currentVersion != version || !AssetInstallation.isComplete(destination)) {
                 val coroutine = currentCoroutineContext()
-
-                fun install(input: InputStream) {
+                val response = coreUpdaterApi.downloadZip(downloadUrl)
+                if (!response.isSuccessful) {
+                    response.errorBody()?.close()
+                    response.body()?.close()
+                    throw IOException("Support files download failed (HTTP ${response.code()})")
+                }
+                val body = response.body() ?: throw IOException("Support files download was empty")
+                body.use {
                     AssetInstallation.install(
-                        input,
+                        it.byteStream(),
                         destination,
                         ::mapEntry,
                         validate = { stage ->
@@ -77,19 +81,6 @@ abstract class ArchiveAssetsManager : CoreID.AssetsManager {
                         },
                         checkCancelled = { coroutine.ensureActive() },
                     )
-                }
-                val bundled = openBundledArchive(directoriesManager)
-                if (bundled != null) {
-                    bundled.use(::install)
-                } else {
-                    val response = coreUpdaterApi.downloadZip(downloadUrl)
-                    if (!response.isSuccessful) {
-                        response.errorBody()?.close()
-                        response.body()?.close()
-                        throw IOException("Support files download failed (HTTP ${response.code()})")
-                    }
-                    val body = response.body() ?: throw IOException("Support files download was empty")
-                    body.use { install(it.byteStream()) }
                 }
             }
             publish(destination, directoriesManager, sharedPreferences)

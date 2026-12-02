@@ -4,6 +4,7 @@ import android.content.Context
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreUpdater
+import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.entity.Game
@@ -24,7 +25,6 @@ import org.robolectric.annotation.Config
 import retrofit2.Response
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
@@ -41,22 +41,17 @@ class ManagedFirmwareAssetsManagerTest {
     private class PackageApi(
         private val bytes: ByteArray,
     ) : CoreUpdater.CoreManagerApi {
-        var calls = 0
+        val requests = mutableListOf<String>()
         var fail = false
 
         override suspend fun downloadFile(url: String) = downloadZip(url)
 
         override suspend fun downloadZip(url: String): Response<ResponseBody> {
-            calls++
+            requests += url
             if (fail) throw IOException("Offline")
             return Response.success(bytes.toResponseBody())
         }
     }
-
-    private fun networkManager(profile: FirmwarePackage) =
-        object : ManagedFirmwareAssetsManager(profile) {
-            override fun openBundledArchive(directories: DirectoriesManager): InputStream? = null
-        }
 
     @Before fun prepare() {
         directories.getSystemDirectory().deleteRecursively()
@@ -94,13 +89,21 @@ class ManagedFirmwareAssetsManagerTest {
     @Test fun everyPackageInstallsAndSurvivesLibraryBiosPruning() =
         runBlocking {
             FirmwarePackage.entries.forEach { profile ->
-                val manager = networkManager(profile)
-                manager.retrieveAssetsIfNeeded(PackageApi(archive(profile).readBytes()), directories, preferences)
+                val manager = ManagedFirmwareAssetsManager(profile)
+                val api = PackageApi(archive(profile).readBytes())
+                manager.retrieveAssetsIfNeeded(api, directories, preferences)
+                assertEquals(
+                    listOf(
+                        "https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/" +
+                            "${GithubCoreDownloader.CORES_VERSION}/assets/${profile.archiveName}.zip",
+                    ),
+                    api.requests,
+                )
                 assertTrue(manager.isReady(directories))
                 profile.files.keys.forEach { File(directories.getSystemDirectory(), it).setLastModified(1000) }
             }
             BiosManager(directories).deleteBiosBefore(System.currentTimeMillis())
-            FirmwarePackage.entries.forEach { assertTrue(networkManager(it).isReady(directories)) }
+            FirmwarePackage.entries.forEach { assertTrue(ManagedFirmwareAssetsManager(it).isReady(directories)) }
             listOf("saturn", "colecovision", "msx", "msx2").forEach { id ->
                 val game =
                     Game(
@@ -120,24 +123,11 @@ class ManagedFirmwareAssetsManagerTest {
             }
         }
 
-    @Test fun bundledArchiveInstallsWithoutAnyNetworkRequest() =
-        runBlocking {
-            val profile = FirmwarePackage.MSX
-            val manager =
-                object : ManagedFirmwareAssetsManager(profile) {
-                    override fun openBundledArchive(directories: DirectoriesManager) = archive(profile).inputStream()
-                }
-            val offline = PackageApi(byteArrayOf()).apply { fail = true }
-            manager.retrieveAssetsIfNeeded(offline, directories, preferences)
-            assertEquals(0, offline.calls)
-            assertTrue(manager.isReady(directories))
-        }
-
     @Test fun missingAndCorruptFirmwareAreRepairedFromTheCacheOffline() =
         runBlocking {
             FirmwarePackage.entries.forEach { profile ->
                 val api = PackageApi(archive(profile).readBytes())
-                val manager = networkManager(profile)
+                val manager = ManagedFirmwareAssetsManager(profile)
                 manager.retrieveAssetsIfNeeded(api, directories, preferences)
                 File(directories.getSystemDirectory(), profile.files.keys.first()).delete()
                 api.fail = true
@@ -145,7 +135,7 @@ class ManagedFirmwareAssetsManagerTest {
                 File(directories.getSystemDirectory(), profile.files.keys.first()).writeText("corrupt")
                 manager.retrieveAssetsIfNeeded(api, directories, preferences)
                 assertTrue(manager.isReady(directories))
-                assertEquals(1, api.calls)
+                assertEquals(1, api.requests.size)
             }
         }
 
@@ -156,7 +146,7 @@ class ManagedFirmwareAssetsManagerTest {
             ZipFile(archive(profile)).use { zip ->
                 imported.writeBytes(zip.getInputStream(zip.getEntry(imported.name)).use { it.readBytes() })
             }
-            val manager = networkManager(profile)
+            val manager = ManagedFirmwareAssetsManager(profile)
             manager.retrieveAssetsIfNeeded(PackageApi(archive(profile).readBytes()), directories, preferences)
             val replacement = File(directories.getSystemDirectory(), "MSX2.ROM").apply { writeText("User replacement") }
             manager.clearAssets(directories, preferences)
@@ -168,7 +158,7 @@ class ManagedFirmwareAssetsManagerTest {
     @Test fun invalidRefreshKeepsTheWorkingInstallation() =
         runBlocking {
             val profile = FirmwarePackage.SATURN
-            val manager = networkManager(profile)
+            val manager = ManagedFirmwareAssetsManager(profile)
             manager.retrieveAssetsIfNeeded(PackageApi(archive(profile).readBytes()), directories, preferences)
             assertTrue(
                 runCatching {

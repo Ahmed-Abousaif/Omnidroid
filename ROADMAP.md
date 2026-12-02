@@ -14,7 +14,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Added Sega SG-1000 emulation via Gearsystem, also selectable for Master System and Game Gear ([#109](https://github.com/Ahmed-Abousaif/Omnidroid/issues/109)).
 - Added ColecoVision via Gearcoleco, Commodore 64 via VICE x64, Apple II via AppleWin, and separate MSX and MSX2 systems via fMSX, completing ten additional systems using nine new cores.
 - Added Atari 5200 emulation via a5200 and Atari 8-bit (400/800/XL/XE) emulation via Atari800.
-- Automatically installs and verifies Saturn, ColecoVision, and MSX/MSX2 firmware from OmnidroidCores support archives, with bundled copies for offline setup and repair of missing or corrupt files.
+- Downloads and verifies Saturn, ColecoVision, and MSX/MSX2 firmware from versioned OmnidroidCores assets and repairs missing or corrupt files from the local cache.
 - Added opt-in rewind on supported classic Libretro systems, bounded to 48 MiB and up to 30 seconds of history, with a compact hold-to-rewind touch control and Hardcore restrictions (_u/bboy_3431_).
 - Added a 1×/2× speed toggle and moved fast-forward and rewind onto the touch pads, resolving the 3DS R-button overlap. Both controls follow the selected Gray, Accent, or Black pad design and opacity ([#131](https://github.com/Ahmed-Abousaif/Omnidroid/pull/131)) ([@mlnchlc](https://github.com/mlnchlc)).
 - Added Libretro cheat downloads and manual code management on verified cores, with full-name search followed by a retry without parenthesized text, region/version selection when needed, compact enabled/available totals and rows, filtering, editing, disable-all, red delete controls, and Hardcore enforcement (_u/madzleng_).

@@ -24,26 +24,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Keep firmware ZIPs in OmnidroidCores and package verified copies for offline installation.
-val prepareFirmwareAssets by tasks.registering(Sync::class) {
-    from(rootProject.file("omnidroid-cores/assets")) {
-        include("saturn.zip", "colecovision.zip", "msx.zip")
-        into("firmware")
-    }
-    into(layout.buildDirectory.dir("generated/firmwareAssets"))
-}
-
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn(prepareFirmwareAssets)
-}
-
 android {
-    sourceSets.getByName("main").assets.srcDir(
-        layout.buildDirectory
-            .dir("generated/firmwareAssets")
-            .get()
-            .asFile,
-    )
     sourceSets.getByName("main").java.srcDir(
         rootProject.file("omnidroid-cores/omnidroid_core_switch/src/main/sdl/java"),
     )
