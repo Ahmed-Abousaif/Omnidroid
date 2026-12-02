@@ -1,17 +1,13 @@
 package com.omnidroid.app.mobile.feature.library
 
-import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -23,6 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -58,7 +55,6 @@ import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -88,8 +84,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
@@ -97,6 +93,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -109,17 +106,18 @@ import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.AppTopBar
 import com.omnidroid.app.mobile.shared.compose.ui.FloatingChromeButton
-import com.omnidroid.app.mobile.shared.compose.ui.chromeButtonSize
-import com.omnidroid.app.mobile.shared.compose.ui.chromeTextSize
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.chromeButtonSize
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
-import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
-import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
+import com.omnidroid.app.mobile.shared.compose.ui.chromePill
+import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
+import com.omnidroid.app.mobile.shared.compose.ui.chromeTextSize
+import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.controller.ControllerHints
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.input.InputMode
-import androidx.compose.foundation.focusGroup
+import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
+import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
+import com.omnidroid.app.mobile.shared.controller.trapFocusExit
 import com.omnidroid.lib.core.SyncProgress
 import kotlin.math.roundToInt
 
@@ -275,8 +273,7 @@ fun LibraryTopBar(
                                     modifier =
                                         Modifier
                                             .height(chromeButtonSize())
-                                            .background(chromeColors.panel, CircleShape)
-                                            .border(BorderStroke(1.dp, chromeColors.panelBorder), CircleShape)
+                                            .chromePill()
                                             .padding(horizontal = 4.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -304,8 +301,8 @@ fun LibraryTopBar(
                             if (consoleBarAtBottom) {
                                 AnimatedVisibility(
                                     visible = !searchExpanded,
-                                    enter = fadeIn(tween(180)) + expandHorizontally(expandFrom = Alignment.End),
-                                    exit = fadeOut(tween(180)) + shrinkHorizontally(shrinkTowards = Alignment.End),
+                                    enter = chromeSlotEnter(Alignment.End),
+                                    exit = chromeSlotExit(Alignment.End),
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -356,8 +353,8 @@ private fun LibrarySearchRow(
             if (layoutToggle != null) {
                 AnimatedVisibility(
                     visible = !expanded,
-                    enter = fadeIn(tween(180)) + expandHorizontally(expandFrom = Alignment.Start),
-                    exit = fadeOut(tween(180)) + shrinkHorizontally(shrinkTowards = Alignment.Start),
+                    enter = chromeSlotEnter(Alignment.Start),
+                    exit = chromeSlotExit(Alignment.Start),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(modifier = Modifier.width(10.dp))
@@ -371,8 +368,8 @@ private fun LibrarySearchRow(
             } else {
                 AnimatedVisibility(
                     visible = !expanded && consoleTitleId != null,
-                    enter = fadeIn(tween(180)) + expandHorizontally(expandFrom = Alignment.Start),
-                    exit = fadeOut(tween(180)) + shrinkHorizontally(shrinkTowards = Alignment.Start),
+                    enter = chromeSlotEnter(Alignment.Start),
+                    exit = chromeSlotExit(Alignment.Start),
                 ) {
                     displayedTitleId?.let { titleId ->
                         val title = stringResource(titleId)
@@ -499,7 +496,7 @@ private fun LibrarySortButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.Sort,
             contentDescription = stringResource(R.string.library_sort),
-            tint = if (sort != LibrarySort.TITLE) libraryAccentColor else chromeColors.muted,
+            tint = chromeSelectionTint(sort != LibrarySort.TITLE),
             modifier = Modifier.size(16.dp * scale),
         )
     }
@@ -593,7 +590,7 @@ private fun LibrarySortMenu(
                                 .padding(vertical = 8.dp)
                                 // A controller stays on the options while the menu is open; once it
                                 // closes, focus may leave for the sort button.
-                                .focusProperties { onExit = { if (menu.open) cancelFocusChange() } }
+                                .trapFocusExit { menu.open }
                                 .focusGroup(),
                     ) {
                         LibrarySort.entries.forEach { option ->
@@ -646,7 +643,7 @@ private fun LibrarySortMenuItem(
             Icon(
                 imageVector = option.icon(),
                 contentDescription = null,
-                tint = if (selected) libraryAccentColor else chromeColors.muted,
+                tint = chromeSelectionTint(selected),
                 modifier = Modifier.size(18.dp),
             )
         },
@@ -805,43 +802,9 @@ internal fun LibrarySearchField(
     }
 }
 
-@Composable
-fun RescanIcon(
-    spinning: Boolean,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null,
-) {
-    if (spinning) {
-        SpinningRescanIcon(modifier = modifier, contentDescription = contentDescription)
-    } else {
-        Icon(
-            imageVector = Icons.Outlined.Sync,
-            contentDescription = contentDescription,
-            modifier = modifier,
-        )
-    }
-}
+/** Top bar buttons that come and go fade while the bar opens or closes a slot towards [edge]. */
+private fun chromeSlotEnter(edge: Alignment.Horizontal): EnterTransition =
+    fadeIn(tween(180)) + expandHorizontally(expandFrom = edge)
 
-@Composable
-private fun SpinningRescanIcon(
-    modifier: Modifier,
-    contentDescription: String?,
-) {
-    val rotation by rememberInfiniteTransition(label = "rescan").animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 900, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "rescanRotation",
-    )
-
-    Icon(
-        imageVector = Icons.Outlined.Sync,
-        contentDescription = contentDescription,
-        modifier = modifier.graphicsLayer { rotationZ = rotation },
-    )
-}
-
+private fun chromeSlotExit(edge: Alignment.Horizontal): ExitTransition =
+    fadeOut(tween(180)) + shrinkHorizontally(shrinkTowards = edge)

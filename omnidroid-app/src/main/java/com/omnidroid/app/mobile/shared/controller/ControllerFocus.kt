@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -69,4 +71,13 @@ fun Modifier.reportControllerGame(game: Game): Modifier =
                 navigation.setFocusedGame(null)
             }
         }
+    }
+
+/**
+ * Keeps controller focus inside this element when it would leave in a direction [trapped] accepts,
+ * by default every direction. Touch never moves focus this way, so it is unaffected.
+ */
+fun Modifier.trapFocusExit(trapped: (FocusDirection) -> Boolean = { true }): Modifier =
+    focusProperties {
+        onExit = { if (trapped(requestedFocusDirection)) cancelFocusChange() }
     }

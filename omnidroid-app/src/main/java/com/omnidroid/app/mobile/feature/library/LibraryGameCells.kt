@@ -1,6 +1,5 @@
 package com.omnidroid.app.mobile.feature.library
 
-import com.omnidroid.app.mobile.shared.compose.ui.gameFocusGlow
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -34,16 +33,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.shared.compose.ui.ContinueChip
+import com.omnidroid.app.mobile.shared.compose.ui.FavoriteChip
 import com.omnidroid.app.mobile.shared.compose.ui.GameCardInfoStyle
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
-import com.omnidroid.app.mobile.shared.compose.ui.ContinueChip
-import com.omnidroid.app.mobile.shared.compose.ui.FavoriteChip
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameCard
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
+import com.omnidroid.app.mobile.shared.compose.ui.gameFocusGlow
 import com.omnidroid.app.mobile.shared.controller.reportControllerGame
 import com.omnidroid.lib.library.db.entity.Game
 
@@ -64,7 +64,7 @@ internal fun LibraryGameCardItem(
     val cornerAnim by libraryCoverCorner(animatedVisibilityScope, game.id, 4.dp)
     val coverSharedModifier = Modifier.gameCoverSharedBounds(
         sharedTransitionScope, animatedVisibilityScope, game.id, cornerAnim,
-        if (continueAction) GameCoverOrigin.Continue else GameCoverOrigin.Library,
+        GameCoverOrigin.of(continued = continueAction),
     )
     OmnidroidGameCard(
         modifier = modifier,
@@ -97,7 +97,7 @@ internal fun LibraryGameRow(
     val cornerAnim by libraryCoverCorner(animatedVisibilityScope, game.id, (rowCorner - coverInset).coerceAtLeast(0.dp))
     val coverSharedModifier = Modifier.gameCoverSharedBounds(
         sharedTransitionScope, animatedVisibilityScope, game.id, cornerAnim,
-        if (continueAction) GameCoverOrigin.Continue else GameCoverOrigin.Library,
+        GameCoverOrigin.of(continued = continueAction),
     )
     val adaptiveSpec = LocalAdaptiveLayout.current
     val thumbHeight = adaptiveSpec.listThumbHeight
@@ -173,7 +173,7 @@ internal fun LibraryGameRow(
 }
 
 @Composable
-private fun libraryCoverCorner(
+internal fun libraryCoverCorner(
     visibility: AnimatedVisibilityScope,
     gameId: Int,
     restingCorner: Dp,
