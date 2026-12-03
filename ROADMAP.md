@@ -6,6 +6,14 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v3.5.5
+
+- Moved fast-forward off every on-screen gamepad into a translucent **Speed** pill in the top corner. On supported consoles, the pill shows the current speed and switches between 1× and 2× with one tap ([#136](https://github.com/Ahmed-Abousaif/Omnidroid/pull/136)).
+- Added **Portrait-style carousel in landscape** under Display settings. It centers the selected game cover, spreads out and brightens neighboring covers, and hides the game action buttons ([b0c80c9](https://github.com/Ahmed-Abousaif/Omnidroid/commit/b0c80c95f6b4aef1cf6564f1e07f06f729f57fd5)).
+- Fixed RetroAchievements unlocks in Casual mode and restored Casual unlock totals when loading a game. When the server blocks Hardcore, the game switches to Casual for the session and shows a warning. Achievement and warning banners now queue and dismiss reliably ([1aa8010](https://github.com/Ahmed-Abousaif/Omnidroid/commit/1aa80106941efa7b67648a779efd7ef54eb93af5)).
+- Reduced exported save ZIP sizes by excluding generated shader caches from Azahar, Cemu, Citra, Dolphin, and PSP save folders ([8517d18](https://github.com/Ahmed-Abousaif/Omnidroid/commit/8517d18c8829dc158c0354a725e9e41ac09a9a29)).
+- Kept the phone screen available for the Samsung DeX touchpad when Omnidroid is running on an external display ([#135](https://github.com/Ahmed-Abousaif/Omnidroid/pull/135)).
+
 ### v3.5.0
 
 - Added RetroAchievements integration via a dedicated pure-C `rcheevos` engine (`omni_ra` / `omnidroid-ra`) with token-based login, Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, leaderboards, Rich Presence, customizable unlock overlays with synthesized chimes, offline achievement caching, compact **Game Details -> Achievements** and in-game **Achievements** views, and a dedicated **Retro Achievements** tab in Profile ([#98](https://github.com/Ahmed-Abousaif/Omnidroid/pull/98), [#21](https://github.com/Ahmed-Abousaif/Omnidroid/issues/21)) ([@Ahmed-Abousaif](https://github.com/Ahmed-Abousaif), [@Deus0](https://github.com/Deus0))
