@@ -249,7 +249,7 @@ bool resolveModuleTable(const char* path, RaApiTable& out, uint32_t expectedMajo
 
 void resolveOptionalRuntimeSymbols() {
   if (!g_state.retro.resolved()) {
-    void* lr = dlopen("libretrodroid.so", RTLD_NOLOAD);
+    void* lr = dlopen("liblibretrodroid.so", RTLD_NOLOAD);
     if (lr) {
       std::string ignored;
       resolveSym(lr, "libretrodroid_set_native_hooks", g_state.retro.set_native_hooks, ignored);
@@ -335,7 +335,7 @@ void applyLibretroMemoryMapLocked(uint32_t consoleId) {
 }
 
 /* =========================================================================
- * Host Callbacks from libomnidroid_ra.so & libretrodroid.so
+ * Host Callbacks from libomnidroid_ra.so & liblibretrodroid.so
  * ========================================================================= */
 
 uint64_t hostGetTimeMs(void*) {
@@ -802,6 +802,19 @@ JNIEXPORT jboolean JNICALL
 Java_com_omnidroid_ra_NativeRetroAchievementsBridge_nativeGetHardcore(JNIEnv*, jobject) {
   std::lock_guard<std::mutex> lock(g_state.mutex);
   return (g_state.ra && g_state.api.get_hardcore && g_state.api.get_hardcore(g_state.ra)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_omnidroid_ra_NativeRetroAchievementsBridge_nativeDisableHardcore(JNIEnv*, jobject) {
+  omni_ra_t* ra = nullptr;
+  void (*setHardcore)(omni_ra_t*, int32_t) = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(g_state.mutex);
+    ra = g_state.ra;
+    setHardcore = g_state.api.set_hardcore;
+  }
+  // Changing mode can emit events that call back into the bridge.
+  if (ra && setHardcore) setHardcore(ra, 0);
 }
 
 JNIEXPORT void JNICALL

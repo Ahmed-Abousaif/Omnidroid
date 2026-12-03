@@ -30,13 +30,20 @@ data class HardcoreSessionState(
     val hardcoreRequested: Boolean = true,
     val gameLoaded: Boolean = false,
     val coreSupported: Boolean = false,
+    val hardcoreUnavailableReason: String? = null,
 ) {
     /**
      * Hardcore is NEVER considered active when the RA module is absent or unloaded,
      * when RA is disabled, or when the user is signed out.
      */
     val isHardcoreActive: Boolean
-        get() = moduleLoaded && raEnabled && loggedIn && hardcoreRequested && coreSupported
+        get() =
+            moduleLoaded &&
+                raEnabled &&
+                loggedIn &&
+                hardcoreRequested &&
+                coreSupported &&
+                hardcoreUnavailableReason == null
 }
 
 /**
@@ -60,6 +67,7 @@ class HardcorePolicy(
         hardcoreRequested: Boolean = _sessionState.value.hardcoreRequested,
         gameLoaded: Boolean = _sessionState.value.gameLoaded,
         coreSupported: Boolean = _sessionState.value.coreSupported,
+        hardcoreUnavailableReason: String? = _sessionState.value.hardcoreUnavailableReason,
     ) {
         _sessionState.value =
             HardcoreSessionState(
@@ -69,6 +77,7 @@ class HardcorePolicy(
                 hardcoreRequested = hardcoreRequested,
                 gameLoaded = gameLoaded,
                 coreSupported = coreSupported,
+                hardcoreUnavailableReason = hardcoreUnavailableReason,
             )
     }
 

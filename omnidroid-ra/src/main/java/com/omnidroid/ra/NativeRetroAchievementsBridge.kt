@@ -195,6 +195,8 @@ internal class NativeRetroAchievementsBridge(
 
     external fun nativeGetHardcore(): Boolean
 
+    external fun nativeDisableHardcore()
+
     external fun nativeLoginWithPassword(
         token: Long,
         username: String,

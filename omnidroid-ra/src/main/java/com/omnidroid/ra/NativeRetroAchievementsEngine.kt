@@ -1,5 +1,6 @@
 package com.omnidroid.ra
 
+import com.omnidroid.lib.ra.RA_SERVER_WARNING_ID
 import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaAchievementBucket
 import com.omnidroid.lib.ra.RaFileOpenDelegate
@@ -19,14 +20,17 @@ import com.omnidroid.lib.ra.RetroAchievementsEngine
 import com.omnidroid.lib.ra.RetroAchievementsEvent
 import com.omnidroid.lib.ra.RetroAchievementsSettings
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
@@ -43,12 +47,7 @@ class NativeRetroAchievementsEngine(
     private val pendingAsync = ConcurrentHashMap<Long, CompletableDeferred<Pair<Int, String>>>()
     private val sessionAttached = AtomicBoolean(false)
 
-    private val _events =
-        MutableSharedFlow<RetroAchievementsEvent>(
-            replay = 0,
-            extraBufferCapacity = 64,
-            onBufferOverflow = BufferOverflow.SUSPEND,
-        )
+    private val pendingEvents = Channel<RetroAchievementsEvent>(Channel.UNLIMITED)
     private val _moduleStatus = MutableStateFlow<RaModuleLoadStatus>(RaModuleLoadStatus.Missing)
     private val _activeGame = MutableStateFlow<RaGameInfo?>(null)
     private val _activeSummary = MutableStateFlow<RaUserGameSummary?>(null)
@@ -56,7 +55,13 @@ class NativeRetroAchievementsEngine(
     private val _isHardcoreEffective = MutableStateFlow(false)
     private val _isDisconnected = MutableStateFlow(false)
 
-    override val events: SharedFlow<RetroAchievementsEvent> = _events.asSharedFlow()
+    override val events: SharedFlow<RetroAchievementsEvent> =
+        pendingEvents
+            .receiveAsFlow()
+            .shareIn(
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                started = SharingStarted.Eagerly,
+            )
     override val moduleStatus: StateFlow<RaModuleLoadStatus> = _moduleStatus.asStateFlow()
     override val activeGame: StateFlow<RaGameInfo?> = _activeGame.asStateFlow()
     override val activeSummary: StateFlow<RaUserGameSummary?> = _activeSummary.asStateFlow()
@@ -126,7 +131,7 @@ class NativeRetroAchievementsEngine(
             return
         }
         bridge.nativeApplySettings(
-            hardcore = settings.hardcore,
+            hardcore = settings.hardcore && _activeGame.value?.hardcoreUnavailableReason == null,
             encore = settings.encoreMode,
             unofficial = settings.unofficialEnabled,
             spectator = settings.spectatorMode,
@@ -436,6 +441,12 @@ class NativeRetroAchievementsEngine(
         val mapped =
             when (type) {
                 1 -> {
+                    if (primaryId >= RA_SERVER_WARNING_ID) {
+                        if (_activeGame.value?.hardcoreUnavailableReason != description) {
+                            pendingEvents.trySend(RetroAchievementsEvent.ServerWarning(title, description, badgeUrl))
+                        }
+                        return
+                    }
                     refreshSummarySnapshot()
                     RetroAchievementsEvent.AchievementTriggered(
                         RaAchievement(
@@ -516,7 +527,7 @@ class NativeRetroAchievementsEngine(
                 else -> null
             }
         if (mapped != null) {
-            _events.tryEmit(mapped)
+            pendingEvents.trySend(mapped)
         }
         if (isModuleLoaded()) {
             _richPresence.value = bridge.nativeGetRichPresence()
@@ -526,6 +537,11 @@ class NativeRetroAchievementsEngine(
     private fun refreshGameSnapshots(): RaGameInfo? {
         val gRaw = bridge.nativeGetGameInfo() ?: return null
         if (gRaw.size < 6) return null
+        val hardcoreWarning =
+            getAchievements(category = RetroAchievementsEngine.ACHIEVEMENT_CATEGORY_CORE)
+                .asSequence()
+                .flatMap { it.achievements.asSequence() }
+                .firstOrNull { it.blocksHardcore }
         val info =
             RaGameInfo(
                 id = gRaw[0].toIntOrNull() ?: 0,
@@ -534,8 +550,19 @@ class NativeRetroAchievementsEngine(
                 hash = gRaw[3],
                 badgeName = gRaw[4],
                 badgeUrl = gRaw[5],
+                hardcoreUnavailableReason = hardcoreWarning?.description,
             )
         _activeGame.value = info
+        if (hardcoreWarning != null && bridge.nativeGetHardcore()) {
+            bridge.nativeDisableHardcore()
+            pendingEvents.trySend(
+                RetroAchievementsEvent.ServerWarning(
+                    hardcoreWarning.title,
+                    hardcoreWarning.description,
+                    hardcoreWarning.badgeUrl,
+                ),
+            )
+        }
         refreshSummarySnapshot()
         _richPresence.value = bridge.nativeGetRichPresence()
         _isHardcoreEffective.value = bridge.nativeGetHardcore() && getUserInfo() != null
