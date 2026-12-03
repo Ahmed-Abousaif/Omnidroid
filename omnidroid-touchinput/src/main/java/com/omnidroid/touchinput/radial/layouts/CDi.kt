@@ -11,7 +11,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -81,7 +80,6 @@ fun PadKitScope.CdiRight(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
                 label = stringResource(R.string.cdi_cursor_boost),
             )
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

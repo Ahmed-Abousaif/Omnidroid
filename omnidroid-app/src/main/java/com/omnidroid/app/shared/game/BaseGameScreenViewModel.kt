@@ -200,7 +200,6 @@ class BaseGameScreenViewModel(
             systemCoreConfig,
             sharedPreferences,
             system.hasTouchScreen,
-            onFastForward = { toggleDoubleSpeed() },
             onRewindHold = { rewind.hold(it) },
         )
 
@@ -627,6 +626,7 @@ class BaseGameScreenViewModel(
 
     fun toggleDoubleSpeed() {
         val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+        touchControls.playTouchHapticForButton(pressed = true)
         applyFrameSpeed(if (currentSpeed == 1) 2 else 1)
     }
 

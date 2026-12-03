@@ -1,37 +1,18 @@
 package com.omnidroid.touchinput.radial.layouts.shared
 
 import android.view.KeyEvent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import com.omnidroid.common.compose.textUnit
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlAnalog
-import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlButton
-import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
-import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.PadKitScope
-import gg.padkit.controls.ControlButton
 import gg.padkit.ids.Id
 import gg.padkit.layouts.radial.secondarydials.LayoutRadialSecondaryDialsScope
 
@@ -208,67 +189,6 @@ fun SecondaryButtonCloseLid(positionDegrees: Float = -60f) {
     )
 }
 
-/** What the pads' fast-forward button shows; null when the core can't change speed. */
-@Immutable
-data class FastForwardButtonState(
-    val speedLabel: String,
-    val active: Boolean,
-    val description: String,
-)
-
-val LocalFastForwardButtonState = compositionLocalOf<FastForwardButtonState?> { null }
-
-/** Fast-forward, placed by each layout between Start and R (or next to them when that's taken). */
-context(PadKitScope, LayoutRadialSecondaryDialsScope)
-@Composable
-fun SecondaryButtonFastForward(positionDegrees: Float = 90f) {
-    val state = LocalFastForwardButtonState.current ?: return
-    val theme = LocalOmnidroidPadTheme.current
-    val active by rememberUpdatedState(state.active)
-    ControlButton(
-        modifier =
-            Modifier
-                .radialPosition(positionDegrees)
-                .padding(theme.padding)
-                .semantics {
-                    contentDescription = state.description
-                    stateDescription = state.speedLabel
-                },
-        id = Id.Key(ComposeTouchLayouts.HOST_KEY_FAST_FORWARD),
-        foreground = { pressed ->
-            val lit = remember(pressed) { derivedStateOf { pressed.value || active } }
-            OmnidroidButtonForeground(
-                pressed = lit,
-                label = {},
-                icon = {
-                    val tint = theme.icons(lit.value)
-                    val iconSize = maxWidth * 0.4f
-                    val fontSize = (maxHeight * 0.2f).textUnit()
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.button_fast_forward),
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(iconSize),
-                        )
-                        Text(
-                            text = state.speedLabel,
-                            color = tint,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = fontSize,
-                        )
-                    }
-                },
-            )
-        },
-        background = { OmnidroidControlBackground() },
-    )
-}
-
 /** What the pads' rewind button announces; null while rewind isn't available. */
 @Immutable
 data class RewindButtonState(
@@ -307,9 +227,6 @@ object ComposeTouchLayouts {
 
     /** Host-only: close/open DS lid across different core mappings. */
     const val HOST_KEY_CLOSE_LID = KeyEvent.KEYCODE_BUTTON_3
-
-    /** Host-only: toggle double speed (not sent to core). */
-    const val HOST_KEY_FAST_FORWARD = KeyEvent.KEYCODE_BUTTON_4
 
     /** Host-only: rewind while held (not sent to core). */
     const val HOST_KEY_REWIND = KeyEvent.KEYCODE_BUTTON_5

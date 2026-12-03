@@ -57,7 +57,6 @@ class GameViewModelTouchControls(
     private val systemCoreConfig: SystemCoreConfig,
     private val sharedPreferences: SharedPreferences,
     private val hasTouchScreen: Boolean,
-    private val onFastForward: () -> Unit,
     private val onRewindHold: (Boolean) -> Unit,
 ) : DefaultLifecycleObserver {
     private val touchControlId = MutableStateFlow(TouchControllerID.GB)
@@ -261,13 +260,6 @@ class GameViewModelTouchControls(
     }
 
     private fun handleHostButton(event: InputEvent.Button): Boolean {
-        if (event.id == ComposeTouchLayouts.HOST_KEY_FAST_FORWARD) {
-            if (event.pressed) {
-                playTouchHapticForButton(true)
-                onFastForward()
-            }
-            return true
-        }
         if (event.id == ComposeTouchLayouts.HOST_KEY_REWIND) {
             playTouchHapticForButton(event.pressed)
             onRewindHold(event.pressed)
@@ -314,7 +306,7 @@ class GameViewModelTouchControls(
         }
     }
 
-    private fun playTouchHapticForButton(pressed: Boolean) {
+    fun playTouchHapticForButton(pressed: Boolean) {
         val mode = hapticFeedbackMode.value
         if (mode == HapticFeedbackMode.NONE) return
         if (!pressed && mode != HapticFeedbackMode.PRESS_RELEASE) return

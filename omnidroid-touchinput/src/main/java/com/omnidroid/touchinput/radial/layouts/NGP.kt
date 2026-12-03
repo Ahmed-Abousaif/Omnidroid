@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
@@ -62,7 +61,6 @@ fun PadKitScope.NGPRight(
         },
         secondaryDials = {
             SecondaryButtonStart()
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )
