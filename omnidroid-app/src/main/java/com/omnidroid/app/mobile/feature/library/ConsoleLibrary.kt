@@ -258,6 +258,7 @@ internal fun ConsoleLibrary(
     onFavoriteToggle: (Game, Boolean) -> Unit,
     onBackdropGameChange: (Game?) -> Unit,
     onOpenContinueGame: (Game) -> Unit = onOpenGame,
+    portraitCarouselInLandscape: Boolean = false,
 ) {
     val items = ConsoleItems(games, featured)
     val state = rememberConsoleCarouselState(selection)
@@ -320,8 +321,7 @@ internal fun ConsoleLibrary(
                 (adaptiveSpec.isCompact || maxHeight <= 500.dp) &&
                     (adaptiveSpec.isSquare || carouselRatio <= 1.45f)
 
-            // Small, squarish landscape screens use the portrait carousel without its buttons.
-            if (portrait || isSmallSquarish) {
+            if (portrait || portraitCarouselInLandscape || isSmallSquarish) {
                 ConsolePortraitCarousel(
                     state = state,
                     items = items,
@@ -334,6 +334,7 @@ internal fun ConsoleLibrary(
                     onFavoriteToggle = onFavoriteToggle,
                     onPlay = playSelected,
                     showButtons = portrait,
+                    spreadCovers = !portrait && portraitCarouselInLandscape,
                 )
             } else {
                 ConsoleLandscapeCarousel(
@@ -694,19 +695,38 @@ private fun LandscapeInfoPanel(
 private class PortraitMetrics(
     maxWidth: Dp,
     maxHeight: Dp,
-    showButtons: Boolean = true,
+    showButtons: Boolean,
+    spreadCovers: Boolean,
 ) {
     val buttonGap = if (showButtons) 20.dp else 0.dp
     val buttonArea = if (showButtons) 40.dp + buttonGap else 0.dp
     val verticalPadding = if (showButtons) 32.dp else 24.dp
-    val cardWidth =
+    val fullCardWidth =
         min(
             maxWidth * 0.68f,
             (maxHeight - verticalPadding - buttonArea) * LibraryGameCardAspectRatio,
         ).coerceAtLeast(80.dp)
+    val cardWidth =
+        if (spreadCovers) {
+            (maxWidth * 0.23f).coerceIn(maxOf(80.dp, fullCardWidth * 0.85f), fullCardWidth)
+        } else {
+            fullCardWidth
+        }
     val cardHeight = cardWidth / LibraryGameCardAspectRatio
     val top = ((maxHeight - cardHeight - buttonArea) / 2).coerceAtLeast(0.dp)
-    val step = cardWidth * 0.74f
+    // Leave room at the viewport edges for the scaled, tilted covers as they spread out.
+    val nearSpacing =
+        if (spreadCovers) {
+            (maxWidth / 2 - cardWidth * 0.4f).coerceIn(cardWidth * 0.74f, cardWidth * 0.88f)
+        } else {
+            cardWidth * 0.74f
+        }
+    val farSpacing =
+        if (spreadCovers) {
+            (maxWidth / 2 - nearSpacing - cardWidth * 0.36f).coerceIn(cardWidth * 0.34f, cardWidth * 0.74f)
+        } else {
+            cardWidth * 0.34f
+        }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -722,16 +742,24 @@ private fun ConsolePortraitCarousel(
     onGameLongClick: (Game) -> Unit,
     onFavoriteToggle: (Game, Boolean) -> Unit,
     onPlay: () -> Unit,
-    showButtons: Boolean = true,
+    showButtons: Boolean,
+    spreadCovers: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     // Glow sits outside sharedBounds, so hide it while the cover flies to/from details.
     val coverTransitioning = sharedTransitionScope.isTransitionActive
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val metrics = remember(maxWidth, maxHeight, showButtons) { PortraitMetrics(maxWidth, maxHeight, showButtons) }
-        val first = (selectedIndex - 3).coerceAtLeast(0)
-        val last = (selectedIndex + 3).coerceAtMost(items.count - 1)
-        val stepPx = with(LocalDensity.current) { metrics.step.toPx() }
+        val metrics = remember(maxWidth, maxHeight, showButtons, spreadCovers) {
+            PortraitMetrics(maxWidth, maxHeight, showButtons, spreadCovers)
+        }
+        val neighbors = if (spreadCovers) 4 else 3
+        val first = (selectedIndex - neighbors).coerceAtLeast(0)
+        val last = (selectedIndex + neighbors).coerceAtMost(items.count - 1)
+        val stepPx = with(LocalDensity.current) { metrics.nearSpacing.toPx() }
+        val nearScaleLoss = if (spreadCovers) 0.08f else 0.18f
+        val farScaleLoss = if (spreadCovers) 0.07f else 0.08f
+        val fadeDistance = if (spreadCovers) 3.7f else 2.6f
+        val unselectedDimming = if (spreadCovers) 0.16f else 0.5f
 
         Layout(
             modifier =
@@ -746,6 +774,7 @@ private fun ConsolePortraitCarousel(
                         ConsolePortraitCard(
                             game = game,
                             cardWidth = metrics.cardWidth,
+                            unselectedDimming = unselectedDimming,
                             focus = {
                                 if (coverTransitioning) 0f else state.focusOf(index)
                             },
@@ -780,8 +809,8 @@ private fun ConsolePortraitCarousel(
             val cardH = metrics.cardHeight.roundToPx()
             val left = (constraints.maxWidth - cardW) / 2
             val top = metrics.top.roundToPx()
-            val near = cardW * 0.74f
-            val far = cardW * 0.34f
+            val near = metrics.nearSpacing.toPx()
+            val far = metrics.farSpacing.toPx()
             val camera = 10f * density
             val cards =
                 (if (showButtons) measurables.dropLast(1) else measurables).map {
@@ -801,13 +830,13 @@ private fun ConsolePortraitCarousel(
                     val farPart = (magnitude - 1f).coerceAtLeast(0f)
                     placeable.placeWithLayer(left, top, zIndex = -magnitude) {
                         translationX = sign(distance) * (nearPart * near + farPart * far)
-                        val scale = (1f - 0.18f * nearPart - 0.08f * farPart).coerceAtLeast(0.55f)
+                        val scale = (1f - nearScaleLoss * nearPart - farScaleLoss * farPart).coerceAtLeast(0.55f)
                         scaleX = scale
                         scaleY = scale
                         // Side cards turn their inner edge away, cover-flow style.
                         rotationY = -distance.coerceIn(-1f, 1f) * PORTRAIT_MAX_ROTATION
                         cameraDistance = camera
-                        alpha = (2.6f - magnitude).coerceIn(0f, 1f)
+                        alpha = (fadeDistance - magnitude).coerceIn(0f, 1f)
                     }
                 }
                 button?.place(
@@ -824,6 +853,7 @@ private fun ConsolePortraitCarousel(
 private fun ConsolePortraitCard(
     game: Game?,
     cardWidth: Dp,
+    unselectedDimming: Float,
     focus: () -> Float,
     sharedModifier: Modifier,
     onClick: () -> Unit,
@@ -897,7 +927,7 @@ private fun ConsolePortraitCard(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .graphicsLayer { alpha = (1f - focus()) * 0.5f }
+                    .graphicsLayer { alpha = (1f - focus()) * unselectedDimming }
                     .background(Color.Black),
         )
     }

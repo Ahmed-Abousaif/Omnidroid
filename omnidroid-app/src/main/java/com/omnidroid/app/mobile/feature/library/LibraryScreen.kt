@@ -328,6 +328,7 @@ private fun LibraryGames(
                                 featured = featured,
                                 selection = consoleSelection,
                                 portrait = portrait,
+                                portraitCarouselInLandscape = state.portraitCarouselInLandscape,
                                 showControllerGlyph = requestInitialFocus,
                                 focusRequester = firstItemRequester,
                                 onOpenGame = onGameClick,

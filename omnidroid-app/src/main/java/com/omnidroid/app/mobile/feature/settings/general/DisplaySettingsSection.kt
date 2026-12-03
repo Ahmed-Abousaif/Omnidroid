@@ -108,6 +108,11 @@ private fun DisplayLayoutSettings(navController: NavController) {
             titleRes = R.string.settings_title_console_bar_bottom_landscape,
             subtitleRes = R.string.settings_description_console_bar_bottom_landscape,
         )
+        OmnidroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_portrait_carousel_landscape, false),
+            titleRes = R.string.settings_title_portrait_carousel_landscape,
+            subtitleRes = R.string.settings_description_portrait_carousel_landscape,
+        )
     }
 }
 
