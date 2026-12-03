@@ -33,7 +33,7 @@ class SaveBackupManager(
                 zip.write(manifest().toByteArray())
                 zip.closeEntry()
                 folderMap().forEach { (folder, root) ->
-                    addDirectory(zip, root, folder.remoteName)
+                    addDirectory(zip, root, folder)
                 }
             }
         } ?: throw IllegalStateException("Cannot open export destination")
@@ -257,13 +257,28 @@ class SaveBackupManager(
     private fun addDirectory(
         zip: ZipOutputStream,
         root: File,
-        prefix: String,
+        folder: CloudSaveFolder,
     ) {
-        root.walkTopDown()
+        val walk = root.walkTopDown()
+        val files =
+            if (folder == CloudSaveFolder.SAVES) {
+                val dolphinCacheDirectories = setOf(File(root, "User/Cache"), File(root, "dolphin-emu/User/Cache"))
+                val excludedDirectories = shaderCachePaths.mapTo(mutableSetOf()) { File(root, it) }
+                dolphinCacheDirectories.mapTo(excludedDirectories) { File(it, "Shaders") }
+                walk
+                    .onEnter { it !in excludedDirectories }
+                    .filterNot { file ->
+                        val parent = file.parentFile
+                        file.extension == "uidcache" && parent != null && parent in dolphinCacheDirectories
+                    }
+            } else {
+                walk
+            }
+        files
             .filter { it.isFile && it.length() > 0 }
             .forEach { file ->
-                val relative = file.toRelativeString(root)
-                zip.putNextEntry(ZipEntry("$prefix/$relative"))
+                val relative = file.relativeTo(root).invariantSeparatorsPath
+                zip.putNextEntry(ZipEntry("${folder.remoteName}/$relative"))
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
@@ -277,13 +292,12 @@ class SaveBackupManager(
             CloudSaveFolder.PROFILE to directoriesManager.getProfileDirectory(),
         )
 
-    private fun manifest(): String {
-        return JSONObject()
+    private fun manifest(): String =
+        JSONObject()
             .put("version", 1)
             .put("createdAt", System.currentTimeMillis())
             .put("device", Build.MODEL)
             .toString()
-    }
 
     private fun conflictCopyPath(relativePath: String): String {
         val slash = relativePath.lastIndexOf('/')
@@ -298,6 +312,15 @@ class SaveBackupManager(
     }
 
     companion object {
+        // Some cores put generated shader caches in their save data trees.
+        private val shaderCachePaths =
+            listOf(
+                "Azahar/shaders",
+                "Cemu/cache/shaderCache",
+                "Citra/shaders",
+                "PSP/SYSTEM/CACHE",
+            )
+
         fun suggestedFileName(): String {
             val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
             return "omnidroid-saves-$date.zip"
