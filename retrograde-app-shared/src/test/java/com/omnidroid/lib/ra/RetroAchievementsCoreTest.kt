@@ -127,6 +127,31 @@ class RetroAchievementsCoreTest {
     }
 
     @Test
+    fun serverHardcoreRestrictionAppliesOnlyToTheCurrentSession() {
+        val policy = HardcorePolicy(FakeRaEngine(loaded = true))
+
+        fun startGame(hardcoreUnavailableReason: String? = null) =
+            policy.updateSession(
+                moduleLoaded = true,
+                loggedIn = true,
+                raEnabled = true,
+                coreSupported = true,
+                gameLoaded = true,
+                hardcoreUnavailableReason = hardcoreUnavailableReason,
+            )
+
+        startGame("Hardcore unlocks cannot be earned using this emulator.")
+        assertFalse(policy.isHardcoreActive)
+        assertTrue(policy.sessionState.value.hardcoreRequested)
+        assertEquals(HardcoreDecision.Allowed, policy.canLoadSaveState())
+
+        policy.clearSession()
+        startGame()
+        assertTrue(policy.isHardcoreActive)
+        assertTrue(policy.canLoadSaveState() is HardcoreDecision.Blocked)
+    }
+
+    @Test
     fun saveStateProgressCodecPreservesExactCoreStateAndHandlesLegacyAndCorruptBlobs() {
         val coreState = byteArrayOf(0x01, 0x02, 0x03, 0x7F, 0x55)
         val raProgress = "RCPR_MOCK_PROGRESS_DATA".encodeToByteArray()

@@ -2,6 +2,8 @@ package com.omnidroid.lib.ra
 
 import kotlinx.serialization.Serializable
 
+const val RA_SERVER_WARNING_ID = 101_000_001
+
 data class RaModuleBuildInfo(
     val abiMajor: Int,
     val abiMinor: Int,
@@ -43,6 +45,7 @@ data class RaGameInfo(
     val hash: String,
     val badgeName: String,
     val badgeUrl: String,
+    val hardcoreUnavailableReason: String? = null,
 )
 
 data class RaUserGameSummary(
@@ -75,7 +78,10 @@ data class RaAchievement(
     val badgeName: String,
     val badgeUrl: String,
     val badgeLockedUrl: String,
-)
+) {
+    val blocksHardcore: Boolean
+        get() = id >= RA_SERVER_WARNING_ID && description.startsWith("Hardcore unlocks cannot be earned")
+}
 
 @Serializable
 data class RaAchievementBucket(
@@ -179,6 +185,12 @@ sealed class RaPauseDecision {
 sealed class RetroAchievementsEvent {
     data class AchievementTriggered(
         val achievement: RaAchievement,
+    ) : RetroAchievementsEvent()
+
+    data class ServerWarning(
+        val title: String,
+        val description: String,
+        val badgeUrl: String,
     ) : RetroAchievementsEvent()
 
     data class LeaderboardStarted(

@@ -472,6 +472,7 @@ class BaseGameScreenViewModel(
             hardcoreRequested = hardcoreRequested,
             gameLoaded = false,
             coreSupported = resolution.supported,
+            hardcoreUnavailableReason = null,
         )
         retroGameView.raCoreOptionValidator = { key, value ->
             raCoordinator.hardcorePolicy.canApplyCoreOption(
@@ -514,7 +515,10 @@ class BaseGameScreenViewModel(
                     )
                 loadResult
                     .onSuccess { raGame ->
-                        raCoordinator.hardcorePolicy.updateSession(gameLoaded = true)
+                        raCoordinator.hardcorePolicy.updateSession(
+                            gameLoaded = true,
+                            hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
+                        )
                         raCoordinator.persistGameCache(game.id, raGame)
                     }.onFailure { err ->
                         Timber.w(err, "RetroAchievements identify/load failed for %s", game.title)
@@ -641,6 +645,7 @@ class BaseGameScreenViewModel(
                     filePath = discPath,
                     fileOpenDelegate = prepared.openDelegate,
                 ).onSuccess { raGame ->
+                    hardcorePolicy.updateSession(hardcoreUnavailableReason = raGame.hardcoreUnavailableReason)
                     raCoordinator.persistGameCache(game.id, raGame)
                 }
         }
@@ -648,6 +653,11 @@ class BaseGameScreenViewModel(
 
     fun setHardcoreModeEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            val unavailableReason = raEngine.activeGame.value?.hardcoreUnavailableReason
+            if (enabled && unavailableReason != null) {
+                sideEffects.showToast(unavailableReason)
+                return@launch
+            }
             try {
                 withContext(Dispatchers.IO) {
                     sessionMutationLock.withLock {

@@ -34,10 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,14 +59,15 @@ import com.omnidroid.lib.ra.RaLeaderboardTracker
 import com.omnidroid.lib.ra.RaNotificationPosition
 import com.omnidroid.lib.ra.RetroAchievementsEvent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
 private data class RaBannerNotification(
-    val id: Long,
     val title: String,
     val subtitle: String,
     val badgeUrl: String = "",
@@ -83,9 +84,11 @@ private data class RaBannerNotification(
 fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
     val context = LocalContext.current
     val raEnabled = booleanPreferenceState(R.string.pref_key_ra_enabled, false).value
-    val notificationsEnabled = booleanPreferenceState(R.string.pref_key_ra_notifications, true).value
+    val notificationsEnabled by rememberUpdatedState(
+        booleanPreferenceState(R.string.pref_key_ra_notifications, true).value,
+    )
     val positionKey = stringPreferenceState(R.string.pref_key_ra_notification_position, "top_left").value
-    val soundsEnabled = booleanPreferenceState(R.string.pref_key_ra_sounds, true).value
+    val soundsEnabled by rememberUpdatedState(booleanPreferenceState(R.string.pref_key_ra_sounds, true).value)
 
     val engine = viewModel.raEngine
     val sessionState by viewModel.hardcorePolicy.sessionState.collectAsState()
@@ -93,12 +96,11 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
 
     if (!raEnabled && !sessionState.moduleLoaded) return
 
-    val bannerQueue = remember { mutableStateListOf<RaBannerNotification>() }
+    val bannerQueue = remember(engine) { Channel<RaBannerNotification>(Channel.UNLIMITED) }
     var currentBanner by remember { mutableStateOf<RaBannerNotification?>(null) }
     val activeChallenges = remember { mutableStateMapOf<Int, RaAchievement>() }
     val activeProgress = remember { mutableStateMapOf<Int, RaAchievement>() }
     val activeTrackers = remember { mutableStateMapOf<Int, RaLeaderboardTracker>() }
-    var nextBannerId by remember { mutableStateOf(1L) }
 
     LaunchedEffect(engine) {
         engine.events.collect { event ->
@@ -107,9 +109,8 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                     activeChallenges.remove(event.achievement.id)
                     activeProgress.remove(event.achievement.id)
                     if (notificationsEnabled) {
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title =
                                     context.getString(
                                         R.string.ra_banner_unlocked,
@@ -121,7 +122,7 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                         )
                     }
                     if (soundsEnabled && notificationsEnabled) {
-                        RaSoundPlayer.playUnlockChime()
+                        launch { RaSoundPlayer.playUnlockChime() }
                     }
                 }
 
@@ -138,9 +139,8 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                                 .value
                                 ?.badgeUrl
                                 .orEmpty()
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title =
                                     context.getString(
                                         if (isHardcore) R.string.ra_banner_mastered else R.string.ra_banner_completed,
@@ -152,7 +152,7 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                         )
                     }
                     if (soundsEnabled && notificationsEnabled) {
-                        RaSoundPlayer.playMasteryChime()
+                        launch { RaSoundPlayer.playMasteryChime() }
                     }
                 }
 
@@ -163,9 +163,8 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                                 .value
                                 ?.title
                                 .orEmpty()
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title = context.getString(R.string.ra_banner_subset_completed, event.subset.title),
                                 subtitle = activeTitle,
                                 badgeUrl = event.subset.badgeUrl,
@@ -177,9 +176,8 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
 
                 is RetroAchievementsEvent.LeaderboardSubmitted -> {
                     if (notificationsEnabled) {
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title = event.leaderboard.title,
                                 subtitle = event.leaderboard.description,
                                 isLeaderboard = true,
@@ -195,9 +193,8 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                                 .value
                                 ?.title
                                 .orEmpty()
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title =
                                     context.getString(
                                         R.string.ra_banner_leaderboard_submitted,
@@ -211,11 +208,23 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
                     }
                 }
 
+                is RetroAchievementsEvent.ServerWarning -> {
+                    if (notificationsEnabled) {
+                        bannerQueue.trySend(
+                            RaBannerNotification(
+                                title = event.title,
+                                subtitle = event.description,
+                                badgeUrl = event.badgeUrl,
+                                isError = true,
+                            ),
+                        )
+                    }
+                }
+
                 is RetroAchievementsEvent.ServerError -> {
                     if (notificationsEnabled) {
-                        bannerQueue.add(
+                        bannerQueue.trySend(
                             RaBannerNotification(
-                                id = nextBannerId++,
                                 title = "RetroAchievements (${event.error.api})",
                                 subtitle = event.error.errorMessage,
                                 isError = true,
@@ -267,10 +276,10 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
         }
     }
 
-    LaunchedEffect(bannerQueue.size, currentBanner) {
-        if (currentBanner == null && bannerQueue.isNotEmpty()) {
-            val next = bannerQueue.removeAt(0)
-            currentBanner = next
+    LaunchedEffect(bannerQueue) {
+        for (banner in bannerQueue) {
+            if (!notificationsEnabled) continue
+            currentBanner = banner
             delay(3600L)
             currentBanner = null
             delay(180L)
