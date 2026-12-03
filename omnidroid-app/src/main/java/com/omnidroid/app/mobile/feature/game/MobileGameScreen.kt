@@ -76,6 +76,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
+import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
@@ -92,8 +93,6 @@ import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.OmnidroidPadTheme
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
-import com.omnidroid.touchinput.radial.layouts.shared.FastForwardButtonState
-import com.omnidroid.touchinput.radial.layouts.shared.LocalFastForwardButtonState
 import com.omnidroid.touchinput.radial.layouts.shared.LocalRewindButtonState
 import com.omnidroid.touchinput.radial.layouts.shared.RewindButtonState
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
@@ -140,7 +139,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     Id.Key(ComposeTouchLayouts.HOST_KEY_SCREEN_LAYOUT),
                     Id.Key(ComposeTouchLayouts.HOST_KEY_HIDE_PADS),
                     Id.Key(ComposeTouchLayouts.HOST_KEY_CLOSE_LID),
-                    Id.Key(ComposeTouchLayouts.HOST_KEY_FAST_FORWARD),
                     Id.Key(ComposeTouchLayouts.HOST_KEY_REWIND),
                 )
             }
@@ -169,9 +167,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val tiltSimulatedStates = viewModel.getSimulatedTiltEvents().collectAsState(InputState())
         val tiltSimulatedControls = remember { derivedStateOf { tiltConfiguration.value.controlIds() } }
 
-        val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
-        val speedLabel = stringResource(com.omnidroid.R.string.game_playback_speed, frameSpeed)
-        val toggleLabel = stringResource(com.omnidroid.R.string.game_toggle_double_speed)
         val rewindState by viewModel.rewind.state.collectAsState()
         val raState by viewModel.hardcorePolicy.sessionState.collectAsState()
         val rewindLabel = stringResource(com.omnidroid.R.string.rewind_hold)
@@ -184,14 +179,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             // The button can vanish mid-hold (snapshots run out, pads hidden); never leave rewind held.
             DisposableEffect(viewModel) { onDispose { viewModel.rewind.hold(false) } }
         }
-        val fastForwardButton =
-            remember(viewModel.system.fastForwardSupport, speedLabel, frameSpeed, toggleLabel) {
-                if (viewModel.system.fastForwardSupport) {
-                    FastForwardButtonState(speedLabel, frameSpeed > 1, toggleLabel)
-                } else {
-                    null
-                }
-            }
 
         val touchGamePads = currentControllerConfig?.getTouchControllerConfig()
         val leftGamePad = touchGamePads?.leftComposable
@@ -343,7 +330,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 if (isVisible) {
                     CompositionLocalProvider(
                         LocalOmnidroidPadTheme provides padTheme,
-                        LocalFastForwardButtonState provides fastForwardButton,
                         LocalRewindButtonState provides rewindButton,
                     ) {
                         // Portrait pads sit on a glass panel. Landscape pads are drawn straight over
@@ -414,6 +400,19 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 .value
 
         if (!isLoading) {
+            if (isVisible && viewModel.system.fastForwardSupport) {
+                val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
+                // Outside PadKit so a tap here never reaches a pad or the emulated touchscreen.
+                GameSpeedButton(
+                    frameSpeed = frameSpeed,
+                    onToggle = viewModel::toggleDoubleSpeed,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .hugDisplayCutout(WindowInsetsSides.Top + WindowInsetsSides.End, CutoutClearance.InGame)
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
             LegacyInputPanel(viewModel.system.id, retroViewState.value, Modifier.align(Alignment.TopCenter))
             RaOverlayHost(viewModel = viewModel)
         }

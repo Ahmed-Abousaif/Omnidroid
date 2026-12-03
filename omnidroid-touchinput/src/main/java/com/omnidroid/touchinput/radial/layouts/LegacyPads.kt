@@ -9,7 +9,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
@@ -136,7 +135,6 @@ fun PadKitScope.LegacyPadRight(
                     },
             )
             SecondaryButtonStart(position = 2)
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

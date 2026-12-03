@@ -8,7 +8,6 @@ import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL2
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
@@ -94,7 +93,6 @@ fun PadKitScope.PSXRight(
             SecondaryButtonR1()
             SecondaryButtonR2()
             SecondaryButtonStart(position = 2)
-            SecondaryButtonFastForward(positionDegrees = 150f)
             SecondaryButtonMenu(settings)
         },
     )

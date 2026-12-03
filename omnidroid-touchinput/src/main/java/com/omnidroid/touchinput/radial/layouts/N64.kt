@@ -9,7 +9,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
@@ -84,7 +83,6 @@ fun PadKitScope.N64Right(
                 allowDiagonals = false,
                 foreground = { OmnidroidCrossForegroundAlternate(it) },
             )
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )

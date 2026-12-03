@@ -9,7 +9,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlButton
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlCross
 import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
@@ -76,7 +75,6 @@ fun PadKitScope.Genesis6Right(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
                 label = "Z",
             )
-            SecondaryButtonFastForward(positionDegrees = 120f)
             SecondaryButtonMenu(settings)
         },
     )

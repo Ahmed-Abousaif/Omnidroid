@@ -10,7 +10,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogRight
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonFastForward
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL2
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
@@ -112,7 +111,6 @@ fun PadKitScope.WiiClassicRight(
             SecondaryButtonR2()
             SecondaryButtonStart(position = 2)
             SecondaryAnalogRight()
-            SecondaryButtonFastForward(positionDegrees = 150f)
             SecondaryButtonMenu(settings)
         },
     )
@@ -188,7 +186,6 @@ fun PadKitScope.WiiRemoteRight(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
                 label = "+",
             )
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )
@@ -253,7 +250,6 @@ fun PadKitScope.WiiSidewaysRight(
                 id = Id.Key(KeyEvent.KEYCODE_BUTTON_START),
                 label = "+",
             )
-            SecondaryButtonFastForward()
             SecondaryButtonMenu(settings)
         },
     )
