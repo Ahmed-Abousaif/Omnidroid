@@ -4,7 +4,7 @@ The first version shows the Omnidroid icon and a welcome message on each support
 
 ## Ownership and discovery
 
-`DisplayClient` registers application lifecycle callbacks in both the main and `:game` processes. While primary activities are visible, a lightweight process-local display listener watches for connections and disconnections. The client binds to the non-exported main-process `DisplaySessionService` only when an accessible display exists outside its primary activities. Messenger messages describe the client's visible display IDs and foreground state. The service owns detailed discovery, output windows, and the state published to clients. Helper output activities never count as primary app usage.
+`DisplayClient` registers application lifecycle callbacks in both the main and `:game` processes. While primary activities are visible, a lightweight process-local display listener watches for connections and disconnections. The client binds to the non-exported main-process `DisplaySessionService` only when an accessible non-default display exists outside its primary activities. Messenger messages describe the client's visible display IDs and foreground state. The service owns detailed discovery, output windows, and the state published to clients. Helper output activities never count as primary app usage.
 
 The service has one output per display. A short lifecycle handoff delay avoids unnecessary dismissal between activities. Binder death removes abandoned clients. When no primary activity is foreground, output is dismissed. No placeholder wake lock or foreground service is used. A game client keeps the main-process coordinator available during gameplay only when extra displays are connected.
 
@@ -21,6 +21,7 @@ The Displays dialog remains ready on a single-screen device, and changing its au
 ## Output policy
 
 - Exclude all displays containing visible primary Omnidroid activities, including a non-default display.
+- Reserve Android's default display for the system and normal app windows, including the Samsung DeX touchpad while Omnidroid runs on an external screen.
 - Prefer a non-focusable, non-touchable `Presentation` when advertised and allowed.
 - When a presentation cannot be used, consider a non-exported helper activity only on Android 10 or newer with secondary-activity support and a positive launch-permission check. Older systems retain presentation support.
 - Launch helper activities from a foreground activity, in a separate task, with a display-specific launch option. Validate the actual display on arrival. A session token rejects stale acknowledgments; a timeout handles missing acknowledgments. Close the helper if it takes focus or interrupts the original activity. Report unavailable instead of automatically looping.
@@ -35,7 +36,7 @@ The automatic-output setting uses the app's existing Harmony preferences, allowi
 
 The library's Displays control reports actual output state and offers an automatic switch, per-display Show/Hide/Retry, and Connection settings. Hiding output does not disconnect a system route. Connection settings are handled by Android; Omnidroid does not silently disconnect TVs.
 
-Thor presentation panels and compatible TVs use presentation output. Pocket DS configurations can use either output path according to advertised capabilities and actual results. If the main app is placed on the bottom screen, output on the other screen is attempted only where Android permits it.
+Thor presentation panels and compatible TVs use presentation output. Pocket DS configurations can use either output path according to advertised capabilities and actual results. If the main app is placed on the bottom screen, the other screen can show the welcome message when Android exposes it as an eligible non-default display.
 
 A TV connection must expose an independently usable Android display to receive different content. Mirroring-only connections retain system mirroring. A Google Cast receiver is not automatically an Android secondary display; a dedicated sender/receiver integration is outside this version.
 

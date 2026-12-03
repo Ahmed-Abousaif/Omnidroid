@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.displays
 
+import android.view.Display
+
 /** Facts are deliberately independent of device model names and touchscreen assumptions. */
 data class DisplayFacts(
     val id: Int,
@@ -36,10 +38,16 @@ data class DisplaysState(
 
 /** Pure policy: an advertised capability is only a candidate, never a successful output. */
 object DisplayPolicy {
+    // Leave the default display available for system input such as the DeX touchpad.
+    private fun isOutputTarget(
+        id: Int,
+        hostDisplays: Set<Int>,
+    ): Boolean = id != Display.DEFAULT_DISPLAY && id !in hostDisplays
+
     fun needsCoordinator(
         displayIds: Set<Int>,
         hostDisplays: Set<Int>,
-    ): Boolean = hostDisplays.isNotEmpty() && displayIds.any { it !in hostDisplays }
+    ): Boolean = hostDisplays.isNotEmpty() && displayIds.any { isOutputTarget(it, hostDisplays) }
 
     fun evaluate(
         facts: DisplayFacts,
@@ -50,7 +58,7 @@ object DisplayPolicy {
         showing: Boolean,
         failed: Boolean,
     ): DisplayEntry? {
-        if (facts.id in hostDisplays) return null
+        if (!isOutputTarget(facts.id, hostDisplays)) return null
         val output =
             when {
                 facts.presentation -> DisplayOutput.PRESENTATION
