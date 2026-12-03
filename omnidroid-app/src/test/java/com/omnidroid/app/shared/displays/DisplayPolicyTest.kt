@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.displays
 
+import android.view.Display
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,7 +16,18 @@ class DisplayPolicyTest {
 
     @Test fun anotherAvailableDisplayActivatesTheCoordinator() {
         assertTrue(DisplayPolicy.needsCoordinator(setOf(0, 7), setOf(0)))
-        assertTrue(DisplayPolicy.needsCoordinator(setOf(0, 7), setOf(7)))
+        assertTrue(DisplayPolicy.needsCoordinator(setOf(0, 7, 8), setOf(7)))
+    }
+
+    @Test fun externalHostDoesNotUseTheDefaultDisplayForOutput() {
+        val phoneDisplay = Display.DEFAULT_DISPLAY
+        val externalDisplay = 7
+        val hosts = setOf(externalDisplay)
+
+        assertFalse(DisplayPolicy.needsCoordinator(setOf(phoneDisplay, externalDisplay), hosts))
+        assertNull(evaluate(display(phoneDisplay, presentation = false, activity = true), hosts = hosts))
+        assertNull(evaluate(display(phoneDisplay, presentation = true, activity = true), hosts = hosts))
+        assertEquals(DisplayOutput.ACTIVITY, evaluate(display(8, false, true), hosts = hosts)?.output)
     }
 
     @Test fun backgroundOrFullyOccupiedDisplaysDoNotNeedACoordinator() {
@@ -28,7 +40,17 @@ class DisplayPolicyTest {
         presentation: Boolean = true,
         activity: Boolean = false,
     ) = DisplayFacts(
-        id, "Screen $id", 1080, 1240, 320, 0, 0, true, presentation, false, activity,
+        id = id,
+        name = "Screen $id",
+        width = 1080,
+        height = 1240,
+        densityDpi = 320,
+        rotation = 0,
+        flags = 0,
+        awake = true,
+        presentation = presentation,
+        privateDisplay = false,
+        activityAllowed = activity,
     )
 
     private fun evaluate(
@@ -45,7 +67,6 @@ class DisplayPolicyTest {
         assertNull(evaluate(display(7), hosts = setOf(7)))
         assertNull(evaluate(display(0), hosts = setOf(0)))
         assertNull(evaluate(display(7), hosts = setOf(0, 7)))
-        assertEquals(DisplayOutput.ACTIVITY, evaluate(display(0, false, true), hosts = setOf(7))?.output)
     }
 
     @Test fun presentationAndActivityDisplaysCanCoexist() {
@@ -89,6 +110,6 @@ class DisplayPolicyTest {
         assertEquals(DisplayStatus.SLEEPING, evaluate(sleeping)?.status)
         assertEquals(DisplayStatus.READY, evaluate(sleeping.copy(awake = true))?.status)
         assertNull(evaluate(sleeping.copy(awake = true), hosts = setOf(1)))
-        assertEquals(DisplayStatus.READY, evaluate(display(0), hosts = setOf(1))?.status)
+        assertEquals(DisplayStatus.READY, evaluate(display(2), hosts = setOf(1))?.status)
     }
 }
