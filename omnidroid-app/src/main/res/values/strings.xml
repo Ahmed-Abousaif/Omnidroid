@@ -402,6 +402,8 @@
     <string name="settings_section_startup">Startup</string>
     <string name="settings_title_startup_destination">Startup screen</string>
     <string name="settings_description_startup_destination">What Omnidroid shows when it opens</string>
+    <string name="settings_title_resume_last_game_on_launch">Resume last game</string>
+    <string name="settings_description_resume_last_game_on_launch">When Omnidroid starts, it opens straight into the game you played last. Quit the game to reach your library.</string>
     <string name="settings_startup_full_library">Full library</string>
     <string name="settings_startup_favorites">Favorites</string>
     <string name="settings_action_set_startup">Set as startup screen</string>

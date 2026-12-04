@@ -71,6 +71,8 @@ class SettingsManager(
 
     suspend fun enableImmersiveMode() = booleanPreference(R.string.pref_key_enable_immersive_mode, false)
 
+    suspend fun resumeLastGameOnLaunch() = booleanPreference(R.string.pref_key_resume_last_game_on_launch, false)
+
     suspend fun cacheSizeBytes() =
         stringPreference(
             R.string.pref_key_max_cache_size,
