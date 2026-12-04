@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.covers
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.imageLoader
@@ -10,7 +11,6 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
-import com.omnidroid.common.drawable.TextDrawable
 import com.omnidroid.common.graphics.ColorUtils
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.metadata.libretrodb.CoverSearcher
@@ -287,7 +287,7 @@ object CoverUtils {
         }
     }
 
-    fun getFallbackDrawable(game: Game) = TextDrawable(computeTitle(game), computeColor(game))
+    fun getFallbackDrawable(game: Game): Drawable = MountainCoverDrawable(game.displayName, game.fileUri.hashCode())
 
     fun getFallbackRemoteUrl(game: Game): String {
         val color = Integer.toHexString(computeColor(game)).substring(2)

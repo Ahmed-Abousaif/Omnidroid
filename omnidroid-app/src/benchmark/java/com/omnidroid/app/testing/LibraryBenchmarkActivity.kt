@@ -31,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.omnidroid.app.mobile.feature.library.ConsoleBackdrop
+import com.omnidroid.app.mobile.feature.library.ConsoleCarouselStyle
 import com.omnidroid.app.mobile.feature.library.ConsoleLibrary
 import com.omnidroid.app.mobile.feature.library.LibraryLayout
 import com.omnidroid.app.mobile.feature.library.LibraryPagedContent
@@ -119,7 +120,7 @@ private fun BenchmarkLibrary(fixtures: List<Game>, layout: LibraryLayout) {
                                     games = games,
                                     featured = fixtures.first(),
                                     selection = selection,
-                                    portrait = false,
+                                    carouselStyle = ConsoleCarouselStyle.SCROLL,
                                     showControllerGlyph = false,
                                     focusRequester = focusRequester,
                                     onOpenGame = {}, onPlayGame = {}, onGameLongClick = {},

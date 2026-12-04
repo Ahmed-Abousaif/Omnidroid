@@ -71,7 +71,7 @@ class LibraryViewModel(
         val selectedSystemGameCount: Int? = null,
         val startupFilter: LibraryFilter = LibraryFilter.All,
         val consoleBarBottomInLandscape: Boolean = false,
-        val portraitCarouselInLandscape: Boolean = false,
+        val carouselStyle: ConsoleCarouselStyle = ConsoleCarouselStyle.default,
     )
 
     private data class LibraryChrome(
@@ -87,17 +87,17 @@ class LibraryViewModel(
         val listZoom: Int,
         val layout: LibraryLayout,
         val sort: LibrarySort,
-        val landscapeOptions: LandscapeDisplayOptions,
+        val displayOptions: LibraryDisplayOptions,
     )
 
-    private data class LandscapeDisplayOptions(
+    private data class LibraryDisplayOptions(
         val consoleBarBottomInLandscape: Boolean,
-        val portraitCarouselInLandscape: Boolean,
+        val carouselStyle: ConsoleCarouselStyle,
     )
 
     private val preferences = SharedPreferencesHelper.getSharedPreferences(appContext)
     private val consoleBarBottomKey = appContext.getString(R.string.pref_key_console_bar_bottom_landscape)
-    private val portraitCarouselKey = appContext.getString(R.string.pref_key_portrait_carousel_landscape)
+    private val carouselStyleKey = appContext.getString(R.string.pref_key_console_carousel_style)
     private val startupFilterFlow = startupStore.observe()
     private val filterFlow = MutableStateFlow(startupStore.get())
     private val searchQueryFlow = MutableStateFlow("")
@@ -106,10 +106,10 @@ class LibraryViewModel(
     private val listZoomFlow = MutableStateFlow(readListZoom())
     private val layoutFlow = MutableStateFlow(readLayout())
     private val sortFlow = MutableStateFlow(readSort())
-    private val landscapeOptionsFlow = MutableStateFlow(readLandscapeDisplayOptions())
+    private val displayOptionsFlow = MutableStateFlow(readDisplayOptions())
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == consoleBarBottomKey || key == portraitCarouselKey || key == null) {
-            landscapeOptionsFlow.value = readLandscapeDisplayOptions()
+        if (key == consoleBarBottomKey || key == carouselStyleKey || key == null) {
+            displayOptionsFlow.value = readDisplayOptions()
         }
     }
     private val syncProgressFlow = SyncProgressTracker.progress
@@ -119,9 +119,9 @@ class LibraryViewModel(
             listZoomFlow,
             layoutFlow,
             sortFlow,
-            landscapeOptionsFlow,
-        ) { zoom, listZoom, layout, sort, landscapeOptions ->
-            LibraryPresentation(zoom, listZoom, layout, sort, landscapeOptions)
+            displayOptionsFlow,
+        ) { zoom, listZoom, layout, sort, displayOptions ->
+            LibraryPresentation(zoom, listZoom, layout, sort, displayOptions)
         }
     private val libraryOperationInProgress =
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
@@ -180,8 +180,8 @@ class LibraryViewModel(
                 sort = chrome.presentation.sort,
                 selectedSystemGameCount = selectedCount,
                 startupFilter = chrome.startupFilter,
-                consoleBarBottomInLandscape = chrome.presentation.landscapeOptions.consoleBarBottomInLandscape,
-                portraitCarouselInLandscape = chrome.presentation.landscapeOptions.portraitCarouselInLandscape,
+                consoleBarBottomInLandscape = chrome.presentation.displayOptions.consoleBarBottomInLandscape,
+                carouselStyle = chrome.presentation.displayOptions.carouselStyle,
             )
         }.stateIn(
             viewModelScope,
@@ -193,8 +193,8 @@ class LibraryViewModel(
                 sort = sortFlow.value,
                 filter = filterFlow.value,
                 startupFilter = startupStore.get(),
-                consoleBarBottomInLandscape = landscapeOptionsFlow.value.consoleBarBottomInLandscape,
-                portraitCarouselInLandscape = landscapeOptionsFlow.value.portraitCarouselInLandscape,
+                consoleBarBottomInLandscape = displayOptionsFlow.value.consoleBarBottomInLandscape,
+                carouselStyle = displayOptionsFlow.value.carouselStyle,
             ),
         )
 
@@ -394,10 +394,10 @@ class LibraryViewModel(
 
     private fun LibraryFilter.System.systemIds() = metaSystemID.systemIDs.map { it.dbname }
 
-    private fun readLandscapeDisplayOptions() =
-        LandscapeDisplayOptions(
+    private fun readDisplayOptions() =
+        LibraryDisplayOptions(
             consoleBarBottomInLandscape = preferences.getBoolean(consoleBarBottomKey, false),
-            portraitCarouselInLandscape = preferences.getBoolean(portraitCarouselKey, false),
+            carouselStyle = ConsoleCarouselStyle.fromPreference(preferences.getString(carouselStyleKey, null)),
         )
 
     companion object {
@@ -414,6 +414,19 @@ enum class LibraryLayout {
     CONSOLE,
     GRID,
     LIST,
+}
+
+enum class ConsoleCarouselStyle(val preferenceValue: String, val titleRes: Int) {
+    FLIP("flip", R.string.settings_carousel_style_flip),
+    SCROLL("scroll", R.string.settings_carousel_style_scroll),
+    ;
+
+    companion object {
+        val default = SCROLL
+
+        fun fromPreference(value: String?): ConsoleCarouselStyle =
+            entries.firstOrNull { it.preferenceValue == value } ?: default
+    }
 }
 
 enum class LibrarySort(val order: GameOrder) {

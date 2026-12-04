@@ -6,6 +6,12 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v3.6.0
+
+- Added mountain cover art for games with missing or unreadable artwork. Each game gets a consistent variation of the sky gradient, sun or moon, and layered mountain silhouette, with its title across up to two lines at the top. The library shares seven cached backgrounds.
+- Added a **Carousel style** choice under Display settings that applies in portrait and landscape. **Scroll**, the default, uses upright covers and game actions, with the selected game centered in portrait. **Flip** centers the selected cover among angled neighbors and hides the action buttons.
+- Fixed library scanning for compressed PSP and PS2 `.cso` disc images by decoding raw DEFLATE blocks correctly. A rescan can now find games that were previously skipped. ([#137](https://github.com/Ahmed-Abousaif/Omnidroid/issues/137), [#138](https://github.com/Ahmed-Abousaif/Omnidroid/pull/138), [@zirus23](https://github.com/zirus23))
+
 ### v3.5.5
 
 - Moved fast-forward off every on-screen gamepad into a translucent **Speed** pill in the top corner. On supported consoles, the pill shows the current speed and switches between 1× and 2× with one tap ([#136](https://github.com/Ahmed-Abousaif/Omnidroid/pull/136)).

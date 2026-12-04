@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.library.ConsoleCarouselStyle
 import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
 import com.omnidroid.app.mobile.feature.library.StartupDestinationPickerDialog
 import com.omnidroid.app.mobile.feature.library.startupDestinationLabel
@@ -108,10 +109,16 @@ private fun DisplayLayoutSettings(navController: NavController) {
             titleRes = R.string.settings_title_console_bar_bottom_landscape,
             subtitleRes = R.string.settings_description_console_bar_bottom_landscape,
         )
-        OmnidroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_portrait_carousel_landscape, false),
-            titleRes = R.string.settings_title_portrait_carousel_landscape,
-            subtitleRes = R.string.settings_description_portrait_carousel_landscape,
+        val carouselStyles = ConsoleCarouselStyle.entries
+        OmnidroidSettingsSegmented(
+            state =
+                indexPreferenceState(
+                    R.string.pref_key_console_carousel_style,
+                    ConsoleCarouselStyle.default.preferenceValue,
+                    carouselStyles.map { it.preferenceValue },
+                ),
+            titleRes = R.string.settings_title_carousel_style,
+            items = carouselStyles.map { stringResource(it.titleRes) },
         )
     }
 }
