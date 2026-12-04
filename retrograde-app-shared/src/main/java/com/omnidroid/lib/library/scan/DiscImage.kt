@@ -283,7 +283,8 @@ internal object CsoImage {
         return if (lz4) {
             if (Lz4.decompress(compressed, out)) out else null
         } else {
-            val inflater = Inflater(false)
+            // CSO blocks use raw DEFLATE without a zlib header.
+            val inflater = Inflater(true)
             try {
                 inflater.setInput(compressed)
                 var filled = 0
