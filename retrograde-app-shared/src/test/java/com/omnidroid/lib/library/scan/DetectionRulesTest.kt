@@ -9,6 +9,8 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -61,6 +63,32 @@ class DetectionRulesTest {
         val hit = DiscIdentifier.identify(DiscImages.userSectors(source, DiscImages.layout(source)))
         assertEquals(SystemID.PS2, hit?.system)
         assertEquals("SLUS-20002", hit?.serial)
+    }
+
+    @Test
+    fun compressedCsoIsDetectedAsPsp() {
+        val image = ByteArray(17 * 2048)
+        val pvd = 16 * 2048
+        image[pvd] = 1
+        "CD001".toByteArray().copyInto(image, pvd + 1)
+        image[pvd + 6] = 1
+        "PSP GAME".toByteArray().copyInto(image, pvd + 8)
+        val cso = csoImage(image)
+
+        val result = DetectionRules.identify(ScanInput("game.cso", cso.size.toLong(), null, { ByteArraySource(cso) }))
+
+        assertEquals(SystemID.PSP, (result as Detection.Ready).system)
+    }
+
+    @Test
+    fun compressedCsoIsDetectedAsPs2AndKeepsItsSerial() {
+        val cso = csoImage(playstationImage("BOOT2 = cdrom0:\\SLUS_200.02;1\n"))
+
+        val result = DetectionRules.identify(ScanInput("game.cso", cso.size.toLong(), null, { ByteArraySource(cso) }))
+
+        val ready = result as Detection.Ready
+        assertEquals(SystemID.PS2, ready.system)
+        assertEquals("SLUS-20002", ready.key?.value)
     }
 
     @Test
@@ -381,6 +409,32 @@ class DetectionRulesTest {
         assertEquals(SystemID.PSX, ready.system)
         assertEquals("SLUS-00594", ready.key?.value)
         assertEquals("Final Fantasy VII (USA).iso", ready.archiveEntry)
+    }
+
+    private fun csoImage(image: ByteArray): ByteArray {
+        val blockSize = 2048
+        val blockCount = image.size / blockSize
+        val headerSize = 24
+        val header = ByteArray(headerSize + (blockCount + 1) * 4)
+        "CISO".toByteArray().copyInto(header)
+        putLe32(header, 4, headerSize)
+        putLe32(header, 8, image.size)
+        putLe32(header, 16, blockSize)
+        header[20] = 1
+
+        val data = ByteArrayOutputStream()
+        val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+        try {
+            repeat(blockCount) { block ->
+                putLe32(header, headerSize + block * 4, header.size + data.size())
+                deflater.reset()
+                DeflaterOutputStream(data, deflater).use { it.write(image, block * blockSize, blockSize) }
+            }
+        } finally {
+            deflater.end()
+        }
+        putLe32(header, headerSize + blockCount * 4, header.size + data.size())
+        return header + data.toByteArray()
     }
 
     private fun playstationImage(config: String): ByteArray {
