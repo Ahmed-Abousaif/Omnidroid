@@ -44,6 +44,9 @@
     <string name="setting_gambatte_gb_internal_palette">Internal palette</string>
     <string name="setting_gambatte_mix_frames">LCD ghosting</string>
     <string name="setting_gambatte_dark_filter_level">Darken screen</string>
+    <string name="setting_smooth_sound">Smooth sound</string>
+    <string name="value_smooth_sound_on">On</string>
+    <string name="value_smooth_sound_off">Off</string>
     <string name="setting_gambatte_gbc_color_correction">Color correction</string>
     <string name="setting_mgba_solar_sensor_level">Solar sensor level</string>
     <string name="setting_mgba_interframe_blending">LCD ghosting</string>

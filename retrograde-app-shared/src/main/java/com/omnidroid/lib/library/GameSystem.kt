@@ -52,6 +52,22 @@ data class GameSystem(
             }
 
     companion object {
+        private val gambatteSmoothSound =
+            ExposedSetting(
+                "omnidroid_gambatte_smooth_sound",
+                R.string.setting_smooth_sound,
+                arrayListOf(
+                    ExposedSetting.Value("on", R.string.value_smooth_sound_on),
+                    ExposedSetting.Value("off", R.string.value_smooth_sound_off),
+                ),
+            )
+
+        private val gambatteAudioDefaults =
+            listOf(
+                CoreVariable("gambatte_audio_resampler", "sinc"),
+                CoreVariable(gambatteSmoothSound.key, "on"),
+            )
+
         private fun gearsystemConfig(
             handheld: Boolean = false,
             sg1000: Boolean = false,
@@ -674,6 +690,7 @@ data class GameSystem(
                             CoreID.GAMBATTE,
                             exposedSettings =
                                 listOf(
+                                    gambatteSmoothSound,
                                     ExposedSetting(
                                         "gambatte_gb_colorization",
                                         R.string.setting_gambatte_gb_colorization,
@@ -713,7 +730,7 @@ data class GameSystem(
                                 listOf(
                                     CoreVariable("gambatte_gb_colorization", "internal"),
                                     CoreVariable("gambatte_gb_internal_palette", "GB - Pocket"),
-                                ),
+                                ) + gambatteAudioDefaults,
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GB),
@@ -732,6 +749,7 @@ data class GameSystem(
                             CoreID.GAMBATTE,
                             exposedSettings =
                                 listOf(
+                                    gambatteSmoothSound,
                                     ExposedSetting(
                                         "gambatte_mix_frames",
                                         R.string.setting_gambatte_mix_frames,
@@ -777,7 +795,7 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("gambatte_gbc_color_correction", "disabled"),
-                                ),
+                                ) + gambatteAudioDefaults,
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GB),
@@ -796,6 +814,7 @@ data class GameSystem(
                             CoreID.MGBA,
                             exposedSettings =
                                 listOf(
+                                    ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
                                     ExposedSetting(
                                         "mgba_solar_sensor_level",
                                         R.string.setting_mgba_solar_sensor_level,
@@ -847,6 +866,11 @@ data class GameSystem(
                                             ),
                                         ),
                                     ),
+                                ),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
                                 ),
                             rumbleSupported = true,
                             controllerConfigs =

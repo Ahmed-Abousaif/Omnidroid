@@ -520,68 +520,67 @@ private fun RaTrackerPill(tracker: RaLeaderboardTracker) {
 private object RaSoundPlayer {
     private const val SAMPLE_RATE = 22050
 
-    suspend fun playUnlockChime() =
-        playNotes(
-            floatArrayOf(587.33f, 880.00f),
-            durationMsPerNote = 110,
-        )
+    private val unlockChime by lazy { renderNotes(floatArrayOf(587.33f, 880.00f), 110) }
+    private val masteryChime by lazy { renderNotes(floatArrayOf(523.25f, 659.25f, 783.99f, 1046.50f), 105) }
+    private val audioAttributes =
+        AudioAttributes
+            .Builder()
+            .setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+    private val audioFormat =
+        AudioFormat
+            .Builder()
+            .setSampleRate(SAMPLE_RATE)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .build()
 
-    suspend fun playMasteryChime() =
-        playNotes(
-            floatArrayOf(523.25f, 659.25f, 783.99f, 1046.50f),
-            durationMsPerNote = 105,
-        )
+    suspend fun playUnlockChime() = withContext(Dispatchers.Default) { play(unlockChime) }
 
-    private suspend fun playNotes(
+    suspend fun playMasteryChime() = withContext(Dispatchers.Default) { play(masteryChime) }
+
+    private fun renderNotes(
         freqs: FloatArray,
         durationMsPerNote: Int,
-    ) = withContext(Dispatchers.Default) {
-        runCatching {
-            val samplesPerNote = (SAMPLE_RATE * durationMsPerNote) / 1000
-            val pcm = ShortArray(samplesPerNote * freqs.size)
-            for (n in freqs.indices) {
-                val freq = freqs[n]
-                val base = n * samplesPerNote
-                for (i in 0 until samplesPerNote) {
-                    val t = i.toFloat() / SAMPLE_RATE
-                    val env = exp(-4.5f * (i.toFloat() / samplesPerNote))
-                    val wave = sin(2.0 * PI * freq * t)
-                    pcm[base + i] = (wave * env * 9000.0).toInt().coerceIn(-32767, 32767).toShort()
-                }
+    ): ShortArray {
+        val samplesPerNote = SAMPLE_RATE * durationMsPerNote / 1000
+        val decay = exp(-4.5 / samplesPerNote)
+        val pcm = ShortArray(samplesPerNote * freqs.size)
+        for (n in freqs.indices) {
+            val phaseStep = 2.0 * PI * freqs[n] / SAMPLE_RATE
+            val base = n * samplesPerNote
+            var amplitude = 9000.0
+            for (i in 0 until samplesPerNote) {
+                pcm[base + i] = (sin(phaseStep * i) * amplitude).toInt().toShort()
+                amplitude *= decay
             }
-            val rawMinBuf =
-                AudioTrack.getMinBufferSize(
-                    SAMPLE_RATE,
-                    AudioFormat.CHANNEL_OUT_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                )
-            val minBuf = rawMinBuf.coerceAtLeast(pcm.size * 2)
-            val audioAttrs =
-                AudioAttributes
-                    .Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            val audioFmt =
-                AudioFormat
-                    .Builder()
-                    .setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .build()
+        }
+        return pcm
+    }
+
+    private suspend fun play(pcm: ShortArray) {
+        try {
             val track =
                 AudioTrack
                     .Builder()
-                    .setAudioAttributes(audioAttrs)
-                    .setAudioFormat(audioFmt)
-                    .setBufferSizeInBytes(minBuf)
+                    .setAudioAttributes(audioAttributes)
+                    .setAudioFormat(audioFormat)
+                    .setBufferSizeInBytes(pcm.size * Short.SIZE_BYTES)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
-            track.write(pcm, 0, pcm.size)
-            track.play()
-            delay((freqs.size * durationMsPerNote + 80).toLong())
-            runCatching { track.stop() }
-            track.release()
+            try {
+                if (track.write(pcm, 0, pcm.size) == pcm.size) {
+                    track.play()
+                    delay(pcm.size * 1000L / SAMPLE_RATE + 80)
+                }
+            } finally {
+                track.release()
+            }
+        } catch (_: IllegalArgumentException) {
+            // Audio configuration can be rejected by the device.
+        } catch (_: IllegalStateException) {
+            // The output route can disappear while a chime is playing.
         }
     }
 }
