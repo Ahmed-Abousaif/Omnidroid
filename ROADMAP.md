@@ -9,6 +9,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 ### v3.6.0
 
 - Added Geargrafx as a selectable core alongside Beetle PCE Fast for PC Engine and PC Engine CD. PC Engine CD supports CUE and CHD images, and either core can install the bundled System Card 3.0 BIOS (`syscard3.pce`) offline. ([#133](https://github.com/Ahmed-Abousaif/Omnidroid/issues/133), [@xronin01](https://github.com/xronin01))
+- Added a configurable **Hold to Rewind** shortcut for physical controllers. Bind one button or a two-button combo such as Select + L2 to rewind with the touch overlay hidden. ([#142](https://github.com/Ahmed-Abousaif/Omnidroid/issues/142), [#149](https://github.com/Ahmed-Abousaif/Omnidroid/pull/149), [@mkeningersoms](https://github.com/mkeningersoms))
+- Fixed imported Philips CD-i BIOS files disappearing after a partial library scan. **Rescan** in Library settings now checks the full folder and can restore missing imports when the source files are still available. ([#143](https://github.com/Ahmed-Abousaif/Omnidroid/issues/143), [#148](https://github.com/Ahmed-Abousaif/Omnidroid/pull/148), [@Yanderelink](https://github.com/Yanderelink))
 - Added mountain cover art for games with missing or unreadable artwork. Each game gets a consistent variation of the sky gradient, sun or moon, and layered mountain silhouette, with its title across up to two lines at the top. The library shares seven cached backgrounds.
 - Added a **Carousel style** choice under Display settings that applies in portrait and landscape. **Scroll**, the default, uses upright covers and game actions, with the selected game centered in portrait. **Flip** centers the selected cover among angled neighbors, with larger covers, on-card titles and stats, and action buttons underneath in portrait.
 - Fixed library scanning for compressed PSP and PS2 `.cso` disc images by decoding raw DEFLATE blocks correctly. A rescan can now find games that were previously skipped. ([#137](https://github.com/Ahmed-Abousaif/Omnidroid/issues/137), [#138](https://github.com/Ahmed-Abousaif/Omnidroid/pull/138), [@zirus23](https://github.com/zirus23))
@@ -250,34 +252,25 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## In progress
 
-- Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
-- Google Play Store release (closed testing) (_u/Kwametoure1_)
+- **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **RAR archive support.** Browse, scan, recognize, and launch games directly from `.rar` archives, as with ZIP and 7z. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Fast-forward and slow motion.** Move and restyle the on-screen Speed button, add and switch between multipliers such as 3× and 4×, and slow gameplay below normal speed. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **In-game screen size.** Enlarge or shrink the displayed game screen to suit the player's preference. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm), _u/GhiStale_)
+- **Quick save and load shortcuts.** Add on-screen controls to quickly save the current game state or load a previous one. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ---
 
-## Planned
+## Other open items
 
-### Emulation & cores
-
+- Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
+- Google Play Store release (closed testing) (_u/Kwametoure1_)
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
 - DOS (DOSBox Pure) and Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
 - PSP custom texture support (needed for some English patches) (_u/DragonBane52_)
 - SNES widescreen patches (_u/Le_Sairo_)
-
-### Controls & display
-
 - Better touchscreen customization overall (_u/Repulsive_Cow_2470_)
-- In-game screen size (_u/GhiStale_)
-
-### Library & UI
-
 - Bulk import of RetroArch game covers (migration feature planned) (_u/JungleRollers_)
-
-### Platform & distribution
-
 - Donation option in the Play Store build (support links already exist on GitHub and in About) (_u/Tall-Average5330_)
-
----
-
-## Known issues
