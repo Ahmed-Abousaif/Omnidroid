@@ -64,15 +64,17 @@ class OmnidroidLibraryManualMatchTest {
     fun incrementalScanKeepsCdiFirmwareFromSkippedFolders() =
         runBlocking {
             val names = listOf("cdi220b.rom", "cdi200.rom", "vmpega.rom")
-            val files = names.map { name ->
-                storageFile().copy(name = name, uri = Uri.parse("content://storage/cdi/$name"))
-            }
+            val files =
+                names.map { name ->
+                    storageFile().copy(name = name, uri = Uri.parse("content://storage/cdi/$name"))
+                }
             val bios = BiosManager(DirectoriesManager(context))
             val systemDirectory = DirectoriesManager(context).getSystemDirectory()
             val imports = names.map { systemDirectory.resolve(it) }
             val firmware = "test firmware".toByteArray()
 
-            suspend fun detected() = bios.getBiosInfoAsync().detected.map { it.libretroFileName }.intersect(names.toSet())
+            suspend fun detected() =
+                bios.getBiosInfoAsync().detected.map { it.libretroFileName }.intersect(names.toSet())
 
             scan(files, forceDeep = true, sourceContents = firmware)
             assertEquals(names.toSet(), detected())
