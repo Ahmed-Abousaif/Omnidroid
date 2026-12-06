@@ -74,7 +74,11 @@ class OmnidroidLibraryManualMatchTest {
             val firmware = "test firmware".toByteArray()
 
             suspend fun detected() =
-                bios.getBiosInfoAsync().detected.map { it.libretroFileName }.intersect(names.toSet())
+                bios
+                    .getBiosInfoAsync()
+                    .detected
+                    .map { it.libretroFileName }
+                    .intersect(names.toSet())
 
             scan(files, forceDeep = true, sourceContents = firmware)
             assertEquals(names.toSet(), detected())
