@@ -61,10 +61,15 @@ class LocalStorageProvider(
 
     override val enabledByDefault = true
 
+    private var listingHadErrors = false
+
+    override fun lastListingHadErrors(): Boolean = listingHadErrors
+
     override fun listBaseStorageFiles(
         options: com.omnidroid.lib.storage.StorageListOptions,
     ): Flow<List<BaseStorageFile>> =
         flow {
+            listingHadErrors = false
             walkDirectory(getExternalFolder() ?: directoriesManager.getInternalRomsDirectory()).collect { emit(it) }
             val installed = File(context.filesDir, "ps3/config/dev_hdd0/game")
             val descriptors =
@@ -100,11 +105,15 @@ class LocalStorageProvider(
 
             while (directories.isNotEmpty()) {
                 val directory = directories.removeAt(0)
+                val files = directory.listFiles()
+                if (files == null) {
+                    listingHadErrors = true
+                    continue
+                }
                 val groups =
-                    directory
-                        .listFiles()
-                        ?.filterNot { it.name.startsWith(".") }
-                        ?.groupBy { it.isDirectory } ?: mapOf()
+                    files
+                        .filterNot { it.name.startsWith(".") }
+                        .groupBy { it.isDirectory }
 
                 val newDirectories = groups[true] ?: listOf()
                 val newFiles = groups[false] ?: listOf()

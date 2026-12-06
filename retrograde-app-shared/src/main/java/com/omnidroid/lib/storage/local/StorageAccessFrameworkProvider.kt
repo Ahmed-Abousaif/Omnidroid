@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import timber.log.Timber
 import java.io.BufferedInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -49,6 +50,7 @@ class StorageAccessFrameworkProvider(
     override val enabledByDefault = true
 
     private val skippedTracker = SkippedSubtreeTracker()
+    private var listingHadErrors = false
 
     override fun listBaseStorageFiles(options: StorageListOptions): Flow<List<BaseStorageFile>> =
         getExternalFolder()?.let { folder ->
@@ -56,6 +58,8 @@ class StorageAccessFrameworkProvider(
         } ?: emptyFlow()
 
     override fun lastSkippedDocumentIds(): Set<String> = skippedTracker.snapshot()
+
+    override fun lastListingHadErrors(): Boolean = listingHadErrors
 
     override fun isLibraryRootReadable(): Boolean {
         val folder = getExternalFolder() ?: return false
@@ -95,8 +99,9 @@ class StorageAccessFrameworkProvider(
     ): Flow<List<BaseStorageFile>> =
         flow {
             skippedTracker.clear()
+            listingHadErrors = false
             val treeUriString = rootUri.toString()
-            val rootId = DocumentsContract.getTreeDocumentId(rootUri) ?: return@flow
+            val rootId = DocumentsContract.getTreeDocumentId(rootUri) ?: throw IOException("Missing library document ID")
 
             val cache = skipCache
             val reliability = cache?.reliability(treeUriString) ?: SafDirectorySkipCache.Reliability.UNKNOWN
@@ -141,13 +146,12 @@ class StorageAccessFrameworkProvider(
                         listChildren(rootUri, job.documentId)
                     }
                 if (result.isFailure) {
+                    listingHadErrors = true
                     Timber.e(result.exceptionOrNull(), "Error while listing files")
+                    continue
                 }
 
-                val listing =
-                    result.getOrDefault(
-                        Listing(emptyList(), emptyList()),
-                    )
+                val listing = result.getOrThrow()
 
                 emit(listing.files)
 
@@ -165,13 +169,13 @@ class StorageAccessFrameworkProvider(
                 }
             }
 
-            cache?.upsertAll(treeUriString, directoryMtimesToStore)
-            cache?.pruneMissing(treeUriString, visitedDirectoryIds + directoryMtimesToStore.keys)
-            if (forceDeep) {
-                cache?.evaluateProbe(treeUriString, seenDirectoryMtimes)
+            if (!listingHadErrors) {
+                cache?.upsertAll(treeUriString, directoryMtimesToStore)
+                cache?.pruneMissing(treeUriString, visitedDirectoryIds + directoryMtimesToStore.keys)
+                if (forceDeep) {
+                    cache?.evaluateProbe(treeUriString, seenDirectoryMtimes)
+                }
             }
-
-            SkippedSubtreeTracker.lastSkipped = skippedTracker.snapshot()
         }
 
     private data class DirEntry(
@@ -203,7 +207,9 @@ class StorageAccessFrameworkProvider(
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             )
-        context.contentResolver.query(childrenUri, projection, null, null, null)?.use {
+        val cursor = context.contentResolver.query(childrenUri, projection, null, null, null)
+            ?: throw IOException("Cannot list library folder $rootDocumentId")
+        cursor.use {
             while (it.moveToNext()) {
                 val documentId = it.getString(0)
                 val documentName = it.getString(1)

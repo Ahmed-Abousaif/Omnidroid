@@ -32,8 +32,12 @@ import com.omnidroid.lib.storage.StorageListOptions
 import com.omnidroid.lib.storage.StorageProvider
 import com.omnidroid.lib.storage.StorageProviderRegistry
 import dagger.Lazy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 
 class OmnidroidLibrary(
     private val retrogradedb: RetrogradeDatabase,
@@ -43,7 +47,12 @@ class OmnidroidLibrary(
     private val sliceStamps: SliceStampStore,
     private val directoriesManager: DirectoriesManager,
 ) {
-    suspend fun indexLibrary(forceDeep: Boolean = false): LibraryIndexResult {
+    private val indexLock = Mutex()
+
+    suspend fun indexLibrary(forceDeep: Boolean = false): LibraryIndexResult =
+        indexLock.withLock { indexLibraryLocked(forceDeep) }
+
+    private suspend fun indexLibraryLocked(forceDeep: Boolean): LibraryIndexResult {
         val startedAtMs = System.currentTimeMillis()
         val metadata = gameMetadataProvider.get()
         val currentStamps = metadata.sliceStamps()
@@ -51,7 +60,7 @@ class OmnidroidLibrary(
         var aggregate = LibraryIndexResult.EMPTY
         var completed = true
         try {
-            val providers = storageProviderRegistry.get().enabledProviders
+            val providers = storageProviderRegistry.get().enabledProviders.toList()
             for (provider in providers) {
                 try {
                     val result =
@@ -67,6 +76,8 @@ class OmnidroidLibrary(
                     if (!result.folderReadable) {
                         completed = false
                     }
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Throwable) {
                     completed = false
                     Timber.e(error, "Library indexing stopped for a storage provider")
@@ -75,10 +86,15 @@ class OmnidroidLibrary(
                 }
             }
             if (completed) {
-                kotlin.runCatching { biosManager.deleteBiosBefore(startedAtMs) }
+                // A skipped or unreadable source cannot tell us whether its BIOS still exists.
+                if (providers.isNotEmpty() && aggregate.biosScanComplete) {
+                    kotlin.runCatching { biosManager.deleteBiosBefore(startedAtMs) }
+                }
                 kotlin.runCatching { retrogradedb.unrecognizedFileDao().deleteOlderThan(startedAtMs) }
                 sliceStamps.set(currentStamps)
             }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Throwable) {
             Timber.e(error, "Library indexing stopped due to exception")
         }
@@ -119,7 +135,7 @@ class OmnidroidLibrary(
         provider.listBaseStorageFiles(StorageListOptions(forceDeep = forceDeep)).collect { files ->
             allFiles += files
         }
-        val skippedIds = provider.lastSkippedDocumentIds().ifEmpty { SkippedSubtreeTracker.lastSkipped }
+        val skippedIds = provider.lastSkippedDocumentIds()
         val skipTracker =
             SkippedSubtreeTracker().also { tracker ->
                 skippedIds.forEach { tracker.add(it) }
@@ -155,6 +171,7 @@ class OmnidroidLibrary(
         var unchanged = 0
         val newSystems = mutableSetOf<String>()
 
+        var biosScanComplete = skippedIds.isEmpty() && !provider.lastListingHadErrors()
         for (entry in entries) {
             try {
                 when (entry) {
@@ -208,7 +225,10 @@ class OmnidroidLibrary(
                         applyRename(provider, entry.game, entry.group, startedAtMs)
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Throwable) {
+                biosScanComplete = false
                 Timber.e(error, "Failed to apply library diff for ${entryLabel(entry)}")
             }
         }
@@ -221,6 +241,7 @@ class OmnidroidLibrary(
             unchanged = unchanged,
             folderReadable = true,
             newSystemIds = newSystems,
+            biosScanComplete = biosScanComplete,
         )
     }
 
@@ -577,7 +598,8 @@ class OmnidroidLibrary(
     ) {
         val primary = group.primaryFile
         if (biosManager.matchesBiosCrc(crc)) {
-            provider.getInputStream(primary.uri)?.use { stream ->
+            val source = provider.getInputStream(primary.uri) ?: throw IOException("Cannot open BIOS ${primary.name}")
+            source.use { stream ->
                 biosManager.tryAddBiosAfter(
                     StorageFile(primary.name, primary.size, crc, null, primary.uri, primary.path, null),
                     stream,
@@ -826,7 +848,7 @@ class OmnidroidLibrary(
         startedAtMs: Long,
     ): Boolean {
         if (!BiosManager.isKnownBiosName(primary.name)) return false
-        val stream = provider.getInputStream(primary.uri) ?: return false
+        val stream = provider.getInputStream(primary.uri) ?: throw IOException("Cannot open BIOS ${primary.name}")
         return stream.use {
             biosManager.tryAddBiosAfter(
                 StorageFile(primary.name, primary.size, null, null, primary.uri, primary.path, null),
@@ -907,6 +929,7 @@ class OmnidroidLibrary(
             unchanged = unchanged + other.unchanged,
             folderReadable = folderReadable && other.folderReadable,
             newSystemIds = newSystemIds + other.newSystemIds,
+            biosScanComplete = biosScanComplete && other.biosScanComplete,
         )
 }
 

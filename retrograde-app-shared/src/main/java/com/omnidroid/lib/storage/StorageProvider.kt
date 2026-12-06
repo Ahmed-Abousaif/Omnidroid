@@ -47,6 +47,9 @@ interface StorageProvider {
     /** Document IDs skipped via directory mtime cache during the last listing (SAF). */
     fun lastSkippedDocumentIds(): Set<String> = emptySet()
 
+    /** True when part of the last file listing could not be read. */
+    fun lastListingHadErrors(): Boolean = false
+
     fun getInputStream(uri: Uri): InputStream?
 
     fun openRandomAccess(uri: Uri): com.omnidroid.lib.library.scan.RandomAccessBytes?

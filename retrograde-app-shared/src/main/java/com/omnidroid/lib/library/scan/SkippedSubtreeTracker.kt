@@ -30,10 +30,4 @@ class SkippedSubtreeTracker {
             docId == skipped || docId.startsWith("$skipped/")
         }
     }
-
-    companion object {
-        /** Process-wide last listing skips for the SAF provider (consumed by OmnidroidLibrary). */
-        @Volatile
-        var lastSkipped: Set<String> = emptySet()
-    }
 }

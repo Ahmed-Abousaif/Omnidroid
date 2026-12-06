@@ -8,6 +8,7 @@ data class LibraryIndexResult(
     val unchanged: Int = 0,
     val folderReadable: Boolean = true,
     val newSystemIds: Set<String> = emptySet(),
+    internal val biosScanComplete: Boolean = true,
 ) {
     val deltaCount: Int get() = added + modified + removed + renamed
 
