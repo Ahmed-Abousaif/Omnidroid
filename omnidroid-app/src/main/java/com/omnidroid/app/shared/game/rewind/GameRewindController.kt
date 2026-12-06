@@ -37,6 +37,8 @@ class GameRewindController(
     private var capture: Job? = null
     private var playback: Job? = null
     private val holdEpoch = java.util.concurrent.atomic.AtomicLong()
+    private var touchHeld = false
+    private var gamepadHeld = false
 
     @Volatile private var held = false
 
@@ -91,7 +93,7 @@ class GameRewindController(
 
     override fun onPause(owner: LifecycleOwner) {
         resumed = false
-        hold(false)
+        cancelHold()
         capture?.cancel()
     }
 
@@ -101,6 +103,27 @@ class GameRewindController(
     }
 
     fun hold(pressed: Boolean) {
+        if (touchHeld == pressed) return
+        touchHeld = pressed
+        if (!gamepadHeld) updateHold(pressed)
+    }
+
+    fun holdFromGamepad(pressed: Boolean) {
+        if (gamepadHeld == pressed) return
+        gamepadHeld = pressed
+        if (!touchHeld) updateHold(pressed)
+    }
+
+    fun acceptsGamepadHold(): Boolean =
+        supported && resumed && state.value.enabled && policy.canEnableRewind() !is HardcoreDecision.Blocked
+
+    fun cancelHold() {
+        touchHeld = false
+        gamepadHeld = false
+        updateHold(false)
+    }
+
+    private fun updateHold(pressed: Boolean) {
         val epoch = holdEpoch.incrementAndGet()
         held = pressed && resumed && state.value.enabled && state.value.snapshots > 0
         playback?.cancel()
