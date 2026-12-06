@@ -100,7 +100,7 @@ enum class MetaSystemID(
     PC_ENGINE(
         R.string.game_system_title_pce,
         R.drawable.game_system_pce,
-        listOf(SystemID.PC_ENGINE),
+        listOf(SystemID.PC_ENGINE, SystemID.PC_ENGINE_CD),
     ),
     NGP(
         R.string.game_system_title_ngp,
@@ -197,7 +197,7 @@ enum class MetaSystemID(
                 SystemID.SMS -> SMS
                 SystemID.SG1000 -> SG1000
                 SystemID.SNES -> SNES
-                SystemID.PC_ENGINE -> PC_ENGINE
+                SystemID.PC_ENGINE, SystemID.PC_ENGINE_CD -> PC_ENGINE
                 SystemID.LYNX -> LYNX
                 SystemID.ATARI7800 -> ATARI7800
                 SystemID.DOS -> DOS

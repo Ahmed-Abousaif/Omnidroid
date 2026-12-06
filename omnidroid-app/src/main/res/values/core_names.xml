@@ -14,6 +14,7 @@
     <string name="core_name_melondsds" translatable="false">melondsds</string>
     <string name="core_name_handy" translatable="false">handy</string>
     <string name="core_name_prosystem" translatable="false">prosystem</string>
+    <string name="core_name_geargrafx" translatable="false">Geargrafx</string>
     <string name="core_name_mednafen_pce_fast" translatable="false">mednafen_pce_fast</string>
     <string name="core_name_dosbox_pure" translatable="false">dosbox_pure</string>
     <string name="core_name_mednafen_ngp" translatable="false">mednafen_ngp</string>

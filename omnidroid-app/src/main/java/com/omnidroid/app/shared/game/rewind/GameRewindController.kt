@@ -205,6 +205,7 @@ class GameRewindController(
                 SystemID.SG1000,
                 SystemID.GG,
                 SystemID.PC_ENGINE,
+                SystemID.PC_ENGINE_CD,
                 SystemID.ATARI2600,
                 SystemID.ATARI7800,
                 SystemID.LYNX,

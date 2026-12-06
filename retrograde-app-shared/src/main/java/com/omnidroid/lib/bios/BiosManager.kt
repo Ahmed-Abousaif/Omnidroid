@@ -619,6 +619,13 @@ class BiosManager(
                     "0D973C9D",
                 ),
                 Bios(
+                    "syscard3.pce",
+                    "38179DF8F4AC870017DB21EBCBF53114",
+                    "Super CD-ROM² System Card 3.0",
+                    SystemID.PC_ENGINE_CD,
+                    "6D9A73EF",
+                ),
+                Bios(
                     "bios_CD_E.bin",
                     "E66FA1DC5820D254611FDCDBA0662372",
                     "Sega CD E",

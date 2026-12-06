@@ -34,6 +34,8 @@ private class NativeChd(
     private val handle: Long,
     override val dreamcast: Boolean,
 ) : ChdSectors {
+    override val firstDataTrackOffset: Int get() = ChdNative.firstDataTrackOffset(handle)
+
     override fun readUserSector(lba: Int): ByteArray? = ChdNative.readSector(handle, lba)
 
     override fun close() {

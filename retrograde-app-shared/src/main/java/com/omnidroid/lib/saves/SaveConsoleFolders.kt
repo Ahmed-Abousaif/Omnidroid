@@ -43,6 +43,7 @@ object SaveConsoleFolders {
             SystemID.FBNEO to "FBNeo",
             SystemID.MAME2003PLUS to "MAME2003",
             SystemID.PC_ENGINE to "PCE",
+            SystemID.PC_ENGINE_CD to "PCECD",
             SystemID.NGP to "NGP",
             SystemID.NGC to "NGC",
             SystemID.WS to "WS",

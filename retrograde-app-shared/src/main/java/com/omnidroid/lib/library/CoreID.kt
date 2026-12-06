@@ -94,6 +94,7 @@ enum class CoreID(
         "PCEFast",
         "libmednafen_pce_fast_libretro_android.so",
     ),
+    GEARGRAFX("geargrafx", "Geargrafx", "libgeargrafx_libretro_android.so", buildbotName = "geargrafx"),
     PROSYSTEM(
         "prosystem",
         "ProSystem",
@@ -178,6 +179,7 @@ enum class CoreID(
                 YABASANSHIRO -> ManagedFirmwareAssetsManager(FirmwarePackage.SATURN)
                 GEARCOLECO -> ManagedFirmwareAssetsManager(FirmwarePackage.COLECOVISION)
                 FMSX -> ManagedFirmwareAssetsManager(FirmwarePackage.MSX)
+                GEARGRAFX, MEDNAFEN_PCE_FAST -> ManagedFirmwareAssetsManager(FirmwarePackage.PC_ENGINE_CD)
                 PPSSPP -> PPSSPPAssetsManager()
                 ARMSX2 -> PCEE2AssetsManager()
                 DOLPHIN -> DolphinAssetsManager()

@@ -7,6 +7,7 @@ import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
+import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.runBlocking
@@ -86,19 +87,26 @@ class ManagedFirmwareAssetsManagerTest {
         }
     }
 
+    @Test fun geargrafxAndBeetleAreSelectableOnBothPcEngineSystems() {
+        val cartridge = GameSystem.findById(SystemID.PC_ENGINE.dbname).systemCoreConfigs
+        val cd = GameSystem.findById(SystemID.PC_ENGINE_CD.dbname).systemCoreConfigs
+        assertEquals(listOf(CoreID.MEDNAFEN_PCE_FAST, CoreID.GEARGRAFX), cartridge.map { it.coreID })
+        assertEquals(listOf(CoreID.GEARGRAFX, CoreID.MEDNAFEN_PCE_FAST), cd.map { it.coreID })
+        assertTrue(cartridge.all { it.requiredBIOSFiles.isEmpty() })
+        assertTrue(cd.all { it.requiredBIOSFiles == listOf("syscard3.pce") })
+        assertTrue(cd.all { CoreAssets.assetCore(it.coreID) == CoreID.GEARGRAFX })
+    }
+
     @Test fun everyPackageInstallsAndSurvivesLibraryBiosPruning() =
         runBlocking {
             FirmwarePackage.entries.forEach { profile ->
                 val manager = ManagedFirmwareAssetsManager(profile)
                 val api = PackageApi(archive(profile).readBytes())
                 manager.retrieveAssetsIfNeeded(api, directories, preferences)
-                assertEquals(
-                    listOf(
-                        "https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/" +
-                            "${GithubCoreDownloader.CORES_VERSION}/assets/${profile.archiveName}.zip",
-                    ),
-                    api.requests,
-                )
+                val downloadUrl =
+                    "https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/" +
+                        "${GithubCoreDownloader.CORES_VERSION}/assets/${profile.archiveName}.zip"
+                assertEquals(if (hasBundledArchive(profile)) emptyList() else listOf(downloadUrl), api.requests)
                 assertTrue(manager.isReady(directories))
                 profile.files.keys.forEach { File(directories.getSystemDirectory(), it).setLastModified(1000) }
             }
@@ -135,9 +143,12 @@ class ManagedFirmwareAssetsManagerTest {
                 File(directories.getSystemDirectory(), profile.files.keys.first()).writeText("corrupt")
                 manager.retrieveAssetsIfNeeded(api, directories, preferences)
                 assertTrue(manager.isReady(directories))
-                assertEquals(1, api.requests.size)
+                assertEquals(if (hasBundledArchive(profile)) 0 else 1, api.requests.size)
             }
         }
+
+    private fun hasBundledArchive(profile: FirmwarePackage): Boolean =
+        profile == FirmwarePackage.PC_ENGINE_CD && "pc-engine-cd.zip" in context.assets.list("").orEmpty()
 
     @Test fun uninstallPreservesPreexistingImportsAndUserReplacements() =
         runBlocking {

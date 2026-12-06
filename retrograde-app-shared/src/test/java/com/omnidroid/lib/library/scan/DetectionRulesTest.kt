@@ -346,6 +346,65 @@ class DetectionRulesTest {
     }
 
     @Test
+    fun pcEngineCdCueUsesDataTrackAfterAudioInTheSameFile() {
+        val sheet =
+            """
+            FILE "game.bin" BINARY
+              TRACK 01 AUDIO
+              INDEX 01 00:00:00
+              TRACK 02 MODE1/2352
+              INDEX 01 00:02:00
+            """.trimIndent().toByteArray()
+        val bin = ByteArray(152 * 2352)
+        for (frame in 150..151) {
+            bin.fill(0xff.toByte(), frame * 2352 + 1, frame * 2352 + 11)
+            bin[frame * 2352 + 15] = 1
+        }
+        "PC Engine CD-ROM SYSTEM".toByteArray().copyInto(bin, 151 * 2352 + 16 + 32)
+
+        val result =
+            DetectionRules.identify(
+                ScanInput(
+                    "game.cue",
+                    sheet.size.toLong(),
+                    null,
+                    { ByteArraySource(sheet) },
+                    openNamed = { name -> if (name == "game.bin") ByteArraySource(bin) else null },
+                ),
+            ) as Detection.Ready
+        assertEquals(SystemID.PC_ENGINE_CD, result.system)
+        assertEquals(MetadataKey(MetadataKeyType.ROM_BASE, "game"), result.key)
+    }
+
+    @Test
+    fun pcEngineCdChdUsesTheFirstDataTrack() {
+        val header = ByteArray(124)
+        "MComprHD".toByteArray().copyInto(header)
+        header[15] = 5
+        header[58] = 0x4c
+        header[59] = 0x80.toByte()
+        val sectors =
+            object : ChdSectors {
+                override val dreamcast = false
+                override val firstDataTrackOffset = 3420
+
+                override fun readUserSector(lba: Int) =
+                    ByteArray(2048).also {
+                        if (lba == firstDataTrackOffset + 1) {
+                            "PC Engine CD-ROM SYSTEM".toByteArray().copyInto(it, 32)
+                        }
+                    }
+
+                override fun close() = Unit
+            }
+        val result =
+            DetectionRules.identify(
+                ScanInput("game.chd", header.size.toLong(), null, { ByteArraySource(header) }, openChd = { sectors }),
+            ) as Detection.Ready
+        assertEquals(SystemID.PC_ENGINE_CD, result.system)
+    }
+
+    @Test
     fun cueWithDirectoryPathsAndBackslashesIsSanitized() {
         val sheet =
             """

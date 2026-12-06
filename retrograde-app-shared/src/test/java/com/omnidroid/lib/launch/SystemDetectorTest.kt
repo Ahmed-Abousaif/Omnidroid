@@ -51,6 +51,8 @@ class SystemDetectorTest {
         assertEquals(SystemID.PS2, SystemDetector.detectSystem("chd", "ps2")?.id)
         assertEquals(SystemID.DREAMCAST, SystemDetector.detectSystem("chd", "dreamcast")?.id)
         assertEquals(SystemID.SEGACD, SystemDetector.detectSystem("chd", "segacd")?.id)
+        assertEquals(SystemID.PC_ENGINE_CD, SystemDetector.detectSystem("chd", "pc_engine_cd")?.id)
+        assertEquals(SystemID.PC_ENGINE_CD, SystemDetector.detectSystem("cue", "turbografx_cd")?.id)
 
         // .iso can be PSX, PSP, GameCube, Wii
         assertEquals(SystemID.PSP, SystemDetector.detectSystem("iso", "psp")?.id)
