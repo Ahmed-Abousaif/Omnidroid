@@ -130,8 +130,7 @@ class GamePadShortcutBindingActivity : RetrogradeComponentActivity() {
                                         shortcutBindingUpdater.releasedKey(event)?.let(::captureReleasedKey)
                                         true
                                     }
-                                }
-                                .onGloballyPositioned { focusRequester.requestFocus() },
+                                }.onGloballyPositioned { focusRequester.requestFocus() },
                         title = { Text(text = shortcutBindingUpdater.getTitle(context)) },
                         text = {
                             CaptureRewindTriggerInput(shortcutBindingUpdater, ::captureReleasedKey)

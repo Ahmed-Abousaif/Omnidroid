@@ -5,9 +5,15 @@ internal class GamepadRewindShortcut(
     private val onHold: (Boolean) -> Unit,
     private val releaseGameButton: (Int) -> Unit,
 ) {
-    data class Binding(val deviceId: Int, val keys: Set<Int>)
+    data class Binding(
+        val deviceId: Int,
+        val keys: Set<Int>,
+    )
 
-    data class Button(val keyCode: Int, val fromAxis: Boolean)
+    data class Button(
+        val keyCode: Int,
+        val fromAxis: Boolean,
+    )
 
     private var binding: Binding? = null
     private val held = mutableSetOf<Button>()
@@ -21,7 +27,12 @@ internal class GamepadRewindShortcut(
         this.binding = binding
     }
 
-    fun consume(deviceId: Int, button: Button, pressed: Boolean, canRewind: () -> Boolean): Set<Int>? {
+    fun consume(
+        deviceId: Int,
+        button: Button,
+        pressed: Boolean,
+        canRewind: () -> Boolean,
+    ): Set<Int>? {
         val current = binding ?: return null
         if (deviceId != current.deviceId || button.keyCode !in current.keys) return null
 
@@ -40,7 +51,12 @@ internal class GamepadRewindShortcut(
         return consumed
     }
 
-    fun recordForwarded(deviceId: Int, button: Button, mappedKey: Int, pressed: Boolean) {
+    fun recordForwarded(
+        deviceId: Int,
+        button: Button,
+        mappedKey: Int,
+        pressed: Boolean,
+    ) {
         val current = binding ?: return
         if (deviceId != current.deviceId || button.keyCode !in current.keys) return
         if (pressed) forwarded[button] = mappedKey else forwarded.remove(button)
