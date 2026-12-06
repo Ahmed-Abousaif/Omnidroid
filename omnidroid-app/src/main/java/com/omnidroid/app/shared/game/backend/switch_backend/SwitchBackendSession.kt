@@ -15,6 +15,7 @@ import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendSession
+import com.omnidroid.lib.backend.NativeSaveSession
 import com.omnidroid.lib.backend.NormalizedKey
 import com.omnidroid.lib.backend.NormalizedMotionSource
 import com.omnidroid.lib.core.CoreVariablesManager
@@ -24,13 +25,17 @@ import com.omnidroid.libretrodroid.GLRetroView
 import com.omnidroid.libretrodroid.RumbleEvent
 import com.omnidroid.libretrodroid.ShaderConfig
 import com.omnidroid.libretrodroid.Variable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.NativeLibrary
+import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard
 import org.yuzu.yuzu_emu.features.input.model.NativeAnalog
 import org.yuzu.yuzu_emu.features.input.model.NativeButton
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Backend session implementation hosting Eden Nintendo Switch emulation inside a SurfaceView.
@@ -43,8 +48,11 @@ class SwitchBackendSession(
     private val sharedPreferences: SharedPreferences,
     override val capabilities: BackendCapabilities,
     private val onEmulationExit: (resultCode: Int) -> Unit = {},
-) : BackendSession, SurfaceHolder.Callback, NativeLibrary.EmulationCallback, IRetroGameView {
-
+) : BackendSession,
+    NativeSaveSession,
+    SurfaceHolder.Callback,
+    NativeLibrary.EmulationCallback,
+    IRetroGameView {
     init {
         runCatching {
             EdenBridge.initialize(activity.applicationContext)
@@ -73,7 +81,14 @@ class SwitchBackendSession(
 
     private val glRetroEvents = MutableSharedFlow<GLRetroView.GLRetroEvents>(replay = 1)
     private var isSurfaceCreated = false
+
+    @Volatile
     private var isEmulating = false
+
+    @Volatile
+    private var closed = false
+
+    private val playbackGeneration = AtomicLong()
     private var isDocked = false
     private var isAudioMuted = false
     private var dpadLeftPressed = false
@@ -128,15 +143,40 @@ class SwitchBackendSession(
 
     override fun resume() {
         if (isEmulating) {
+            playbackGeneration.incrementAndGet()
             EdenBridge.resume()
             applyLiveSettings()
         }
     }
 
     override fun stop() {
-        if (isEmulating) {
-            EdenBridge.stop()
-            isEmulating = false
+        closed = true
+        stopEmulation()
+    }
+
+    private fun stopEmulation() {
+        if (!isEmulating) return
+        isEmulating = false
+        SoftwareKeyboard.detach(activity)
+        EdenBridge.stop()
+    }
+
+    override suspend fun persistNativeSaves(stop: Boolean) {
+        if (stop) withContext(Dispatchers.Main) { this@SwitchBackendSession.stop() }
+        withContext(Dispatchers.IO) {
+            if (stop) {
+                check(EdenBridge.awaitStop()) { "Switch emulation did not stop before saving" }
+            } else if (closed || (EdenBridge.isEmulationThreadActive() && !NativeLibrary.isPaused())) {
+                return@withContext
+            }
+            val context = activity.applicationContext
+            val generation = playbackGeneration.get()
+            EdenBridge.synchronizeSaves(context, restore = false) {
+                stop ||
+                    !closed &&
+                    playbackGeneration.get() == generation &&
+                    (!EdenBridge.isEmulationThreadActive() || NativeLibrary.isPaused())
+            }
         }
     }
 
@@ -206,11 +246,10 @@ class SwitchBackendSession(
 
     override fun reset(useEmulationThread: Boolean) {
         if (isEmulating) {
-            EdenBridge.stop()
-            isEmulating = false
-            surfaceView.postDelayed({
-                startEmulationIfReady()
-            }, 200)
+            stopEmulation()
+            Thread({
+                if (EdenBridge.awaitStop()) surfaceView.post { startEmulationIfReady() }
+            }, "EdenReset").start()
         }
     }
 
@@ -438,7 +477,7 @@ class SwitchBackendSession(
     }
 
     private fun startEmulationIfReady() {
-        if (!isSurfaceCreated || isEmulating) return
+        if (closed || !isSurfaceCreated || isEmulating || EdenBridge.isEmulationThreadActive()) return
         // Wait until the SurfaceView has been laid out to the Compose viewport. Starting
         // against the pre-letterbox size makes Eden lock a stretched swapchain until the
         // next surface recreation (e.g. orientation change).
@@ -462,6 +501,7 @@ class SwitchBackendSession(
         }
 
         isEmulating = true
+        playbackGeneration.incrementAndGet()
         EdenBridge.ensureGpuDriver(activity)
 
         val systemId = game.systemId
@@ -485,6 +525,7 @@ class SwitchBackendSession(
             game.fileUri
         }
 
+        SoftwareKeyboard.attach(activity)
         EdenBridge.startEmulation(
             targetPath,
             surfaceView.holder.surface,

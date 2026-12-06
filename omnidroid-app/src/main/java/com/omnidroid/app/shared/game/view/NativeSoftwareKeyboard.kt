@@ -12,12 +12,6 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.viewinterop.AndroidView
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
@@ -25,7 +19,6 @@ import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogAction
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogHandle
 import com.omnidroid.app.mobile.shared.compose.dialog.dialogActivity
 import com.omnidroid.app.mobile.shared.compose.dialog.showOmnidroidDialog
-import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.libretrodroid.LibretroDroid
 import com.omnidroid.libretrodroid.TextInputRequest
 
@@ -133,25 +126,7 @@ internal class NativeSoftwareKeyboard(private val anchor: View) {
                     shownSession = 0L
                 }
             },
-            content = {
-                val colors = chromeColors
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth(),
-                    factory = {
-                        field.apply {
-                            setTextColor(colors.content.toArgb())
-                            setHintTextColor(colors.muted.toArgb())
-                            requestFocus()
-                            post {
-                                if (dialog === popup) {
-                                    val ime = anchor.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                                    ime.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
-                                }
-                            }
-                        }
-                    },
-                )
-            },
+            content = { GameTextInputField(field) { dialog === popup } },
         )
         dialog = popup
     }
