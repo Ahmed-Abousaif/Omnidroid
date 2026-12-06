@@ -61,6 +61,42 @@ class OmnidroidLibraryManualMatchTest {
     }
 
     @Test
+    fun incrementalScanKeepsCdiFirmwareFromSkippedFolders() =
+        runBlocking {
+            val names = listOf("cdi220b.rom", "cdi200.rom", "vmpega.rom")
+            val files = names.map { name ->
+                storageFile().copy(name = name, uri = Uri.parse("content://storage/cdi/$name"))
+            }
+            val bios = BiosManager(DirectoriesManager(context))
+            val systemDirectory = DirectoriesManager(context).getSystemDirectory()
+            val imports = names.map { systemDirectory.resolve(it) }
+            val firmware = "test firmware".toByteArray()
+
+            suspend fun detected() = bios.getBiosInfoAsync().detected.map { it.libretroFileName }.intersect(names.toSet())
+
+            scan(files, forceDeep = true, sourceContents = firmware)
+            assertEquals(names.toSet(), detected())
+            imports.forEach { assertTrue(it.setLastModified(1_000L)) }
+
+            scan(emptyList(), skippedDocumentIds = setOf("primary:Games/cdi"))
+            assertEquals(names.toSet(), detected())
+
+            scan(emptyList(), forceDeep = true, listingHadErrors = true)
+            assertEquals(names.toSet(), detected())
+
+            scan(files, forceDeep = true)
+            assertEquals(names.toSet(), detected())
+
+            assertTrue(imports.first().delete())
+            scan(files, forceDeep = true, sourceContents = firmware)
+            assertEquals(names.toSet(), detected())
+
+            imports.forEach { assertTrue(it.setLastModified(1_000L)) }
+            scan(emptyList(), forceDeep = true)
+            assertTrue(detected().isEmpty())
+        }
+
+    @Test
     fun manualMatchIsNotOverriddenWhenSliceStampChanges() =
         runBlocking {
             // Given existing games: one manually matched and one automatically matched
@@ -343,9 +379,12 @@ class OmnidroidLibraryManualMatchTest {
     private suspend fun scan(
         files: List<BaseStorageFile>,
         forceDeep: Boolean = false,
+        skippedDocumentIds: Set<String> = emptySet(),
+        sourceContents: ByteArray? = null,
+        listingHadErrors: Boolean = false,
         onDescribe: () -> Unit = {},
     ) {
-        val provider = FakeStorageProvider(files)
+        val provider = FakeStorageProvider(files, skippedDocumentIds, sourceContents, listingHadErrors)
         val registry = StorageProviderRegistry(context, setOf(provider))
         val directories = DirectoriesManager(context)
         val metadata =
@@ -366,6 +405,9 @@ class OmnidroidLibraryManualMatchTest {
 
     private class FakeStorageProvider(
         private val files: List<BaseStorageFile>,
+        private val skippedDocumentIds: Set<String> = emptySet(),
+        private val sourceContents: ByteArray? = null,
+        private val listingHadErrors: Boolean = false,
     ) : StorageProvider {
         override val id = "fake"
         override val name = "Fake"
@@ -375,7 +417,11 @@ class OmnidroidLibraryManualMatchTest {
 
         override fun listBaseStorageFiles(options: StorageListOptions): Flow<List<BaseStorageFile>> = flowOf(files)
 
-        override fun getInputStream(uri: Uri): InputStream? = null
+        override fun lastSkippedDocumentIds(): Set<String> = skippedDocumentIds
+
+        override fun lastListingHadErrors(): Boolean = listingHadErrors
+
+        override fun getInputStream(uri: Uri): InputStream? = sourceContents?.inputStream()
 
         override fun openRandomAccess(uri: Uri): com.omnidroid.lib.library.scan.RandomAccessBytes? = null
 

@@ -179,7 +179,7 @@ internal fun RomsSettings(
             OmnidroidSettingsMenuLink(
                 titleRes = R.string.rescan,
                 subtitleRes = if (indexingInProgress) R.string.settings_unavailable_while_indexing else null,
-                onClick = { LibraryIndexScheduler.scheduleLibrarySync(context) },
+                onClick = { LibraryIndexScheduler.scheduleLibrarySync(context, forceDeep = true) },
                 enabled = !indexingInProgress,
             )
         }
