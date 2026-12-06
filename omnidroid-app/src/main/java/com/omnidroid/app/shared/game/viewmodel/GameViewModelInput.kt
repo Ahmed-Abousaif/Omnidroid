@@ -12,13 +12,15 @@ import com.omnidroid.R
 import com.omnidroid.app.shared.game.view.ComputerKeyboardInput
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.InputKey
+import com.omnidroid.app.shared.input.RetroKey
 import com.omnidroid.app.shared.input.inputclass.getInputClass
+import com.omnidroid.app.shared.input.inputclass.pressedGamepadAxisButtons
 import com.omnidroid.app.shared.settings.ControllerConfigsManager
+import com.omnidroid.app.shared.settings.GameShortcut
 import com.omnidroid.app.shared.settings.GameShortcutType
 import com.omnidroid.common.coroutines.launchOnState
 import com.omnidroid.common.coroutines.safeCollect
 import com.omnidroid.common.kotlin.NTuple2
-import com.omnidroid.common.kotlin.NTuple4
 import com.omnidroid.common.kotlin.toIndexedMap
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.lib.library.GameSystem
@@ -36,13 +38,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.abs
@@ -57,18 +54,40 @@ class GameViewModelInput(
     private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
+    private val canRewind: () -> Boolean,
+    onRewindHold: (Boolean) -> Unit,
 ) : DefaultLifecycleObserver {
-    private data class SingleAxisEvent(
-        val axis: Int,
-        val action: Int,
+    private sealed interface GamepadInput {
+        data class Routing(
+            val devices: List<InputDevice>,
+            val shortcuts: Map<InputDevice, List<GameShortcut>>,
+            val bindings: (InputDevice?) -> Map<InputKey, RetroKey>,
+        ) : GamepadInput
+
+        data class Buttons(
+            val deviceId: Int,
+            val generation: Int,
+            val changes: List<ButtonChange>,
+        ) : GamepadInput
+    }
+
+    private data class ButtonChange(
         val keyCode: Int,
-        val port: Int,
+        val pressed: Boolean,
+        val fromAxis: Boolean = false,
     )
 
     private val keyboardHeld = mutableSetOf<Int>()
+    private val pressedShortcutKeys = mutableSetOf<Int>()
+    private val pressedAxesByDevice = mutableMapOf<Int, Set<Int>>()
+    private var inputGeneration = 0
+    private val rewindShortcut =
+        GamepadRewindShortcut(onRewindHold) { keyCode ->
+            retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, keyCode, 0)
+        }
 
     private val controllerConfigsState = MutableStateFlow<Map<Int, ControllerConfig>>(mapOf())
-    private val keyEventsFlow: MutableSharedFlow<KeyEvent?> = MutableSharedFlow()
+    private val gamepadButtons = MutableSharedFlow<GamepadInput.Buttons>()
     private val motionEventsFlow: MutableSharedFlow<MotionEvent> = MutableSharedFlow()
 
     fun getAllTiltConfigurations(): List<TiltConfiguration> =
@@ -216,8 +235,9 @@ class GameViewModelInput(
             retroGameView.retroGameView?.setControllerType(0, 257)
         }
         if (InputKey(keyCode) in event.device.getInputClass().getInputKeys()) {
-            scope.launch {
-                keyEventsFlow.emit(event)
+            val action = event.action
+            if (event.repeatCount == 0 && (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)) {
+                sendGamepadButtons(event.deviceId, listOf(ButtonChange(keyCode, action == KeyEvent.ACTION_DOWN)))
             }
             return true
         }
@@ -225,10 +245,34 @@ class GameViewModelInput(
     }
 
     fun sendMotionEvent(event: MotionEvent): Boolean {
+        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+            val current = event.pressedGamepadAxisButtons()
+            val previous = pressedAxesByDevice[event.deviceId].orEmpty()
+            if (current != previous) {
+                pressedAxesByDevice[event.deviceId] = current
+                val released = (previous - current).map { ButtonChange(it, pressed = false, fromAxis = true) }
+                val pressed = (current - previous).map { ButtonChange(it, pressed = true, fromAxis = true) }
+                sendGamepadButtons(event.deviceId, released + pressed)
+            }
+        }
         scope.launch {
             motionEventsFlow.emit(event)
         }
         return true
+    }
+
+    private fun sendGamepadButtons(
+        deviceId: Int,
+        changes: List<ButtonChange>,
+    ) {
+        val event = GamepadInput.Buttons(deviceId, inputGeneration, changes)
+        scope.launch { gamepadButtons.emit(event) }
+    }
+
+    fun resetGamepadShortcuts() {
+        inputGeneration++
+        pressedShortcutKeys.clear()
+        rewindShortcut.reset()
     }
 
     fun getEnabledInputDevices(): Flow<List<InputDevice>> = inputDeviceManager.getEnabledInputsObservable()
@@ -275,6 +319,7 @@ class GameViewModelInput(
             }?.id
 
     override fun onPause(owner: LifecycleOwner) {
+        resetGamepadShortcuts()
         keyboardHeld.forEach { retroGameView.retroGameView?.sendKeyboardEvent(false, it) }
         keyboardHeld.clear()
     }
@@ -292,10 +337,6 @@ class GameViewModelInput(
 
         owner.launchOnState(Lifecycle.State.CREATED) {
             initializeGamePadKeysFlow()
-        }
-
-        owner.launchOnState(Lifecycle.State.CREATED) {
-            initializeVirtualGamePadMotionsFlow()
         }
 
         owner.launchOnState(Lifecycle.State.CREATED) {
@@ -341,106 +382,106 @@ class GameViewModelInput(
     private var announcedMenuShortcut: String? = null
 
     private suspend fun initializeGamePadKeysFlow() {
-        val pressedKeys = mutableSetOf<Int>()
-
-        val filteredKeyEvents =
-            keyEventsFlow
-                .filterNotNull()
-                .filter { it.repeatCount == 0 }
-                .map { Triple(it.device, it.action, it.keyCode) }
-                .distinctUntilChanged()
-
-        val combinedObservable =
+        var routing: GamepadInput.Routing? = null
+        val routingChanges =
             combine(
+                getEnabledInputDevices(),
                 inputDeviceManager.getGameShortcutsObservable(),
-                inputDeviceManager.getGamePadsPortMapperObservable(),
                 inputDeviceManager.getInputBindingsObservable(),
-                filteredKeyEvents,
-                ::NTuple4,
-            )
+            ) { devices, shortcuts, bindings -> GamepadInput.Routing(devices, shortcuts, bindings) }
 
-        combinedObservable
-            .onStart { pressedKeys.clear() }
-            .onCompletion { pressedKeys.clear() }
-            .safeCollect { (shortcuts, ports, bindings, event) ->
-                val (device, action, keyCode) = event
-                val port = ports(device)
-                val bindKeyCode = bindings(device)[InputKey(keyCode)]?.keyCode ?: keyCode
-
-                if (port == 0) {
-                    if (bindKeyCode == KeyEvent.KEYCODE_BUTTON_MODE && action == KeyEvent.ACTION_DOWN) {
-                        pressedKeys.clear()
-                        sideEffects.showMenu(tilt, this)
-                        return@safeCollect
-                    }
-
-                    if (action == KeyEvent.ACTION_DOWN) {
-                        pressedKeys.add(keyCode)
-                    } else if (action == KeyEvent.ACTION_UP) {
-                        pressedKeys.remove(keyCode)
-                    }
-
-                    shortcuts[device]?.forEach { shortcut ->
-                        if (shortcut.keys.isNotEmpty() && pressedKeys.containsAll(shortcut.keys)) {
-                            when (shortcut.type) {
-                                GameShortcutType.MENU -> {
-                                    pressedKeys.clear()
-                                    sideEffects.showMenu(tilt, this)
-                                }
-                                GameShortcutType.QUICK_LOAD -> sideEffects.loadQuickSave()
-                                GameShortcutType.QUICK_SAVE -> sideEffects.saveQuickSave()
-                                GameShortcutType.TOGGLE_FAST_FORWARD -> sideEffects.toggleFastForward()
-                                GameShortcutType.CYCLE_SCREEN_LAYOUT -> {
-                                    // Clear so holding the combo cycles once, not on every later key.
-                                    pressedKeys.clear()
-                                    sideEffects.cycleScreenLayout()
-                                }
+        merge<GamepadInput>(routingChanges, gamepadButtons)
+            .onCompletion { resetGamepadShortcuts() }
+            .safeCollect { event ->
+                when (event) {
+                    is GamepadInput.Routing -> {
+                        val primary = event.devices.firstOrNull()
+                        if (primary?.id != routing?.devices?.firstOrNull()?.id) pressedShortcutKeys.clear()
+                        pressedAxesByDevice.keys.retainAll(event.devices.map { it.id }.toSet())
+                        val binding =
+                            event.shortcuts[primary].orEmpty().firstOrNull {
+                                it.type == GameShortcutType.HOLD_TO_REWIND && it.isBound
                             }
-                            return@safeCollect
+                        rewindShortcut.updateBinding(
+                            if (primary != null && binding != null) {
+                                GamepadRewindShortcut.Binding(primary.id, binding.keys)
+                            } else {
+                                null
+                            },
+                        )
+                        routing = event
+                    }
+                    is GamepadInput.Buttons -> {
+                        val current = routing ?: return@safeCollect
+                        if (event.generation != inputGeneration) return@safeCollect
+                        val port = current.devices.indexOfFirst { it.id == event.deviceId }
+                        val device = current.devices.getOrNull(port) ?: return@safeCollect
+                        val bindings = current.bindings(device)
+                        val shortcuts = current.shortcuts[device].orEmpty()
+                        event.changes.forEach { change ->
+                            handleGamepadButton(device.id, port, change, bindings, shortcuts)
                         }
                     }
-                }
-
-                port?.let {
-                    retroGameView.retroGameView?.sendKeyEvent(action, bindKeyCode, it)
                 }
             }
     }
 
-    private suspend fun initializeVirtualGamePadMotionsFlow() {
-        val events =
-            combine(
-                inputDeviceManager.getGamePadsPortMapperObservable(),
-                motionEventsFlow,
-                ::NTuple2,
-            )
+    private fun handleGamepadButton(
+        deviceId: Int,
+        port: Int,
+        change: ButtonChange,
+        bindings: Map<InputKey, RetroKey>,
+        shortcuts: List<GameShortcut>,
+    ) {
+        val (keyCode, pressed, fromAxis) = change
+        val mappedKey = if (fromAxis) keyCode else bindings[InputKey(keyCode)]?.keyCode ?: keyCode
+        val button = GamepadRewindShortcut.Button(keyCode, fromAxis)
+        if (port == 0) {
+            val consumedKeys = rewindShortcut.consume(deviceId, button, pressed, canRewind)
+            if (consumedKeys != null) {
+                pressedShortcutKeys.removeAll(consumedKeys)
+                return
+            }
+            if (!fromAxis && handleGamepadShortcut(keyCode, mappedKey, pressed, shortcuts)) return
+        }
 
-        events
-            .mapNotNull { (ports, event) ->
-                ports(event.device)?.let { it to event }
-            }.map { (port, event) ->
-                val axes =
-                    event.device
-                        .getInputClass()
-                        .getAxesMap()
-                        .entries
+        val action = if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
+        retroGameView.retroGameView?.sendKeyEvent(action, mappedKey, port)
+        if (port == 0) rewindShortcut.recordForwarded(deviceId, button, mappedKey, pressed)
+    }
 
-                axes
-                    .map { (axis, button) ->
-                        val action =
-                            if (event.getAxisValue(axis) > 0.5) {
-                                KeyEvent.ACTION_DOWN
-                            } else {
-                                KeyEvent.ACTION_UP
-                            }
-                        SingleAxisEvent(axis, action, button, port)
-                    }.toSet()
-            }.scan(emptySet<SingleAxisEvent>()) { prev, next ->
-                next.minus(prev).forEach {
-                    retroGameView.retroGameView?.sendKeyEvent(it.action, it.keyCode, it.port)
-                }
-                next
-            }.safeCollect { }
+    private fun handleGamepadShortcut(
+        keyCode: Int,
+        mappedKey: Int,
+        pressed: Boolean,
+        shortcuts: List<GameShortcut>,
+    ): Boolean {
+        if (mappedKey == KeyEvent.KEYCODE_BUTTON_MODE && pressed) {
+            pressedShortcutKeys.clear()
+            sideEffects.showMenu(tilt, this)
+            return true
+        }
+        if (pressed) pressedShortcutKeys.add(keyCode) else pressedShortcutKeys.remove(keyCode)
+        val shortcut =
+            shortcuts.firstOrNull {
+                it.type != GameShortcutType.HOLD_TO_REWIND && it.isBound && pressedShortcutKeys.containsAll(it.keys)
+            } ?: return false
+
+        when (shortcut.type) {
+            GameShortcutType.MENU -> {
+                pressedShortcutKeys.clear()
+                sideEffects.showMenu(tilt, this)
+            }
+            GameShortcutType.QUICK_LOAD -> sideEffects.loadQuickSave()
+            GameShortcutType.QUICK_SAVE -> sideEffects.saveQuickSave()
+            GameShortcutType.TOGGLE_FAST_FORWARD -> sideEffects.toggleFastForward()
+            GameShortcutType.CYCLE_SCREEN_LAYOUT -> {
+                pressedShortcutKeys.clear()
+                sideEffects.cycleScreenLayout()
+            }
+            GameShortcutType.HOLD_TO_REWIND -> return false
+        }
+        return true
     }
 
     private suspend fun initializeGamePadMotionsFlow() {

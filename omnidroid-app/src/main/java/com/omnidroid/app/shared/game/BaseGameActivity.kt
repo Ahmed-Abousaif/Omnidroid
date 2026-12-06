@@ -632,6 +632,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && ::baseGameScreenViewModel.isInitialized) {
+            baseGameScreenViewModel.resetGamepadShortcuts()
+        }
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
 
         val handled = baseGameScreenViewModel.sendMotionEvent(event)

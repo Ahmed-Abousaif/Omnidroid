@@ -4,11 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.omnidroid.R
+import com.omnidroid.app.shared.input.inputclass.pressedGamepadAxisButtons
 import com.omnidroid.app.shared.settings.GameShortcutType
 
 class ShortcutBindingUpdater(private val inputDeviceManager: InputDeviceManager, intent: Intent) {
     val extras = parseExtras(intent)
+    private var heldAxisButtons = emptySet<Int>()
 
     fun getTitle(context: Context): String {
         return context.getString(R.string.shortcut_binding_update_title, extras.shortcutType.displayName())
@@ -25,6 +28,18 @@ class ShortcutBindingUpdater(private val inputDeviceManager: InputDeviceManager,
     }
 
     fun consumes(event: KeyEvent): Boolean = isTargetedDevice(event.device)
+
+    fun consumesTriggerMotion(event: MotionEvent): Boolean =
+        extras.shortcutType == GameShortcutType.HOLD_TO_REWIND &&
+            isTargetedDevice(event.device) &&
+            event.isFromSource(InputDevice.SOURCE_JOYSTICK)
+
+    fun releasedAxisKeys(event: MotionEvent): List<InputKey> {
+        val pressed = event.pressedGamepadAxisButtons()
+        val released = heldAxisButtons - pressed
+        heldAxisButtons = pressed
+        return released.map(::InputKey)
+    }
 
     /** Another shortcut on this device already using exactly [keys], if any. */
     suspend fun conflictFor(keys: List<InputKey>): GameShortcutType? {
@@ -46,7 +61,7 @@ class ShortcutBindingUpdater(private val inputDeviceManager: InputDeviceManager,
     suspend fun clear() = inputDeviceManager.clearShortcutBinding(extras.device, extras.shortcutType)
 
     private fun isTargetedDevice(device: InputDevice?): Boolean {
-        return device != null && extras.device.name == device.name
+        return device?.id == extras.device.id
     }
 
     private fun parseExtras(intent: Intent): IntentExtras {

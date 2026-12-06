@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.input.inputclass
 
 import android.view.InputDevice
+import android.view.MotionEvent
 import com.omnidroid.app.shared.input.InputKey
 
 interface InputClass {
@@ -8,6 +9,11 @@ interface InputClass {
 
     fun getAxesMap(): Map<Int, Int>
 }
+
+fun MotionEvent.pressedGamepadAxisButtons(): Set<Int> =
+    device.getInputClass().getAxesMap().mapNotNullTo(mutableSetOf()) { (axis, keyCode) ->
+        keyCode.takeIf { getAxisValue(axis) > 0.5f }
+    }
 
 fun InputDevice?.getInputClass(): InputClass {
     return when {

@@ -42,6 +42,7 @@ enum class GameShortcutType {
 
     /** Same as the on-screen layout button: DS/3DS dual -> swapped -> top -> bottom; Wii U TV <-> dual. */
     CYCLE_SCREEN_LAYOUT,
+    HOLD_TO_REWIND,
     ;
 
     fun displayName() = name.split('_').joinToString(" ") { it.lowercase().replaceFirstChar { it.uppercase() } }

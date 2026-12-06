@@ -183,6 +183,8 @@ class BaseGameScreenViewModel(
             tilt,
             sideEffects,
             viewModelScope,
+            canRewind = { rewind.acceptsGamepadHold() },
+            onRewindHold = { rewind.holdFromGamepad(it) },
         )
 
     private val touchControls =
@@ -850,7 +852,7 @@ class BaseGameScreenViewModel(
         }
 
     fun requestFinish() {
-        rewind.hold(false)
+        rewind.cancelHold()
         cheats.endSession()
         if (loadingState.value) return
 
@@ -942,4 +944,6 @@ class BaseGameScreenViewModel(
     ): Boolean = inputs.sendKeyEvent(keyCode, event)
 
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
+
+    fun resetGamepadShortcuts() = inputs.resetGamepadShortcuts()
 }
