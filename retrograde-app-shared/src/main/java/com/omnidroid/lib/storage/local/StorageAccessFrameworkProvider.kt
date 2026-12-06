@@ -101,7 +101,9 @@ class StorageAccessFrameworkProvider(
             skippedTracker.clear()
             listingHadErrors = false
             val treeUriString = rootUri.toString()
-            val rootId = DocumentsContract.getTreeDocumentId(rootUri) ?: throw IOException("Missing library document ID")
+            val rootId =
+                DocumentsContract.getTreeDocumentId(rootUri)
+                    ?: throw IOException("Missing library document ID")
 
             val cache = skipCache
             val reliability = cache?.reliability(treeUriString) ?: SafDirectorySkipCache.Reliability.UNKNOWN
@@ -207,8 +209,9 @@ class StorageAccessFrameworkProvider(
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             )
-        val cursor = context.contentResolver.query(childrenUri, projection, null, null, null)
-            ?: throw IOException("Cannot list library folder $rootDocumentId")
+        val cursor =
+            context.contentResolver.query(childrenUri, projection, null, null, null)
+                ?: throw IOException("Cannot list library folder $rootDocumentId")
         cursor.use {
             while (it.moveToNext()) {
                 val documentId = it.getString(0)
