@@ -13,13 +13,27 @@ import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.IOException
 
 class SwitchBackendRuntime : ConsoleBackendRuntime {
     override suspend fun prepare(
         activity: Activity,
         game: Game,
         config: SystemCoreConfig,
-    ): Result<Unit> = withContext(Dispatchers.IO) { runCatching { EdenBridge.initialize(activity.applicationContext) } }
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val context = activity.applicationContext
+                check(EdenBridge.awaitStop()) { "The previous Switch session is still stopping" }
+                EdenBridge.initialize(context)
+                try {
+                    EdenBridge.synchronizeSaves(context, restore = true)
+                } catch (failure: IOException) {
+                    Timber.w(failure, "Could not reconcile Switch saves before launch")
+                }
+            }
+        }
 
     override fun createSession(
         activity: Activity,

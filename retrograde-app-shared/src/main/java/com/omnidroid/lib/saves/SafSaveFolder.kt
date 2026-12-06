@@ -175,8 +175,9 @@ internal class SafSaveFolder(
                 }
             }.orEmpty()
 
-    fun listAll(): List<String> =
+    fun listAll(path: String = ""): List<String> =
         buildList {
+            val directory = directoryId(path) ?: return@buildList
             val visited = mutableSetOf<String>()
 
             fun visit(
@@ -188,7 +189,7 @@ internal class SafSaveFolder(
                 files(entries).keys.forEach { add(prefix + it) }
                 entries.filter { it.isDirectory }.forEach { visit(it.id, "$prefix${it.name}/") }
             }
-            visit(rootId, "")
+            visit(directory, if (path.isEmpty()) "" else "$path/")
         }
 
     companion object {

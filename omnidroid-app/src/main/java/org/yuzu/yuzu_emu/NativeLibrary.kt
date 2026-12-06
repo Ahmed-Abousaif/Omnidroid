@@ -173,6 +173,8 @@ object NativeLibrary {
 
     external fun gameRequiresFirmware(programId: String): Boolean
 
+    external fun getDefaultProfileSaveDataRoot(future: Boolean): String
+
     external fun run(path: String?, programIndex: Int, frontendInitiated: Boolean)
 
     external fun surfaceChanged(surf: Surface?)
@@ -188,6 +190,10 @@ object NativeLibrary {
     external fun isRunning(): Boolean
 
     external fun isPaused(): Boolean
+
+    external fun submitInlineKeyboardText(text: String)
+
+    external fun submitInlineKeyboardInput(keyCode: Int)
 
     external fun applySettings()
 }

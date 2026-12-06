@@ -142,6 +142,7 @@ object SaveConsoleFolders {
 
     fun toInternalPath(relativePath: String): String {
         val clean = relativePath.trimStart('/')
+        if (clean.startsWith("saves/${forSystem(SystemID.SWITCH)}/")) return clean
         val parts = clean.split('/')
         return when {
             parts.size >= 3 && parts[0] == "saves" && parts[1] in ALL_FOLDERS ->

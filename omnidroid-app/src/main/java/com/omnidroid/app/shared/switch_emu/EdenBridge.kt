@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.switch_emu
 
 import android.content.Context
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.Surface
 import org.yuzu.yuzu_emu.NativeLibrary
@@ -13,6 +14,7 @@ import org.yuzu.yuzu_emu.utils.NativeConfig
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.library.CoreID
+import com.omnidroid.lib.saves.SwitchSaveStorage
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -22,7 +24,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 object EdenBridge {
 
     private val isInitialized = AtomicBoolean(false)
+
+    @Volatile
     private var emulationThread: Thread? = null
+
     @Volatile
     private var cachedSwitchDir: File? = null
     @Volatile
@@ -209,6 +214,24 @@ object EdenBridge {
 
             NativeLibrary.reloadKeys()
         }
+    }
+
+    fun synchronizeSaves(
+        context: Context,
+        restore: Boolean,
+        canReadNand: () -> Boolean = { true },
+    ) {
+        // The NAND account ID differs between installations. Keep its public path stable.
+        val defaultProfileRoots =
+            try {
+                val legacyRoot = NativeLibrary.getDefaultProfileSaveDataRoot(false).removePrefix("/user/save/")
+                val accountRoot = NativeLibrary.getDefaultProfileSaveDataRoot(true).removePrefix("/user/save/")
+                mapOf(legacyRoot to "0000000000000000/default", accountRoot to "account/default")
+            } catch (failure: UnsatisfiedLinkError) {
+                Timber.w(failure, "Eden does not expose its default save profile")
+                emptyMap()
+            }
+        SwitchSaveStorage.synchronize(context, getNandDir(context), restore, defaultProfileRoots, canReadNand)
     }
 
     fun ensureGpuDriver(context: Context) {
@@ -527,22 +550,22 @@ object EdenBridge {
     }
 
     fun stop() {
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeLibrary.stopEmulation()
-            } catch (e: Throwable) {
-                Timber.e(e, "Error stopping Eden emulation")
-            }
-            val threadToJoin = emulationThread
-            emulationThread = null
-            Thread({
-                try {
-                    threadToJoin?.join(2000)
-                } catch (e: InterruptedException) {
-                    Timber.w(e, "Interrupted while waiting for Eden emulation thread")
-                }
-            }, "EdenThreadReaper").start()
+        if (isEmulationThreadActive()) {
+            runCatching { NativeLibrary.stopEmulation() }.onFailure { Timber.e(it, "Error stopping Eden emulation") }
         }
+    }
+
+    fun isEmulationThreadActive(): Boolean = emulationThread?.isAlive == true
+
+    fun awaitStop(): Boolean {
+        val thread = emulationThread ?: return true
+        val deadline = SystemClock.elapsedRealtime() + 10_000L
+        while (thread.isAlive && thread === emulationThread && SystemClock.elapsedRealtime() < deadline) {
+            // A request made while Eden is still loading can precede its running flag.
+            stop()
+            thread.join(100L)
+        }
+        return !thread.isAlive
     }
 
     fun onSurfaceChanged(surface: Surface) {

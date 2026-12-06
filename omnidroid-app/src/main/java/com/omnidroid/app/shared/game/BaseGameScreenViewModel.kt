@@ -862,7 +862,7 @@ class BaseGameScreenViewModel(
                         nativeSaves.persistNativeSaves(stop = true)
                         sideEffects.requestSuccessfulFinish()
                     } catch (failure: Exception) {
-                        Timber.e(failure, "Could not back up PS3 saves")
+                        Timber.e(failure, "Could not back up native saves")
                         sideEffects.requestSaveFailureOnQuit()
                     }
                     return@withLoading
