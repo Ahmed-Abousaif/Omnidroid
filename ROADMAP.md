@@ -8,6 +8,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ### v3.6.0
 
+- Added Geargrafx as a selectable core alongside Beetle PCE Fast for PC Engine and PC Engine CD. PC Engine CD supports CUE and CHD images, and either core can install the bundled System Card 3.0 BIOS (`syscard3.pce`) offline. ([#133](https://github.com/Ahmed-Abousaif/Omnidroid/issues/133), [@xronin01](https://github.com/xronin01))
 - Added mountain cover art for games with missing or unreadable artwork. Each game gets a consistent variation of the sky gradient, sun or moon, and layered mountain silhouette, with its title across up to two lines at the top. The library shares seven cached backgrounds.
 - Added a **Carousel style** choice under Display settings that applies in portrait and landscape. **Scroll**, the default, uses upright covers and game actions, with the selected game centered in portrait. **Flip** centers the selected cover among angled neighbors, with larger covers, on-card titles and stats, and action buttons underneath in portrait.
 - Fixed library scanning for compressed PSP and PS2 `.cso` disc images by decoding raw DEFLATE blocks correctly. A rescan can now find games that were previously skipped. ([#137](https://github.com/Ahmed-Abousaif/Omnidroid/issues/137), [#138](https://github.com/Ahmed-Abousaif/Omnidroid/pull/138), [@zirus23](https://github.com/zirus23))

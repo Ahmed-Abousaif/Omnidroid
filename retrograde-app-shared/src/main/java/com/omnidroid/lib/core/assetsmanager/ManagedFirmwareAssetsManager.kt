@@ -7,6 +7,8 @@ import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.InputStream
 import java.security.MessageDigest
 
 internal data class FirmwareFile(
@@ -32,6 +34,11 @@ enum class FirmwarePackage(
         mapOf(
             "colecovision.rom" to FirmwareFile(8192L, "2c66f5911e5b42b8ebe113403548eee7"),
         ),
+    ),
+    PC_ENGINE_CD(
+        "pc-engine-cd",
+        "5415c1a63241aae6",
+        mapOf("syscard3.pce" to FirmwareFile(262144L, "38179df8f4ac870017db21ebcbf53114")),
     ),
     MSX(
         "msx",
@@ -62,6 +69,15 @@ class ManagedFirmwareAssetsManager(
     private val ownedKey = "${profile.archiveName}_managed_firmware"
 
     override fun mapEntry(name: String): String? = name.takeIf { it in profile.files }
+
+    override fun openBundledArchive(directories: DirectoriesManager): InputStream? {
+        if (profile != FirmwarePackage.PC_ENGINE_CD) return null
+        return try {
+            directories.context.assets.open("${profile.archiveName}.zip")
+        } catch (_: FileNotFoundException) {
+            null
+        }
+    }
 
     override fun validate(directory: File): Boolean = profile.files.keys.all { valid(profile, File(directory, it)) }
 

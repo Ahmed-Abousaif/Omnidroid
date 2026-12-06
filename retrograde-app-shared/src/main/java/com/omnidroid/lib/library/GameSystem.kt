@@ -1468,17 +1468,18 @@ data class GameSystem(
                     "NEC - PC Engine - TurboGrafx 16",
                     R.string.game_system_title_pce,
                     R.string.game_system_abbr_pce,
-                    listOf(
-                        SystemCoreConfig(
-                            CoreID.MEDNAFEN_PCE_FAST,
-                            controllerConfigs =
-                                hashMapOf(
-                                    0 to arrayListOf(ControllerConfigs.PCE),
-                                ),
-                        ),
-                    ),
+                    listOf(pceConfig(CoreID.MEDNAFEN_PCE_FAST), pceConfig(CoreID.GEARGRAFX)),
                     uniqueExtensions = listOf("pce"),
                     supportedExtensions = listOf("pce", "bin"),
+                ),
+                GameSystem(
+                    SystemID.PC_ENGINE_CD,
+                    "NEC - PC Engine CD - TurboGrafx-CD",
+                    R.string.game_system_title_pcecd,
+                    R.string.game_system_abbr_pcecd,
+                    listOf(pceConfig(CoreID.GEARGRAFX, cd = true), pceConfig(CoreID.MEDNAFEN_PCE_FAST, cd = true)),
+                    uniqueExtensions = emptyList(),
+                    supportedExtensions = listOf("cue", "chd"),
                 ),
                 GameSystem(
                     SystemID.NGP,
@@ -2611,6 +2612,15 @@ data class GameSystem(
         }
 
         fun findById(id: String): GameSystem = byIdCache.getValue(id)
+
+        private fun pceConfig(
+            core: CoreID,
+            cd: Boolean = false,
+        ) = SystemCoreConfig(
+            core,
+            requiredBIOSFiles = if (cd) listOf("syscard3.pce") else emptyList(),
+            controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.PCE)),
+        )
 
         fun all() = SYSTEMS
 

@@ -38,6 +38,7 @@
     <string name="game_system_abbr_atari7800">A78</string>
     <string name="game_system_abbr_lynx">Lynx</string>
     <string name="game_system_abbr_pce">PCE</string>
+    <string name="game_system_abbr_pcecd">PCE CD</string>
     <string name="game_system_abbr_ngp">NGP</string>
     <string name="game_system_abbr_ngc">NGC</string>
     <string name="game_system_abbr_ws">WS</string>
@@ -70,6 +71,7 @@
     <string name="game_system_title_atari7800">Atari 7800</string>
     <string name="game_system_title_lynx">Atari Lynx</string>
     <string name="game_system_title_pce">PCEngine</string>
+    <string name="game_system_title_pcecd">PC Engine CD / TurboGrafx-CD</string>
     <string name="game_system_title_ngp">Neo Geo Pocket</string>
     <string name="game_system_title_ngc">Neo Geo Pocket Color</string>
     <string name="game_system_title_ws">WonderSwan</string>

@@ -178,7 +178,8 @@ Omnidroid supports **44 consoles, handhelds, and computers**:
 | **Neo Geo Pocket**               | Handheld (5th Gen)       | [mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/)                                   |
 | **WonderSwan Color**             | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                    |
 | **WonderSwan**                   | Handheld (5th Gen)       | [beetle_cygne](https://docs.libretro.com/library/beetle_cygne/)                                    |
-| **PC Engine / TurboGrafx-16**    | Home Console (4th Gen)   | [beetle_pce_fast](https://docs.libretro.com/library/beetle_pce_fast/)                              |
+| **PC Engine / TurboGrafx-16**    | Home Console (4th Gen)   | [Beetle PCE Fast](https://docs.libretro.com/library/beetle_pce_fast/), [Geargrafx](https://docs.libretro.com/library/geargrafx/) |
+| **PC Engine CD / TurboGrafx-CD** | Home Console (4th Gen)   | [Geargrafx](https://docs.libretro.com/library/geargrafx/), [Beetle PCE Fast](https://docs.libretro.com/library/beetle_pce_fast/) |
 | **3DO**                          | Home Console             | Opera                                                                                              |
 | **ColecoVision**                 | Home Console             | Gearcoleco                                                                                         |
 | **Commodore 64**                 | Home Computer            | VICE x64                                                                                           |

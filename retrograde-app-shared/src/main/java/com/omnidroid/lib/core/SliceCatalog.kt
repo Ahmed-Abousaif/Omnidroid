@@ -44,7 +44,8 @@ object SliceCatalog {
             Slice("3ds", listOf("3ds"), listOf("azahar", "citra")),
             Slice("atari7800", listOf("atari7800"), listOf("prosystem")),
             Slice("lynx", listOf("lynx"), listOf("handy")),
-            Slice("pce", listOf("pce"), listOf("mednafen_pce_fast")),
+            Slice("pce", listOf("pce"), listOf("mednafen_pce_fast", "geargrafx")),
+            Slice("pcecd", listOf("pcecd"), listOf("geargrafx", "mednafen_pce_fast")),
             Slice("ngp", listOf("ngp"), listOf("mednafen_ngp")),
             Slice("ngc", listOf("ngc"), listOf("mednafen_ngp")),
             Slice("ws", listOf("ws"), listOf("mednafen_wswan")),
@@ -115,6 +116,7 @@ object SliceCatalog {
             "atari7800" -> "Atari 7800"
             "lynx" -> "Atari Lynx"
             "pce" -> "PC Engine"
+            "pcecd" -> "PC Engine CD"
             "ngp" -> "Neo Geo Pocket"
             "ngc" -> "Neo Geo Pocket Color"
             "ws" -> "WonderSwan"

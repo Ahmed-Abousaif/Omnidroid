@@ -20,6 +20,7 @@ enum class SystemID(
     FBNEO("fbneo"),
     MAME2003PLUS("mame2003plus"),
     PC_ENGINE("pce"),
+    PC_ENGINE_CD("pcecd"),
     LYNX("lynx"),
     ATARI7800("atari7800"),
     SEGACD("scd"),

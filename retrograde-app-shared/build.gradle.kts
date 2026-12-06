@@ -1,8 +1,39 @@
+import javax.inject.Inject
+
 plugins {
     id("com.android.library")
     id("kotlin-android")
     id("com.google.devtools.ksp")
     id("kotlinx-serialization")
+}
+
+abstract class PackagePcEngineFirmware : DefaultTask() {
+    @get:InputFiles
+    abstract val archives: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun packageFirmware() {
+        fileSystem.sync {
+            from(archives)
+            into(outputDirectory)
+        }
+    }
+}
+
+val pcEngineFirmware =
+    tasks.register<PackagePcEngineFirmware>("packagePcEngineFirmware") {
+        archives.from(rootProject.file("omnidroid-cores/assets/pc-engine-cd.zip"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/assets/pcEngineFirmware"))
+    }
+
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(pcEngineFirmware, PackagePcEngineFirmware::outputDirectory)
 }
 
 dependencies {

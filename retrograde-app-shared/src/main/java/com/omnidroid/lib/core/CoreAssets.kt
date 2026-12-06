@@ -39,10 +39,16 @@ object CoreAssets {
                 CoreID.CEMU,
                 CoreID.YABASANSHIRO,
                 CoreID.GEARCOLECO,
+                CoreID.GEARGRAFX,
                 CoreID.FMSX,
             )
 
-    internal fun assetCore(coreID: CoreID): CoreID = if (coreID == CoreID.PICODRIVE) CoreID.GENESIS_PLUS_GX else coreID
+    internal fun assetCore(coreID: CoreID): CoreID =
+        when (coreID) {
+            CoreID.PICODRIVE -> CoreID.GENESIS_PLUS_GX
+            CoreID.MEDNAFEN_PCE_FAST -> CoreID.GEARGRAFX
+            else -> coreID
+        }
 
     suspend fun isReady(
         context: Context,

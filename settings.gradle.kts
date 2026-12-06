@@ -66,6 +66,7 @@ if (usePlayDynamicFeatures()) {
         ":omnidroid_core_mame2003_plus",
         ":omnidroid_core_mednafen_ngp",
         ":omnidroid_core_mednafen_pce_fast",
+        ":omnidroid_core_geargrafx",
         ":omnidroid_core_mednafen_wswan",
         ":omnidroid_core_melondsds",
         ":omnidroid_core_mgba",
@@ -111,6 +112,7 @@ if (usePlayDynamicFeatures()) {
     project(":omnidroid_core_stella").projectDir = File("omnidroid-cores/omnidroid_core_stella")
     project(":omnidroid_core_handy").projectDir = File("omnidroid-cores/omnidroid_core_handy")
     project(":omnidroid_core_prosystem").projectDir = File("omnidroid-cores/omnidroid_core_prosystem")
+    project(":omnidroid_core_geargrafx").projectDir = File("omnidroid-cores/omnidroid_core_geargrafx")
     project(":omnidroid_core_mednafen_pce_fast").projectDir = File("omnidroid-cores/omnidroid_core_mednafen_pce_fast")
     project(":omnidroid_core_mednafen_ngp").projectDir = File("omnidroid-cores/omnidroid_core_mednafen_ngp")
     project(":omnidroid_core_mednafen_wswan").projectDir = File("omnidroid-cores/omnidroid_core_mednafen_wswan")
