@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">On-screen shortcuts</string>
+    <string name="game_shortcut_quick_save">Quick Save</string>
+    <string name="game_shortcut_quick_load">Quick Load</string>
+    <string name="game_shortcut_quick_load_hold">Quick Load (hold)</string>
+    <string name="game_shortcut_hold_to_load">Hold to load</string>
+    <string name="game_shortcut_rewind">Rewind</string>
+    <string name="pref_key_pin_quick_save" translatable="false">pin_quick_save</string>
+    <string name="pref_key_pin_quick_load" translatable="false">pin_quick_load</string>
+    <string name="pref_key_pin_rewind" translatable="false">pin_rewind</string>
+    <string name="pref_key_pin_speed" translatable="false">pin_speed</string>
+</resources>

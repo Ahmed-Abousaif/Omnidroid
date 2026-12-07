@@ -202,7 +202,6 @@ class BaseGameScreenViewModel(
             systemCoreConfig,
             sharedPreferences,
             system.hasTouchScreen,
-            onRewindHold = { rewind.hold(it) },
         )
 
     private val saves =
@@ -630,6 +629,11 @@ class BaseGameScreenViewModel(
         val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
         touchControls.playTouchHapticForButton(pressed = true)
         applyFrameSpeed(if (currentSpeed == 1) 2 else 1)
+    }
+
+    fun holdTouchRewind(pressed: Boolean) {
+        rewind.hold(pressed)
+        touchControls.playTouchHapticForButton(pressed)
     }
 
     fun onDiscChanged(discIndex: Int) {
