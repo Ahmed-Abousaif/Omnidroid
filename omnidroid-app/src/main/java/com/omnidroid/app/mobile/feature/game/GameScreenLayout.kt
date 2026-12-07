@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.game
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ChainStyle
 import androidx.constraintlayout.compose.ConstraintSet
 import androidx.constraintlayout.compose.Dimension
@@ -17,12 +19,13 @@ object GameScreenLayout {
         isLandscape: Boolean,
         allowTouchOverlay: Boolean,
         padsVisible: Boolean = true,
+        touchControlsTopClearance: Dp = 0.dp,
     ): ConstraintSet {
         return when {
             !padsVisible -> buildConstraintSetFullscreen()
             !isLandscape -> buildConstraintSetPortrait()
             allowTouchOverlay -> buildConstraintSetLandscape()
-            else -> buildConstraintSetLandscapeNoOverlay()
+            else -> buildConstraintSetLandscapeNoOverlay(touchControlsTopClearance)
         }
     }
 
@@ -145,7 +148,7 @@ object GameScreenLayout {
         }
     }
 
-    private fun buildConstraintSetLandscapeNoOverlay(): ConstraintSet {
+    private fun buildConstraintSetLandscapeNoOverlay(touchControlsTopClearance: Dp): ConstraintSet {
         return ConstraintSet {
             val gameView = createRefFor(CONSTRAINTS_GAME_VIEW)
             val leftPad = createRefFor(CONSTRAINTS_LEFT_PAD)
@@ -156,7 +159,7 @@ object GameScreenLayout {
 
             constrain(leftPad) {
                 absoluteLeft.linkTo(parent.absoluteLeft)
-                top.linkTo(parent.top)
+                top.linkTo(parent.top, margin = touchControlsTopClearance)
                 bottom.linkTo(parent.bottom)
                 width = Dimension.wrapContent // Takes as much space as needed
             }
@@ -173,7 +176,7 @@ object GameScreenLayout {
 
             constrain(rightPad) {
                 absoluteRight.linkTo(parent.absoluteRight)
-                top.linkTo(parent.top)
+                top.linkTo(parent.top, margin = touchControlsTopClearance)
                 bottom.linkTo(parent.bottom)
                 width = Dimension.wrapContent // Takes as much space as needed
             }

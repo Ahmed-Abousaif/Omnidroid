@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
-import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.OpenInFull
@@ -41,11 +40,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,7 +61,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -76,7 +77,6 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
-import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
@@ -92,9 +92,8 @@ import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.OmnidroidPadTheme
+import com.omnidroid.touchinput.radial.layouts.LocalTouchControlsTopClearance
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
-import com.omnidroid.touchinput.radial.layouts.shared.LocalRewindButtonState
-import com.omnidroid.touchinput.radial.layouts.shared.RewindButtonState
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.GlassSurface
@@ -123,13 +122,12 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             viewModel.onScreenOrientationChanged(orientation)
         }
 
-        val controllerConfigState = viewModel.getTouchControllerConfig().collectAsState(null)
-        val touchControlsVisibleState = viewModel.isTouchControllerVisible().collectAsState(false)
+        val controllerConfigState = remember(viewModel) { viewModel.getTouchControllerConfig() }.collectAsState(null)
+        val touchControlsVisibleState =
+            remember(viewModel) { viewModel.isTouchControllerVisible() }.collectAsState(false)
         val forceHidePadsState = viewModel.isForceHideTouchControls().collectAsState(false)
         val touchControllerSettingsState =
-            viewModel
-                .getTouchControlsSettings()
-                .collectAsState(null)
+            remember(viewModel) { viewModel.getTouchControlsSettings() }.collectAsState(null)
 
         val hapticMode = viewModel.getTouchHapticFeedbackMode().collectAsState(HapticFeedbackMode.NONE).value
         val hapticIntensity = viewModel.getTouchVibrationIntensity().collectAsState(0f).value
@@ -139,7 +137,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     Id.Key(ComposeTouchLayouts.HOST_KEY_SCREEN_LAYOUT),
                     Id.Key(ComposeTouchLayouts.HOST_KEY_HIDE_PADS),
                     Id.Key(ComposeTouchLayouts.HOST_KEY_CLOSE_LID),
-                    Id.Key(ComposeTouchLayouts.HOST_KEY_REWIND),
                 )
             }
         val globalPadOpacity = viewModel.getVirtualPadOpacity().collectAsState(1f).value
@@ -160,25 +157,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
         // DS/3DS showing one screen fill the display with pads overlaid (like PSP) instead of
         // squeezing the game between the side pad columns.
-        val isSingleScreenLayout = viewModel.isSingleScreenLayout().collectAsState(false).value
+        val isSingleScreenLayout by remember(viewModel) { viewModel.isSingleScreenLayout() }.collectAsState(false)
         val allowTouchOverlay = (currentControllerConfig?.allowTouchOverlay ?: true) || isSingleScreenLayout
 
         val tiltConfiguration = viewModel.getTiltConfiguration().collectAsState(TiltConfiguration.Disabled)
-        val tiltSimulatedStates = viewModel.getSimulatedTiltEvents().collectAsState(InputState())
+        val tiltSimulatedStates =
+            remember(viewModel) { viewModel.getSimulatedTiltEvents() }.collectAsState(InputState())
         val tiltSimulatedControls = remember { derivedStateOf { tiltConfiguration.value.controlIds() } }
-
-        val rewindState by viewModel.rewind.state.collectAsState()
-        val raState by viewModel.hardcorePolicy.sessionState.collectAsState()
-        val rewindLabel = stringResource(com.omnidroid.R.string.rewind_hold)
-        val rewindAvailable = rewindState.enabled && !raState.isHardcoreActive && rewindState.snapshots > 0
-        val rewindButton =
-            remember(rewindAvailable, rewindLabel) {
-                if (rewindAvailable) RewindButtonState(rewindLabel) else null
-            }
-        if (rewindAvailable) {
-            // The button can vanish mid-hold (snapshots run out, pads hidden); never leave rewind held.
-            DisposableEffect(viewModel) { onDispose { viewModel.rewind.hold(false) } }
-        }
 
         val touchGamePads = currentControllerConfig?.getTouchControllerConfig()
         val leftGamePad = touchGamePads?.leftComposable
@@ -213,9 +198,50 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 currentControllerConfig != null &&
                 touchControlsVisibleState.value
 
+        val isLoading by viewModel.loadingState.collectAsState(true)
+        val pinnedShortcuts =
+            if (isVisible) {
+                OnScreenShortcut.entries.filter { shortcut ->
+                    val supported =
+                        shortcut.isSupported(
+                            viewModel.systemCoreConfig.statesSupported,
+                            viewModel.rewind.supported,
+                            viewModel.system.fastForwardSupport,
+                        )
+                    supported && shortcut.pinPreference().value
+                }
+            } else {
+                emptyList()
+            }
+        val hasPinnedShortcuts = pinnedShortcuts.isNotEmpty()
+        val shortcutInsets =
+            if (hasPinnedShortcuts) {
+                rememberHuggingCutoutInsets(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    CutoutClearance.InGame,
+                )
+            } else {
+                noCutoutInsets
+            }
+        var shortcutBarHeightPx by remember(hasPinnedShortcuts) { mutableIntStateOf(0) }
+        val density = LocalDensity.current
+        val shortcutBarHeight = with(density) { shortcutBarHeightPx.toDp() }
+        val touchControlsTopClearance = with(density) { (shortcutBarHeightPx + shortcutInsets.getTop(density)).toDp() }
+        val sidePadTopClearance = if (isLandscape && !allowTouchOverlay) touchControlsTopClearance else 0.dp
+        val gameConstraints =
+            remember(isLandscape, allowTouchOverlay, isVisible, sidePadTopClearance) {
+                GameScreenLayout.buildConstraintSet(
+                    isLandscape = isLandscape,
+                    allowTouchOverlay = allowTouchOverlay,
+                    padsVisible = isVisible,
+                    touchControlsTopClearance = sidePadTopClearance,
+                )
+            }
+
         val gameAspectRatioState =
-            viewModel.getGameAspectRatio().collectAsState(viewModel.system.aspectRatio)
-        val touchRegionState = viewModel.getTouchScreenRegion().collectAsState(TouchScreenRegion.FULL)
+            remember(viewModel) { viewModel.getGameAspectRatio() }.collectAsState(viewModel.system.aspectRatio)
+        val touchRegionState =
+            remember(viewModel) { viewModel.getTouchScreenRegion() }.collectAsState(TouchScreenRegion.FULL)
 
         LaunchedEffect(fullPos, viewPos) {
             val gameView = viewModel.retroGameView.retroGameViewFlow()
@@ -284,12 +310,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
             ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),
-                constraintSet =
-                    GameScreenLayout.buildConstraintSet(
-                        isLandscape = isLandscape,
-                        allowTouchOverlay = allowTouchOverlay,
-                        padsVisible = isVisible,
-                    ),
+                constraintSet = gameConstraints,
             ) {
                 val screenPosY =
                     touchControllerSettings?.screenPositionY
@@ -330,7 +351,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 if (isVisible) {
                     CompositionLocalProvider(
                         LocalOmnidroidPadTheme provides padTheme,
-                        LocalRewindButtonState provides rewindButton,
+                        LocalTouchControlsTopClearance provides touchControlsTopClearance,
                     ) {
                         // Portrait pads sit on a glass panel. Landscape pads are drawn straight over
                         // the background for every core, including DS/3DS dual screen whose pads sit
@@ -394,27 +415,26 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             )
         }
 
-        val isLoading =
-            viewModel.loadingState
-                .collectAsState(true)
-                .value
-
         if (!isLoading) {
-            if (isVisible && viewModel.system.fastForwardSupport) {
-                val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
-                // Outside PadKit so a tap here never reaches a pad or the emulated touchscreen.
-                GameSpeedButton(
-                    frameSpeed = frameSpeed,
-                    onToggle = viewModel::toggleDoubleSpeed,
+            if (hasPinnedShortcuts) {
+                // Keep these gestures out of PadKit and the emulated touchscreen.
+                GameShortcutBar(
+                    shortcuts = pinnedShortcuts,
+                    viewModel = viewModel,
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
-                            .hugDisplayCutout(WindowInsetsSides.Top + WindowInsetsSides.End, CutoutClearance.InGame)
+                            .windowInsetsPadding(shortcutInsets)
+                            .onSizeChanged { shortcutBarHeightPx = it.height }
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
-            LegacyInputPanel(viewModel.system.id, retroViewState.value, Modifier.align(Alignment.TopCenter))
-            RaOverlayHost(viewModel = viewModel)
+            LegacyInputPanel(
+                viewModel.system.id,
+                retroViewState.value,
+                Modifier.align(Alignment.TopCenter).padding(top = shortcutBarHeight),
+            )
+            RaOverlayHost(viewModel = viewModel, topControlsHeight = shortcutBarHeight)
         }
 
         if (isLoading) {

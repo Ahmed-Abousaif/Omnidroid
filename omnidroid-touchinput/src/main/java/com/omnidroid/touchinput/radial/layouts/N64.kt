@@ -13,7 +13,6 @@ import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
@@ -41,7 +40,6 @@ fun PadKitScope.N64Left(
                 label = "Z",
             )
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind()
         },
     )
 }

@@ -14,7 +14,6 @@ import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR2
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -38,7 +37,6 @@ fun PadKitScope.PSXLeft(
             SecondaryButtonL2()
             SecondaryButtonSelect(position = 2)
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }

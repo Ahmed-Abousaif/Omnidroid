@@ -10,7 +10,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
@@ -31,7 +30,6 @@ fun PadKitScope.SMSLeft(
         secondaryDials = {
             Box(modifier = Modifier.radialPosition(120f))
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind()
         },
     )
 }

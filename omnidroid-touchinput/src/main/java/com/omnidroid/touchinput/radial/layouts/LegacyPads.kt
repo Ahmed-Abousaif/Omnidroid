@@ -10,7 +10,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerID
@@ -81,7 +80,6 @@ fun PadKitScope.LegacyPadLeft(
             )
             SecondaryButtonSelect(position = 2)
             if (id == TouchControllerID.ATARI5200) SecondaryAnalogLeft()
-            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }

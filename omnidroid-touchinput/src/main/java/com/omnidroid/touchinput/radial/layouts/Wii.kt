@@ -16,7 +16,6 @@ import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR1
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR2
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonScreenLayout
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
@@ -49,7 +48,6 @@ fun PadKitScope.WiiUGamepadLeft(
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
             SecondaryButtonScreenLayout(positionDegrees = -120f)
-            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -75,7 +73,6 @@ fun PadKitScope.WiiClassicLeft(
             SecondaryButtonSelect(position = 2)
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
-            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -149,7 +146,6 @@ fun PadKitScope.WiiRemoteLeft(
                 label = "-",
             )
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind(positionDegrees = 30f)
         },
     )
 }
@@ -213,7 +209,6 @@ fun PadKitScope.WiiSidewaysLeft(
                 label = "-",
             )
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind()
         },
     )
 }

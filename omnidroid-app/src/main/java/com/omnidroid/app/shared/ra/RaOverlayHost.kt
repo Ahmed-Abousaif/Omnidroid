@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
@@ -81,7 +82,10 @@ private data class RaBannerNotification(
  * challenge badges, measured progress pills, leaderboard trackers, and offline warning state.
  */
 @Composable
-fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
+fun RaOverlayHost(
+    viewModel: BaseGameScreenViewModel,
+    topControlsHeight: Dp = 0.dp,
+) {
     val context = LocalContext.current
     val raEnabled = booleanPreferenceState(R.string.pref_key_ra_enabled, false).value
     val notificationsEnabled by rememberUpdatedState(
@@ -323,7 +327,7 @@ fun RaOverlayHost(viewModel: BaseGameScreenViewModel) {
             visible = currentBanner != null && notificationsEnabled,
             enter = fadeIn() + slideInVertically { if (isTopBanner) -it / 2 else it / 2 },
             exit = fadeOut() + slideOutVertically { if (isTopBanner) -it / 2 else it / 2 },
-            modifier = Modifier.align(bannerAlignment),
+            modifier = Modifier.align(bannerAlignment).padding(top = if (isTopBanner) topControlsHeight else 0.dp),
         ) {
             currentBanner?.let { banner ->
                 RaBannerCard(banner)

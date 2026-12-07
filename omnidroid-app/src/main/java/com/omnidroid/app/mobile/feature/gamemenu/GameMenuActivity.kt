@@ -251,6 +251,9 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                     raSummarySubtitle = raSummaryText,
                                 )
                             }
+                            composable(GameMenuRoute.ON_SCREEN_SHORTCUTS) {
+                                GameMenuShortcutsScreen(gameMenuRequest)
+                            }
                             composable(GameMenuRoute.CHEATS) {
                                 com.omnidroid.app.mobile.feature.gamemenu.cheats.GameMenuCheatsScreen(
                                     viewModel(

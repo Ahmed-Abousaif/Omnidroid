@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.game.OnScreenShortcut
 import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.omnidroid.app.mobile.shared.compose.gamemenu.CloudSaveMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.FrameSpeedMenuChoice
@@ -85,6 +86,7 @@ fun GameMenuHomeScreen(
             request.coreOptions.isNotEmpty() ||
             request.coreConfig.controllerConfigs.values
                 .any { it.size >= 2 }
+    val hasShortcuts = request.editTouchControlsSupported && request.supportedOnScreenShortcuts().isNotEmpty()
     val hasControls = request.editTouchControlsSupported || request.allTiltConfigurations.isNotEmpty()
     SideMenuPage("game-home") {
         MenuSection(
@@ -216,6 +218,15 @@ fun GameMenuHomeScreen(
                     icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
                 ) { onCommand(InGameMenuCommand.EditTouchControls) }
             }
+            if (hasShortcuts) {
+                MenuAction(
+                    id = "on-screen-shortcuts",
+                    titleRes = R.string.game_menu_on_screen_shortcuts,
+                    icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                ) {
+                    navController.navigateToRoute(GameMenuRoute.ON_SCREEN_SHORTCUTS)
+                }
+            }
             if (request.allTiltConfigurations.isNotEmpty()) {
                 val entries = request.allTiltConfigurations.map { TiltConfigurationMenuEntry.fromTiltConfiguration(it) }
                 MenuChoice(
@@ -247,3 +258,29 @@ fun GameMenuHomeScreen(
         }
     }
 }
+
+@Composable
+internal fun GameMenuShortcutsScreen(request: GameMenuRequest) {
+    SideMenuPage("game-shortcuts") {
+        MenuSection("pins") {
+            request.supportedOnScreenShortcuts().forEach { shortcut ->
+                val pinned = shortcut.pinPreference()
+                MenuToggle(
+                    id = shortcut.name,
+                    titleRes =
+                        if (shortcut == OnScreenShortcut.QUICK_LOAD) {
+                            R.string.game_shortcut_quick_load_hold
+                        } else {
+                            shortcut.titleRes
+                        },
+                    value = pinned.value,
+                ) { pinned.value = it }
+            }
+        }
+    }
+}
+
+private fun GameMenuRequest.supportedOnScreenShortcuts(): List<OnScreenShortcut> =
+    OnScreenShortcut.entries.filter { shortcut ->
+        shortcut.isSupported(coreConfig.statesSupported, rewindSupported, fastForwardSupported)
+    }
