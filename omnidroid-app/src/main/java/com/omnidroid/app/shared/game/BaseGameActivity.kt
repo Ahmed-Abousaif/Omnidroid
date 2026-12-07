@@ -127,6 +127,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private var finishTriggered = false
 
+    private var backgroundedAt: Long? = null
+
     private var isExternalLaunch = false
 
     lateinit var playbackLifecycle: GamePlaybackLifecycle
@@ -762,6 +764,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onPause() {
+        backgroundedAt = System.currentTimeMillis()
         if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
             playbackLifecycle.onBackground()
         }
@@ -770,6 +773,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     override fun onResume() {
         super.onResume()
+        backgroundedAt = null
         if (!playbackLifecycle.menuRequired) return
         lifecycleScope.launch {
             // Loading can finish while the app is in the background. Wait for the view
@@ -798,7 +802,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         }
 
-        if (!isChangingConfigurations) {
+        // A normal finish records the session and terminates the process itself. Anything else,
+        // e.g. being swiped away from recents, never sends the library a result, so record the
+        // session here before the game process exits.
+        if (!isChangingConfigurations && !finishTriggered) {
+
+            if (::game.isInitialized) {
+                sessionCoordinator.recordInterruptedSession(backgroundedAt)
+            }
 
             GameService.requestTermination()
 

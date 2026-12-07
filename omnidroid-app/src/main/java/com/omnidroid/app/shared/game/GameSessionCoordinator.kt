@@ -102,25 +102,10 @@ class GameSessionCoordinator(
 
     suspend fun performExternalGameFinishCleanup() {
         try {
-            val duration = System.currentTimeMillis() - startGameTime
             val game = gameProvider()
             if (game != null && game.id != 0) {
-                retrogradeDatabase.gameDao().update(game.copy(lastPlayedAt = System.currentTimeMillis()))
-                val profileStore = UserProfileStore(activity)
-                profileStore.recordSessionStreak()
-                val streak = profileStore.getCurrentStreak()
-                val baseXP = XPCalculator.baseXPFromSession(duration)
-                val xpEarned = (baseXP * XPCalculator.streakMultiplier(streak)).toLong()
-                retrogradeDatabase.gameSessionDao().insert(
-                    GameSession(
-                        gameId = game.id,
-                        durationMs = duration,
-                        playedAt = System.currentTimeMillis(),
-                        xpEarned = xpEarned,
-                        streakDay = streak,
-                    ),
-                )
-                PlayTimeStore(activity).add(game.id, duration)
+                val endedAt = System.currentTimeMillis()
+                recordSession(endedAt - startGameTime, endedAt)
                 SaveSyncWork.enqueueGameWork(activity.applicationContext, game.fileName, game.systemId)
             }
             SaveSyncWork.enqueueAutoWork(activity.applicationContext, 5)
@@ -131,5 +116,53 @@ class GameSessionCoordinator(
         } catch (e: Throwable) {
             Timber.e(e, "Error performing external game finish cleanup")
         }
+    }
+
+    /**
+     * Records a session that ended without the normal finish result reaching the library, for
+     * example when the task is swiped away from recents. The final stretch in the background is
+     * not counted: the session ends when the game last left the foreground.
+     */
+    fun recordInterruptedSession(backgroundedAt: Long?) {
+        val endedAt = backgroundedAt ?: System.currentTimeMillis()
+        val duration = interruptedSessionDuration(startGameTime, backgroundedAt, System.currentTimeMillis())
+        GameService.schedule { recordSession(duration, endedAt) }
+    }
+
+    /**
+     * Bumps the game in recently played and adds the session to play time, streak and XP. Writes
+     * are synchronous because the game process exits right after.
+     */
+    private suspend fun recordSession(
+        durationMs: Long,
+        endedAt: Long,
+    ) {
+        val game = gameProvider()
+        if (game == null || game.id == 0) return
+        val context = activity.applicationContext
+        retrogradeDatabase.gameDao().updateLastPlayedAt(game.id, endedAt)
+        val profileStore = UserProfileStore(context)
+        profileStore.recordSessionStreak(playedAt = endedAt, commit = true)
+        val streak = profileStore.getCurrentStreak()
+        val baseXP = XPCalculator.baseXPFromSession(durationMs)
+        val xpEarned = (baseXP * XPCalculator.streakMultiplier(streak)).toLong()
+        retrogradeDatabase.gameSessionDao().insert(
+            GameSession(
+                gameId = game.id,
+                durationMs = durationMs,
+                playedAt = endedAt,
+                xpEarned = xpEarned,
+                streakDay = streak,
+            ),
+        )
+        PlayTimeStore(context).add(game.id, durationMs, commit = true)
+    }
+
+    companion object {
+        internal fun interruptedSessionDuration(
+            startedAt: Long,
+            backgroundedAt: Long?,
+            now: Long,
+        ): Long = ((backgroundedAt ?: now) - startedAt).coerceAtLeast(0L)
     }
 }

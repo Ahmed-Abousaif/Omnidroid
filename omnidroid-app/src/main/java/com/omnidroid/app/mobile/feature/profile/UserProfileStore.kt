@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 /**
@@ -92,33 +91,41 @@ class UserProfileStore(context: Context) {
      * - Same day as last session → no-op (streak already counted for today).
      * - Yesterday → streak increments.
      * - Any earlier → streak resets to 1.
+     *
+     * The day is taken from [playedAt]. Pass [commit] when the process may exit right after, so
+     * the write reaches disk first.
      */
-    fun recordSessionStreak() {
-        val today = todayDateString()
+    fun recordSessionStreak(
+        playedAt: Long = System.currentTimeMillis(),
+        commit: Boolean = false,
+    ) {
+        val today = dateString(playedAt, daysBefore = 0)
         val lastDate = preferences.getString(KEY_LAST_PLAY_DATE, "") ?: ""
 
-        when {
-            lastDate == today -> {
-                // Already logged a session today — nothing to update.
-                return
+        val editor =
+            when {
+                lastDate == today -> {
+                    // Already logged a session today — nothing to update.
+                    return
+                }
+                lastDate == dateString(playedAt, daysBefore = 1) -> {
+                    val newStreak = preferences.getInt(KEY_CURRENT_STREAK, 0) + 1
+                    val bestStreak = preferences.getInt(KEY_BEST_STREAK, 0)
+                    preferences
+                        .edit()
+                        .putInt(KEY_CURRENT_STREAK, newStreak)
+                        .putInt(KEY_BEST_STREAK, maxOf(bestStreak, newStreak))
+                        .putString(KEY_LAST_PLAY_DATE, today)
+                }
+                else -> {
+                    // Gap in days → reset streak to 1
+                    preferences
+                        .edit()
+                        .putInt(KEY_CURRENT_STREAK, 1)
+                        .putString(KEY_LAST_PLAY_DATE, today)
+                }
             }
-            lastDate == yesterdayDateString() -> {
-                val newStreak = preferences.getInt(KEY_CURRENT_STREAK, 0) + 1
-                val bestStreak = preferences.getInt(KEY_BEST_STREAK, 0)
-                preferences.edit()
-                    .putInt(KEY_CURRENT_STREAK, newStreak)
-                    .putInt(KEY_BEST_STREAK, maxOf(bestStreak, newStreak))
-                    .putString(KEY_LAST_PLAY_DATE, today)
-                    .apply()
-            }
-            else -> {
-                // Gap in days → reset streak to 1
-                preferences.edit()
-                    .putInt(KEY_CURRENT_STREAK, 1)
-                    .putString(KEY_LAST_PLAY_DATE, today)
-                    .apply()
-            }
-        }
+        if (commit) editor.commit() else editor.apply()
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -186,12 +193,13 @@ class UserProfileStore(context: Context) {
     // Helpers
     // ──────────────────────────────────────────────────────────────────────────
 
-    private fun todayDateString(): String =
-        DATE_FORMAT.format(Date())
-
-    private fun yesterdayDateString(): String {
+    private fun dateString(
+        at: Long,
+        daysBefore: Int,
+    ): String {
         val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -1)
+        cal.timeInMillis = at
+        cal.add(Calendar.DAY_OF_YEAR, -daysBefore)
         return DATE_FORMAT.format(cal.time)
     }
 
