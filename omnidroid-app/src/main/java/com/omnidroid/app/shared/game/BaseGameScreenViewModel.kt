@@ -180,7 +180,6 @@ class BaseGameScreenViewModel(
             inputDeviceManager,
             controllerConfigsManager,
             retroGameView,
-            tilt,
             sideEffects,
             viewModelScope,
             canRewind = { rewind.acceptsGamepadHold() },
@@ -195,7 +194,6 @@ class BaseGameScreenViewModel(
             TouchControllerSettingsManager(sharedPreferences),
             retroGameView,
             inputs,
-            tilt,
             sideEffects,
             viewModelScope,
             system.id,
@@ -610,7 +608,7 @@ class BaseGameScreenViewModel(
         }
 
     fun requestMenu() {
-        sideEffects.showMenu(tilt, inputs)
+        sideEffects.showMenu()
     }
 
     fun applyFrameSpeed(requestedSpeed: Int) {
@@ -714,18 +712,8 @@ class BaseGameScreenViewModel(
         super.onCleared()
     }
 
-    fun showEditControls(show: Boolean) {
-        touchControls.showEditControls(show)
-    }
-
-    fun isEditControlShown(): Flow<Boolean> = touchControls.isEditControlsShown()
-
     fun updateTouchControllerSettings(touchControllerSettings: TouchControllerSettingsManager.Settings) {
         touchControls.updateTouchControllerSettings(touchControllerSettings)
-    }
-
-    fun resetTouchControls() {
-        touchControls.resetTouchControls()
     }
 
     fun onScreenOrientationChanged(orientation: TouchControllerSettingsManager.Orientation) {
@@ -737,6 +725,7 @@ class BaseGameScreenViewModel(
     fun getGameAspectRatio(): Flow<Float> = touchControls.getGameAspectRatio()
 
     internal val gameScreenEditorOpen = MutableStateFlow(false)
+    internal val touchControlsEditorOpen = MutableStateFlow(false)
     internal val gameScreenPreferences = GameScreenPreferences(sharedPreferences, system.id)
 
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
@@ -763,6 +752,9 @@ class BaseGameScreenViewModel(
     }
 
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()
+
+    internal fun isTiltSensorSupported(): Boolean =
+        inputs.getAllTiltConfigurations().any { it != TiltConfiguration.Disabled }
 
     fun changeTiltConfiguration(tiltConfig: TiltConfiguration) {
         tilt.changeTiltConfiguration(tiltConfig)

@@ -27,11 +27,13 @@ internal data class GameScreenSettings(
     val top: Int = 0,
     val right: Int = 0,
     val bottom: Int = 0,
+    val marginsEnabled: Boolean = left != 0 || top != 0 || right != 0 || bottom != 0,
 ) {
-    val hasMargins get() = left != 0 || top != 0 || right != 0 || bottom != 0
+    private val hasMargins get() = marginsEnabled && (left != 0 || top != 0 || right != 0 || bottom != 0)
     val usesDefaultArea get() = preset == GameScreenPreset.DEFAULT && size == 1000 && !hasMargins
 
-    fun encode() = listOf(preset.id, size, horizontal, vertical, left, top, right, bottom).joinToString("|")
+    fun encode() =
+        listOf(preset.id, size, horizontal, vertical, left, top, right, bottom, marginsEnabled).joinToString("|")
 
     companion object {
         const val MIN_SIZE = 250
@@ -39,21 +41,26 @@ internal data class GameScreenSettings(
 
         fun decode(value: String?): GameScreenSettings? {
             val fields = value?.split('|') ?: return null
-            if (fields.size != 8) return null
+            if (fields.size !in 8..9) return null
             val preset = GameScreenPreset.entries.find { it.id == fields.first() } ?: return null
-            val values = fields.drop(1).map { it.toIntOrNull() ?: return null }
+            val values = fields.subList(1, 8).map { it.toIntOrNull() ?: return null }
             val left = values[3].coerceIn(0, MAX_MARGIN_SUM)
             val top = values[4].coerceIn(0, MAX_MARGIN_SUM)
-            return GameScreenSettings(
-                preset,
-                values[0].coerceIn(MIN_SIZE, 1000),
-                values[1].coerceIn(0, 1000),
-                values[2].coerceIn(0, 1000),
-                left,
-                top,
-                values[5].coerceIn(0, MAX_MARGIN_SUM - left),
-                values[6].coerceIn(0, MAX_MARGIN_SUM - top),
-            )
+            val right = values[5].coerceIn(0, MAX_MARGIN_SUM - left)
+            val bottom = values[6].coerceIn(0, MAX_MARGIN_SUM - top)
+            val settings =
+                GameScreenSettings(
+                    preset,
+                    values[0].coerceIn(MIN_SIZE, 1000),
+                    values[1].coerceIn(0, 1000),
+                    values[2].coerceIn(0, 1000),
+                    left,
+                    top,
+                    right,
+                    bottom,
+                )
+            val marginsEnabled = fields.getOrNull(8)?.toBooleanStrictOrNull() ?: return settings
+            return settings.copy(marginsEnabled = marginsEnabled)
         }
 
         fun fromLegacy(vertical: Float?) =
@@ -95,12 +102,16 @@ internal fun GameScreenSettings.placeIn(
     defaultAspect: Float,
 ): GameScreenPlacement {
     val inner =
-        Rect(
-            area.left + area.width * left / 1000f,
-            area.top + area.height * top / 1000f,
-            area.right - area.width * right / 1000f,
-            area.bottom - area.height * bottom / 1000f,
-        )
+        if (marginsEnabled) {
+            Rect(
+                area.left + area.width * left / 1000f,
+                area.top + area.height * top / 1000f,
+                area.right - area.width * right / 1000f,
+                area.bottom - area.height * bottom / 1000f,
+            )
+        } else {
+            area
+        }
     val aspect = if (preset == GameScreenPreset.DEFAULT) defaultAspect else preset.aspect
     val fitted = fitGameScreen(inner, aspect)
     val width = fitted.width * size / 1000f

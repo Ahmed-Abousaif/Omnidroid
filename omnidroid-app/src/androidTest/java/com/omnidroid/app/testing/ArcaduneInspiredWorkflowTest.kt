@@ -31,7 +31,6 @@ import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.metadata.libretrodb.CoverSearcher
 import com.omnidroid.metadata.libretrodb.db.LibretroDBManager
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -116,7 +115,7 @@ class ArcaduneInspiredWorkflowTest {
         val store = CheatsStore(File(context.filesDir, "cheats"))
         store.save(fixture, listOf(Cheat("Infinite lives", "0000:09")))
         val request = GameMenuRequest(emptyList(), emptyList(), fixture, GameSystem.findById("nes").systemCoreConfigs.first(),
-            true, true, 1, 0, 0, TiltConfiguration.Disabled, emptyList())
+            true, true, 1, 0, 0)
         val vm = GameMenuCheatsViewModel(context, request)
         val owner = ViewModelStore().apply { put("cheats", vm) }
         val hardcore = androidx.compose.runtime.mutableStateOf(false)

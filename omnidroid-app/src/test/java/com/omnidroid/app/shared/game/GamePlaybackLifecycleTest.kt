@@ -63,12 +63,12 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
-    fun gameScreenEditorKeepsPlaybackPausedAfterTheMenuCloses() {
+    fun settingsEditorKeepsPlaybackPausedUntilTheReopenedMenuCloses() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)
         host.registry.currentState = Lifecycle.State.RESUMED
         playback.onMenuOpened()
-        playback.setGameScreenEditorOpen(true)
+        playback.onSettingsEditorOpened()
         playback.onMenuClosed()
         assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
 
@@ -78,7 +78,13 @@ class GamePlaybackLifecycleTest {
         assertFalse(playback.menuRequired)
         assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
 
-        playback.setGameScreenEditorOpen(false)
+        playback.onSettingsEditorClosed()
+        assertTrue(playback.menuRequired)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onMenuOpened()
+        assertFalse(playback.menuRequired)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onMenuClosed()
         assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
     }
 

@@ -22,9 +22,15 @@ class GameScreenSettingsTest {
 
     @Test
     fun bottomMarginCreatesClearanceEvenWithTheImageAtTheTop() {
-        val placement = GameScreenSettings(vertical = 0, bottom = 150).placeIn(area, 0.75f)
+        val settings = GameScreenSettings(vertical = 0, bottom = 150)
+        val placement = settings.placeIn(area, 0.75f)
         assertEquals(Rect(0f, 0f, 1200f, 680f), placement.area)
         assertEquals(Rect(345f, 0f, 855f, 680f), placement.image)
+        val disabled = settings.copy(marginsEnabled = false)
+        val reopened = checkNotNull(GameScreenSettings.decode(disabled.encode()))
+        assertEquals(disabled, reopened)
+        assertEquals(area, reopened.placeIn(area, 0.75f).area)
+        assertEquals(placement, reopened.copy(marginsEnabled = true).placeIn(area, 0.75f))
     }
 
     @Test

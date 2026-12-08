@@ -1,8 +1,6 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
 import android.content.Intent
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
-import java.io.Serializable
 import com.omnidroid.app.shared.GameMenuContract as Contract
 
 /** Explicit host commands; preference-only rows never dispatch one of these. */
@@ -39,10 +37,6 @@ sealed interface InGameMenuCommand {
         val index: Int,
     ) : InGameMenuCommand
 
-    data class Tilt(
-        val configuration: TiltConfiguration,
-    ) : InGameMenuCommand
-
     data class SetHardcore(
         val enabled: Boolean,
     ) : InGameMenuCommand
@@ -64,7 +58,6 @@ sealed interface InGameMenuCommand {
                     Contract.RESULT_ENABLE_FAST_FORWARD to (multiplier > 1),
                 )
             is Disc -> mapOf(Contract.RESULT_CHANGE_DISK to index)
-            is Tilt -> mapOf(Contract.RESULT_CHANGE_TILT_CONFIG to configuration)
             is SetHardcore -> mapOf(Contract.RESULT_SET_HARDCORE to enabled)
         }
 
@@ -73,7 +66,6 @@ sealed interface InGameMenuCommand {
             when (value) {
                 is Boolean -> intent.putExtra(key, value)
                 is Int -> intent.putExtra(key, value)
-                is Serializable -> intent.putExtra(key, value)
             }
         }
     }

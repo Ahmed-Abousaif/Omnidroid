@@ -43,7 +43,6 @@ import com.omnidroid.common.coroutines.launchOnState
 import com.omnidroid.common.coroutines.safeCollect
 import com.omnidroid.common.displayToast
 import com.omnidroid.common.dump
-import com.omnidroid.common.kotlin.serializable
 import com.omnidroid.lib.backend.BackendID
 import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.core.CoreVariable
@@ -58,7 +57,6 @@ import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.saves.StatesPreviewManager
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import dagger.Lazy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -196,6 +194,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         }
 
         baseGameScreenViewModel = viewModel
+        if (viewModel.gameScreenEditorOpen.value || viewModel.touchControlsEditorOpen.value) {
+            playbackLifecycle.onSettingsEditorOpened()
+        }
 
         lifecycle.addObserver(baseGameScreenViewModel)
 
@@ -260,8 +261,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             object : OnBackPressedCallback(true) {
 
                 override fun handleOnBackPressed() {
-                    if (baseGameScreenViewModel.gameScreenEditorOpen.value) {
-                        closeGameScreenEditor()
+                    if (playbackLifecycle.settingsEditorOpen) {
+                        closeSettingsEditor()
                     } else {
                         baseGameScreenViewModel.requestFinish()
                     }
@@ -401,15 +402,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    private suspend fun displayOptionsDialog(
-        currentTiltConfiguration: TiltConfiguration,
-
-        tiltConfigurations: List<TiltConfiguration>,
-
-    ) {
+    private suspend fun displayOptionsDialog() {
         if (baseGameScreenViewModel.loadingState.value ||
             playbackLifecycle.menuOpen ||
-            baseGameScreenViewModel.gameScreenEditorOpen.value ||
+            playbackLifecycle.settingsEditorOpen ||
             isFinishing ||
             isDestroyed ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -497,6 +493,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1
 
                 this.putExtra(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, canEditTouchControls)
+                this.putExtra(
+                    GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED,
+                    baseGameScreenViewModel.isTiltSensorSupported(),
+                )
                 this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
 
@@ -509,12 +509,6 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     currentFrameSpeed > 1,
 
                 )
-
-                this.putExtra(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG, currentTiltConfiguration)
-
-                // TODO PADS... Make sure to avoid passing this if a physical pad is connected.
-
-                this.putExtra(GameMenuContract.EXTRA_TILT_ALL_CONFIGS, tiltConfigurations.toTypedArray())
 
             }
 
@@ -555,12 +549,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 when (it) {
 
-                    is GameViewModelSideEffects.UiEffect.ShowMenu -> {
+                    GameViewModelSideEffects.UiEffect.ShowMenu -> {
                         if (playbackLifecycle.menuRequired || baseGameScreenViewModel.canOpenMenu()) {
-                            displayOptionsDialog(
-                                it.currentTiltConfiguration,
-                                it.tiltConfigurations,
-                            )
+                            displayOptionsDialog()
                         }
                     }
 
@@ -646,34 +637,34 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         }
     }
 
-    private val gameScreenController =
+    private val settingsEditorController =
         ControllerInputBridge().apply {
-            navigation = ControllerNavigationState().apply { onBack = ::closeGameScreenEditor }
+            navigation = ControllerNavigationState().apply { onBack = ::closeSettingsEditor }
         }
 
-    private val gameScreenStickDispatch by lazy {
-        gameScreenController.keyed(this) { super.dispatchKeyEvent(it) }
+    private val settingsEditorStickDispatch by lazy {
+        settingsEditorController.keyed(this) { super.dispatchKeyEvent(it) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        if (isGameScreenEditorOpen()) {
-            gameScreenController.dispatchKey(event) { super.dispatchKeyEvent(it) }
+        if (isSettingsEditorOpen()) {
+            settingsEditorController.dispatchKey(event) { super.dispatchKeyEvent(it) }
         } else {
             super.dispatchKeyEvent(event)
         }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (isGameScreenEditorOpen() && gameScreenController.dispatchMotion(event, gameScreenStickDispatch)) {
+        if (isSettingsEditorOpen() && settingsEditorController.dispatchMotion(event, settingsEditorStickDispatch)) {
             return true
         }
         return super.dispatchGenericMotionEvent(event)
     }
 
-    private fun isGameScreenEditorOpen(): Boolean =
-        ::baseGameScreenViewModel.isInitialized && baseGameScreenViewModel.gameScreenEditorOpen.value
+    private fun isSettingsEditorOpen(): Boolean =
+        ::playbackLifecycle.isInitialized && playbackLifecycle.settingsEditorOpen
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (baseGameScreenViewModel.gameScreenEditorOpen.value) return super.onGenericMotionEvent(event)
+        if (isSettingsEditorOpen()) return super.onGenericMotionEvent(event)
 
         val handled = baseGameScreenViewModel.sendMotionEvent(event)
 
@@ -694,7 +685,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         event: KeyEvent,
 
     ): Boolean {
-        if (baseGameScreenViewModel.gameScreenEditorOpen.value) return super.onKeyDown(keyCode, event)
+        if (isSettingsEditorOpen()) return super.onKeyDown(keyCode, event)
         val handled = baseGameScreenViewModel.sendKeyEvent(keyCode, event)
 
         if (handled) {
@@ -714,9 +705,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         event: KeyEvent,
 
     ): Boolean {
-        if (baseGameScreenViewModel.gameScreenEditorOpen.value) {
+        if (isSettingsEditorOpen()) {
             if (keyCode == KeyEvent.KEYCODE_BUTTON_B) {
-                closeGameScreenEditor()
+                closeSettingsEditor()
                 return true
             }
             return super.onKeyUp(keyCode, event)
@@ -810,14 +801,22 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!playbackLifecycle.menuRequired) return
+        openRequiredGameMenu()
+    }
+
+    private fun openRequiredGameMenu() {
+        if (!playbackLifecycle.menuRequired || playbackLifecycle.settingsEditorOpen) return
         lifecycleScope.launch {
             // Loading can finish while the app is in the background. Wait for the view
             // before building the menu, without resuming its emulation lifecycle.
             baseGameScreenViewModel.retroGameView.retroGameViewFlow()
             baseGameScreenViewModel.loadingState.first { !it }
             lifecycle.withResumed {
-                if (playbackLifecycle.menuRequired && !finishTriggered && !isFinishing) {
+                if (playbackLifecycle.menuRequired &&
+                    !playbackLifecycle.settingsEditorOpen &&
+                    !finishTriggered &&
+                    !isFinishing
+                ) {
                     baseGameScreenViewModel.requestMenu()
                 }
             }
@@ -825,7 +824,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean(STATE_MENU_REQUIRED, playbackLifecycle.menuRequired)
+        outState.putBoolean(STATE_MENU_REQUIRED, playbackLifecycle.menuRequired || playbackLifecycle.settingsEditorOpen)
         outState.putBoolean(STATE_MENU_OPEN, playbackLifecycle.menuOpen)
         super.onSaveInstanceState(outState)
     }
@@ -895,9 +894,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == DIALOG_REQUEST) {
-            if (data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_GAME_SCREEN, false) == true) {
-                playbackLifecycle.setGameScreenEditorOpen(true)
-                baseGameScreenViewModel.gameScreenEditorOpen.value = true
+            val editGameScreen = data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_GAME_SCREEN, false) == true
+            val editTouchControls = data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true
+            if (editGameScreen || editTouchControls) {
+                playbackLifecycle.onSettingsEditorOpened()
+                baseGameScreenViewModel.gameScreenEditorOpen.value = editGameScreen
+                baseGameScreenViewModel.touchControlsEditorOpen.value = editTouchControls
             }
             playbackLifecycle.onMenuClosed()
 
@@ -1011,20 +1013,6 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             }
 
-            if (data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true) {
-
-                baseGameScreenViewModel.showEditControls(true)
-
-            }
-
-            if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_TILT_CONFIG) == true) {
-
-                val tiltConfig = data.serializable<TiltConfiguration>(GameMenuContract.RESULT_CHANGE_TILT_CONFIG)
-
-                baseGameScreenViewModel.changeTiltConfiguration(tiltConfig!!)
-
-            }
-
             if (data?.hasExtra(GameMenuContract.RESULT_SET_HARDCORE) == true) {
                 baseGameScreenViewModel.setHardcoreModeEnabled(
                     data.getBooleanExtra(GameMenuContract.RESULT_SET_HARDCORE, true),
@@ -1034,9 +1022,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    internal fun closeGameScreenEditor() {
+    internal fun closeSettingsEditor() {
+        if (!playbackLifecycle.settingsEditorOpen) return
         baseGameScreenViewModel.gameScreenEditorOpen.value = false
-        playbackLifecycle.setGameScreenEditorOpen(false)
+        baseGameScreenViewModel.touchControlsEditorOpen.value = false
+        playbackLifecycle.onSettingsEditorClosed()
+        openRequiredGameMenu()
     }
 
     companion object {

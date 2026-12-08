@@ -3,28 +3,25 @@ package com.omnidroid.app.mobile.feature.game
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,14 +47,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
+import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
+import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
-import com.omnidroid.app.mobile.shared.controller.trapFocusExit
 import com.omnidroid.app.shared.game.GameScreenPlacement
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
@@ -75,15 +76,11 @@ internal fun GameScreenEditor(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    var collapsed by remember { mutableStateOf(false) }
-    var showMargins by remember { mutableStateOf(false) }
-    val initialFocus = remember { FocusRequester() }
+    var previewOnly by remember { mutableStateOf(false) }
     val image = remember(preview) { preview?.asImageBitmap() }
     val outline = stringResource(R.string.game_screen_preview_outline)
 
-    LaunchedEffect(collapsed) { runCatching { initialFocus.requestFocus() } }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -113,67 +110,64 @@ internal fun GameScreenEditor(
             }
             drawRect(Color.White, bounds.topLeft, bounds.size, style = Stroke(1.dp.toPx()))
         }
-        val safeControls =
-            Modifier.hugDisplayCutout(
-                WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                CutoutClearance.InGame,
-            )
-        if (collapsed) {
-            Button(
-                onClick = { collapsed = false },
+        if (previewOnly) {
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            OmnidroidDialogButton(
+                onClick = { previewOnly = false },
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .then(safeControls)
+                        .hugDisplayCutout(WindowInsetsSides.Top + WindowInsetsSides.Horizontal, CutoutClearance.InGame)
                         .padding(8.dp)
-                        .focusRequester(initialFocus)
-                        .controllerFocusGlow(),
+                        .focusRequester(focusRequester),
             ) { Text(stringResource(R.string.game_screen_show_controls)) }
         } else {
-            val heightLimit = if (landscape) maxHeight else maxHeight * 0.69f
-            Surface(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .then(safeControls)
-                        .widthIn(max = 360.dp)
-                        .fillMaxWidth()
-                        .heightIn(max = heightLimit),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
-            ) {
-                Column(
-                    Modifier.trapFocusExit().focusGroup().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(stringResource(R.string.game_screen_title), style = MaterialTheme.typography.titleLarge)
-                    val orientation = if (landscape) R.string.game_screen_landscape else R.string.game_screen_portrait
-                    Text(stringResource(orientation, consoleName), style = MaterialTheme.typography.bodySmall)
-
-                    Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        GameScreenPreset.entries.chunked(2).forEach { presets ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                presets.forEach { preset ->
-                                    val label =
-                                        when (preset) {
-                                            GameScreenPreset.DEFAULT -> R.string.game_screen_default
-                                            GameScreenPreset.FULL_SCREEN -> R.string.game_screen_full
-                                            GameScreenPreset.FOUR_THREE -> R.string.game_screen_four_three
-                                            GameScreenPreset.SIXTEEN_NINE -> R.string.game_screen_sixteen_nine
-                                        }
-                                    val selected = preset == settings.preset
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = { onChange(settings.copy(preset = preset)) },
-                                        label = { Text(stringResource(label)) },
-                                        modifier =
-                                            (if (selected) Modifier.focusRequester(initialFocus) else Modifier)
-                                                .controllerFocusGlow(),
-                                    )
-                                }
+            OmnidroidDialog(
+                onDismissRequest = onCancel,
+                width = DialogWidth.Standard,
+                dismissButton = {
+                    OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+                    OmnidroidDialogButton(
+                        onClick = { onChange(GameScreenSettings()) },
+                        role = DialogActionRole.Alternative,
+                    ) { Text(stringResource(R.string.game_screen_reset)) }
+                    OmnidroidDialogButton(
+                        onClick = { previewOnly = true },
+                        role = DialogActionRole.Alternative,
+                    ) { Text(stringResource(R.string.game_screen_preview)) }
+                },
+                confirmButton = {
+                    OmnidroidDialogButton(onClick = onSave) { Text(stringResource(R.string.save)) }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val orientation =
+                            if (landscape) R.string.game_screen_landscape else R.string.game_screen_portrait
+                        Text(stringResource(orientation, consoleName), style = MaterialTheme.typography.bodySmall)
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                            GameScreenPreset.entries.forEachIndexed { index, preset ->
+                                val label =
+                                    when (preset) {
+                                        GameScreenPreset.DEFAULT -> R.string.game_screen_default
+                                        GameScreenPreset.FULL_SCREEN -> R.string.game_screen_full
+                                        GameScreenPreset.FOUR_THREE -> R.string.game_screen_four_three
+                                        GameScreenPreset.SIXTEEN_NINE -> R.string.game_screen_sixteen_nine
+                                    }
+                                SegmentedButton(
+                                    selected = preset == settings.preset,
+                                    onClick = { onChange(settings.copy(preset = preset)) },
+                                    shape = SegmentedButtonDefaults.itemShape(index, GameScreenPreset.entries.size),
+                                    modifier = Modifier.weight(1f).fillMaxHeight().controllerFocusGlow(),
+                                    colors =
+                                        SegmentedButtonDefaults.colors(
+                                            activeContainerColor = MaterialTheme.colorScheme.primary,
+                                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                        ),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                    icon = {},
+                                    label = { Text(stringResource(label), textAlign = TextAlign.Center) },
+                                )
                             }
                         }
                         ScreenSlider(R.string.game_screen_size, settings.size, GameScreenSettings.MIN_SIZE) {
@@ -193,13 +187,12 @@ internal fun GameScreenEditor(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        FilterChip(
-                            selected = showMargins,
-                            onClick = { showMargins = !showMargins },
-                            label = { Text(stringResource(R.string.game_screen_margins)) },
-                            modifier = Modifier.controllerFocusGlow(),
+                        GameEditorSwitch(
+                            label = stringResource(R.string.game_screen_margins),
+                            checked = settings.marginsEnabled,
+                            onCheckedChange = { onChange(settings.copy(marginsEnabled = it)) },
                         )
-                        if (showMargins) {
+                        if (settings.marginsEnabled) {
                             val limit = GameScreenSettings.MAX_MARGIN_SUM
                             ScreenSlider(R.string.game_screen_left, settings.left, max = limit - settings.right) {
                                 onChange(settings.copy(left = it))
@@ -215,22 +208,8 @@ internal fun GameScreenEditor(
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton({ onChange(GameScreenSettings()) }, Modifier.controllerFocusGlow()) {
-                            Text(stringResource(R.string.game_screen_reset))
-                        }
-                        TextButton({ collapsed = true }, Modifier.controllerFocusGlow()) {
-                            Text(stringResource(R.string.game_screen_preview))
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onCancel, Modifier.controllerFocusGlow()) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                        Button(onSave, Modifier.controllerFocusGlow()) { Text(stringResource(R.string.save)) }
-                    }
-                }
-            }
+                },
+            )
         }
     }
 }

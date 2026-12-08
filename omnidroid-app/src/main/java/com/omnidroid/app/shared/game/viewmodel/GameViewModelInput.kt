@@ -51,7 +51,6 @@ class GameViewModelInput(
     private val inputDeviceManager: InputDeviceManager,
     private val controllerConfigsManager: ControllerConfigsManager,
     private val retroGameView: GameViewModelRetroGameView,
-    private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
     private val canRewind: () -> Boolean,
@@ -458,7 +457,7 @@ class GameViewModelInput(
     ): Boolean {
         if (mappedKey == KeyEvent.KEYCODE_BUTTON_MODE && pressed) {
             pressedShortcutKeys.clear()
-            sideEffects.showMenu(tilt, this)
+            sideEffects.showMenu()
             return true
         }
         if (pressed) pressedShortcutKeys.add(keyCode) else pressedShortcutKeys.remove(keyCode)
@@ -470,7 +469,7 @@ class GameViewModelInput(
         when (shortcut.type) {
             GameShortcutType.MENU -> {
                 pressedShortcutKeys.clear()
-                sideEffects.showMenu(tilt, this)
+                sideEffects.showMenu()
             }
             GameShortcutType.QUICK_LOAD -> sideEffects.loadQuickSave()
             GameShortcutType.QUICK_SAVE -> sideEffects.saveQuickSave()

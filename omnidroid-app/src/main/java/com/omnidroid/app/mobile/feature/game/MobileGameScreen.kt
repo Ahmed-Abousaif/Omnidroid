@@ -18,22 +18,29 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -65,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +81,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
@@ -80,6 +90,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
+import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
@@ -116,7 +127,7 @@ import kotlin.math.roundToInt
 @Composable
 fun MobileGameScreen(
     viewModel: BaseGameScreenViewModel,
-    onCloseGameScreenEditor: () -> Unit,
+    onCloseSettingsEditor: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isLandscape = constraints.maxWidth > constraints.maxHeight
@@ -127,11 +138,12 @@ fun MobileGameScreen(
                 TouchControllerSettingsManager.Orientation.PORTRAIT
             }
         val editorOpen by viewModel.gameScreenEditorOpen.collectAsState()
-        val editorOrientation = remember(editorOpen) { orientation }
+        val touchControlsEditorOpen by viewModel.touchControlsEditorOpen.collectAsState()
+        val editorOrientation = remember(editorOpen, touchControlsEditorOpen) { orientation }
 
         LaunchedEffect(orientation) {
             viewModel.onScreenOrientationChanged(orientation)
-            if (editorOpen && editorOrientation != orientation) onCloseGameScreenEditor()
+            if ((editorOpen || touchControlsEditorOpen) && editorOrientation != orientation) onCloseSettingsEditor()
         }
 
         val controllerConfigState = remember(viewModel) { viewModel.getTouchControllerConfig() }.collectAsState(null)
@@ -152,7 +164,10 @@ fun MobileGameScreen(
                 )
             }
         val globalPadOpacity = viewModel.getVirtualPadOpacity().collectAsState(1f).value
-        val touchControllerSettings = touchControllerSettingsState.value
+        var touchControlsDraft by remember(touchControlsEditorOpen, orientation) {
+            mutableStateOf<TouchControllerSettingsManager.Settings?>(null)
+        }
+        val touchControllerSettings = touchControlsDraft ?: touchControllerSettingsState.value
         val padOpacity = resolvePadOpacity(touchControllerSettings?.opacity, globalPadOpacity)
         val gamepadColor =
             stringPreferenceState(
@@ -454,14 +469,19 @@ fun MobileGameScreen(
             }
         }
 
-        val showEditControlsState = viewModel.isEditControlShown().collectAsState(false)
-        if (showEditControlsState.value && touchControllerSettings != null) {
+        if (touchControlsEditorOpen && editorOrientation == orientation) {
             MenuEditTouchControls(
-                viewModel = viewModel,
                 controllerConfig = currentControllerConfig,
-                touchControllerSettings = touchControllerSettings,
+                touchControllerSettings = touchControllerSettings.takeIf { isVisible },
                 defaultOpacity = globalPadOpacity,
-                isTouchControlsVisible = isVisible,
+                tiltConfiguration = tiltConfiguration.value,
+                onChange = { touchControlsDraft = it },
+                onSave = { tilt ->
+                    touchControlsDraft?.let(viewModel::updateTouchControllerSettings)
+                    tilt?.let(viewModel::changeTiltConfiguration)
+                    onCloseSettingsEditor()
+                },
+                onCancel = onCloseSettingsEditor,
             )
         }
 
@@ -515,9 +535,9 @@ fun MobileGameScreen(
                 onSave = {
                     viewModel.gameScreenPreferences.save(orientation, draft)
                     savedScreenSettings = draft
-                    onCloseGameScreenEditor()
+                    onCloseSettingsEditor()
                 },
-                onCancel = onCloseGameScreenEditor,
+                onCancel = onCloseSettingsEditor,
             )
         }
 
@@ -615,35 +635,57 @@ private fun GameScreenHoldFeedback(
 
 @Composable
 private fun MenuEditTouchControls(
-    viewModel: BaseGameScreenViewModel,
     controllerConfig: ControllerConfig?,
-    touchControllerSettings: TouchControllerSettingsManager.Settings,
+    touchControllerSettings: TouchControllerSettingsManager.Settings?,
     defaultOpacity: Float,
-    isTouchControlsVisible: Boolean,
+    tiltConfiguration: TiltConfiguration,
+    onChange: (TouchControllerSettingsManager.Settings) -> Unit,
+    onSave: (TiltConfiguration?) -> Unit,
+    onCancel: () -> Unit,
 ) {
-    val originalSettings = remember { touchControllerSettings }
-    val cancel = {
-        viewModel.updateTouchControllerSettings(originalSettings)
-        viewModel.showEditControls(false)
-    }
+    val tiltModes = controllerConfig?.tiltConfigurations.orEmpty().filterNot { it == TiltConfiguration.Disabled }
+    var tiltEnabled by remember { mutableStateOf(tiltConfiguration != TiltConfiguration.Disabled) }
+    var selectedTiltMode by remember { mutableStateOf(tiltConfiguration) }
+    val tiltMode = selectedTiltMode.takeIf { it in tiltModes } ?: tiltModes.firstOrNull()
     OmnidroidDialog(
-        onDismissRequest = cancel,
+        onDismissRequest = onCancel,
         width = DialogWidth.Standard,
         dismissButton = {
-            OmnidroidDialogButton(onClick = cancel) { Text(stringResource(android.R.string.cancel)) }
-            OmnidroidDialogButton(
-                onClick = { viewModel.resetTouchControls() },
-                role = com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole.Alternative,
-            ) { Text(stringResource(R.string.touch_customize_button_reset)) }
+            OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+            if (touchControllerSettings != null) {
+                OmnidroidDialogButton(
+                    onClick = {
+                        onChange(
+                            TouchControllerSettingsManager.Settings(
+                                screenPositionY = touchControllerSettings.screenPositionY,
+                            ),
+                        )
+                    },
+                    role = DialogActionRole.Alternative,
+                ) { Text(stringResource(R.string.touch_customize_button_reset)) }
+            }
         },
         confirmButton = {
-            OmnidroidDialogButton(onClick = { viewModel.showEditControls(false) }) {
+            OmnidroidDialogButton(
+                onClick = { onSave(tiltMode?.let { if (tiltEnabled) it else TiltConfiguration.Disabled }) },
+            ) {
                 Text(stringResource(R.string.touch_customize_button_save))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isTouchControlsVisible && controllerConfig != null) {
+                if (tiltMode != null) {
+                    GameEditorSwitch(
+                        label = stringResource(com.omnidroid.R.string.game_menu_tilt_sensor),
+                        checked = tiltEnabled,
+                        onCheckedChange = { tiltEnabled = it },
+                        icon = Icons.Default.Sensors,
+                    )
+                    if (tiltEnabled && tiltModes.size > 1) {
+                        TiltModePicker(tiltModes, tiltMode, onSelect = { selectedTiltMode = it })
+                    }
+                }
+                if (touchControllerSettings != null && controllerConfig != null) {
                     MenuEditTouchControlSlider(
                         icon = Icons.Default.OpenInFull,
                         label = stringResource(R.string.touch_customize_scale),
@@ -651,11 +693,7 @@ private fun MenuEditTouchControls(
                     ) {
                         Slider(
                             value = touchControllerSettings.scale,
-                            onValueChange = {
-                                viewModel.updateTouchControllerSettings(
-                                    touchControllerSettings.copy(scale = it),
-                                )
-                            },
+                            onValueChange = { onChange(touchControllerSettings.copy(scale = it)) },
                         )
                     }
 
@@ -667,11 +705,7 @@ private fun MenuEditTouchControls(
                         Slider(
                             value = resolvePadOpacity(touchControllerSettings.opacity, defaultOpacity),
                             valueRange = 0f..1f,
-                            onValueChange = {
-                                viewModel.updateTouchControllerSettings(
-                                    touchControllerSettings.copy(opacity = it),
-                                )
-                            },
+                            onValueChange = { onChange(touchControllerSettings.copy(opacity = it)) },
                         )
                     }
 
@@ -682,11 +716,7 @@ private fun MenuEditTouchControls(
                     ) {
                         Slider(
                             value = touchControllerSettings.marginX,
-                            onValueChange = {
-                                viewModel.updateTouchControllerSettings(
-                                    touchControllerSettings.copy(marginX = it),
-                                )
-                            },
+                            onValueChange = { onChange(touchControllerSettings.copy(marginX = it)) },
                         )
                     }
 
@@ -697,11 +727,7 @@ private fun MenuEditTouchControls(
                     ) {
                         Slider(
                             value = touchControllerSettings.marginY,
-                            onValueChange = {
-                                viewModel.updateTouchControllerSettings(
-                                    touchControllerSettings.copy(marginY = it),
-                                )
-                            },
+                            onValueChange = { onChange(touchControllerSettings.copy(marginY = it)) },
                         )
                     }
 
@@ -713,84 +739,98 @@ private fun MenuEditTouchControls(
                         ) {
                             Slider(
                                 value = touchControllerSettings.rotation,
-                                onValueChange = {
-                                    viewModel.updateTouchControllerSettings(
-                                        touchControllerSettings.copy(rotation = it),
-                                    )
-                                },
+                                onValueChange = { onChange(touchControllerSettings.copy(rotation = it)) },
                             )
                         }
                     }
 
                     if (controllerConfig.allowDpadDiagonalsToggle) {
-                        val dpadLabel = stringResource(R.string.touch_customize_dpad_8way)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(18.dp),
-                                imageVector = Icons.Default.SportsEsports,
-                                contentDescription = dpadLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = dpadLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Switch(
-                                checked = touchControllerSettings.allowDiagonals,
-                                onCheckedChange = {
-                                    viewModel.updateTouchControllerSettings(
-                                        touchControllerSettings.copy(allowDiagonals = it),
-                                    )
-                                },
-                            )
-                        }
+                        GameEditorSwitch(
+                            label = stringResource(R.string.touch_customize_dpad_8way),
+                            checked = touchControllerSettings.allowDiagonals,
+                            onCheckedChange = { onChange(touchControllerSettings.copy(allowDiagonals = it)) },
+                            icon = Icons.Default.SportsEsports,
+                        )
                     }
 
                     if (controllerConfig.allowDpadAsAnalog) {
-                        val dpadAnalogLabel = stringResource(R.string.touch_customize_dpad_as_analog)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(18.dp),
-                                imageVector = Icons.Default.SportsEsports,
-                                contentDescription = dpadAnalogLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = dpadAnalogLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Switch(
-                                checked =
-                                    touchControllerSettings.dpadStyle == TouchControllerSettingsManager.DpadStyle.ANALOG,
-                                onCheckedChange = { isAnalog ->
-                                    viewModel.updateTouchControllerSettings(
-                                        touchControllerSettings.copy(
-                                            dpadStyle =
-                                                if (isAnalog) {
-                                                    TouchControllerSettingsManager.DpadStyle.ANALOG
-                                                } else {
-                                                    TouchControllerSettingsManager.DpadStyle.CROSS
-                                                },
-                                        ),
-                                    )
-                                },
-                            )
-                        }
+                        GameEditorSwitch(
+                            label = stringResource(R.string.touch_customize_dpad_as_analog),
+                            checked =
+                                touchControllerSettings.dpadStyle == TouchControllerSettingsManager.DpadStyle.ANALOG,
+                            onCheckedChange = { isAnalog ->
+                                val style =
+                                    if (isAnalog) {
+                                        TouchControllerSettingsManager.DpadStyle.ANALOG
+                                    } else {
+                                        TouchControllerSettingsManager.DpadStyle.CROSS
+                                    }
+                                onChange(touchControllerSettings.copy(dpadStyle = style))
+                            },
+                            icon = Icons.Default.SportsEsports,
+                        )
                     }
                 }
             }
         },
     )
+}
+
+@Composable
+private fun TiltModePicker(
+    modes: List<TiltConfiguration>,
+    selected: TiltConfiguration,
+    onSelect: (TiltConfiguration) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.controllerFocusGlow()) {
+            Text(stringResource(TiltConfigurationMenuEntry.fromTiltConfiguration(selected).descriptionId))
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            modes.forEach { mode ->
+                val description = TiltConfigurationMenuEntry.fromTiltConfiguration(mode).descriptionId
+                DropdownMenuItem(
+                    text = { Text(stringResource(description)) },
+                    onClick = {
+                        expanded = false
+                        onSelect(mode)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GameEditorSwitch(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector? = null,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .controllerFocusGlow()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Switch(checked = checked, onCheckedChange = null)
+    }
 }
 
 @Composable

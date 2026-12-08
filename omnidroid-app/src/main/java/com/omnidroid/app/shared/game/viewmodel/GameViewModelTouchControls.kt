@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -51,7 +50,6 @@ class GameViewModelTouchControls(
     private val touchControllerSettingsManager: TouchControllerSettingsManager,
     private val retroGameView: GameViewModelRetroGameView,
     private val inputs: GameViewModelInput,
-    private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
     private val systemId: SystemID,
@@ -62,7 +60,6 @@ class GameViewModelTouchControls(
     private val touchControlId = MutableStateFlow(TouchControllerID.GB)
     private val screenOrientation = MutableStateFlow(TouchControllerSettingsManager.Orientation.PORTRAIT)
     private val menuPressed = MutableStateFlow(false)
-    private val showEditControls = MutableStateFlow(false)
     private val hapticFeedbackMode = MutableStateFlow(HapticFeedbackMode.NONE)
     private val vibrationIntensity = MutableStateFlow(RumbleManager.DEFAULT_RUMBLE_STRENGTH)
     private val virtualPadOpacity = MutableStateFlow(DEFAULT_PAD_OPACITY)
@@ -143,24 +140,6 @@ class GameViewModelTouchControls(
                 screenOrientation.value,
                 touchControllerSettings,
             )
-        }
-    }
-
-    fun resetTouchControls() {
-        scope.launch {
-            val controller = touchControlId.value
-            val orientation = screenOrientation.value
-            val legacyPosition =
-                touchControllerSettingsManager.observeSettings(controller, orientation).first().screenPositionY
-            if (legacyPosition == TouchControllerSettingsManager.DEFAULT_SCREEN_POSITION_Y) {
-                touchControllerSettingsManager.resetSettings(controller, orientation)
-            } else {
-                touchControllerSettingsManager.storeSettings(
-                    controller,
-                    orientation,
-                    TouchControllerSettingsManager.Settings(screenPositionY = legacyPosition),
-                )
-            }
         }
     }
 
@@ -330,7 +309,7 @@ class GameViewModelTouchControls(
             loadingMenuJob =
                 scope.launch {
                     delay(MENU_LOADING_ANIMATION_MILLIS.toLong())
-                    sideEffects.showMenu(tilt, inputs)
+                    sideEffects.showMenu()
                 }
         } else {
             loadingMenuJob?.cancel()
@@ -339,12 +318,6 @@ class GameViewModelTouchControls(
     }
 
     fun isMenuPressed(): Flow<Boolean> = menuPressed
-
-    fun isEditControlsShown(): Flow<Boolean> = showEditControls
-
-    fun showEditControls(show: Boolean) {
-        showEditControls.value = show
-    }
 
     private fun handleVirtualInputButton(event: InputEvent.Button) {
         if (systemId in setOf(SystemID.MSX, SystemID.MSX2) &&

@@ -8,7 +8,7 @@
     <string name="game_screen_size">Size</string>
     <string name="game_screen_horizontal">Horizontal position</string>
     <string name="game_screen_vertical">Vertical position</string>
-    <string name="game_screen_margins">Margins</string>
+    <string name="game_screen_margins">Enable margins</string>
     <string name="game_screen_left">Left margin</string>
     <string name="game_screen_top">Top margin</string>
     <string name="game_screen_right">Right margin</string>
