@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -235,6 +236,12 @@ fun MobileGameScreen(
                 emptyList()
             }
         val hasPinnedShortcuts = pinnedShortcuts.isNotEmpty()
+        val quickLoadPressed =
+            if (OnScreenShortcut.QUICK_LOAD in pinnedShortcuts) {
+                remember { mutableStateOf(false) }
+            } else {
+                null
+            }
         val shortcutInsets =
             if (hasPinnedShortcuts) {
                 rememberHuggingCutoutInsets(
@@ -437,9 +444,10 @@ fun MobileGameScreen(
                             touchControllerSettings,
                         )
 
-                        GameScreenRunningCentralMenu(
+                        GameScreenHoldFeedback(
                             modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_CONTAINER),
                             viewModel = viewModel,
+                            quickLoadPressed = quickLoadPressed,
                         )
                     }
                 }
@@ -474,6 +482,7 @@ fun MobileGameScreen(
                 GameShortcutBar(
                     shortcuts = pinnedShortcuts,
                     viewModel = viewModel,
+                    onQuickLoadPressed = { quickLoadPressed?.value = it },
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
@@ -579,9 +588,10 @@ private fun PadContainer(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GameScreenRunningCentralMenu(
+private fun GameScreenHoldFeedback(
     modifier: Modifier = Modifier,
     viewModel: BaseGameScreenViewModel,
+    quickLoadPressed: State<Boolean>?,
 ) {
     val menuPressed = viewModel.isMenuPressed().collectAsState(false)
     Box(
@@ -593,6 +603,13 @@ private fun GameScreenRunningCentralMenu(
             animationDurationMillis = MENU_LOADING_ANIMATION_MILLIS,
             icon = R.drawable.button_menu,
         )
+        if (quickLoadPressed != null) {
+            OmnidroidButtonPressFeedback(
+                pressed = quickLoadPressed.value,
+                animationDurationMillis = MENU_LOADING_ANIMATION_MILLIS,
+                icon = com.omnidroid.R.drawable.ic_menu_load,
+            )
+        }
     }
 }
 

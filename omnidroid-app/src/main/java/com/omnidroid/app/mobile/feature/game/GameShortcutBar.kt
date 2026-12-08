@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +37,7 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
 import com.omnidroid.app.shared.game.rewind.GameRewindController
+import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -67,6 +72,7 @@ internal enum class OnScreenShortcut(
 internal fun GameShortcutBar(
     shortcuts: List<OnScreenShortcut>,
     viewModel: BaseGameScreenViewModel,
+    onQuickLoadPressed: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hasQuickLoad = OnScreenShortcut.QUICK_LOAD in shortcuts
@@ -95,32 +101,10 @@ internal fun GameShortcutBar(
             )
         }
         if (hasQuickLoad) {
-            val label = stringResource(R.string.game_shortcut_quick_load)
-            val holdLabel = stringResource(R.string.game_shortcut_hold_to_load)
-            val enabled = !isHardcore
-            ShortcutIcon(
-                iconRes = R.drawable.ic_menu_load,
-                enabled = enabled,
-                modifier =
-                    Modifier
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = label
-                            if (enabled) {
-                                onLongClick(label = holdLabel) {
-                                    viewModel.loadQuickSave()
-                                    true
-                                }
-                            } else {
-                                disabled()
-                            }
-                        }.pointerInput(viewModel, enabled) {
-                            if (enabled) {
-                                detectTapGestures(onLongPress = { viewModel.loadQuickSave() })
-                            } else {
-                                detectTapGestures()
-                            }
-                        },
+            QuickLoadShortcut(
+                enabled = !isHardcore,
+                onPressed = onQuickLoadPressed,
+                onLoad = viewModel::loadQuickSave,
             )
         }
         if (hasRewind) {
@@ -164,6 +148,62 @@ internal fun GameShortcutBar(
             val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
             GameSpeedButton(frameSpeed = frameSpeed, onToggle = viewModel::toggleDoubleSpeed)
         }
+    }
+}
+
+@Composable
+private fun QuickLoadShortcut(
+    enabled: Boolean,
+    onPressed: (Boolean) -> Unit,
+    onLoad: () -> Unit,
+) {
+    val label = stringResource(R.string.game_shortcut_quick_load)
+    val holdLabel = stringResource(R.string.game_shortcut_hold_to_load)
+    val currentOnPressed by rememberUpdatedState(onPressed)
+    val systemConfiguration = LocalViewConfiguration.current
+    val holdConfiguration =
+        remember(systemConfiguration) {
+            object : ViewConfiguration by systemConfiguration {
+                override val longPressTimeoutMillis = MENU_LOADING_ANIMATION_MILLIS.toLong()
+            }
+        }
+
+    CompositionLocalProvider(LocalViewConfiguration provides holdConfiguration) {
+        ShortcutIcon(
+            iconRes = R.drawable.ic_menu_load,
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = label
+                        if (enabled) {
+                            onLongClick(label = holdLabel) {
+                                onLoad()
+                                true
+                            }
+                        } else {
+                            disabled()
+                        }
+                    }.pointerInput(enabled, onLoad) {
+                        if (enabled) {
+                            detectTapGestures(
+                                onPress = {
+                                    val notifyPressed = currentOnPressed
+                                    try {
+                                        notifyPressed(true)
+                                        tryAwaitRelease()
+                                    } finally {
+                                        notifyPressed(false)
+                                    }
+                                },
+                                onLongPress = { onLoad() },
+                            )
+                        } else {
+                            detectTapGestures()
+                        }
+                    },
+        )
     }
 }
 
