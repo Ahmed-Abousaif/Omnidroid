@@ -24,6 +24,7 @@ import com.omnidroid.app.shared.game.viewmodel.GameViewModelSaves
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTilt
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls
+import com.omnidroid.app.shared.game.viewmodel.ConsoleScreenLayout
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.ra.PreparedRaContent
 import com.omnidroid.app.shared.ra.RaContentResolverDelegate
@@ -729,6 +730,10 @@ class BaseGameScreenViewModel(
     internal val gameScreenPreferences = GameScreenPreferences(sharedPreferences, system.id)
 
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
+
+    internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) = touchControls.setSecondaryConsoleLayout(layout)
+
+    internal fun setDesktopConsoleMode(enabled: Boolean) = touchControls.setDesktopConsoleMode(enabled)
 
     internal fun getScreenLayoutRevision() = touchControls.getScreenLayoutRevision()
 

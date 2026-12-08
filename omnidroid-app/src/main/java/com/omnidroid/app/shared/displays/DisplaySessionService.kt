@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
+import android.view.Surface
 import timber.log.Timber
 import java.util.UUID
 
@@ -27,8 +28,16 @@ class DisplaySessionService : Service() {
     private val hosts = mutableMapOf<IBinder, Host>()
     private val hidden = mutableSetOf<Int>() // Connection-scoped: never persist Android display IDs.
     private val failures = mutableSetOf<Int>()
-    private val presentations = mutableMapOf<Int, PlaceholderPresentation>()
+    private val presentations = mutableMapOf<Int, SecondaryDisplayPresentation>()
     private val activities = mutableMapOf<Int, ActivityOutput>()
+    private val metricsDisplays = mutableSetOf<Int>()
+    private val consoleSurfaces = mutableMapOf<Int, Surface>()
+    private var activeGame: Host? = null
+    private var activeGameId: String? = null
+    private var consoleId: Int? = null
+    private var consoleMetrics = false
+    private var gameMetrics: DoubleArray? = null
+    private var gameOutput: GameOutput? = null
     private var sequence = 0L
     private val settle = Runnable { reconcile() }
 
@@ -38,6 +47,17 @@ class DisplaySessionService : Service() {
         var displays: Set<Int>,
         var foreground: Boolean,
         var sequence: Long,
+    ) {
+        var gameId: String? = null
+        var gameTitle: String? = null
+        var consoleAspect = 0f
+    }
+
+    private data class GameOutput(
+        val host: Messenger,
+        val session: String,
+        val surface: Surface?,
+        val metrics: Boolean,
     )
 
     private data class ActivityOutput(
@@ -56,6 +76,7 @@ class DisplaySessionService : Service() {
                 val connectedIds = updated.map { it.id }.toSet()
                 hidden.retainAll(connectedIds)
                 failures.retainAll(connectedIds)
+                metricsDisplays.retainAll(connectedIds)
                 updated.filter { previous[it.id] != it }.forEach {
                     failures.remove(it.id)
                     close(it.id)
@@ -90,6 +111,9 @@ class DisplaySessionService : Service() {
                     }
                 host.displays = data.getIntArray(DisplayProtocol.HOSTS)?.toSet().orEmpty()
                 host.foreground = data.getBoolean(DisplayProtocol.FOREGROUND)
+                host.gameId = data.getString(DisplayProtocol.GAME_SESSION)
+                host.gameTitle = data.getString(DisplayProtocol.GAME_TITLE)
+                host.consoleAspect = data.getFloat(DisplayProtocol.CONSOLE_ASPECT)
                 if (host.foreground) host.sequence = ++sequence
                 scheduleReconcile()
             }
@@ -134,6 +158,32 @@ class DisplaySessionService : Service() {
             }
             DisplayProtocol.OUTPUT_FAILED, DisplayProtocol.OUTPUT_GONE -> {
                 failActivity(data.getInt(DisplayProtocol.ID, -1), data.getString(DisplayProtocol.TOKEN))
+            }
+            DisplayProtocol.TOGGLE_CONTENT, DisplayProtocol.OUTPUT_SURFACE, DisplayProtocol.OUTPUT_TOUCH -> {
+                val id = data.getInt(DisplayProtocol.ID, -1)
+                val output = activities[id] ?: return
+                if (output.token != data.getString(DisplayProtocol.TOKEN)) return
+                when (message.what) {
+                    DisplayProtocol.TOGGLE_CONTENT -> toggleContent(id)
+                    DisplayProtocol.OUTPUT_SURFACE -> updateSurface(id, DisplayProtocol.surface(data))
+                    DisplayProtocol.OUTPUT_TOUCH ->
+                        forwardTouch(
+                            id,
+                            data.getInt(DisplayProtocol.ACTION),
+                            data.getFloat(DisplayProtocol.X),
+                            data.getFloat(DisplayProtocol.Y),
+                        )
+                }
+            }
+            DisplayProtocol.GAME_METRICS -> {
+                if (activeGame?.endpoint?.binder != message.replyTo?.binder ||
+                    activeGameId != data.getString(DisplayProtocol.GAME_SESSION) ||
+                    gameOutput?.metrics != true
+                ) {
+                    return
+                }
+                gameMetrics = data.getDoubleArray(DisplayProtocol.METRICS)
+                updateContent()
             }
         }
     }
@@ -184,10 +234,18 @@ class DisplaySessionService : Service() {
     private fun showPresentation(id: Int): Boolean {
         val display = repository.display(id) ?: return false
         return try {
-            val presentation = PlaceholderPresentation(this, display)
+            val presentation =
+                SecondaryDisplayPresentation(
+                    this,
+                    display,
+                    { toggleContent(id) },
+                    { updateSurface(id, it) },
+                    { action, x, y -> forwardTouch(id, action, x, y) },
+                )
             presentation.setOnDismissListener {
                 if (presentations[id] === presentation) {
                     presentations.remove(id)
+                    consoleSurfaces.remove(id)
                     failures.add(id) // A policy dismissal must not cause a retry loop.
                     publish()
                 }
@@ -232,6 +290,7 @@ class DisplaySessionService : Service() {
     }
 
     private fun close(id: Int) {
+        consoleSurfaces.remove(id)
         presentations.remove(id)?.let { runCatching { it.dismiss() } }
         activities.remove(id)?.let { output ->
             output.endpoint?.let {
@@ -242,8 +301,136 @@ class DisplaySessionService : Service() {
     }
 
     private fun publish() {
-        val data = DisplayProtocol.encode(DisplaysState(true, automatic, entries()))
+        val entries = entries()
+        val game = hosts.values.filter { it.gameId != null }.maxByOrNull { it.sequence }
+        val target =
+            if ((game?.consoleAspect ?: 0f) > 0f) {
+                entries.firstOrNull { it.status == DisplayStatus.SHOWING }
+            } else {
+                null
+            }
+        if (activeGameId != game?.gameId) {
+            consoleMetrics = false
+            gameMetrics = null
+        }
+        activeGame = game
+        activeGameId = game?.gameId
+        consoleId = target?.facts?.id
+        updateContent()
+        requestGameOutput()
+        val data = DisplayProtocol.encode(DisplaysState(true, automatic, entries))
         hosts.values.toList().forEach { send(it.endpoint, DisplayProtocol.STATE, data) }
+    }
+
+    private fun content(id: Int): SecondaryDisplayState {
+        val game = activeGame
+        val isConsole = id == consoleId
+        val mode =
+            when {
+                isConsole && !consoleMetrics -> SecondaryDisplayMode.CONSOLE
+                isConsole || id in metricsDisplays -> SecondaryDisplayMode.METRICS
+                else -> SecondaryDisplayMode.CHOOSER
+            }
+        return SecondaryDisplayState(
+            mode,
+            if (isConsole) game?.consoleAspect ?: 0f else 0f,
+            game?.gameTitle,
+            gameMetrics,
+        )
+    }
+
+    private fun updateContent() {
+        presentations.forEach { (id, presentation) -> presentation.content.render(content(id)) }
+        activities.forEach { (id, activity) ->
+            activity.endpoint?.let {
+                send(
+                    it,
+                    DisplayProtocol.OUTPUT_CONTENT,
+                    DisplayProtocol.encodeContent(content(id)),
+                )
+            }
+        }
+    }
+
+    private fun toggleContent(id: Int) {
+        if (id == consoleId) {
+            consoleMetrics = !consoleMetrics
+        } else if (!metricsDisplays.add(id)) {
+            metricsDisplays.remove(id)
+        }
+        updateContent()
+        requestGameOutput()
+    }
+
+    private fun updateSurface(
+        id: Int,
+        surface: Surface?,
+    ) {
+        if (surface == null) {
+            consoleSurfaces.remove(id)
+        } else if (id == consoleId && !consoleMetrics) {
+            consoleSurfaces[id] = surface
+        }
+        requestGameOutput()
+    }
+
+    private fun forwardTouch(
+        id: Int,
+        action: Int,
+        x: Float,
+        y: Float,
+    ) {
+        if (id != consoleId || consoleMetrics || id !in consoleSurfaces) return
+        val host = activeGame ?: return
+        send(
+            host.endpoint,
+            DisplayProtocol.OUTPUT_TOUCH,
+            Bundle().apply {
+                putString(DisplayProtocol.GAME_SESSION, activeGameId)
+                putInt(DisplayProtocol.ACTION, action)
+                putFloat(DisplayProtocol.X, x)
+                putFloat(DisplayProtocol.Y, y)
+            },
+        )
+    }
+
+    private fun requestGameOutput() {
+        val host = activeGame
+        val needsMetrics =
+            (presentations.keys + activities.keys).any {
+                content(
+                    it,
+                ).mode == SecondaryDisplayMode.METRICS
+            }
+        val surface = if (consoleMetrics) null else consoleSurfaces[consoleId]
+        val next =
+            activeGameId?.let { session ->
+                host?.let { GameOutput(it.endpoint, session, surface, needsMetrics) }
+            }
+        if (gameOutput == next) return
+        val previous = gameOutput
+        gameOutput = next
+        if (previous != null && previous.host != next?.host) stopGameOutput(previous)
+        if (next != null) {
+            send(
+                next.host,
+                DisplayProtocol.GAME_OUTPUT,
+                Bundle().apply {
+                    putString(DisplayProtocol.GAME_SESSION, next.session)
+                    putParcelable(DisplayProtocol.SURFACE, next.surface)
+                    putBoolean(DisplayProtocol.METRICS, next.metrics)
+                },
+            )
+        }
+        if (next?.metrics != true) gameMetrics = null
+    }
+
+    private fun stopGameOutput(output: GameOutput) {
+        send(
+            output.host,
+            DisplayProtocol.GAME_OUTPUT,
+            Bundle().apply { putString(DisplayProtocol.GAME_SESSION, output.session) },
+        )
     }
 
     private fun send(
@@ -262,6 +449,7 @@ class DisplaySessionService : Service() {
         handler.removeCallbacksAndMessages(null)
         repository.stop()
         (presentations.keys + activities.keys).toSet().forEach(::close)
+        gameOutput?.let(::stopGameOutput)
         hosts.forEach { (key, host) -> runCatching { key.unlinkToDeath(host.death, 0) } }
         hosts.clear()
         super.onDestroy()

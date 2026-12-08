@@ -87,6 +87,10 @@ class GameViewModelRetroGameView(
     val frameSpeed = _frameSpeed.asStateFlow()
     private val frameSpeedPreferences = GameFrameSpeedPreferences(appContext)
     private var rendererSettingsGuard: RendererSettingsGuard? = null
+    private var requestedConsoleLayout: ConsoleScreenLayout? = null
+    private var consoleLayoutView: IRetroGameView? = null
+    private var secondaryOptions = emptyMap<String, CoreVariable>()
+    private var originalScreenOptions = emptyMap<String, CoreVariable>()
 
     @Volatile
     var raCoreOptionValidator: ((key: String, value: String) -> Boolean)? = null
@@ -256,6 +260,17 @@ class GameViewModelRetroGameView(
         }
 
         retroGameViewFlow.value = retroView
+        if (ConsoleScreenLayout.forCore(systemCoreConfig.coreID) != null) {
+            scope.launch {
+                retroView.getGLRetroEvents().first { it is GLRetroView.GLRetroEvents.FrameRendered }
+                if (retroGameView === retroView) {
+                    consoleLayoutView = retroView
+                    secondaryOptions = emptyMap()
+                    originalScreenOptions = emptyMap()
+                    applyConsoleScreenLayout(retroView, requestedConsoleLayout)
+                }
+            }
+        }
         _frameSpeed.value = retroView.frameSpeed
         gameState.value = GameState.Ready
 
@@ -431,8 +446,13 @@ class GameViewModelRetroGameView(
             } else {
                 candidateVariables
             }
+        if (secondaryOptions.isNotEmpty()) {
+            originalScreenOptions = originalScreenOptions +
+                filteredVariables.filter { it.key in secondaryOptions }.associateBy { it.key }
+        }
         val updatedVariables =
             filteredVariables
+                .map { secondaryOptions[it.key] ?: it }
                 .map { Variable(it.key, it.value) }
                 .toTypedArray()
 
@@ -441,6 +461,44 @@ class GameViewModelRetroGameView(
         }
 
         retroGameView?.updateVariables(*updatedVariables)
+    }
+
+    internal fun setConsoleScreenLayout(layout: ConsoleScreenLayout?) {
+        requestedConsoleLayout = layout
+        val view = consoleLayoutView?.takeIf { it === retroGameView } ?: return
+        applyConsoleScreenLayout(view, layout)
+    }
+
+    private fun applyConsoleScreenLayout(
+        view: IRetroGameView,
+        layout: ConsoleScreenLayout?,
+    ) {
+        if (layout == null) {
+            if (secondaryOptions.isEmpty()) return
+            secondaryOptions = emptyMap()
+            val restore = originalScreenOptions.values.toList()
+            originalScreenOptions = emptyMap()
+            updateCoreVariables(restore)
+            return
+        }
+        val options = layout.options.associateBy { it.key }
+        if (options == secondaryOptions) return
+        val addedKeys = options.keys - secondaryOptions.keys
+        val savedOptions =
+            if (addedKeys.isEmpty()) {
+                emptyMap()
+            } else {
+                view.getVariables().orEmpty()
+                    .mapNotNull { variable ->
+                        val key = variable.key ?: return@mapNotNull null
+                        val value = variable.value ?: return@mapNotNull null
+                        if (key in addedKeys) key to CoreVariable(key, value) else null
+                    }.toMap()
+            }
+        val restore = originalScreenOptions.values.filter { it.key !in options }
+        originalScreenOptions = originalScreenOptions.filterKeys { it in options } + savedOptions
+        secondaryOptions = options
+        view.updateVariables(*(restore + layout.options).map { Variable(it.key, it.value) }.toTypedArray())
     }
 
     fun applyCoreVariables(options: List<CoreVariable>) {

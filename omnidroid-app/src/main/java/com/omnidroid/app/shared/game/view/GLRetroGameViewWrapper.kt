@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.Flow
 class GLRetroGameViewWrapper(
     val glRetroView: GLRetroView,
 ) : IRetroGameView {
+    override var presentationBounds: Rect? = null
+        private set
+
     override var audioEnabled: Boolean
         get() = glRetroView.audioEnabled
         set(value) {
@@ -48,7 +51,9 @@ class GLRetroGameViewWrapper(
         val bounds = viewport.bounds
         val rect = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
         glRetroView.applyPresentationViewport(rect, viewport.stretch) {
-            onApplied(Rect(it[0], it[1], it[2], it[3]))
+            val applied = Rect(it[0], it[1], it[2], it[3])
+            presentationBounds = applied
+            onApplied(applied)
         }
     }
 

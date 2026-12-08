@@ -18,6 +18,7 @@ import android.os.Messenger
 import android.os.RemoteException
 import android.provider.Settings
 import android.view.View
+import com.omnidroid.app.shared.game.BaseGameActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +42,7 @@ class DisplayClient(private val application: Application) :
     val state: StateFlow<DisplaysState> = mutableState.asStateFlow()
     private val pending = mutableListOf<Pair<Int, Bundle>>()
     private val checkingActivities = mutableMapOf<String, Bundle>()
+    private var game: SecondaryDisplayGame? = null
     private val endpoint by lazy {
         Messenger(
             Handler(Looper.getMainLooper()) { message ->
@@ -49,6 +51,19 @@ class DisplayClient(private val application: Application) :
                     DisplayProtocol.STATE -> mutableState.value = DisplayProtocol.decode(message.data)
                     DisplayProtocol.LAUNCH_ACTIVITY -> launchOutput(message.data)
                     DisplayProtocol.REQUEST_HOST -> updateHost()
+                    DisplayProtocol.GAME_OUTPUT -> {
+                        val surface = DisplayProtocol.surface(message.data)
+                        val target = game?.takeIf { it.id == message.data.getString(DisplayProtocol.GAME_SESSION) }
+                        target?.configure(surface, message.data.getBoolean(DisplayProtocol.METRICS))
+                            ?: surface?.release()
+                    }
+                    DisplayProtocol.OUTPUT_TOUCH -> {
+                        game?.takeIf { it.id == message.data.getString(DisplayProtocol.GAME_SESSION) }?.sendTouch(
+                            message.data.getInt(DisplayProtocol.ACTION),
+                            message.data.getFloat(DisplayProtocol.X),
+                            message.data.getFloat(DisplayProtocol.Y),
+                        )
+                    }
                 }
                 true
             },
@@ -81,6 +96,7 @@ class DisplayClient(private val application: Application) :
             override fun onServiceDisconnected(name: ComponentName) {
                 if (!bound) return
                 remote = null
+                game?.configure(null, false)
                 mutableState.value = mutableState.value.copy(connected = false, entries = emptyList())
             }
 
@@ -209,19 +225,42 @@ class DisplayClient(private val application: Application) :
         if (bound) runCatching { application.unbindService(connection) }
         bound = false
         remote = null
+        game?.configure(null, false)
+        game = null
         pending.clear()
         checkingActivities.clear()
         stopTrackingLayouts()
         publishIdle()
     }
 
-    private fun updateHost() {
+    internal fun updateHost() {
+        val currentGame = visible.filterIsInstance<BaseGameActivity>().lastOrNull()?.secondaryDisplayGame
+        if (game !== currentGame) {
+            game?.configure(null, false)
+            game = currentGame
+        }
         if (remote == null) return
         send(
             DisplayProtocol.UPDATE_HOST,
             Bundle().apply {
                 putIntArray(DisplayProtocol.HOSTS, visible.map { it.currentDisplayId() }.distinct().toIntArray())
                 putBoolean(DisplayProtocol.FOREGROUND, resumed.isNotEmpty())
+                putString(DisplayProtocol.GAME_SESSION, currentGame?.id)
+                putString(DisplayProtocol.GAME_TITLE, currentGame?.title)
+                putFloat(DisplayProtocol.CONSOLE_ASPECT, currentGame?.consoleAspect ?: 0f)
+            },
+        )
+    }
+
+    internal fun reportGameMetrics(
+        session: String,
+        metrics: DoubleArray?,
+    ) {
+        send(
+            DisplayProtocol.GAME_METRICS,
+            Bundle().apply {
+                putString(DisplayProtocol.GAME_SESSION, session)
+                putDoubleArray(DisplayProtocol.METRICS, metrics)
             },
         )
     }

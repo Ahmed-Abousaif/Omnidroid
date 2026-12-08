@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.displays
 
 import android.os.Bundle
+import android.view.Surface
 
 /** Internal Messenger protocol; the service and helper activity are never exported. */
 internal object DisplayProtocol {
@@ -16,12 +17,45 @@ internal object DisplayProtocol {
     const val OUTPUT_FAILED = 10
     const val CLOSE_OUTPUT = 11
     const val REQUEST_HOST = 12
+    const val OUTPUT_CONTENT = 13
+    const val TOGGLE_CONTENT = 14
+    const val OUTPUT_SURFACE = 15
+    const val OUTPUT_TOUCH = 16
+    const val GAME_OUTPUT = 17
+    const val GAME_METRICS = 18
     const val HOSTS = "hosts"
     const val FOREGROUND = "foreground"
     const val ENABLED = "enabled"
     const val HIDDEN = "hidden"
     const val ID = "id"
     const val TOKEN = "token"
+    const val SURFACE = "surface"
+    const val GAME_SESSION = "gameSession"
+    const val GAME_TITLE = "gameTitle"
+    const val CONSOLE_ASPECT = "consoleAspect"
+    const val METRICS = "metrics"
+    const val ACTION = "action"
+    const val X = "x"
+    const val Y = "y"
+
+    fun encodeContent(state: SecondaryDisplayState) =
+        Bundle().apply {
+            putInt("mode", state.mode.ordinal)
+            putFloat(CONSOLE_ASPECT, state.consoleAspect)
+            putString(GAME_TITLE, state.gameTitle)
+            putDoubleArray(METRICS, state.metrics)
+        }
+
+    fun decodeContent(data: Bundle) =
+        SecondaryDisplayState(
+            SecondaryDisplayMode.entries[data.getInt("mode")],
+            data.getFloat(CONSOLE_ASPECT),
+            data.getString(GAME_TITLE),
+            data.getDoubleArray(METRICS),
+        )
+
+    @Suppress("DEPRECATION")
+    fun surface(data: Bundle): Surface? = data.getParcelable(SURFACE)
 
     fun encode(state: DisplaysState) =
         Bundle().apply {

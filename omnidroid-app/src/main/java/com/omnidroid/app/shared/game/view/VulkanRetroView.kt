@@ -36,7 +36,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 class VulkanRetroView(
     context: Context,
     private val data: GLRetroViewData,
-) : SurfaceView(context), SurfaceHolder.Callback, IRetroGameView, ComponentCallbacks2 {
+) : SurfaceView(context),
+    SurfaceHolder.Callback,
+    IRetroGameView,
+    ComponentCallbacks2 {
+    override var presentationBounds: Rect? = null
+        private set
 
     private val retroEventsSubject = MutableSharedFlow<GLRetroView.GLRetroEvents>(extraBufferCapacity = 64)
     private val errorsSubject = MutableSharedFlow<Int>(extraBufferCapacity = 16)
@@ -89,7 +94,11 @@ class VulkanRetroView(
                         rect.height,
                         viewport.stretch,
                     )
-                post { onApplied(Rect(bounds[0], bounds[1], bounds[2], bounds[3])) }
+                post {
+                    val applied = Rect(bounds[0], bounds[1], bounds[2], bounds[3])
+                    presentationBounds = applied
+                    onApplied(applied)
+                }
             }.onFailure { Timber.w(it, "Could not update Vulkan viewport") }
             Unit
         }

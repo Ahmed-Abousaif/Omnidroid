@@ -22,6 +22,9 @@ interface IRetroGameView : DefaultLifecycleObserver {
     var frameSpeed: Int
     var shader: ShaderConfig?
 
+    /** Applied image bounds in normalized coordinates relative to [asView]. */
+    val presentationBounds: Rect? get() = null
+
     fun applyGameViewport(
         viewport: GameViewport,
         onApplied: (Rect) -> Unit,

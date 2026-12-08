@@ -17,17 +17,23 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.ParcelFileDescriptor
+import android.view.SurfaceView
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.shared.displays.DisplayOutput
 import com.omnidroid.app.shared.displays.DisplayProtocol
 import com.omnidroid.app.shared.displays.DisplaySessionService
 import com.omnidroid.app.shared.displays.DisplayStatus
 import com.omnidroid.app.shared.displays.DisplaysState
+import com.omnidroid.app.shared.displays.SecondaryDisplayContent
+import com.omnidroid.app.shared.displays.SecondaryDisplayMode
+import com.omnidroid.app.shared.displays.SecondaryDisplayState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,6 +49,54 @@ class SecondaryDisplaysTest {
     private val displays get() = app.displays
 
     private fun status(id: Int) = displays.state.value.entries.firstOrNull { it.facts.id == id }?.status
+
+    @Test
+    fun modeControlsOpenMetricsAndReturnToTheConsoleScreen() {
+        instrumentation.runOnMainSync {
+            var toggles = 0
+            val content = SecondaryDisplayContent(app, { toggles++ }, {}, { _, _, _ -> })
+
+            fun findControl(
+                label: Int,
+                flags: Int,
+            ): View {
+                val views = arrayListOf<View>()
+                content.findViewsWithText(views, app.getString(label), flags)
+                return views.single()
+            }
+
+            content.render(SecondaryDisplayState())
+            val width = View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY)
+            val height = View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY)
+            content.measure(width, height)
+            content.layout(0, 0, 800, 720)
+            findControl(R.string.displays_brand, View.FIND_VIEWS_WITH_TEXT)
+            findControl(R.string.displays_welcome, View.FIND_VIEWS_WITH_TEXT)
+            val gamepad = findControl(R.string.displays_gamepad, View.FIND_VIEWS_WITH_TEXT)
+            val metrics = findControl(R.string.displays_metrics, View.FIND_VIEWS_WITH_TEXT)
+            assertEquals(metrics.width, gamepad.width)
+            assertEquals(metrics.height, gamepad.height)
+            assertEquals(metrics.paddingStart, gamepad.paddingStart)
+            assertEquals(metrics.paddingEnd, gamepad.paddingEnd)
+            assertFalse(gamepad.isEnabled)
+            assertFalse(gamepad.performClick())
+            assertTrue(metrics.performClick())
+            assertEquals(1, toggles)
+
+            content.render(SecondaryDisplayState(SecondaryDisplayMode.CONSOLE, consoleAspect = 4f / 3f))
+            assertTrue(content.getChildAt(0) is SurfaceView)
+            assertTrue(findControl(R.string.displays_metrics, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick())
+
+            content.render(SecondaryDisplayState(SecondaryDisplayMode.METRICS, consoleAspect = 4f / 3f))
+            assertTrue(
+                findControl(
+                    R.string.displays_return_to_console,
+                    View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION,
+                ).performClick(),
+            )
+            assertEquals(3, toggles)
+        }
+    }
 
     @Suppress("DEPRECATION")
     private fun coordinatorIsRunning() =

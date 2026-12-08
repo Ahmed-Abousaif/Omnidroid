@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -18,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import com.omnidroid.R
+import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.feature.game.GameActivity
 import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.main.MainActivity
@@ -32,6 +34,8 @@ import com.omnidroid.app.shared.GameMenuContract
 import com.omnidroid.app.shared.ImmersiveActivity
 import com.omnidroid.app.shared.coreoptions.CoreOption
 import com.omnidroid.app.shared.coreoptions.OmnidroidCoreOption
+import com.omnidroid.app.shared.displays.SamsungDex
+import com.omnidroid.app.shared.displays.SecondaryDisplayGame
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.omnidroid.app.shared.input.InputDeviceManager
@@ -131,6 +135,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     lateinit var playbackLifecycle: GamePlaybackLifecycle
         private set
 
+    internal var secondaryDisplayGame: SecondaryDisplayGame? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
         // Keep sensor rotation including reverse orientations so in-game layouts can adapt.
@@ -194,6 +201,16 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         }
 
         baseGameScreenViewModel = viewModel
+        val displays = (application as OmnidroidApplication).displays
+        secondaryDisplayGame =
+            SecondaryDisplayGame(
+                game.title,
+                systemCoreConfig.coreID,
+                viewModel,
+                playbackLifecycle.lifecycle,
+                displays::reportGameMetrics,
+            )
+        updateDesktopMode(resources.configuration)
         if (viewModel.gameScreenEditorOpen.value || viewModel.touchControlsEditorOpen.value) {
             playbackLifecycle.onSettingsEditorOpened()
         }
@@ -801,7 +818,19 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateDesktopMode(resources.configuration)
         openRequiredGameMenu()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateDesktopMode(newConfig)
+    }
+
+    private fun updateDesktopMode(configuration: Configuration) {
+        if (secondaryDisplayGame?.updateDesktopMode(SamsungDex.isActive(this, configuration)) == true) {
+            (application as OmnidroidApplication).displays.updateHost()
+        }
     }
 
     private fun openRequiredGameMenu() {
@@ -830,6 +859,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onDestroy() {
+        secondaryDisplayGame?.configure(null, false)
+        secondaryDisplayGame?.updateDesktopMode(false)
 
         if (GameService.activeGameActivity == this) {
 

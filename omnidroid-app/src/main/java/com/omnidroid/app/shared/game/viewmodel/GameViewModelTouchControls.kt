@@ -143,20 +143,50 @@ class GameViewModelTouchControls(
         }
     }
 
+    private val consoleLayout = MutableStateFlow<ConsoleScreenLayout?>(null)
+    private var secondaryConsoleLayout: ConsoleScreenLayout? = null
+    private var desktopConsoleMode = false
+
+    internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) {
+        secondaryConsoleLayout = layout
+        refreshConsoleLayout()
+    }
+
+    internal fun setDesktopConsoleMode(enabled: Boolean) {
+        desktopConsoleMode = enabled
+        refreshConsoleLayout()
+    }
+
+    private fun refreshConsoleLayout() {
+        val layout =
+            if (desktopConsoleMode) {
+                ConsoleScreenLayout.forDesktop(
+                    systemCoreConfig.coreID,
+                    screenOrientation.value == TouchControllerSettingsManager.Orientation.LANDSCAPE,
+                )
+            } else {
+                secondaryConsoleLayout
+            }
+        if (consoleLayout.value == layout) return
+        retroGameView.setConsoleScreenLayout(layout)
+        consoleLayout.value = layout
+        refreshLayout()
+    }
+
     fun getGameAspectRatio(): Flow<Float> =
-        combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
-            screenLayoutController.getAspectRatio(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout) { orientation, _, layout ->
+            layout?.frameAspect ?: screenLayoutController.getAspectRatio(orientation)
         }.distinctUntilChanged()
 
     /** DS/3DS single-screen layouts fill the display with pads overlaid, like PSP. */
     fun isSingleScreenLayout(): Flow<Boolean> =
-        screenLayoutRevision
-            .map { screenLayoutController.isSingleScreen() }
-            .distinctUntilChanged()
+        combine(screenLayoutRevision, consoleLayout) { _, layout ->
+            layout == null && screenLayoutController.isSingleScreen()
+        }.distinctUntilChanged()
 
     fun getTouchScreenRegion(): Flow<TouchScreenRegion?> =
-        combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
-            screenLayoutController.getTouchScreenRegion(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout) { orientation, _, layout ->
+            layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
 
     internal fun getScreenLayoutRevision() = screenLayoutRevision
@@ -170,6 +200,7 @@ class GameViewModelTouchControls(
      * bottom only. Wii U: TV <-> dual.
      */
     fun cycleScreenLayout() {
+        if (consoleLayout.value != null) return
         if (!screenLayoutController.supportsToggle()) return
         val variables = screenLayoutController.cycle(screenOrientation.value)
         screenLayoutRevision.value++
@@ -180,6 +211,7 @@ class GameViewModelTouchControls(
 
     fun updateScreenOrientation(orientation: TouchControllerSettingsManager.Orientation) {
         screenOrientation.value = orientation
+        if (desktopConsoleMode) refreshConsoleLayout()
         screenLayoutRevision.value++
         if (hasTouchScreen && screenLayoutController.supportsToggle()) {
             val variables = screenLayoutController.onOrientationChanged(orientation)
