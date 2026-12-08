@@ -1,13 +1,12 @@
 package com.omnidroid.app.mobile.feature.game
 
-import android.graphics.RectF
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -47,28 +48,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -81,45 +80,57 @@ import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
+import com.omnidroid.app.shared.game.GameScreenPreset
+import com.omnidroid.app.shared.game.GameScreenSettings
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.app.shared.game.GamepadColor
+import com.omnidroid.app.shared.game.fitGameScreen
+import com.omnidroid.app.shared.game.inside
+import com.omnidroid.app.shared.game.placeIn
+import com.omnidroid.app.shared.game.relativeTo
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.app.shared.ra.RaOverlayHost
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
 import com.omnidroid.app.utils.android.settings.stringPreferenceState
+import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
-import com.omnidroid.touchinput.radial.OmnidroidPadTheme
 import com.omnidroid.touchinput.radial.layouts.LocalTouchControlsTopClearance
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.GlassSurface
-import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonPressFeedback
-import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
 import gg.padkit.PadKit
 import gg.padkit.config.DirectionHapticFeedback
 import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.ids.Id
 import gg.padkit.inputstate.InputState
+import kotlin.math.roundToInt
 
 @Composable
-fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
+fun MobileGameScreen(
+    viewModel: BaseGameScreenViewModel,
+    onCloseGameScreenEditor: () -> Unit,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isLandscape = constraints.maxWidth > constraints.maxHeight
+        val orientation =
+            if (isLandscape) {
+                TouchControllerSettingsManager.Orientation.LANDSCAPE
+            } else {
+                TouchControllerSettingsManager.Orientation.PORTRAIT
+            }
+        val editorOpen by viewModel.gameScreenEditorOpen.collectAsState()
+        val editorOrientation = remember(editorOpen) { orientation }
 
-        LaunchedEffect(isLandscape) {
-            val orientation =
-                if (isLandscape) {
-                    TouchControllerSettingsManager.Orientation.LANDSCAPE
-                } else {
-                    TouchControllerSettingsManager.Orientation.PORTRAIT
-                }
+        LaunchedEffect(orientation) {
             viewModel.onScreenOrientationChanged(orientation)
+            if (editorOpen && editorOrientation != orientation) onCloseGameScreenEditor()
         }
 
         val controllerConfigState = remember(viewModel) { viewModel.getTouchControllerConfig() }.collectAsState(null)
@@ -173,11 +184,21 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val lifecycle = LocalLifecycleOwner.current
 
         val fullScreenPosition = remember { mutableStateOf<Rect?>(null) }
-        val viewportPosition = remember { mutableStateOf<Rect?>(null) }
+        var gameArea by remember { mutableStateOf<Rect?>(null) }
+        var savedScreenSettings by remember(viewModel, orientation) {
+            mutableStateOf(viewModel.gameScreenPreferences.read(orientation))
+        }
+        val screenSettings =
+            savedScreenSettings
+                ?: GameScreenSettings.fromLegacy(touchControllerSettings?.screenPositionY)
+        var draft by remember(editorOpen) { mutableStateOf(screenSettings) }
+        var preview by remember(editorOpen) { mutableStateOf<Bitmap?>(null) }
+        val insets = WindowInsets.displayCutout
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
         val retroViewState = remember { mutableStateOf<IRetroGameView?>(null) }
 
         val fullPos = fullScreenPosition.value
-        val viewPos = viewportPosition.value
 
         // Pads are laid out edge-to-edge, and the user can raise `scale` or drop the
         // margins, so inset them out of the display cutout here rather than relying on a
@@ -224,7 +245,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 noCutoutInsets
             }
         var shortcutBarHeightPx by remember(hasPinnedShortcuts) { mutableIntStateOf(0) }
-        val density = LocalDensity.current
         val shortcutBarHeight = with(density) { shortcutBarHeightPx.toDp() }
         val touchControlsTopClearance = with(density) { (shortcutBarHeightPx + shortcutInsets.getTop(density)).toDp() }
         val sidePadTopClearance = if (isLandscape && !allowTouchOverlay) touchControlsTopClearance else 0.dp
@@ -238,39 +258,91 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 )
             }
 
-        val gameAspectRatioState =
-            remember(viewModel) { viewModel.getGameAspectRatio() }.collectAsState(viewModel.system.aspectRatio)
-        val touchRegionState =
-            remember(viewModel) { viewModel.getTouchScreenRegion() }.collectAsState(TouchScreenRegion.FULL)
-
-        LaunchedEffect(fullPos, viewPos) {
-            val gameView = viewModel.retroGameView.retroGameViewFlow()
-            if (fullPos == null || viewPos == null) return@LaunchedEffect
-            val viewport =
-                RectF(
-                    (viewPos.left - fullPos.left) / fullPos.width,
-                    (viewPos.top - fullPos.top) / fullPos.height,
-                    (viewPos.right - fullPos.left) / fullPos.width,
-                    (viewPos.bottom - fullPos.top) / fullPos.height,
-                )
-            gameView.viewport = viewport
-        }
-
-        // Preserve the whole visible touchscreen. PadKit excludes individual control gestures.
-        val region = touchRegionState.value
-        val touchBounds =
-            if (viewPos != null && region != null) {
+        val targetAspect by remember(viewModel) {
+            viewModel.getGameAspectRatio()
+        }.collectAsState(viewModel.system.aspectRatio)
+        val touchRegion by remember(viewModel) {
+            viewModel.getTouchScreenRegion()
+        }.collectAsState(TouchScreenRegion.FULL)
+        val layoutRevision by viewModel.getScreenLayoutRevision().collectAsState()
+        val safeArea =
+            fullPos?.let {
                 Rect(
-                    viewPos.left + viewPos.width * region.left,
-                    viewPos.top + viewPos.height * region.top,
-                    viewPos.left + viewPos.width * region.right,
-                    viewPos.top + viewPos.height * region.bottom,
+                    it.left + insets.getLeft(density, layoutDirection),
+                    it.top + insets.getTop(density),
+                    it.right - insets.getRight(density, layoutDirection),
+                    it.bottom - insets.getBottom(density),
+                )
+            }
+        val placement =
+            gameArea?.let { area ->
+                val available =
+                    if (screenSettings.usesDefaultArea ||
+                        safeArea == null
+                    ) {
+                        area
+                    } else {
+                        area.intersect(safeArea)
+                    }
+                if (available.isEmpty) null else screenSettings.placeIn(available, targetAspect)
+            }
+        val requestedViewport =
+            if (fullPos != null && !fullPos.isEmpty && placement != null) {
+                val source = fitGameScreen(checkNotNull(gameArea), targetAspect)
+                GameViewport(
+                    placement.image.relativeTo(fullPos),
+                    screenSettings.preset != GameScreenPreset.DEFAULT,
+                    IntSize(source.width.roundToInt().coerceAtLeast(2), source.height.roundToInt().coerceAtLeast(2)),
                 )
             } else {
                 null
             }
+
+        val retroView = retroViewState.value
+        val appliedViewport =
+            remember(retroView, requestedViewport, layoutRevision, fullPos, isLoading) {
+                mutableStateOf<Rect?>(null)
+            }
+        var lastPresented by remember(retroView) { mutableStateOf<Rect?>(null) }
+        LaunchedEffect(editorOpen) {
+            if (editorOpen && retroView != null) {
+                preview = captureGameScreenPreview(retroView, lastPresented)
+            }
+        }
+        DisposableEffect(retroView, appliedViewport, editorOpen) {
+            var active = true
+            if (!editorOpen && retroView != null && requestedViewport != null) {
+                retroView.applyGameViewport(requestedViewport) { result ->
+                    if (active) {
+                        val visible =
+                            if (result.isEmpty || !result.left.isFinite() || !result.bottom.isFinite()) {
+                                requestedViewport.bounds
+                            } else {
+                                result.intersect(requestedViewport.bounds)
+                            }
+                        appliedViewport.value = visible
+                        lastPresented = visible
+                    }
+                }
+            }
+            onDispose { active = false }
+        }
+
+        val appliedBounds = fullPos?.let { host -> appliedViewport.value?.inside(host) }
+        val touchBounds =
+            if (appliedBounds != null && touchRegion != null) {
+                val region = checkNotNull(touchRegion)
+                Rect(region.left, region.top, region.right, region.bottom).inside(appliedBounds)
+            } else {
+                null
+            }
         val gameTouchInput =
-            rememberGameTouchInput(viewModel.hasTouchScreen, retroViewState.value, fullPos, touchBounds)
+            rememberGameTouchInput(
+                viewModel.hasTouchScreen && !editorOpen,
+                retroView,
+                fullPos,
+                touchBounds,
+            )
         PadKit(
             modifier = Modifier.fillMaxSize(),
             onInputEvents = viewModel::handleVirtualInputEvent,
@@ -312,12 +384,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 constraintSet = gameConstraints,
             ) {
-                val screenPosY =
-                    touchControllerSettings?.screenPositionY
-                        ?: TouchControllerSettingsManager.DEFAULT_SCREEN_POSITION_Y
-                val verticalBias = (screenPosY * 2f - 1f).coerceIn(-1f, 1f)
-                val targetAspect = gameAspectRatioState.value
-
                 val gameViewInsets =
                     when {
                         !isLandscape -> noCutoutInsets
@@ -325,27 +391,14 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                         else -> horizontalCutoutInsets
                     }
 
-                BoxWithConstraints(
+                Box(
                     modifier =
                         Modifier
                             .layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW)
                             .windowInsetsPadding(gameViewInsets)
                             .fillMaxSize(),
                 ) {
-                    val containerAspect =
-                        if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else targetAspect
-                    val boxWidth =
-                        if (targetAspect > containerAspect) maxWidth else maxHeight * targetAspect
-                    val boxHeight =
-                        if (targetAspect > containerAspect) maxWidth / targetAspect else maxHeight
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(width = boxWidth, height = boxHeight)
-                                .align(BiasAlignment(horizontalBias = 0f, verticalBias = verticalBias))
-                                .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
-                    )
+                    Box(Modifier.fillMaxSize().onGloballyPositioned { gameArea = it.boundsInRoot() })
                 }
 
                 if (isVisible) {
@@ -437,6 +490,28 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             RaOverlayHost(viewModel = viewModel, topControlsHeight = shortcutBarHeight)
         }
 
+        if (editorOpen && editorOrientation == orientation) {
+            val draftArea =
+                gameArea?.let { area ->
+                    if (draft.usesDefaultArea || safeArea == null) area else area.intersect(safeArea)
+                }
+            val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect) }
+            GameScreenEditor(
+                consoleName = stringResource(viewModel.system.titleResId),
+                landscape = isLandscape,
+                settings = draft,
+                placement = draftPlacement,
+                preview = preview,
+                onChange = { draft = it },
+                onSave = {
+                    viewModel.gameScreenPreferences.save(orientation, draft)
+                    savedScreenSettings = draft
+                    onCloseGameScreenEditor()
+                },
+                onCancel = onCloseGameScreenEditor,
+            )
+        }
+
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -446,6 +521,23 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             }
         }
     }
+}
+
+private suspend fun captureGameScreenPreview(
+    view: IRetroGameView,
+    bounds: Rect?,
+): Bitmap? {
+    val surface = view.previewSurface() ?: return null
+    val rect = bounds ?: return null
+    val image = surface.takeScreenshot(maxResolution = 960) ?: return null
+    if (surface !== view.asView()) return image
+    val left = (rect.left * image.width).roundToInt().coerceIn(0, image.width - 1)
+    val top = (rect.top * image.height).roundToInt().coerceIn(0, image.height - 1)
+    val right = (rect.right * image.width).roundToInt().coerceIn(left + 1, image.width)
+    val bottom = (rect.bottom * image.height).roundToInt().coerceIn(top + 1, image.height)
+    val cropped = Bitmap.createBitmap(image, left, top, right - left, bottom - top)
+    if (cropped !== image) image.recycle()
+    return cropped
 }
 
 @Composable
@@ -534,21 +626,6 @@ private fun MenuEditTouchControls(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuEditTouchControlSlider(
-                    icon = Icons.Default.Height,
-                    label = stringResource(R.string.touch_customize_screen_position),
-                    rotation = 0f,
-                ) {
-                    Slider(
-                        value = touchControllerSettings.screenPositionY,
-                        onValueChange = {
-                            viewModel.updateTouchControllerSettings(
-                                touchControllerSettings.copy(screenPositionY = it),
-                            )
-                        },
-                    )
-                }
-
                 if (isTouchControlsVisible && controllerConfig != null) {
                     MenuEditTouchControlSlider(
                         icon = Icons.Default.OpenInFull,

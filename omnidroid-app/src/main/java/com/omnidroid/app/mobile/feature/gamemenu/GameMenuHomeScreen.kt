@@ -238,6 +238,11 @@ fun GameMenuHomeScreen(
                 ) { onCommand(InGameMenuCommand.Tilt(it)) }
             }
         }
+        MenuSection("display", titleRes = R.string.settings_category_display) {
+            MenuAction("game-screen", titleRes = R.string.game_screen_title) {
+                onCommand(InGameMenuCommand.EditGameScreen)
+            }
+        }
         MenuSection("emulation", titleRes = R.string.settings_category_emulation) {
             MenuToggle(
                 "mute",

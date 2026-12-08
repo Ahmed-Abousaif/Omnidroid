@@ -3,16 +3,17 @@ package com.omnidroid.app.shared.game.view
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import android.graphics.PointF
-import android.graphics.RectF
+import android.os.Build
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.libretrodroid.Controller
 import com.omnidroid.libretrodroid.GLRetroView
 import com.omnidroid.libretrodroid.GLRetroViewData
@@ -73,25 +74,27 @@ class VulkanRetroView(
             }
         }
 
-    override var viewport: RectF? = null
-        set(value) {
-            field = value
-            if (value != null) {
-                val rect = RectF(value)
-                val apply = {
-                    runCatching {
-                        LibretroDroid.setViewport(rect.left, rect.top, rect.width(), rect.height())
-                    }
-                    Unit
-                }
-                val thread = emulationThread
-                if (thread != null) {
-                    thread.postAction(apply)
-                } else {
-                    apply()
-                }
-            }
+    override fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    ) {
+        val rect = viewport.bounds
+        val apply = {
+            runCatching {
+                val bounds =
+                    LibretroDroid.setPresentationViewport(
+                        rect.left,
+                        rect.top,
+                        rect.width,
+                        rect.height,
+                        viewport.stretch,
+                    )
+                post { onApplied(Rect(bounds[0], bounds[1], bounds[2], bounds[3])) }
+            }.onFailure { Timber.w(it, "Could not update Vulkan viewport") }
+            Unit
         }
+        emulationThread?.postAction(apply) ?: apply()
+    }
 
     private var pendingSurfaceWidth = 0
     private var pendingSurfaceHeight = 0
@@ -298,7 +301,7 @@ class VulkanRetroView(
         }
 
         if (position != null) {
-            runCatching { LibretroDroid.onTouchEvent(position.x, position.y) }
+            emulationThread?.postAction { LibretroDroid.onTouchEvent(position.x, position.y) }
         }
 
         return true

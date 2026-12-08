@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -147,10 +148,19 @@ class GameViewModelTouchControls(
 
     fun resetTouchControls() {
         scope.launch {
-            touchControllerSettingsManager.resetSettings(
-                touchControlId.value,
-                screenOrientation.value,
-            )
+            val controller = touchControlId.value
+            val orientation = screenOrientation.value
+            val legacyPosition =
+                touchControllerSettingsManager.observeSettings(controller, orientation).first().screenPositionY
+            if (legacyPosition == TouchControllerSettingsManager.DEFAULT_SCREEN_POSITION_Y) {
+                touchControllerSettingsManager.resetSettings(controller, orientation)
+            } else {
+                touchControllerSettingsManager.storeSettings(
+                    controller,
+                    orientation,
+                    TouchControllerSettingsManager.Settings(screenPositionY = legacyPosition),
+                )
+            }
         }
     }
 
@@ -169,6 +179,8 @@ class GameViewModelTouchControls(
         combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
             screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
+
+    internal fun getScreenLayoutRevision() = screenLayoutRevision
 
     fun refreshLayout() {
         screenLayoutRevision.value++

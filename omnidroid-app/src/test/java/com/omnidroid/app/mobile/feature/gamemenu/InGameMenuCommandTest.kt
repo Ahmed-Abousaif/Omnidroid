@@ -1,8 +1,8 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
-import com.omnidroid.app.shared.GameMenuContract as Contract
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.omnidroid.app.shared.GameMenuContract as Contract
 
 class InGameMenuCommandTest {
     @Test fun speedIncludesLegacyCompatibilityAndOneTimesDisablesFastForward() {
@@ -19,6 +19,7 @@ class InGameMenuCommandTest {
         assertEquals(mapOf(Contract.RESULT_QUIT to true), InGameMenuCommand.Quit.extras())
         assertEquals(mapOf(Contract.RESULT_ENABLE_AUDIO to false), InGameMenuCommand.Audio(false).extras())
         assertEquals(mapOf(Contract.RESULT_EDIT_TOUCH_CONTROLS to true), InGameMenuCommand.EditTouchControls.extras())
+        assertEquals(mapOf(Contract.RESULT_EDIT_GAME_SCREEN to true), InGameMenuCommand.EditGameScreen.extras())
     }
 
     @Test fun autosaveAndNewSlotCommandsDoNotAliasManualSlotIndices() {

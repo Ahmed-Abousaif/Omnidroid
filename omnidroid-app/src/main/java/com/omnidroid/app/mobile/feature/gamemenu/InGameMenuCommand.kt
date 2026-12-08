@@ -13,6 +13,8 @@ sealed interface InGameMenuCommand {
 
     data object EditTouchControls : InGameMenuCommand
 
+    data object EditGameScreen : InGameMenuCommand
+
     data class Save(
         val slot: Int,
     ) : InGameMenuCommand
@@ -50,6 +52,7 @@ sealed interface InGameMenuCommand {
             Restart -> mapOf(Contract.RESULT_RESET to true)
             Quit -> mapOf(Contract.RESULT_QUIT to true)
             EditTouchControls -> mapOf(Contract.RESULT_EDIT_TOUCH_CONTROLS to true)
+            EditGameScreen -> mapOf(Contract.RESULT_EDIT_GAME_SCREEN to true)
             is Save -> mapOf(Contract.RESULT_SAVE to slot)
             is Load -> mapOf(Contract.RESULT_LOAD to slot)
             LoadAutoSave -> mapOf(Contract.RESULT_LOAD_AUTOSAVE to true)
