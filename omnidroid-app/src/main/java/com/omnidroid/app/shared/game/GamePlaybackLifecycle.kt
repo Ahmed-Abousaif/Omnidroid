@@ -19,13 +19,15 @@ class GamePlaybackLifecycle(
     var menuOpen: Boolean = menuOpen
         private set
 
+    private var gameScreenEditorOpen = false
+
     init {
         host.addObserver(LifecycleEventObserver { _, _ -> updateState() })
         updateState()
     }
 
     fun onBackground() {
-        if (!menuOpen) menuRequired = true
+        if (!menuOpen && !gameScreenEditorOpen) menuRequired = true
         updateState()
     }
 
@@ -40,9 +42,14 @@ class GamePlaybackLifecycle(
         updateState()
     }
 
+    fun setGameScreenEditorOpen(open: Boolean) {
+        gameScreenEditorOpen = open
+        updateState()
+    }
+
     private fun updateState() {
         registry.currentState =
-            if (menuRequired || menuOpen) {
+            if (menuRequired || menuOpen || gameScreenEditorOpen) {
                 minOf(host.currentState, Lifecycle.State.STARTED)
             } else {
                 host.currentState

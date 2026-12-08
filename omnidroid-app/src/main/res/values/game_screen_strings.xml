@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_screen_title">Game screen</string>
+    <string name="game_screen_default">Default</string>
+    <string name="game_screen_full">Full Screen</string>
+    <string name="game_screen_four_three" translatable="false">4:3</string>
+    <string name="game_screen_sixteen_nine" translatable="false">16:9</string>
+    <string name="game_screen_size">Size</string>
+    <string name="game_screen_horizontal">Horizontal position</string>
+    <string name="game_screen_vertical">Vertical position</string>
+    <string name="game_screen_margins">Margins</string>
+    <string name="game_screen_left">Left margin</string>
+    <string name="game_screen_top">Top margin</string>
+    <string name="game_screen_right">Right margin</string>
+    <string name="game_screen_bottom">Bottom margin</string>
+    <string name="game_screen_reset">Reset</string>
+    <string name="game_screen_preview">Preview</string>
+    <string name="game_screen_show_controls">Show controls</string>
+    <string name="game_screen_portrait">%1$s · Portrait</string>
+    <string name="game_screen_landscape">%1$s · Landscape</string>
+    <string name="game_screen_no_room">Reduce Size to give the screen more room to move.</string>
+    <string name="game_screen_preview_outline">Game area preview</string>
+</resources>

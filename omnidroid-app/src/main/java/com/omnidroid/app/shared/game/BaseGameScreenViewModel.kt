@@ -736,7 +736,12 @@ class BaseGameScreenViewModel(
 
     fun getGameAspectRatio(): Flow<Float> = touchControls.getGameAspectRatio()
 
+    internal val gameScreenEditorOpen = MutableStateFlow(false)
+    internal val gameScreenPreferences = GameScreenPreferences(sharedPreferences, system.id)
+
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
+
+    internal fun getScreenLayoutRevision() = touchControls.getScreenLayoutRevision()
 
     fun cycleScreenLayout() = touchControls.cycleScreenLayout()
 

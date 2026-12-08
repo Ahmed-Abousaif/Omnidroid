@@ -3,7 +3,9 @@ package com.omnidroid.app.shared.game.view
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.LifecycleOwner
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.common.view.disableTouchEvents
 import com.omnidroid.libretrodroid.Controller
 import com.omnidroid.libretrodroid.GLRetroView
@@ -39,13 +41,16 @@ class GLRetroGameViewWrapper(
             }
         }
 
-    override var viewport: RectF?
-        get() = glRetroView.viewport
-        set(value) {
-            if (value != null) {
-                glRetroView.viewport = value
-            }
+    override fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    ) {
+        val bounds = viewport.bounds
+        val rect = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        glRetroView.applyPresentationViewport(rect, viewport.stretch) {
+            onApplied(Rect(it[0], it[1], it[2], it[3]))
         }
+    }
 
     override fun asView(): View = glRetroView
 
