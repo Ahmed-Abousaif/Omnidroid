@@ -2,6 +2,7 @@ package com.omnidroid.app.mobile.feature.gamemenu
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.omnidroid.app.shared.GameMenuContract as Contract
 
 class InGameMenuCommandTest {
     @Test fun speedIncludesLegacyCompatibilityAndOneTimesDisablesFastForward() {
