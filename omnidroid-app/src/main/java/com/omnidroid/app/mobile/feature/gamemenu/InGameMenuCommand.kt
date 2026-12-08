@@ -1,8 +1,6 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
 import android.content.Intent
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
-import java.io.Serializable
 import com.omnidroid.app.shared.GameMenuContract as Contract
 
 /** Explicit host commands; preference-only rows never dispatch one of these. */
@@ -12,6 +10,8 @@ sealed interface InGameMenuCommand {
     data object Quit : InGameMenuCommand
 
     data object EditTouchControls : InGameMenuCommand
+
+    data object EditGameScreen : InGameMenuCommand
 
     data class Save(
         val slot: Int,
@@ -37,10 +37,6 @@ sealed interface InGameMenuCommand {
         val index: Int,
     ) : InGameMenuCommand
 
-    data class Tilt(
-        val configuration: TiltConfiguration,
-    ) : InGameMenuCommand
-
     data class SetHardcore(
         val enabled: Boolean,
     ) : InGameMenuCommand
@@ -50,6 +46,7 @@ sealed interface InGameMenuCommand {
             Restart -> mapOf(Contract.RESULT_RESET to true)
             Quit -> mapOf(Contract.RESULT_QUIT to true)
             EditTouchControls -> mapOf(Contract.RESULT_EDIT_TOUCH_CONTROLS to true)
+            EditGameScreen -> mapOf(Contract.RESULT_EDIT_GAME_SCREEN to true)
             is Save -> mapOf(Contract.RESULT_SAVE to slot)
             is Load -> mapOf(Contract.RESULT_LOAD to slot)
             LoadAutoSave -> mapOf(Contract.RESULT_LOAD_AUTOSAVE to true)
@@ -61,7 +58,6 @@ sealed interface InGameMenuCommand {
                     Contract.RESULT_ENABLE_FAST_FORWARD to (multiplier > 1),
                 )
             is Disc -> mapOf(Contract.RESULT_CHANGE_DISK to index)
-            is Tilt -> mapOf(Contract.RESULT_CHANGE_TILT_CONFIG to configuration)
             is SetHardcore -> mapOf(Contract.RESULT_SET_HARDCORE to enabled)
         }
 
@@ -70,7 +66,6 @@ sealed interface InGameMenuCommand {
             when (value) {
                 is Boolean -> intent.putExtra(key, value)
                 is Int -> intent.putExtra(key, value)
-                is Serializable -> intent.putExtra(key, value)
             }
         }
     }

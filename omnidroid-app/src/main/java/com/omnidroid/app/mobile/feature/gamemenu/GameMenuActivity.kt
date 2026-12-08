@@ -63,7 +63,6 @@ import com.omnidroid.lib.ra.RaCoreCatalog
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.saves.StatesPreviewManager
 import com.omnidroid.lib.savesync.SaveSyncManager
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import dagger.hilt.android.AndroidEntryPoint
 import java.security.InvalidParameterException
 import javax.inject.Inject
@@ -138,17 +137,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     extras?.getInt(GameMenuContract.EXTRA_DISKS, 0) ?: 0,
                 currentDisk =
                     extras?.getInt(GameMenuContract.EXTRA_CURRENT_DISK, 0) ?: 0,
-                currentTiltConfiguration =
-                    intent.serializable<TiltConfiguration>(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG)
-                        ?: TiltConfiguration.Disabled,
-                allTiltConfigurations =
-                    intent
-                        .serializable<Array<TiltConfiguration>>(GameMenuContract.EXTRA_TILT_ALL_CONFIGS)
-                        ?.toList()
-                        ?: emptyList(),
                 rewindSupported = extras?.getBoolean(GameMenuContract.EXTRA_REWIND_SUPPORTED, false) ?: false,
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
+                tiltSensorSupported = extras?.getBoolean(GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED, false) ?: false,
             )
 
         setContent {

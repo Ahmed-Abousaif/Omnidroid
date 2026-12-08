@@ -50,7 +50,6 @@ class GameViewModelTouchControls(
     private val touchControllerSettingsManager: TouchControllerSettingsManager,
     private val retroGameView: GameViewModelRetroGameView,
     private val inputs: GameViewModelInput,
-    private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
     private val systemId: SystemID,
@@ -61,7 +60,6 @@ class GameViewModelTouchControls(
     private val touchControlId = MutableStateFlow(TouchControllerID.GB)
     private val screenOrientation = MutableStateFlow(TouchControllerSettingsManager.Orientation.PORTRAIT)
     private val menuPressed = MutableStateFlow(false)
-    private val showEditControls = MutableStateFlow(false)
     private val hapticFeedbackMode = MutableStateFlow(HapticFeedbackMode.NONE)
     private val vibrationIntensity = MutableStateFlow(RumbleManager.DEFAULT_RUMBLE_STRENGTH)
     private val virtualPadOpacity = MutableStateFlow(DEFAULT_PAD_OPACITY)
@@ -145,15 +143,6 @@ class GameViewModelTouchControls(
         }
     }
 
-    fun resetTouchControls() {
-        scope.launch {
-            touchControllerSettingsManager.resetSettings(
-                touchControlId.value,
-                screenOrientation.value,
-            )
-        }
-    }
-
     fun getGameAspectRatio(): Flow<Float> =
         combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
             screenLayoutController.getAspectRatio(orientation)
@@ -169,6 +158,8 @@ class GameViewModelTouchControls(
         combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
             screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
+
+    internal fun getScreenLayoutRevision() = screenLayoutRevision
 
     fun refreshLayout() {
         screenLayoutRevision.value++
@@ -318,7 +309,7 @@ class GameViewModelTouchControls(
             loadingMenuJob =
                 scope.launch {
                     delay(MENU_LOADING_ANIMATION_MILLIS.toLong())
-                    sideEffects.showMenu(tilt, inputs)
+                    sideEffects.showMenu()
                 }
         } else {
             loadingMenuJob?.cancel()
@@ -327,12 +318,6 @@ class GameViewModelTouchControls(
     }
 
     fun isMenuPressed(): Flow<Boolean> = menuPressed
-
-    fun isEditControlsShown(): Flow<Boolean> = showEditControls
-
-    fun showEditControls(show: Boolean) {
-        showEditControls.value = show
-    }
 
     private fun handleVirtualInputButton(event: InputEvent.Button) {
         if (systemId in setOf(SystemID.MSX, SystemID.MSX2) &&

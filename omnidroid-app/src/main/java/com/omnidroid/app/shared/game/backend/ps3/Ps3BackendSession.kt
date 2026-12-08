@@ -4,13 +4,15 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.ui.geometry.Rect
+import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.view.GameSurfaceViewport
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.ps3.Armsx3Bridge
 import com.omnidroid.app.shared.ps3.Ps3PadState
@@ -182,8 +184,6 @@ class Ps3BackendSession(
         displayManager?.registerDisplayListener(displayListener, android.os.Handler(android.os.Looper.getMainLooper()))
         displayListenerRegistered = displayManager != null
         updateDisplayRate()
-        container.addView(surfaceView, FrameLayout.LayoutParams(1, 1))
-        container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutSurface() }
     }
 
     override val view: View get() = container
@@ -197,33 +197,14 @@ class Ps3BackendSession(
         }
     override var frameSpeed: Int = 1
     override var shader: ShaderConfig? = null
-    override var viewport: RectF? = null
-        set(value) {
-            field = value
-            layoutSurface()
-        }
+    private val gameSurfaceViewport = GameSurfaceViewport(container, surfaceView, ::maybeBoot)
 
-    private fun layoutSurface() {
-        val vp = viewport ?: return
-        if (container.width == 0 || container.height == 0) return
-        val width = (vp.width() * container.width).toInt().coerceAtLeast(1)
-        val height = (vp.height() * container.height).toInt().coerceAtLeast(1)
-        val left = (vp.left * container.width).toInt()
-        val top = (vp.top * container.height).toInt()
-        val params = surfaceView.layoutParams as FrameLayout.LayoutParams
-        if (params.width == width &&
-            params.height == height &&
-            params.leftMargin == left &&
-            params.topMargin == top
-        ) {
-            return
-        }
-        params.width = width
-        params.height = height
-        params.leftMargin = left
-        params.topMargin = top
-        surfaceView.layoutParams = params
-    }
+    override fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    ) = gameSurfaceViewport.apply(viewport, onApplied)
+
+    override fun previewSurface(): SurfaceView = surfaceView
 
     override fun start() {
         maybeBoot()
@@ -234,13 +215,13 @@ class Ps3BackendSession(
             bootQueued ||
             restarting ||
             stopped.get() ||
-            viewport == null ||
-            surfaceView.width <= 1
+            !gameSurfaceViewport.isReady()
         ) {
             return
         }
         bootQueued = true
-        Armsx3Bridge.surface(surfaceView.holder.surface, surfaceView.width, surfaceView.height)
+        val buffer = surfaceView.holder.surfaceFrame
+        Armsx3Bridge.surface(surfaceView.holder.surface, buffer.width(), buffer.height())
         Armsx3Bridge.executor.execute {
             if (stopped.get()) return@execute
             try {
@@ -555,7 +536,5 @@ class Ps3BackendSession(
         surfaceView.setOnTouchListener { _, _ -> true }
     }
 
-    override fun refreshAspectRatio() {
-        layoutSurface()
-    }
+    override fun refreshAspectRatio() {}
 }

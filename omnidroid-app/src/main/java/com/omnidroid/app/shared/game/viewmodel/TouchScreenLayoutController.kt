@@ -251,6 +251,14 @@ class TouchScreenLayoutController(
     }
 
     fun getTouchScreenRegion(orientation: TouchControllerSettingsManager.Orientation): TouchScreenRegion? {
+        if (coreId == CoreID.MELONDS_DS) {
+            val key = CoreVariablesManager.computeSharedPreferenceKey(MELONDSDS_LAYOUT_KEY, systemId.dbname)
+            return if (sharedPreferences.getString(key, null) == MELONDSDS_SINGLE_TOP) null else TouchScreenRegion.FULL
+        }
+        if ((coreId == CoreID.CITRA || coreId == CoreID.AZAHAR) && isSingleScreen()) {
+            val key = CoreVariablesManager.computeSharedPreferenceKey(CITRA_SWAP_KEY, systemId.dbname)
+            return if (sharedPreferences.getString(key, null) == CITRA_SWAP_BOTTOM) TouchScreenRegion.FULL else null
+        }
         if (coreId != CoreID.CEMU) return TouchScreenRegion.FULL
         val key = CoreVariablesManager.computeSharedPreferenceKey(CEMU_VIEW_KEY, systemId.dbname)
         return CemuScreenLayout.touchRegion(

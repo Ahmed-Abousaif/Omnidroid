@@ -10,7 +10,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class GameActivity : BaseGameActivity() {
     @Composable
     override fun GameScreen(viewModel: BaseGameScreenViewModel) {
-        MobileGameScreen(viewModel)
+        MobileGameScreen(viewModel, onCloseSettingsEditor = ::closeSettingsEditor)
     }
 
     override fun getDialogClass() = GameMenuActivity::class.java

@@ -1,7 +1,6 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -16,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.game.OnScreenShortcut
-import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.omnidroid.app.mobile.shared.compose.gamemenu.CloudSaveMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.FrameSpeedMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.MenuDrawableIcon
@@ -87,13 +85,8 @@ fun GameMenuHomeScreen(
             request.coreConfig.controllerConfigs.values
                 .any { it.size >= 2 }
     val hasShortcuts = request.editTouchControlsSupported && request.supportedOnScreenShortcuts().isNotEmpty()
-    val hasControls = request.editTouchControlsSupported || request.allTiltConfigurations.isNotEmpty()
     SideMenuPage("game-home") {
-        MenuSection(
-            "saves",
-            visible = request.coreConfig.statesSupported || saveSyncSupported,
-            titleRes = R.string.settings_category_saves,
-        ) {
+        MenuSection("session", titleRes = R.string.game_menu_section_session) {
             if (request.coreConfig.statesSupported) {
                 MenuAction(
                     "save",
@@ -124,8 +117,6 @@ fun GameMenuHomeScreen(
                 val override by changes.collectAsState(prefs.getOverride(request.game.id))
                 CloudSaveMenuChoice(override) { prefs.setOverride(request.game.id, it) }
             }
-        }
-        MenuSection("session", titleRes = R.string.game_menu_section_session) {
             MenuAction(
                 "restart",
                 titleRes = R.string.game_menu_restart,
@@ -210,8 +201,8 @@ fun GameMenuHomeScreen(
                 ) { onCommand(InGameMenuCommand.Disc(it)) }
             }
         }
-        MenuSection("controls", visible = hasControls, titleRes = R.string.settings_category_controllers) {
-            if (request.editTouchControlsSupported) {
+        MenuSection("settings", titleRes = R.string.settings) {
+            if (request.editTouchControlsSupported || request.tiltSensorSupported) {
                 MenuAction(
                     "touch-controls",
                     titleRes = R.string.game_menu_edit_touch_controls,
@@ -227,15 +218,8 @@ fun GameMenuHomeScreen(
                     navController.navigateToRoute(GameMenuRoute.ON_SCREEN_SHORTCUTS)
                 }
             }
-            if (request.allTiltConfigurations.isNotEmpty()) {
-                val entries = request.allTiltConfigurations.map { TiltConfigurationMenuEntry.fromTiltConfiguration(it) }
-                MenuChoice(
-                    id = "tilt",
-                    titleRes = R.string.game_menu_tilt_sensor,
-                    options = entries.map { MenuOption(it.configuration, stringResource(it.descriptionId)) },
-                    value = request.currentTiltConfiguration,
-                    icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
-                ) { onCommand(InGameMenuCommand.Tilt(it)) }
+            MenuAction("game-screen", titleRes = R.string.game_screen_title) {
+                onCommand(InGameMenuCommand.EditGameScreen)
             }
         }
         MenuSection("emulation", titleRes = R.string.settings_category_emulation) {

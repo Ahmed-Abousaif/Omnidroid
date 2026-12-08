@@ -1,10 +1,11 @@
 package com.omnidroid.app.shared.game.view
 
-import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.View
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.DefaultLifecycleObserver
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.libretrodroid.Controller
 import com.omnidroid.libretrodroid.GLRetroView
@@ -20,7 +21,13 @@ interface IRetroGameView : DefaultLifecycleObserver {
     var audioEnabled: Boolean
     var frameSpeed: Int
     var shader: ShaderConfig?
-    var viewport: RectF?
+
+    fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    )
+
+    fun previewSurface(): SurfaceView? = asView() as? SurfaceView
 
     fun asView(): View
 

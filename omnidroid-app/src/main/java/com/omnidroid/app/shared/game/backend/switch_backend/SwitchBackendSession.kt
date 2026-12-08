@@ -4,13 +4,15 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.ui.geometry.Rect
+import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.view.GameSurfaceViewport
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.BackendCapabilities
@@ -96,22 +98,7 @@ class SwitchBackendSession(
     private var dpadUpPressed = false
     private var dpadDownPressed = false
 
-    init {
-        // Start at 1×1 so Eden cannot create a fullscreen swapchain before Compose
-        // measures the letterboxed viewport (that race squished landscape on first boot).
-        container.addView(
-            surfaceView,
-            FrameLayout.LayoutParams(1, 1),
-        )
-        // Parent size is often 0 when viewport is first assigned; re-apply after layout.
-        // Skip while viewport is still null so we don't expand to fullscreen before Compose
-        // measures the letterbox (that would recreate the landscape squish race).
-        container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (viewport != null) {
-                applyViewportLayout(viewport)
-            }
-        }
-    }
+    private val gameSurfaceViewport = GameSurfaceViewport(container, surfaceView, ::startEmulationIfReady)
 
     override var audioEnabled: Boolean
         get() = !isAudioMuted
@@ -121,11 +108,13 @@ class SwitchBackendSession(
 
     override var frameSpeed: Int = 1
     override var shader: ShaderConfig? = null
-    override var viewport: RectF? = null
-        set(value) {
-            field = value
-            applyViewportLayout(value)
-        }
+
+    override fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    ) = gameSurfaceViewport.apply(viewport, onApplied)
+
+    override fun previewSurface(): SurfaceView = surfaceView
 
     override fun asView(): View = container
     override val view: View
@@ -233,8 +222,9 @@ class SwitchBackendSession(
         val fingerId = event.getPointerId(pointerIndex)
         // GameTouchInput maps into [container] space (asView); Eden expects
         // coordinates relative to the SurfaceView swapchain.
-        val x = event.getX(pointerIndex) - surfaceView.left
-        val y = event.getY(pointerIndex) - surfaceView.top
+        val buffer = surfaceView.holder.surfaceFrame
+        val x = (event.getX(pointerIndex) - surfaceView.left) * buffer.width() / surfaceView.width.coerceAtLeast(1)
+        val y = (event.getY(pointerIndex) - surfaceView.top) * buffer.height() / surfaceView.height.coerceAtLeast(1)
         EdenBridge.sendTouch(fingerId, x, y, actionMasked)
         return true
     }
@@ -306,79 +296,6 @@ class SwitchBackendSession(
     }
 
     override fun refreshAspectRatio() {}
-
-    /**
-     * Lays out [surfaceView] inside [container] to the normalized viewport rect that
-     * MobileGameScreen derives from aspect fit + screen-position bias. Eden has no
-     * GPU-viewport API, so the Surface size itself is the letterbox.
-     */
-    private fun applyViewportLayout(viewport: RectF?) {
-        val apply =
-            Runnable {
-                val parentW = container.width
-                val parentH = container.height
-                if (parentW <= 0 || parentH <= 0) return@Runnable
-
-                val lp =
-                    (surfaceView.layoutParams as? FrameLayout.LayoutParams)
-                        ?: FrameLayout.LayoutParams(0, 0)
-
-                val frame = viewportPixelFrame(viewport, parentW, parentH)
-
-                if (lp.width == frame.width &&
-                    lp.height == frame.height &&
-                    lp.leftMargin == frame.left &&
-                    lp.topMargin == frame.top
-                ) {
-                    // Layout already correct; surfaceChanged may not re-fire.
-                    startEmulationIfReady()
-                    return@Runnable
-                }
-
-                lp.width = frame.width
-                lp.height = frame.height
-                lp.leftMargin = frame.left
-                lp.topMargin = frame.top
-                lp.rightMargin = 0
-                lp.bottomMargin = 0
-                surfaceView.layoutParams = lp
-            }
-        if (container.isInLayout) {
-            container.post(apply)
-        } else {
-            apply.run()
-        }
-    }
-
-    private fun viewportPixelFrame(
-        viewport: RectF?,
-        parentW: Int,
-        parentH: Int,
-    ): ViewportFrame {
-        if (viewport == null) {
-            return ViewportFrame(parentW, parentH, 0, 0)
-        }
-        // Derive size from width()/height() so independent edge rounding cannot change aspect.
-        val left = (viewport.left * parentW).toInt()
-        val top = (viewport.top * parentH).toInt()
-        val width = (viewport.width() * parentW).toInt().coerceAtLeast(1)
-        val height = (viewport.height() * parentH).toInt().coerceAtLeast(1)
-        return ViewportFrame(width, height, left, top)
-    }
-
-    private fun isSurfaceLaidOutToViewport(): Boolean {
-        val vp = viewport ?: return false
-        val parentW = container.width
-        val parentH = container.height
-        if (parentW <= 0 || parentH <= 0) return false
-        val expected = viewportPixelFrame(vp, parentW, parentH)
-        return surfaceView.width == expected.width &&
-            surfaceView.height == expected.height &&
-            surfaceView.left == expected.left &&
-            surfaceView.top == expected.top
-    }
-
-    private data class ViewportFrame(val width: Int, val height: Int, val left: Int, val top: Int)
 
     // --- BackendSession Normalized Input ---
 
@@ -481,7 +398,7 @@ class SwitchBackendSession(
         // Wait until the SurfaceView has been laid out to the Compose viewport. Starting
         // against the pre-letterbox size makes Eden lock a stretched swapchain until the
         // next surface recreation (e.g. orientation change).
-        if (!isSurfaceLaidOutToViewport()) return
+        if (!gameSurfaceViewport.isReady()) return
 
         if (!EdenBridge.areKeysPresent(activity)) {
             Timber.w("Switch keys missing when attempting to start emulation")
