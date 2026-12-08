@@ -12,6 +12,7 @@ import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.game.ShaderChooser
 import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
+import com.omnidroid.app.shared.game.view.LibretroDroidBridge
 import com.omnidroid.app.shared.game.view.VulkanRetroView
 import com.omnidroid.app.shared.rumble.RumbleManager
 import com.omnidroid.app.shared.settings.HDModeQuality
@@ -26,6 +27,7 @@ import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.graphics.VulkanDetector
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
@@ -233,6 +235,12 @@ class GameViewModelRetroGameView(
         // stylus input via GameTouchInput, which supports a second finger while
         // virtual buttons are held. GLRetroView.onTouchEvent only handles the primary pointer.
         retroView.disableTouchEvents()
+
+        if (systemCoreConfig.coreID == CoreID.MGBA) {
+            runCatching {
+                LibretroDroidBridge.enableMotionSensors(retroView.asView(), lifecycle.lifecycle)
+            }.onFailure { Timber.w(it, "Could not enable GBA motion sensors") }
+        }
 
         // Apply after addObserver: LibretroDroid.create() (ON_CREATE) always resets frameSpeed to 1.
         lifecycle.lifecycle.addObserver(retroView)

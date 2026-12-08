@@ -1,6 +1,6 @@
 {
   "repository": "Ahmed-Abousaif/omni-libretrodroid",
-  "commit": "ea1298c4daf6ce99c384b574a4719c1662a347d7",
+  "commit": "6fb7394432ba1fc8375d63b281c490545c61ecd3",
   "version": "3.0.1",
   "variant": "release",
   "abis": [
@@ -9,5 +9,5 @@
     "x86",
     "x86_64"
   ],
-  "sha256": "bafbcac6bfb4b29ed6839827a5847483633d419b116322418cd3222cc5eb6796"
+  "sha256": "56f409981526de1250303bc18897e0ceb39f54efa1f0237d41a79e090fe8f5d2"
 }
