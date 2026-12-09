@@ -306,7 +306,7 @@ fun AppTheme(
     val context = LocalContext.current
 
     SideEffect {
-        // Only MainActivity chrome should flip system bar icon contrast with the theme.
+        // Only HomeActivity chrome should flip system bar icon contrast with the theme.
         // In-game / gamepad / game-menu hosts keep their own window setup.
         if (!syncSystemBars) return@SideEffect
         val activity = context.findComponentActivity() ?: return@SideEffect

@@ -103,6 +103,8 @@ class OmnidroidApplication :
                 .syncWithPreference(this)
             com.omnidroid.app.shared.library.ArtworkEnrichmentWork
                 .schedule(this)
+            com.omnidroid.app.shared.seasonalicon.SeasonalIconManager
+                .install(this)
         }
     }
 

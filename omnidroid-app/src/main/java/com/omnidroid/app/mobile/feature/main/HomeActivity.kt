@@ -146,7 +146,7 @@ import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 
 @AndroidEntryPoint
-class MainActivity : RetrogradeComponentActivity(), BusyActivity {
+class HomeActivity : RetrogradeComponentActivity(), BusyActivity {
     private var consoleRequest by mutableStateOf<Pair<MetaSystemID, Int>?>(null)
     private var consoleRequestSequence = 0
 
@@ -154,7 +154,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         private const val EXTRA_CONSOLE = "console_setup_meta_system"
 
         fun consoleIntent(context: Context, console: MetaSystemID): Intent =
-            Intent(context, MainActivity::class.java)
+            Intent(context, HomeActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_CONSOLE, console.name)
     }
@@ -371,13 +371,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val lifecycleOwner = LocalLifecycleOwner.current
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    libraryViewModel.autoSyncLibrary(this@MainActivity)
+                    libraryViewModel.autoSyncLibrary(this@HomeActivity)
                 }
             }
             DisposableEffect(libraryViewModel) {
                 val watcher =
-                    com.omnidroid.app.shared.library.LocalFolderWatcher(this@MainActivity) {
-                        libraryViewModel.autoSyncLibrary(this@MainActivity)
+                    com.omnidroid.app.shared.library.LocalFolderWatcher(this@HomeActivity) {
+                        libraryViewModel.autoSyncLibrary(this@HomeActivity)
                     }
                 watcher.start()
                 onDispose { watcher.stop() }
@@ -478,7 +478,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
             controllerNav.onScan = {
                 if (currentRoute == MainRoute.HOME && !libraryState.operationInProgress) {
-                    libraryViewModel.syncLibrary(this@MainActivity)
+                    libraryViewModel.syncLibrary(this@HomeActivity)
                 }
             }
             controllerNav.onZoomIn = {
@@ -862,7 +862,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     state = displaysState,
                     onAutomaticChanged = displayClient::setAutomatic,
                     onHiddenChanged = displayClient::setHidden,
-                    onConnectionSettings = { DisplayClient.openConnectionSettings(this@MainActivity) },
+                    onConnectionSettings = { DisplayClient.openConnectionSettings(this@HomeActivity) },
                     onDismiss = { showDisplays.value = false },
                 )
             }
@@ -965,13 +965,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 state = updateState,
                 supportsGitHubOptions = appUpdater.supportsGitHubOptions,
                 onUpdate = {
-                    appUpdater.startUpdate(this@MainActivity, appUpdateLauncher)
+                    appUpdater.startUpdate(this@HomeActivity, appUpdateLauncher)
                 },
                 onLater = { appUpdater.dismissAvailable() },
                 onSkip = { appUpdater.skipCurrentVersion() },
                 onRestart = {
                     if (BuildConfig.GITHUB_UPDATES) {
-                        appUpdater.onUnknownSourcesReturned(this@MainActivity)
+                        appUpdater.onUnknownSourcesReturned(this@HomeActivity)
                     } else {
                         appUpdater.completeFlexibleUpdate()
                     }
@@ -1108,7 +1108,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             BaseGameActivity.REQUEST_PLAY_GAME -> {
                 lifecycleScope.safeLaunch {
                     gameLaunchTaskHandler.handleGameFinish(
-                        this@MainActivity,
+                        this@HomeActivity,
                         resultCode,
                         data,
                     )

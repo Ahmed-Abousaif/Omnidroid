@@ -75,6 +75,11 @@ private fun DisplayAppearanceSettings() {
             titleRes = R.string.settings_title_accent_color,
             subtitleRes = R.string.settings_description_accent_color,
         )
+        OmnidroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_seasonal_app_icon, false),
+            titleRes = R.string.settings_title_seasonal_app_icon,
+            subtitleRes = R.string.settings_description_seasonal_app_icon,
+        )
     }
 }
 

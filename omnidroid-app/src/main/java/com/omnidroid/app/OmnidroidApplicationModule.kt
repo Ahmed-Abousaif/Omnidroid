@@ -24,7 +24,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
 import com.omnidroid.BuildConfig
-import com.omnidroid.app.mobile.feature.main.MainActivity
+import com.omnidroid.app.mobile.feature.main.HomeActivity
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.GameInteractor
 import com.omnidroid.app.shared.game.GameLauncher
@@ -120,7 +120,7 @@ object OmnidroidActivityModule {
         gameLauncher: GameLauncher,
         saveSyncManager: SaveSyncManager,
     ): GameInteractor {
-        val mainActivity = activity as MainActivity
+        val mainActivity = activity as HomeActivity
         return GameInteractor(
             mainActivity,
             retrogradeDb,

@@ -149,6 +149,8 @@
     <string name="settings_clear_missing_games_confirm">Clear</string>
     <string name="settings_unavailable_while_indexing">Unavailable while the library is being scanned</string>
     <string name="settings_description_clear_missing_games">Permanently remove games whose files are no longer in the library folder.</string>
+    <string name="settings_title_seasonal_app_icon">Seasonal app icon</string>
+    <string name="settings_description_seasonal_app_icon">Decorate the app icon for Halloween, Christmas, and Ramadan &amp; Eid. Changes apply after you leave the app. Some launchers remove home-screen shortcuts when the icon changes.</string>
     <string name="settings_title_periodic_library_scan">Periodic library check</string>
     <string name="settings_description_periodic_library_scan">When charging and idle, occasionally rescan the games folder in the background. Off by default.</string>
     <string name="pref_key_console_bar_bottom_landscape" translatable="false">pref_key_console_bar_bottom_landscape</string>

@@ -58,7 +58,7 @@
             android:theme="@style/OmnidroidSecondaryDisplayTheme" />
 
         <activity
-            android:name="com.omnidroid.app.mobile.feature.main.MainActivity"
+            android:name="com.omnidroid.app.mobile.feature.main.HomeActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="fullUser"
@@ -66,10 +66,68 @@
             android:theme="@style/OmnidroidMaterialTheme.Launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            Launcher entries. Exactly one is enabled at a time; SeasonalIconManager switches
+            between them. Never rename or remove a shipped alias: users with it enabled would
+            lose their launcher icon. The default entry keeps the original component name
+            (MainActivity) so existing home-screen shortcuts survive the update; the activity
+            class itself is HomeActivity.
+        -->
+        <activity-alias
+            android:name="com.omnidroid.app.mobile.feature.main.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/omnidroid_launcher"
+            android:roundIcon="@mipmap/omnidroid_launcher_round"
+            android:targetActivity="com.omnidroid.app.mobile.feature.main.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.omnidroid.app.LauncherChristmas"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/omnidroid_launcher_christmas"
+            android:roundIcon="@mipmap/omnidroid_launcher_christmas_round"
+            android:targetActivity="com.omnidroid.app.mobile.feature.main.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.omnidroid.app.LauncherHalloween"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/omnidroid_launcher_halloween"
+            android:roundIcon="@mipmap/omnidroid_launcher_halloween_round"
+            android:targetActivity="com.omnidroid.app.mobile.feature.main.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.omnidroid.app.LauncherRamadan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/omnidroid_launcher_ramadan"
+            android:roundIcon="@mipmap/omnidroid_launcher_ramadan_round"
+            android:targetActivity="com.omnidroid.app.mobile.feature.main.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name="com.omnidroid.app.shared.game.ExternalGameLauncherActivity"

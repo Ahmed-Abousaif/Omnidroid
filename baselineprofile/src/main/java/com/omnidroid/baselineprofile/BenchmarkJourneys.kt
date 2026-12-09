@@ -13,7 +13,7 @@ internal val benchmarkIterations: Int
 
 internal fun MacrobenchmarkScope.startLibrary() {
     startActivityAndWait(
-        Intent().setClassName(TARGET_PACKAGE, "com.omnidroid.app.mobile.feature.main.MainActivity")
+        Intent().setClassName(TARGET_PACKAGE, "com.omnidroid.app.mobile.feature.main.HomeActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
     )
     check(device.wait(Until.hasObject(By.res("library-ready")), 15_000)) { "Library did not finish loading" }

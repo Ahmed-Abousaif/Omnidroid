@@ -22,7 +22,7 @@ import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.feature.game.GameActivity
 import com.omnidroid.app.mobile.feature.game.GameService
-import com.omnidroid.app.mobile.feature.main.MainActivity
+import com.omnidroid.app.mobile.feature.main.HomeActivity
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogAction
@@ -624,7 +624,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             actions = listOf(
                 OmnidroidDialogAction(getString(R.string.cancel), DialogActionRole.Cancel) { finishAndExitProcess() },
                 OmnidroidDialogAction(getString(R.string.game_open_console)) {
-                    startActivity(MainActivity.consoleIntent(this, system.metaSystemID()))
+                    startActivity(HomeActivity.consoleIntent(this, system.metaSystemID()))
                     finishAndExitProcess()
                 },
             ),
