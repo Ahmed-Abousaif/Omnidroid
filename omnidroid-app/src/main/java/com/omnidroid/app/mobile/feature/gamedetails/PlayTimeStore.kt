@@ -11,12 +11,15 @@ class PlayTimeStore(context: Context) {
 
     fun get(gameId: Int): Long = preferences.getLong(key(gameId), 0L)
 
+    /** Pass [commit] when the process may exit right after, so the write reaches disk first. */
     fun add(
         gameId: Int,
         durationMs: Long,
+        commit: Boolean = false,
     ) {
         if (durationMs <= 0L) return
-        preferences.edit().putLong(key(gameId), get(gameId) + durationMs).apply()
+        val editor = preferences.edit().putLong(key(gameId), get(gameId) + durationMs)
+        if (commit) editor.commit() else editor.apply()
     }
 
     fun observe(gameId: Int): Flow<Long> = flowPreferences.getLong(key(gameId), 0L).asFlow()

@@ -147,6 +147,8 @@ object OmnidroidApplicationModule {
         @ApplicationContext context: Context,
     ) = Room
         .databaseBuilder(context, RetrogradeDatabase::class.java, RetrogradeDatabase.DB_NAME)
+        // Games record sessions from the :game process; refresh the library's live queries.
+        .enableMultiInstanceInvalidation()
         .addCallback(GameSearchDao.CALLBACK)
         .addMigrations(
             GameSearchDao.MIGRATION,
