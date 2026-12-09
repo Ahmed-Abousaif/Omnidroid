@@ -9,6 +9,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 ### v3.6.5
 
 - Fixed stuttering, freezing, and audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games introduced in 3.6.0. On screens that refresh at about 60 Hz, Gambatte and mGBA again run one frame per screen refresh. Faster screens use the native 59.73 Hz timing and catch up at most two frames per refresh. After a brief audio underrun, sound now resumes after half the usual refill time instead of staying silent until the buffer is full. The 3.6.0 audio quality improvements, including **Smooth sound**, are unchanged.
+- Fixed play sessions being lost when Omnidroid is swiped away from recents while a game is running. The session now counts toward play time, session count, and the daily streak, and the game moves up in recently played. Time spent in the background before closing is not counted, and the library refreshes right away when a game is closed from the launcher. ([#154](https://github.com/Ahmed-Abousaif/Omnidroid/pull/154), [@zirus23](https://github.com/zirus23))
 
 ### v3.6.0
 
