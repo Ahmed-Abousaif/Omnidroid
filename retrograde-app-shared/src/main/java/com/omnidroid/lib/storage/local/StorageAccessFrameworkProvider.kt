@@ -5,18 +5,20 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.omnidroid.archive.ArchiveExtractor
+import com.omnidroid.common.kotlin.ArchiveFormat
+import com.omnidroid.common.kotlin.archiveFormat
 import com.omnidroid.common.kotlin.extractEntryToFile
-import com.omnidroid.common.kotlin.isSevenZipped
 import com.omnidroid.common.kotlin.isZipped
 import com.omnidroid.common.kotlin.writeToFile
 import com.omnidroid.lib.R
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.scan.ArchiveReader
 import com.omnidroid.lib.library.scan.ChdSectors
 import com.omnidroid.lib.library.scan.LibraryFileFilter
 import com.omnidroid.lib.library.scan.RandomAccessBytes
 import com.omnidroid.lib.library.scan.SafDirectorySkipCache
-import com.omnidroid.lib.library.scan.SevenZipReader
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.BaseStorageFile
@@ -24,7 +26,6 @@ import com.omnidroid.lib.storage.RomFiles
 import com.omnidroid.lib.storage.StorageFile
 import com.omnidroid.lib.storage.StorageListOptions
 import com.omnidroid.lib.storage.StorageProvider
-import com.omnidroid.sevenzip.ArchiveExtractor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -82,7 +83,10 @@ class StorageAccessFrameworkProvider(
 
     override fun openChd(uri: Uri): ChdSectors? = ChdImages.open(context, uri)
 
-    override fun openSevenZip(uri: Uri): SevenZipReader? = SevenZipImages.open(context, uri)
+    override fun openArchive(
+        uri: Uri,
+        format: ArchiveFormat,
+    ): ArchiveReader? = ArchiveBackends.opener(format)?.let { NativeArchiveImages.open(context, uri, it) }
 
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
@@ -252,10 +256,12 @@ class StorageAccessFrameworkProvider(
         val originalDocumentUri = Uri.parse(game.fileUri)
         val originalDocument = DocumentFile.fromSingleUri(context, originalDocumentUri)!!
 
-        if (originalDocument.isSevenZipped()) {
+        val nativeOpener = ArchiveBackends.opener(originalDocument.archiveFormat())
+        if (nativeOpener != null) {
             val cacheFile = GameCacheUtils.getCacheFileForGame(SAF_CACHE_SUBFOLDER, context, game)
             if (!cacheFile.exists() || cacheFile.length() == 0L) {
                 ArchiveExtractor.extractEntryToFileBlocking(
+                    opener = nativeOpener,
                     openSourceFd = { context.contentResolver.openFileDescriptor(originalDocument.uri, "r") },
                     entryName = game.fileName,
                     destFile = cacheFile,
@@ -286,10 +292,12 @@ class StorageAccessFrameworkProvider(
     ): RomFiles {
         val originalDocumentUri = Uri.parse(game.fileUri)
         val originalDocument = DocumentFile.fromSingleUri(context, originalDocumentUri)!!
-        if (originalDocument.isSevenZipped()) {
+        val nativeOpener = ArchiveBackends.opener(originalDocument.archiveFormat())
+        if (nativeOpener != null) {
             val cacheFile = GameCacheUtils.getCacheFileForGame(SAF_CACHE_SUBFOLDER, context, game)
             if (!cacheFile.exists() || cacheFile.length() == 0L) {
                 ArchiveExtractor.extractEntryToFile(
+                    opener = nativeOpener,
                     openSourceFd = { context.contentResolver.openFileDescriptor(originalDocument.uri, "r") },
                     entryName = game.fileName,
                     destFile = cacheFile,

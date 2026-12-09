@@ -3,29 +3,32 @@ package com.omnidroid.lib.storage.local
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.omnidroid.archive.ArchiveEntry
+import com.omnidroid.archive.ArchiveError
+import com.omnidroid.archive.ArchiveException
+import com.omnidroid.archive.ArchiveExtractor
+import com.omnidroid.archive.NativeArchive
+import com.omnidroid.archive.NativeArchiveOpener
+import com.omnidroid.lib.library.scan.ArchiveReader
+import com.omnidroid.lib.library.scan.ArchiveScanEntry
 import com.omnidroid.lib.library.scan.CartridgeHasher
 import com.omnidroid.lib.library.scan.HashMode
 import com.omnidroid.lib.library.scan.RandomAccessBytes
-import com.omnidroid.lib.library.scan.SevenZipReader
-import com.omnidroid.lib.library.scan.SevenZipScanEntry
-import com.omnidroid.sevenzip.ArchiveExtractor
-import com.omnidroid.sevenzip.SevenZipArchive
-import com.omnidroid.sevenzip.SevenZipEntry
-import com.omnidroid.sevenzip.SevenZipError
-import com.omnidroid.sevenzip.SevenZipException
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-object SevenZipImages {
-    private const val SCAN_TMP_SUBDIR = "7z-scan-tmp"
+/** Adapts any [NativeArchive] backend to the scanner's [ArchiveReader]. */
+object NativeArchiveImages {
+    private const val SCAN_TMP_SUBDIR = "archive-scan-tmp"
     private const val MAX_CARTRIDGE_HASH_BYTES = 64L * 1024L * 1024L
 
     fun open(
         context: Context,
         uri: Uri,
-    ): SevenZipReader? {
+        opener: NativeArchiveOpener,
+    ): ArchiveReader? {
         return try {
             val scanTempDir = File(context.cacheDir, SCAN_TMP_SUBDIR).apply { mkdirs() }
             var copiedTempFile: File? = null
@@ -39,16 +42,16 @@ object SevenZipImages {
                 }
             }
 
-            fun openArchiveHandle(): SevenZipArchive? {
+            fun openArchiveHandle(): NativeArchive? {
                 val pfd = openFd() ?: return null
                 return try {
-                    pfd.use { SevenZipArchive.open(it) }
-                } catch (e: SevenZipException) {
-                    if (e.error is SevenZipError.NotSeekable && copiedTempFile == null) {
+                    pfd.use { opener.open(it) }
+                } catch (e: ArchiveException) {
+                    if (e.error is ArchiveError.NotSeekable && copiedTempFile == null) {
                         val copy = copyUriToTemp(context, uri, scanTempDir) ?: return null
                         copiedTempFile = copy
                         ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY).use { copyPfd ->
-                            SevenZipArchive.open(copyPfd)
+                            opener.open(copyPfd)
                         }
                     } else {
                         throw e
@@ -58,20 +61,20 @@ object SevenZipImages {
 
             val initialArchive = openArchiveHandle() ?: return null
             val nativeEntries = initialArchive.use { it.entries() }
-            NativeSevenZipReader(
+            NativeArchiveScanReader(
                 nativeEntries = nativeEntries,
                 openArchive = ::openArchiveHandle,
                 scanTempDir = scanTempDir,
                 onCloseTempFile = { copiedTempFile?.delete() },
             )
         } catch (e: UnsatisfiedLinkError) {
-            Timber.w(e, "omnidroid-7z native library unavailable")
+            Timber.w(e, "Native archive library unavailable")
             null
-        } catch (e: SevenZipException) {
-            Timber.d(e, "Failed to open 7z for scanning: %s", uri)
+        } catch (e: ArchiveException) {
+            Timber.d(e, "Failed to open archive for scanning: %s", uri)
             null
         } catch (e: RuntimeException) {
-            Timber.w(e, "Error opening 7z for scanning: %s", uri)
+            Timber.w(e, "Error opening archive for scanning: %s", uri)
             null
         }
     }
@@ -96,16 +99,16 @@ object SevenZipImages {
         }
     }
 
-    private class NativeSevenZipReader(
-        private val nativeEntries: List<SevenZipEntry>,
-        private val openArchive: () -> SevenZipArchive?,
+    private class NativeArchiveScanReader(
+        private val nativeEntries: List<ArchiveEntry>,
+        private val openArchive: () -> NativeArchive?,
         private val scanTempDir: File,
         private val onCloseTempFile: () -> Unit,
-    ) : SevenZipReader {
+    ) : ArchiveReader {
         private val closed = AtomicBoolean(false)
-        private val scanEntries: List<SevenZipScanEntry> =
+        private val scanEntries: List<ArchiveScanEntry> =
             nativeEntries.map { entry ->
-                SevenZipScanEntry(
+                ArchiveScanEntry(
                     index = entry.index,
                     name = entry.name,
                     size = entry.size,
@@ -116,7 +119,7 @@ object SevenZipImages {
                 )
             }
 
-        override fun entries(): List<SevenZipScanEntry> = scanEntries
+        override fun entries(): List<ArchiveScanEntry> = scanEntries
 
         override fun openEntryHeader(
             index: Int,
@@ -132,7 +135,7 @@ object SevenZipImages {
             val pipe = ParcelFileDescriptor.createPipe()
             val readEnd = pipe[0]
             val writeEnd = pipe[1]
-            var extractErr: SevenZipError? = null
+            var extractErr: ArchiveError? = null
 
             val worker =
                 Thread {
@@ -167,7 +170,7 @@ object SevenZipImages {
 
             val bytes = collected.toByteArray()
             if (bytes.isEmpty()) return null
-            if (bytes.size.toLong() < entry.size && extractErr != null && extractErr != SevenZipError.Cancelled) {
+            if (bytes.size.toLong() < entry.size && extractErr != null && extractErr != ArchiveError.Cancelled) {
                 return null
             }
             return HeaderWindowSource(bytes, entry.size)

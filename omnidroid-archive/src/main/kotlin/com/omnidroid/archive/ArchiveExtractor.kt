@@ -1,4 +1,4 @@
-package com.omnidroid.sevenzip
+package com.omnidroid.archive
 
 import android.os.ParcelFileDescriptor
 import android.os.Process
@@ -20,7 +20,13 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/**
+ * Format-neutral extraction helpers. Every entry point takes the [NativeArchiveOpener] of the
+ * backend to use, so the same temp-file, seek-fallback, progress and cancellation handling serves
+ * every native archive format.
+ */
 object ArchiveExtractor {
+    // Kept as ".7zextract.tmp" so sweepStaleTempFiles still finds files left by older builds.
     const val TEMP_FILE_SUFFIX = ".7zextract.tmp"
     private const val PROGRESS_POLL_INTERVAL_MS = 250L
 
@@ -33,83 +39,51 @@ object ArchiveExtractor {
     }
 
     suspend fun <T> withSeekableArchive(
+        opener: NativeArchiveOpener,
         openSourceFd: () -> ParcelFileDescriptor?,
         tempDir: File,
         openStreamFallback: (() -> InputStream?)? = null,
-        block: suspend (SevenZipArchive) -> T,
+        block: suspend (NativeArchive) -> T,
     ): T {
-        var tempArchiveCopy: File? = null
+        val opened = openSeekable(opener, openSourceFd, tempDir, openStreamFallback)
         try {
-            val primaryPfd =
-                openSourceFd()
-                    ?: throw SevenZipException(SevenZipError.IoError)
-            val archive =
-                try {
-                    primaryPfd.use { pfd -> SevenZipArchive.open(pfd) }
-                } catch (e: SevenZipException) {
-                    if (e.error is SevenZipError.NotSeekable && openStreamFallback != null) {
-                        val copy = copyStreamToTempFile(openStreamFallback, tempDir)
-                        tempArchiveCopy = copy
-                        ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY).use { copyPfd ->
-                            SevenZipArchive.open(copyPfd)
-                        }
-                    } else {
-                        throw e
-                    }
-                }
-            return archive.use { block(it) }
+            return opened.archive.use { block(it) }
         } finally {
-            tempArchiveCopy?.delete()
+            opened.tempCopy?.delete()
         }
     }
 
     fun <T> withSeekableArchiveBlocking(
+        opener: NativeArchiveOpener,
         openSourceFd: () -> ParcelFileDescriptor?,
         tempDir: File,
         openStreamFallback: (() -> InputStream?)? = null,
-        block: (SevenZipArchive) -> T,
+        block: (NativeArchive) -> T,
     ): T {
-        var tempArchiveCopy: File? = null
+        val opened = openSeekable(opener, openSourceFd, tempDir, openStreamFallback)
         try {
-            val primaryPfd =
-                openSourceFd()
-                    ?: throw SevenZipException(SevenZipError.IoError)
-            val archive =
-                try {
-                    primaryPfd.use { pfd -> SevenZipArchive.open(pfd) }
-                } catch (e: SevenZipException) {
-                    if (e.error is SevenZipError.NotSeekable && openStreamFallback != null) {
-                        val copy = copyStreamToTempFile(openStreamFallback, tempDir)
-                        tempArchiveCopy = copy
-                        ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY).use { copyPfd ->
-                            SevenZipArchive.open(copyPfd)
-                        }
-                    } else {
-                        throw e
-                    }
-                }
-            return archive.use(block)
+            return opened.archive.use(block)
         } finally {
-            tempArchiveCopy?.delete()
+            opened.tempCopy?.delete()
         }
     }
 
     suspend fun extractEntryToFile(
+        opener: NativeArchiveOpener,
         openSourceFd: () -> ParcelFileDescriptor?,
         entryName: String,
         destFile: File,
-        maxMemoryBytes: Long = SevenZipArchive.defaultMaxMemoryBytes(),
+        maxMemoryBytes: Long = NativeArchive.defaultMaxMemoryBytes(),
         openStreamFallback: (() -> InputStream?)? = null,
         onProgress: ((decodedBytes: Long, totalBytes: Long) -> Unit)? = null,
     ) {
         val parentDir = destFile.parentFile ?: throw IOException("Destination has no parent directory: $destFile")
         parentDir.mkdirs()
 
-        withSeekableArchive(openSourceFd, parentDir, openStreamFallback) { archive ->
-            val entries = archive.entries()
+        withSeekableArchive(opener, openSourceFd, parentDir, openStreamFallback) { archive ->
             val entry =
-                findMatchingEntry(entries, entryName)
-                    ?: throw SevenZipException(SevenZipError.IndexOutOfRange)
+                findMatchingEntry(archive.entries(), entryName)
+                    ?: throw ArchiveException(ArchiveError.IndexOutOfRange)
 
             extractResolvedEntry(
                 archive = archive,
@@ -122,33 +96,28 @@ object ArchiveExtractor {
     }
 
     fun extractEntryToFileBlocking(
+        opener: NativeArchiveOpener,
         openSourceFd: () -> ParcelFileDescriptor?,
         entryName: String,
         destFile: File,
-        maxMemoryBytes: Long = SevenZipArchive.defaultMaxMemoryBytes(),
+        maxMemoryBytes: Long = NativeArchive.defaultMaxMemoryBytes(),
         openStreamFallback: (() -> InputStream?)? = null,
     ) {
         val parentDir = destFile.parentFile ?: throw IOException("Destination has no parent directory: $destFile")
         parentDir.mkdirs()
 
-        withSeekableArchiveBlocking(openSourceFd, parentDir, openStreamFallback) { archive ->
+        withSeekableArchiveBlocking(opener, openSourceFd, parentDir, openStreamFallback) { archive ->
             val entry =
                 findMatchingEntry(archive.entries(), entryName)
-                    ?: throw SevenZipException(SevenZipError.IndexOutOfRange)
+                    ?: throw ArchiveException(ArchiveError.IndexOutOfRange)
             val tempFile = createTempOutputFile(parentDir, destFile.name)
             try {
                 val err =
-                    ParcelFileDescriptor
-                        .open(
-                            tempFile,
-                            ParcelFileDescriptor.MODE_CREATE or
-                                ParcelFileDescriptor.MODE_TRUNCATE or
-                                ParcelFileDescriptor.MODE_READ_WRITE,
-                        ).use { outPfd ->
-                            archive.extract(entry.index, outPfd, maxMemoryBytes)
-                        }
+                    openWritable(tempFile).use { outPfd ->
+                        archive.extract(entry.index, outPfd, maxMemoryBytes)
+                    }
                 if (err != null) {
-                    throw SevenZipException(err)
+                    throw ArchiveException(err)
                 }
                 promoteTempFile(tempFile, destFile)
             } catch (t: Throwable) {
@@ -159,10 +128,10 @@ object ArchiveExtractor {
     }
 
     suspend fun extractResolvedEntry(
-        archive: SevenZipArchive,
-        entry: SevenZipEntry,
+        archive: NativeArchive,
+        entry: ArchiveEntry,
         destFile: File,
-        maxMemoryBytes: Long = SevenZipArchive.defaultMaxMemoryBytes(),
+        maxMemoryBytes: Long = NativeArchive.defaultMaxMemoryBytes(),
         onProgress: ((decodedBytes: Long, totalBytes: Long) -> Unit)? = null,
     ) {
         val parentDir = destFile.parentFile ?: throw IOException("Destination has no parent directory: $destFile")
@@ -186,27 +155,21 @@ object ArchiveExtractor {
                             }
                         }
 
-                    val outcomeRef = AtomicReference<Result<SevenZipError?>>()
+                    val outcomeRef = AtomicReference<Result<ArchiveError?>>()
                     val worker =
                         launch(Dispatchers.IO) {
                             val result =
                                 runCatching {
-                                    ParcelFileDescriptor
-                                        .open(
-                                            tempFile,
-                                            ParcelFileDescriptor.MODE_CREATE or
-                                                ParcelFileDescriptor.MODE_TRUNCATE or
-                                                ParcelFileDescriptor.MODE_READ_WRITE,
-                                        ).use { outPfd ->
-                                            archive.extract(entry.index, outPfd, maxMemoryBytes)
-                                        }
+                                    openWritable(tempFile).use { outPfd ->
+                                        archive.extract(entry.index, outPfd, maxMemoryBytes)
+                                    }
                                 }
                             outcomeRef.set(result)
                         }
 
                     try {
                         val err =
-                            suspendCancellableCoroutine<SevenZipError?> { continuation ->
+                            suspendCancellableCoroutine<ArchiveError?> { continuation ->
                                 continuation.invokeOnCancellation { archive.cancel() }
                                 worker.invokeOnCompletion { cause ->
                                     if (!continuation.isActive) return@invokeOnCompletion
@@ -218,15 +181,15 @@ object ArchiveExtractor {
                                                 onFailure = { continuation.resumeWithException(it) },
                                             )
                                         cause != null -> continuation.resumeWithException(cause)
-                                        else -> continuation.resume(SevenZipError.Cancelled)
+                                        else -> continuation.resume(ArchiveError.Cancelled)
                                     }
                                 }
                             }
-                        if (err == SevenZipError.Cancelled) {
-                            throw CancellationException("7z extraction cancelled")
+                        if (err == ArchiveError.Cancelled) {
+                            throw CancellationException("Archive extraction cancelled")
                         }
                         if (err != null) {
-                            throw SevenZipException(err)
+                            throw ArchiveException(err)
                         }
                         onProgress?.invoke(entry.size, entry.size)
                     } finally {
@@ -246,25 +209,65 @@ object ArchiveExtractor {
     }
 
     fun findMatchingEntry(
-        entries: List<SevenZipEntry>,
+        entries: List<ArchiveEntry>,
         entryName: String,
-    ): SevenZipEntry? {
+    ): ArchiveEntry? {
         val normalizedTarget = entryName.replace('\\', '/')
         val simpleTarget = normalizedTarget.substringAfterLast('/')
         return entries.firstOrNull { !it.isDirectory && it.name.replace('\\', '/') == normalizedTarget }
             ?: entries.firstOrNull { !it.isDirectory && it.simpleName == simpleTarget }
     }
 
+    private class OpenedArchive(
+        val archive: NativeArchive,
+        val tempCopy: File?,
+    )
+
+    /**
+     * Opens the source directly; if the backend reports it is not seekable (e.g. a streamed
+     * content:// URI), copies it to [tempDir] and opens the copy instead.
+     */
+    private fun openSeekable(
+        opener: NativeArchiveOpener,
+        openSourceFd: () -> ParcelFileDescriptor?,
+        tempDir: File,
+        openStreamFallback: (() -> InputStream?)?,
+    ): OpenedArchive {
+        val primaryPfd = openSourceFd() ?: throw ArchiveException(ArchiveError.IoError)
+        try {
+            return OpenedArchive(primaryPfd.use { opener.open(it) }, null)
+        } catch (e: ArchiveException) {
+            if (e.error !is ArchiveError.NotSeekable || openStreamFallback == null) throw e
+        }
+        val copy = copyStreamToTempFile(openStreamFallback, tempDir)
+        try {
+            val archive =
+                ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY).use { opener.open(it) }
+            return OpenedArchive(archive, copy)
+        } catch (t: Throwable) {
+            copy.delete()
+            throw t
+        }
+    }
+
+    private fun openWritable(file: File): ParcelFileDescriptor =
+        ParcelFileDescriptor.open(
+            file,
+            ParcelFileDescriptor.MODE_CREATE or
+                ParcelFileDescriptor.MODE_TRUNCATE or
+                ParcelFileDescriptor.MODE_READ_WRITE,
+        )
+
     private fun copyStreamToTempFile(
         openStream: () -> InputStream?,
         tempDir: File,
     ): File {
         tempDir.mkdirs()
-        val tempCopy = createTempOutputFile(tempDir, "source.7z")
+        val tempCopy = createTempOutputFile(tempDir, "source.archive")
         try {
             val stream =
                 openStream()
-                    ?: throw SevenZipException(SevenZipError.IoError)
+                    ?: throw ArchiveException(ArchiveError.IoError)
             stream.use { input ->
                 tempCopy.outputStream().use { output ->
                     input.copyTo(output)

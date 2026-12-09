@@ -646,8 +646,8 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader(
+                    openArchive = {
+                        fakeArchiveReader(
                             "1986 - Pokemon Emerald (U)(TrashMan).gba" to "trash".toByteArray(),
                             "Pokemon - Emerald Version (U).gba" to gbaPayload,
                         )
@@ -667,14 +667,37 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader("nested/New Super Mario Bros. (USA).nds" to ndsRom)
+                    openArchive = {
+                        fakeArchiveReader("nested/New Super Mario Bros. (USA).nds" to ndsRom)
                     },
                 ),
             ) as Detection.Ready
         assertEquals(SystemID.NDS, ndsDetection.system)
         assertEquals("NTRJ", ndsDetection.key?.value)
         assertEquals("nested/New Super Mario Bros. (USA).nds", ndsDetection.archiveEntry)
+    }
+
+    @Test
+    fun rarIsAcceptedByFilterAndIdentifiesEntries() {
+        assertTrue(LibraryFileFilter.accept("Super Mario World.rar", 1024))
+        assertTrue(LibraryFileFilter.accept("Super Mario World.RAR", 1024))
+
+        val gbaPayload = "gba-rom".toByteArray()
+        val detection =
+            DetectionRules.identify(
+                ScanInput(
+                    name = "Pokemon - Emerald Version (U).rar",
+                    size = 512L,
+                    path = null,
+                    open = { null },
+                    openArchive = {
+                        fakeArchiveReader("Pokemon - Emerald Version (U).gba" to gbaPayload)
+                    },
+                ),
+            ) as Detection.Ready
+        assertEquals(SystemID.GBA, detection.system)
+        assertEquals(crc(gbaPayload), detection.key?.value)
+        assertEquals("Pokemon - Emerald Version (U).gba", detection.archiveEntry)
     }
 
     @Test
@@ -686,9 +709,9 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReaderWithFlags(
-                            SevenZipScanEntry(
+                    openArchive = {
+                        fakeArchiveReaderWithFlags(
+                            ArchiveScanEntry(
                                 index = 0,
                                 name = "Mario.nes",
                                 size = 1024L,
@@ -710,9 +733,9 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReaderWithFlags(
-                            SevenZipScanEntry(
+                    openArchive = {
+                        fakeArchiveReaderWithFlags(
+                            ArchiveScanEntry(
                                 index = 0,
                                 name = "Mario.nes",
                                 size = 1024L,
@@ -734,18 +757,18 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader("rom.1" to byteArrayOf(1, 2, 3), "rom.2" to byteArrayOf(4, 5, 6))
+                    openArchive = {
+                        fakeArchiveReader("rom.1" to byteArrayOf(1, 2, 3), "rom.2" to byteArrayOf(4, 5, 6))
                     },
                 ),
             )
         assertTrue(arcadeOnly is Detection.Rejected)
     }
 
-    private fun fakeSevenZipReader(vararg items: Pair<String, ByteArray>): SevenZipReader {
+    private fun fakeArchiveReader(vararg items: Pair<String, ByteArray>): ArchiveReader {
         val entries =
             items.mapIndexed { idx, (name, bytes) ->
-                SevenZipScanEntry(
+                ArchiveScanEntry(
                     index = idx,
                     name = name,
                     size = bytes.size.toLong(),
@@ -756,8 +779,8 @@ class DetectionRulesTest {
                 )
             }
         val payloads = items.map { it.second }
-        return object : SevenZipReader {
-            override fun entries(): List<SevenZipScanEntry> = entries
+        return object : ArchiveReader {
+            override fun entries(): List<ArchiveScanEntry> = entries
 
             override fun openEntryHeader(
                 index: Int,
@@ -776,9 +799,9 @@ class DetectionRulesTest {
         }
     }
 
-    private fun fakeSevenZipReaderWithFlags(vararg entries: SevenZipScanEntry): SevenZipReader =
-        object : SevenZipReader {
-            override fun entries(): List<SevenZipScanEntry> = entries.toList()
+    private fun fakeArchiveReaderWithFlags(vararg entries: ArchiveScanEntry): ArchiveReader =
+        object : ArchiveReader {
+            override fun entries(): List<ArchiveScanEntry> = entries.toList()
 
             override fun openEntryHeader(
                 index: Int,

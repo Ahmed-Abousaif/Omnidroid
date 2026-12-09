@@ -40,6 +40,7 @@ android {
 }
 
 dependencies {
+    api(project(":omnidroid-archive"))
     implementation(deps.libs.kotlinxCoroutinesAndroid)
 
     androidTestImplementation("androidx.test:runner:1.7.0")
