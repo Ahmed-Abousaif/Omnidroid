@@ -1,8 +1,10 @@
 package com.omnidroid.app.shared.game.view
 
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceView
 import android.view.View
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.DefaultLifecycleObserver
 import com.omnidroid.app.shared.game.GameViewport
@@ -31,6 +33,20 @@ interface IRetroGameView : DefaultLifecycleObserver {
     )
 
     fun previewSurface(): SurfaceView? = asView() as? SurfaceView
+
+    /**
+     * Splits a combined dual-screen frame: this view shows [primaryCrop] and [secondary], when not
+     * null, shows [secondaryCrop], both drawn by the renderer each frame. Crops are fractions of
+     * the frame. Returns false when this renderer cannot split its picture.
+     */
+    fun setDualScreenOutputs(
+        primaryCrop: Rect,
+        secondary: Surface?,
+        secondaryCrop: Rect,
+    ): Boolean = false
+
+    /** Touch on the secondary output, as fractions of its picture. Null releases the stylus. */
+    fun sendSecondaryTouch(position: Offset?) = Unit
 
     fun asView(): View
 

@@ -1,7 +1,5 @@
 package com.omnidroid.app.shared.game.viewmodel
 
-import androidx.compose.ui.geometry.Rect
-import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CEMU_LAYOUT_KEY
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CEMU_VIEW_KEY
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_DUAL_LANDSCAPE
@@ -15,13 +13,20 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.library.CoreID
 
+/**
+ * A combined DS/3DS/Wii U frame. [touchRegion] is the touch screen and [mainRegion] the other
+ * screen, both as fractions of the frame. With a second display, the renderer shows
+ * [mainRegion] on the main display and [touchRegion] on the second one.
+ */
 internal data class ConsoleScreenLayout(
     val frameAspect: Float,
     val screenAspect: Float,
     val touchRegion: TouchScreenRegion,
+    val mainRegion: TouchScreenRegion,
     val options: List<CoreVariable>,
 ) {
-    fun bottomScreenIn(frame: Rect): Rect = with(touchRegion) { Rect(left, top, right, bottom).inside(frame) }
+    val mainScreenAspect: Float
+        get() = frameAspect * (mainRegion.right - mainRegion.left) / (mainRegion.bottom - mainRegion.top)
 
     companion object {
         fun forCore(core: CoreID): ConsoleScreenLayout? = forConsole(core, isLandscape = false, desktop = false)
@@ -46,6 +51,11 @@ internal data class ConsoleScreenLayout(
                         } else {
                             TouchScreenRegion(0f, 0.5f, 1f, 1f)
                         },
+                        if (isLandscape) {
+                            TouchScreenRegion(0f, 0f, 0.5f, 1f)
+                        } else {
+                            TouchScreenRegion(0f, 0f, 1f, 0.5f)
+                        },
                         listOf(
                             CoreVariable(
                                 MELONDSDS_LAYOUT_KEY,
@@ -63,6 +73,11 @@ internal data class ConsoleScreenLayout(
                         } else {
                             TouchScreenRegion(0.1f, 0.5f, 0.9f, 1f)
                         },
+                        if (isLandscape) {
+                            TouchScreenRegion(0f, 0f, 5f / 9f, 1f)
+                        } else {
+                            TouchScreenRegion(0f, 0f, 1f, 0.5f)
+                        },
                         listOf(
                             CoreVariable(
                                 CITRA_LAYOUT_KEY,
@@ -78,6 +93,8 @@ internal data class ConsoleScreenLayout(
                         CemuScreenLayout.aspectRatio(view, stacked),
                         16f / 9f,
                         checkNotNull(CemuScreenLayout.touchRegion(view, stacked)),
+                        // TV above the GamePad when stacked, to its left otherwise.
+                        if (stacked) TouchScreenRegion(0f, 0f, 1f, 2f / 3f) else TouchScreenRegion(0f, 0f, 0.5f, 1f),
                         listOf(
                             CoreVariable(CEMU_VIEW_KEY, view),
                             CoreVariable(CEMU_LAYOUT_KEY, CemuScreenLayout.nativeLayout(stacked)),

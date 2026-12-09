@@ -10,6 +10,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -115,6 +116,19 @@ class VulkanRetroView(
     }
 
     override fun asView(): View = this
+
+    override fun setDualScreenOutputs(
+        primaryCrop: Rect,
+        secondary: Surface?,
+        secondaryCrop: Rect,
+    ): Boolean {
+        applyDualScreenOutputs(primaryCrop, secondary, secondaryCrop)
+        return true
+    }
+
+    override fun sendSecondaryTouch(position: Offset?) {
+        emulationThread?.postAction { dispatchSecondaryTouch(position) }
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()

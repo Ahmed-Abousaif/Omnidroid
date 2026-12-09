@@ -1,32 +1,28 @@
 package com.omnidroid.app.shared.displays
 
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.Looper
-import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.PixelCopy
 import android.view.Surface
-import androidx.annotation.RequiresApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
-import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.view.VulkanRetroView
 import com.omnidroid.app.shared.game.viewmodel.ConsoleScreenLayout
+import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.libretrodroid.LibretroDroid
+import timber.log.Timber
 import java.util.UUID
-import kotlin.math.roundToInt
-import androidx.compose.ui.geometry.Rect as Viewport
 
-/** The game process owns the renderer. Only a destination Surface and small control messages cross processes. */
+/**
+ * The game process owns the renderer. Only a destination Surface and small control messages cross processes.
+ * For DS, 3DS and Wii U the renderer draws the touch screen straight onto the second display's Surface while
+ * the main display shows only the other screen.
+ */
 internal class SecondaryDisplayGame(
     val title: String,
     core: CoreID,
@@ -38,14 +34,13 @@ internal class SecondaryDisplayGame(
     private val layout = ConsoleScreenLayout.forCore(core)
     private var desktopMode = false
     val consoleAspect: Float
-        get() = if (!desktopMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) layout?.screenAspect ?: 0f else 0f
+        get() = if (!desktopMode) layout?.screenAspect ?: 0f else 0f
 
     private val handler = Handler(Looper.getMainLooper())
-    private var mirror: ConsoleMirror? = null
+    private var split: ConsoleSplit? = null
     private var metricsRequested = false
     private var profilingWasEnabled: Boolean? = null
-    private var downTime: Long? = null
-    private var stylusView: IRetroGameView? = null
+    private var stylusDown = false
     private val isPlaying get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     private val collectMetrics =
@@ -79,16 +74,12 @@ internal class SecondaryDisplayGame(
         surface: Surface?,
         metrics: Boolean,
     ) {
-        mirror?.stop()
-        mirror = null
-        releaseTouch()
+        split?.stop()
+        split = null
+        stylusDown = false
         val consoleLayout = layout
-        if (surface != null &&
-            consoleLayout != null &&
-            !desktopMode &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-        ) {
-            mirror = ConsoleMirror(surface, consoleLayout).also { it.start() }
+        if (surface != null && consoleLayout != null && !desktopMode) {
+            split = ConsoleSplit(surface, consoleLayout).also { it.start() }
         } else {
             surface?.release()
             viewModel.setSecondaryConsoleLayout(null)
@@ -109,178 +100,68 @@ internal class SecondaryDisplayGame(
         x: Float,
         y: Float,
     ) {
-        val console = mirror ?: return
+        val view = split?.view ?: return
         if (!isPlaying || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            releaseTouch()
+            if (stylusDown) view.sendSecondaryTouch(null)
+            stylusDown = false
             return
         }
-        val view = viewModel.retroGameView.retroGameView ?: return
-        val bounds = console.touchBounds ?: return
-        if (action == MotionEvent.ACTION_DOWN) {
-            downTime = SystemClock.uptimeMillis()
-            stylusView = view
-        }
-        val start = downTime ?: return
-        if (stylusView === view) {
-            dispatchTouch(view, start, action, bounds.left + x * bounds.width, bounds.top + y * bounds.height)
-        }
+        if (action == MotionEvent.ACTION_DOWN) stylusDown = true
+        if (stylusDown) view.sendSecondaryTouch(Offset(x, y))
     }
 
-    private fun releaseTouch() {
-        val time = downTime
-        val view = stylusView
-        downTime = null
-        stylusView = null
-        if (view != null && time != null) dispatchTouch(view, time, MotionEvent.ACTION_CANCEL, 0f, 0f)
-    }
-
-    private fun dispatchTouch(
-        view: IRetroGameView,
-        start: Long,
-        action: Int,
-        x: Float,
-        y: Float,
-    ) {
-        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
-        try {
-            view.onTouchEvent(event)
-        } finally {
-            event.recycle()
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private inner class ConsoleMirror(
+    /** Hands the second display's Surface to whichever game view is current, following view recreation. */
+    private inner class ConsoleSplit(
         private val destination: Surface,
         private val layout: ConsoleScreenLayout,
     ) {
-        private val thread = HandlerThread("Omnidroid console display")
-        private lateinit var worker: Handler
-        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        private val bitmapWidth = 640
-        private lateinit var frame: Bitmap
-        private var stopping = false
-        private var copying = false
-        private var layoutView: IRetroGameView? = null
-        var touchBounds: Viewport? = null
+        var view: IRetroGameView? = null
             private set
-        private val tick = Runnable { copyFrame() }
+        private var stopped = false
+        private val attach = Runnable { attachToCurrentView() }
 
         fun start() {
-            thread.start()
-            worker = Handler(thread.looper)
-            frame =
-                Bitmap.createBitmap(
-                    bitmapWidth,
-                    (bitmapWidth / layout.screenAspect).roundToInt(),
-                    Bitmap.Config.ARGB_8888,
-                )
-            handler.post(tick)
+            handler.post(attach)
         }
 
         fun stop() {
-            stopping = true
-            handler.removeCallbacks(tick)
-            if (!copying) dispose()
-        }
-
-        private fun dispose() {
+            stopped = true
+            handler.removeCallbacks(attach)
+            detach()
             destination.release()
-            frame.recycle()
-            thread.quitSafely()
         }
 
-        private fun copyFrame() {
-            val view = viewModel.retroGameView.retroGameView
-            val source = view?.previewSurface()
-            if (view == null ||
-                source == null ||
-                viewModel.loadingState.value ||
-                !isPlaying ||
-                !source.holder.surface.isValid ||
-                source.width == 0 ||
-                source.height == 0
-            ) {
-                releaseTouch()
-                handler.postDelayed(tick, 100)
-                return
-            }
-            if (layoutView !== view) {
-                layoutView = view
-                viewModel.setSecondaryConsoleLayout(layout)
-                handler.postDelayed(tick, 150)
-                return
-            }
-            val host = Viewport(0f, 0f, source.width.toFloat(), source.height.toFloat())
-            val bounds =
-                view.presentationBounds?.takeUnless { it.isEmpty }?.inside(host)
-                    ?: defaultViewport(source.width, source.height)
-            val touch = layout.bottomScreenIn(bounds)
-            val buffer = source.holder.surfaceFrame
-            val sx = buffer.width().toFloat() / source.width
-            val sy = buffer.height().toFloat() / source.height
-            val crop =
-                Rect(
-                    (touch.left * sx).roundToInt(),
-                    (touch.top * sy).roundToInt(),
-                    (touch.right * sx).roundToInt(),
-                    (touch.bottom * sy).roundToInt(),
-                )
-            if (!crop.intersect(0, 0, buffer.width(), buffer.height())) {
-                handler.postDelayed(tick, 100)
-                return
-            }
-            val started = SystemClock.uptimeMillis()
-            copying = true
-            try {
-                PixelCopy.request(
-                    source.holder.surface,
-                    crop,
-                    frame,
-                    { result ->
-                        val drawn = result == PixelCopy.SUCCESS && drawFrame()
-                        handler.post {
-                            copying = false
-                            if (stopping) {
-                                dispose()
-                            } else {
-                                if (drawn) touchBounds = touch
-                                handler.postAtTime(tick, started + if (drawn) 33 else 100)
-                            }
-                        }
-                    },
-                    worker,
-                )
-            } catch (_: IllegalArgumentException) {
-                // Surface teardown can race the copy request during rotation or disconnection.
-                copying = false
-                handler.postDelayed(tick, 100)
-            }
-        }
-
-        private fun defaultViewport(
-            width: Int,
-            height: Int,
-        ): Viewport {
-            val w = minOf(width.toFloat(), height * layout.frameAspect)
-            val h = w / layout.frameAspect
-            return Viewport((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
-        }
-
-        private fun drawFrame(): Boolean {
-            if (!destination.isValid) return false
-            return try {
-                val canvas = destination.lockCanvas(null)
-                try {
-                    canvas.drawColor(Color.BLACK)
-                    canvas.drawBitmap(frame, null, Rect(0, 0, canvas.width, canvas.height), paint)
-                } finally {
-                    destination.unlockCanvasAndPost(canvas)
+        private fun attachToCurrentView() {
+            if (stopped) return
+            val current = viewModel.retroGameView.retroGameView
+            if (current !== view) {
+                detach()
+                if (current != null) {
+                    if (current.setDualScreenOutputs(layout.mainRegion.toRect(), destination, layout.touchRegion.toRect())) {
+                        view = current
+                        viewModel.setSecondaryConsoleLayout(layout)
+                    } else {
+                        Timber.w("Game view cannot split screens; keeping the combined layout on the main display")
+                        viewModel.setSecondaryConsoleLayout(null)
+                    }
                 }
-                true
-            } catch (_: RuntimeException) {
-                false
             }
+            handler.postDelayed(attach, VIEW_CHECK_INTERVAL_MS)
         }
+
+        private fun detach() {
+            val attached = view ?: return
+            view = null
+            if (stylusDown) attached.sendSecondaryTouch(null)
+            stylusDown = false
+            attached.setDualScreenOutputs(FULL_FRAME, null, FULL_FRAME)
+        }
+    }
+
+    private companion object {
+        const val VIEW_CHECK_INTERVAL_MS = 500L
+        val FULL_FRAME = Rect(0f, 0f, 1f, 1f)
+
+        fun TouchScreenRegion.toRect() = Rect(left, top, right, bottom)
     }
 }
