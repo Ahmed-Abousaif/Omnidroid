@@ -144,6 +144,9 @@ class GameViewModelTouchControls(
     }
 
     private val consoleLayout = MutableStateFlow<ConsoleScreenLayout?>(null)
+
+    /** The touch screen is on a second display and this one shows only [ConsoleScreenLayout.mainRegion]. */
+    private val splitConsoleScreens = MutableStateFlow(false)
     private var secondaryConsoleLayout: ConsoleScreenLayout? = null
     private var desktopConsoleMode = false
 
@@ -167,26 +170,33 @@ class GameViewModelTouchControls(
             } else {
                 secondaryConsoleLayout
             }
-        if (consoleLayout.value == layout) return
+        val split = !desktopConsoleMode && layout != null
+        if (consoleLayout.value == layout && splitConsoleScreens.value == split) return
         retroGameView.setConsoleScreenLayout(layout)
         consoleLayout.value = layout
+        splitConsoleScreens.value = split
         refreshLayout()
     }
 
     fun getGameAspectRatio(): Flow<Float> =
-        combine(screenOrientation, screenLayoutRevision, consoleLayout) { orientation, _, layout ->
-            layout?.frameAspect ?: screenLayoutController.getAspectRatio(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+            when {
+                layout == null -> screenLayoutController.getAspectRatio(orientation)
+                split -> layout.mainScreenAspect
+                else -> layout.frameAspect
+            }
         }.distinctUntilChanged()
 
     /** DS/3DS single-screen layouts fill the display with pads overlaid, like PSP. */
     fun isSingleScreenLayout(): Flow<Boolean> =
-        combine(screenLayoutRevision, consoleLayout) { _, layout ->
-            layout == null && screenLayoutController.isSingleScreen()
+        combine(screenLayoutRevision, consoleLayout, splitConsoleScreens) { _, layout, split ->
+            split || (layout == null && screenLayoutController.isSingleScreen())
         }.distinctUntilChanged()
 
     fun getTouchScreenRegion(): Flow<TouchScreenRegion?> =
-        combine(screenOrientation, screenLayoutRevision, consoleLayout) { orientation, _, layout ->
-            layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+            // Split: the touch screen is on the second display; the main one shows no touch area.
+            if (split) null else layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
 
     internal fun getScreenLayoutRevision() = screenLayoutRevision

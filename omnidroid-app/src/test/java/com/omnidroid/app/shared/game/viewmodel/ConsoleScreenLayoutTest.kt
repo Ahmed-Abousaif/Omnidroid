@@ -1,6 +1,5 @@
 package com.omnidroid.app.shared.game.viewmodel
 
-import androidx.compose.ui.geometry.Rect
 import com.omnidroid.lib.library.CoreID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,10 +27,21 @@ class ConsoleScreenLayoutTest {
     }
 
     @Test
-    fun bottomScreenUsesTheAppliedViewportIncludingItsOffset() {
-        val frame = Rect(100f, 50f, 500f, 530f)
-        val layout = checkNotNull(ConsoleScreenLayout.forCore(CoreID.CITRA))
-        assertEquals(Rect(140f, 290f, 460f, 530f), layout.bottomScreenIn(frame))
+    fun mainScreenIsTheNonTouchScreenAtItsNativeAspectRatio() {
+        val layouts =
+            mapOf(
+                CoreID.MELONDS_DS to 4f / 3f,
+                CoreID.CITRA to 5f / 3f,
+                CoreID.AZAHAR to 5f / 3f,
+                CoreID.CEMU to 16f / 9f,
+            )
+
+        layouts.forEach { (core, aspect) ->
+            val layout = checkNotNull(ConsoleScreenLayout.forCore(core))
+            assertEquals(core.name, aspect, layout.mainScreenAspect, 0.0001f)
+            assertEquals(core.name, 0f, layout.mainRegion.top, 0f)
+            assertEquals(core.name, layout.mainRegion.bottom, layout.touchRegion.top, 0.0001f)
+        }
     }
 
     @Test

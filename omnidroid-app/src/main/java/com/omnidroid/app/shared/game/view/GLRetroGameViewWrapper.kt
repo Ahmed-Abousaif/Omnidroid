@@ -2,7 +2,9 @@ package com.omnidroid.app.shared.game.view
 
 import android.graphics.RectF
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.View
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.LifecycleOwner
 import com.omnidroid.app.shared.game.GameViewport
@@ -58,6 +60,19 @@ class GLRetroGameViewWrapper(
     }
 
     override fun asView(): View = glRetroView
+
+    override fun setDualScreenOutputs(
+        primaryCrop: Rect,
+        secondary: Surface?,
+        secondaryCrop: Rect,
+    ): Boolean {
+        applyDualScreenOutputs(primaryCrop, secondary, secondaryCrop)
+        return true
+    }
+
+    override fun sendSecondaryTouch(position: Offset?) {
+        glRetroView.queueEvent { dispatchSecondaryTouch(position) }
+    }
 
     override fun sendKeyboardEvent(
         down: Boolean,
@@ -167,5 +182,33 @@ class GLRetroGameViewWrapper(
 
     override fun onDestroy(owner: LifecycleOwner) {
         glRetroView.onDestroy()
+    }
+}
+
+/** Pushes a dual-screen split to the native renderer. Crops are fractions of the frame. */
+internal fun applyDualScreenOutputs(
+    primaryCrop: Rect,
+    secondary: Surface?,
+    secondaryCrop: Rect,
+) {
+    LibretroDroid.setDualScreenOutputs(
+        primaryCrop.left,
+        primaryCrop.top,
+        primaryCrop.width,
+        primaryCrop.height,
+        secondary,
+        secondaryCrop.left,
+        secondaryCrop.top,
+        secondaryCrop.width,
+        secondaryCrop.height,
+    )
+}
+
+/** Sends a secondary-output touch to the native core; must run on the emulation thread. */
+internal fun dispatchSecondaryTouch(position: Offset?) {
+    if (position == null) {
+        LibretroDroid.onSecondaryTouchEvent(-1f, -1f)
+    } else {
+        LibretroDroid.onSecondaryTouchEvent(position.x, position.y)
     }
 }
