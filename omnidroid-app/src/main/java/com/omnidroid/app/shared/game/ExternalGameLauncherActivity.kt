@@ -273,7 +273,7 @@ class ExternalGameLauncherActivity : AppCompatActivity() {
             return matched
         }
 
-        if (rawExt.equals("7z", ignoreCase = true) && innerRom == null) {
+        if (ArchiveFormat.fromExtension(rawExt)?.isNative == true && innerRom == null) {
             return null
         }
 

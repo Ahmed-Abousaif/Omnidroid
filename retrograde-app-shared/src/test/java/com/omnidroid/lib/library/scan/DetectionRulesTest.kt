@@ -678,6 +678,29 @@ class DetectionRulesTest {
     }
 
     @Test
+    fun rarIsAcceptedByFilterAndIdentifiesEntries() {
+        assertTrue(LibraryFileFilter.accept("Super Mario World.rar", 1024))
+        assertTrue(LibraryFileFilter.accept("Super Mario World.RAR", 1024))
+
+        val gbaPayload = "gba-rom".toByteArray()
+        val detection =
+            DetectionRules.identify(
+                ScanInput(
+                    name = "Pokemon - Emerald Version (U).rar",
+                    size = 512L,
+                    path = null,
+                    open = { null },
+                    openArchive = {
+                        fakeArchiveReader("Pokemon - Emerald Version (U).gba" to gbaPayload)
+                    },
+                ),
+            ) as Detection.Ready
+        assertEquals(SystemID.GBA, detection.system)
+        assertEquals(crc(gbaPayload), detection.key?.value)
+        assertEquals("Pokemon - Emerald Version (U).gba", detection.archiveEntry)
+    }
+
+    @Test
     fun sevenZipRejectsEncryptedUnsupportedAndArcadeOnlyArchives() {
         val encrypted =
             DetectionRules.identify(

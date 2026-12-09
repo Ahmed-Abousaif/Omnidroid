@@ -93,10 +93,14 @@
                 <data android:pathSuffix=".ZIP" />
                 <data android:pathSuffix=".7z" />
                 <data android:pathSuffix=".7Z" />
+                <data android:pathSuffix=".rar" />
+                <data android:pathSuffix=".RAR" />
                 <data android:pathPattern=".*\\.zip" />
                 <data android:pathPattern=".*\\.ZIP" />
                 <data android:pathPattern=".*\\.7z" />
                 <data android:pathPattern=".*\\.7Z" />
+                <data android:pathPattern=".*\\.rar" />
+                <data android:pathPattern=".*\\.RAR" />
 
                 <!-- Nintendo Switch (.nsp, .xci) -->
                 <data android:pathSuffix=".nsp" />

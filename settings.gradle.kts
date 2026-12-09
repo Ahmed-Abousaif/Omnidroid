@@ -11,6 +11,7 @@ include(
     ":omnidroid-chd",
     ":omnidroid-archive",
     ":omnidroid-7z",
+    ":omnidroid-rar",
     ":omnidroid-ra",
     ":retrograde-util",
     ":retrograde-app-shared",

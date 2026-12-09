@@ -25,6 +25,11 @@ enum class ArchiveFormat(
         mimeTypes = setOf("application/x-7z-compressed", "application/7z"),
         isNative = true,
     ),
+    RAR(
+        extension = "rar",
+        mimeTypes = setOf("application/vnd.rar", "application/x-rar-compressed", "application/x-rar"),
+        isNative = true,
+    ),
     ;
 
     companion object {
