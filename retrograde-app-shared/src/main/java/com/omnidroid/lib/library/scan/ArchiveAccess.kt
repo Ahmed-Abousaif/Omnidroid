@@ -1,6 +1,7 @@
 package com.omnidroid.lib.library.scan
 
-data class SevenZipScanEntry(
+/** One entry of an archive read by a native backend (7z, ...) during library scanning. */
+data class ArchiveScanEntry(
     val index: Int,
     val name: String,
     val size: Long,
@@ -13,8 +14,8 @@ data class SevenZipScanEntry(
         get() = ScanKeys.extension(name.replace('\\', '/').substringAfterLast('/'))
 }
 
-interface SevenZipReader : AutoCloseable {
-    fun entries(): List<SevenZipScanEntry>
+interface ArchiveReader : AutoCloseable {
+    fun entries(): List<ArchiveScanEntry>
 
     fun openEntryHeader(
         index: Int,
@@ -27,6 +28,6 @@ interface SevenZipReader : AutoCloseable {
     ): String?
 }
 
-fun interface SevenZipOpener {
-    fun open(): SevenZipReader?
+fun interface ArchiveOpener {
+    fun open(): ArchiveReader?
 }

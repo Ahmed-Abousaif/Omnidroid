@@ -2,6 +2,7 @@ package com.omnidroid.lib.library
 
 import android.content.SharedPreferences
 import android.net.Uri
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.DataFile
@@ -9,6 +10,7 @@ import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.UnrecognizedFile
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.LibretroTitles
+import com.omnidroid.lib.library.scan.ArchiveOpener
 import com.omnidroid.lib.library.scan.ChdOpener
 import com.omnidroid.lib.library.scan.Detection
 import com.omnidroid.lib.library.scan.DetectionRules
@@ -19,7 +21,6 @@ import com.omnidroid.lib.library.scan.MetadataKey
 import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.lib.library.scan.PartialContentHasher
 import com.omnidroid.lib.library.scan.ScanInput
-import com.omnidroid.lib.library.scan.SevenZipOpener
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.saves.SaveFileRenamer
@@ -883,12 +884,11 @@ class OmnidroidLibrary(
                     ChdOpener { provider.openChd(file.uri) }
                 }
             },
-            openSevenZip =
-                if (primary.extension == "7z") {
-                    SevenZipOpener { provider.openSevenZip(primary.uri) }
-                } else {
-                    null
-                },
+            openArchive =
+                ArchiveFormat
+                    .fromExtension(primary.extension)
+                    ?.takeIf { it.isNative }
+                    ?.let { format -> ArchiveOpener { provider.openArchive(primary.uri, format) } },
         )
     }
 

@@ -9,6 +9,7 @@ pluginManagement {
 
 include(
     ":omnidroid-chd",
+    ":omnidroid-archive",
     ":omnidroid-7z",
     ":omnidroid-ra",
     ":retrograde-util",

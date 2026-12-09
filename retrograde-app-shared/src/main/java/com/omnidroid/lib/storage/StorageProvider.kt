@@ -21,10 +21,11 @@ package com.omnidroid.lib.storage
 
 import android.net.Uri
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.scan.ArchiveReader
 import com.omnidroid.lib.library.scan.ChdSectors
-import com.omnidroid.lib.library.scan.SevenZipReader
 import kotlinx.coroutines.flow.Flow
 import java.io.InputStream
 
@@ -56,7 +57,10 @@ interface StorageProvider {
 
     fun openChd(uri: Uri): ChdSectors? = null
 
-    fun openSevenZip(uri: Uri): SevenZipReader? = null
+    fun openArchive(
+        uri: Uri,
+        format: ArchiveFormat,
+    ): ArchiveReader? = null
 
     fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile?
 

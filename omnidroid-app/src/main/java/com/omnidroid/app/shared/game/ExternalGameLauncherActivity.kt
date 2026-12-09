@@ -3,25 +3,28 @@ package com.omnidroid.app.shared.game
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.omnidroid.R
 import com.omnidroid.app.tv.shared.TVHelper
+import com.omnidroid.archive.ArchiveExtractor
+import com.omnidroid.archive.NativeArchiveOpener
 import com.omnidroid.common.displayToast
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.launch.ExternalLaunchResolver
 import com.omnidroid.lib.launch.FileUriNormalizer
 import com.omnidroid.lib.launch.ResolvedLaunchInput
 import com.omnidroid.lib.launch.SystemDetector
+import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.storage.local.ArchiveBackends
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import android.provider.OpenableColumns
-import com.omnidroid.lib.library.GameSystem
-import com.omnidroid.sevenzip.ArchiveExtractor
 import java.io.BufferedInputStream
 import java.io.File
 import java.util.Locale
@@ -154,13 +157,12 @@ class ExternalGameLauncherActivity : AppCompatActivity() {
         uri: Uri,
         archiveExt: String,
     ): ArchiveInnerRomInfo? {
-        if (archiveExt.equals("7z", ignoreCase = true)) {
-            return peekSevenZipInnerRom(uri)
-        }
-        if (archiveExt.equals("zip", ignoreCase = true)) {
+        val format = ArchiveFormat.fromExtension(archiveExt) ?: return null
+        if (format == ArchiveFormat.ZIP) {
             return peekZipInnerRom(uri)
         }
-        return null
+        val opener = ArchiveBackends.opener(format) ?: return null
+        return peekNativeArchiveInnerRom(uri, opener)
     }
 
     private fun peekZipInnerRom(uri: Uri): ArchiveInnerRomInfo? {
@@ -192,10 +194,14 @@ class ExternalGameLauncherActivity : AppCompatActivity() {
         }.getOrNull()
     }
 
-    private fun peekSevenZipInnerRom(uri: Uri): ArchiveInnerRomInfo? {
+    private fun peekNativeArchiveInnerRom(
+        uri: Uri,
+        opener: NativeArchiveOpener,
+    ): ArchiveInnerRomInfo? {
         return runCatching {
-            val peekTempDir = File(cacheDir, "7z-ext-peek").apply { mkdirs() }
+            val peekTempDir = File(cacheDir, "archive-ext-peek").apply { mkdirs() }
             ArchiveExtractor.withSeekableArchiveBlocking(
+                opener = opener,
                 openSourceFd = { contentResolver.openFileDescriptor(uri, "r") },
                 tempDir = peekTempDir,
                 openStreamFallback = { contentResolver.openInputStream(uri) },
@@ -223,7 +229,7 @@ class ExternalGameLauncherActivity : AppCompatActivity() {
     }
 
     private fun isCandidateRomExtension(ext: String): Boolean =
-        ext.isNotEmpty() && ext !in setOf("txt", "nfo", "diz", "xml", "png", "jpg", "zip", "7z")
+        ext.isNotEmpty() && ext !in setOf("txt", "nfo", "diz", "xml", "png", "jpg") && ext !in ArchiveFormat.extensions
 
     private suspend fun lookupOrBuildGame(resolved: ResolvedLaunchInput): Game? {
         val gameDao = retrogradeDatabase.gameDao()

@@ -1,8 +1,12 @@
-package com.omnidroid.sevenzip
+package com.omnidroid.archive
 
 import java.util.Locale
 
-data class SevenZipEntry(
+/**
+ * One entry of a [NativeArchive]. [flags] uses the bit layout every backend fills in from JNI:
+ * the FLAG_* bits below, plus the entry CRC32 in the high 32 bits when FLAG_HAS_CRC is set.
+ */
+data class ArchiveEntry(
     val index: Int,
     val name: String,
     val size: Long,

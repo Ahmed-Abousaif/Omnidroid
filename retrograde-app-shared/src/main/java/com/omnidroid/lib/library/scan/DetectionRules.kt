@@ -1,5 +1,6 @@
 package com.omnidroid.lib.library.scan
 
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.library.SystemID
 
 data class ScanInput(
@@ -10,7 +11,7 @@ data class ScanInput(
     val openNamed: (String) -> RandomAccessBytes? = { null },
     val openChd: ChdOpener? = null,
     val openNamedChd: (String) -> ChdOpener? = { null },
-    val openSevenZip: SevenZipOpener? = null,
+    val openArchive: ArchiveOpener? = null,
 )
 
 sealed class Detection {
@@ -139,7 +140,7 @@ object DetectionRules {
             "elf" -> elf(input)
             "dol" -> folderOnly(input, setOf(SystemID.GAMECUBE, SystemID.WII), ".dol can be GameCube or Wii")
             "zip" -> zip(input, beforeExpensiveHash)
-            "7z" -> sevenZip(input, beforeExpensiveHash)
+            in ArchiveFormat.nativeExtensions -> nativeArchive(input, extension, beforeExpensiveHash)
             else -> Detection.Rejected("Unsupported file")
         }
     }
@@ -485,15 +486,17 @@ object DetectionRules {
         }
     }
 
-    private fun sevenZip(
+    /** Archives decoded by a native backend; [label] is the archive extension, used in messages. */
+    private fun nativeArchive(
         input: ScanInput,
+        label: String,
         beforeExpensiveHash: (SystemID) -> Unit,
     ): Detection {
-        val reader = input.openSevenZip?.open() ?: return Detection.Rejected("Could not open ${input.name}")
-        return reader.use { sz ->
-            val entries = sz.entries()
+        val reader = input.openArchive?.open() ?: return Detection.Rejected("Could not open ${input.name}")
+        return reader.use { archive ->
+            val entries = archive.entries()
             if (entries.isEmpty()) {
-                return@use Detection.Rejected("${input.name} is not a valid or supported 7z archive")
+                return@use Detection.Rejected("${input.name} is not a valid or supported $label archive")
             }
             val game =
                 chooseArchiveCandidate(
@@ -512,10 +515,10 @@ object DetectionRules {
                 return@use Detection.Rejected("${input.name} is encrypted")
             }
             if (!game.isSupportedCoder) {
-                return@use Detection.Rejected("${input.name} uses an unsupported 7z compression method")
+                return@use Detection.Rejected("${input.name} uses an unsupported $label compression method")
             }
 
-            identifySevenZipEntry(input, sz, game, beforeExpensiveHash)
+            identifyNativeArchiveEntry(input, archive, game, beforeExpensiveHash)
         }
     }
 
@@ -530,7 +533,7 @@ object DetectionRules {
     ): T? {
         val files =
             entries.filter {
-                !isDir(it) && sizeOf(it) > 0 && extensionOf(it) !in setOf("zip", "7z")
+                !isDir(it) && sizeOf(it) > 0 && extensionOf(it) !in ArchiveFormat.extensions
             }
         val games =
             files.filter {
@@ -557,10 +560,10 @@ object DetectionRules {
         return null
     }
 
-    private fun identifySevenZipEntry(
+    private fun identifyNativeArchiveEntry(
         input: ScanInput,
-        reader: SevenZipReader,
-        entry: SevenZipScanEntry,
+        reader: ArchiveReader,
+        entry: ArchiveScanEntry,
         beforeExpensiveHash: (SystemID) -> Unit,
     ): Detection {
         val nestedName = entry.name.replace('\\', '/').substringAfterLast('/')

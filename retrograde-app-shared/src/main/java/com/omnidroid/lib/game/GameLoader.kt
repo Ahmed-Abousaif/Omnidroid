@@ -22,6 +22,7 @@ package com.omnidroid.lib.game
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import com.omnidroid.archive.ArchiveException
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.core.ConsoleInstallPreferences
 import com.omnidroid.lib.core.CoreAssetsException
@@ -36,15 +37,14 @@ import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
-import com.omnidroid.lib.saves.Ps2MemoryCards
 import com.omnidroid.lib.library.metaSystemID
+import com.omnidroid.lib.saves.Ps2MemoryCards
 import com.omnidroid.lib.saves.SaveState
 import com.omnidroid.lib.saves.SavesCoherencyEngine
 import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
-import com.omnidroid.sevenzip.SevenZipException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -137,7 +137,7 @@ class GameLoader(
                         }
                     }.getOrElse {
                         when (it) {
-                            is SevenZipException ->
+                            is ArchiveException ->
                                 throw GameLoaderException(GameLoaderError.ArchiveError(it.error.message))
                             else -> throw it
                         }
