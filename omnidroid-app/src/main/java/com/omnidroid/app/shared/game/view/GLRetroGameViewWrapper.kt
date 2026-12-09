@@ -30,7 +30,7 @@ class GLRetroGameViewWrapper(
             glRetroView.audioEnabled = value
         }
 
-    override var frameSpeed: Int
+    override var frameSpeed: Float
         get() = glRetroView.frameSpeed
         set(value) {
             glRetroView.frameSpeed = value

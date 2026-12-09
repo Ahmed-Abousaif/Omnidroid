@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Сменить диск</string>
     <string name="game_menu_edit_touch_controls">Настроить управление</string>
     <string name="game_menu_mute_audio">Заглушить звук</string>
-    <string name="game_menu_fast_forward">Ускорение</string>
     <string name="game_menu_change_disk_disk">Диск %1$s</string>
     <string name="game_menu_tilt_sensor">Датчик наклона</string>
     <string name="game_loading_preparing_game">Подготовка игры…</string>

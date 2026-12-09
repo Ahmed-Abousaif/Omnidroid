@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Schijf wisselen</string>
     <string name="game_menu_edit_touch_controls">Bediening bewerken</string>
     <string name="game_menu_mute_audio">Dempen</string>
-    <string name="game_menu_fast_forward">Vooruitspoelen</string>
     <string name="game_menu_change_disk_disk">Schijf %1$s</string>
     <string name="game_menu_tilt_sensor">Kantelen Sensor</string>
     <string name="game_loading_preparing_game">Spel voorbereiden…</string>

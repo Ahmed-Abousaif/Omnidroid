@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Zmień dysk</string>
     <string name="game_menu_edit_touch_controls">Edytuj sterowanie</string>
     <string name="game_menu_mute_audio">Wycisz</string>
-    <string name="game_menu_fast_forward">Przyśpiesz</string>
     <string name="game_menu_change_disk_disk">Dysk %1$s</string>
     <string name="game_menu_tilt_sensor">Czujnik Przechylenia</string>
     <string name="game_loading_preparing_game">Przygotowuję grę…</string>

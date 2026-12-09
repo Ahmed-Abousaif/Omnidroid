@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Skift Disk</string>
     <string name="game_menu_edit_touch_controls">Rediger kontrol</string>
     <string name="game_menu_mute_audio">Slå lyden fra</string>
-    <string name="game_menu_fast_forward">Spol frem</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Vippe Sensor</string>
     <string name="game_loading_preparing_game">Forbereder spillet…</string>

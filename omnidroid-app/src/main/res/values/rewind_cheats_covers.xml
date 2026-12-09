@@ -5,8 +5,14 @@
     <string name="rewind_settings_hint">Keep up to 30 seconds of history on supported classic systems. Uses up to 48 MB of memory; disabled in Hardcore mode.</string>
     <string name="rewind_hold">Hold to rewind</string>
     <string name="game_speed">Speed</string>
-    <string name="game_playback_speed">%1$d×</string>
+    <string name="game_playback_speed">%1$s×</string>
     <string name="game_toggle_double_speed">Toggle between normal speed and double speed</string>
+    <string name="game_speed_slow">Slow</string>
+    <string name="game_speed_normal">Normal</string>
+    <string name="game_speed_fast">Fast</string>
+    <string name="game_speed_faster">Faster</string>
+    <string name="game_speed_fastest">Fastest</string>
+    <string name="game_speed_set">Set speed to %1$s, %2$s</string>
     <string name="cheats_title">Cheats</string>
     <string name="cheats_menu_hint">Find codes online or manage your own</string>
     <string name="cheats_summary">%1$d enabled · %2$d codes</string>

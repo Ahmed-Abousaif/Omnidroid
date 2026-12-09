@@ -6,8 +6,8 @@ import com.omnidroid.app.shared.GameMenuContract as Contract
 
 class InGameMenuCommandTest {
     @Test fun speedIncludesLegacyCompatibilityAndOneTimesDisablesFastForward() {
-        assertEquals(mapOf(Contract.RESULT_SET_FRAME_SPEED to 1, Contract.RESULT_ENABLE_FAST_FORWARD to false), InGameMenuCommand.Speed(1).extras())
-        assertEquals(mapOf(Contract.RESULT_SET_FRAME_SPEED to 8, Contract.RESULT_ENABLE_FAST_FORWARD to true), InGameMenuCommand.Speed(8).extras())
+        assertEquals(mapOf(Contract.RESULT_SET_FRAME_SPEED to 0.5f, Contract.RESULT_ENABLE_FAST_FORWARD to false), InGameMenuCommand.Speed(0.5f).extras())
+        assertEquals(mapOf(Contract.RESULT_SET_FRAME_SPEED to 8f, Contract.RESULT_ENABLE_FAST_FORWARD to true), InGameMenuCommand.Speed(8f).extras())
     }
     @Test fun slotAndDiscIndicesRemainZeroBased() {
         assertEquals(mapOf(Contract.RESULT_SAVE to 0), InGameMenuCommand.Save(0).extras())

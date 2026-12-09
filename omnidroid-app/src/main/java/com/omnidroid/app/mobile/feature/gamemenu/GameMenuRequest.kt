@@ -11,7 +11,7 @@ data class GameMenuRequest(
     val coreConfig: SystemCoreConfig,
     val audioEnabled: Boolean,
     val fastForwardSupported: Boolean,
-    val frameSpeed: Int,
+    val frameSpeed: Float,
     val numDisks: Int,
     val currentDisk: Int,
     val rewindSupported: Boolean = false,

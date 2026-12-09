@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">디스크 변경</string>
     <string name="game_menu_edit_touch_controls">컨트롤 변경</string>
     <string name="game_menu_mute_audio">음소거</string>
-    <string name="game_menu_fast_forward">빨리 감기</string>
     <string name="game_menu_change_disk_disk">디스크 %1$s</string>
     <string name="game_menu_tilt_sensor">기울기 센서</string>
     <string name="game_loading_preparing_game">게임 준비 중…</string>

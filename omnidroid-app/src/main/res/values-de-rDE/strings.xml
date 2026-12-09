@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Festplatte ändern</string>
     <string name="game_menu_edit_touch_controls">Steuerung bearbeiten</string>
     <string name="game_menu_mute_audio">Stummschalten</string>
-    <string name="game_menu_fast_forward">Vorspulen</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Neigungssensor</string>
     <string name="game_loading_preparing_game">Spiel wird vorbereitet…</string>

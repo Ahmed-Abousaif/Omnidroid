@@ -68,7 +68,6 @@
     <string name="game_menu_change_disk_button">החלף דיסק</string>
     <string name="game_menu_edit_touch_controls">שנה מקשים</string>
     <string name="game_menu_mute_audio">השתק</string>
-    <string name="game_menu_fast_forward">העבר קדימה</string>
     <string name="game_menu_change_disk_disk">דיסק %1$s</string>
     <string name="game_loading_preparing_game">מכין את המשחק…</string>
     <string name="game_toast_settings_button_using_gamepad">זוהה שלט חיצוני. גש למסך ההגדרות עם %1$s.</string>

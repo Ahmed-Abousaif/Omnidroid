@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Endre disk</string>
     <string name="game_menu_edit_touch_controls">Rediger kontroller</string>
     <string name="game_menu_mute_audio">Lydløs</string>
-    <string name="game_menu_fast_forward">Spol fremover</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Vipp sensor</string>
     <string name="game_loading_preparing_game">Klargjør spill…</string>

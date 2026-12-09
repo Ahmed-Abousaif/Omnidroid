@@ -30,7 +30,7 @@ sealed interface InGameMenuCommand {
     ) : InGameMenuCommand
 
     data class Speed(
-        val multiplier: Int,
+        val multiplier: Float,
     ) : InGameMenuCommand
 
     data class Disc(
@@ -55,7 +55,7 @@ sealed interface InGameMenuCommand {
             is Speed ->
                 mapOf(
                     Contract.RESULT_SET_FRAME_SPEED to multiplier,
-                    Contract.RESULT_ENABLE_FAST_FORWARD to (multiplier > 1),
+                    Contract.RESULT_ENABLE_FAST_FORWARD to (multiplier > 1f),
                 )
             is Disc -> mapOf(Contract.RESULT_CHANGE_DISK to index)
             is SetHardcore -> mapOf(Contract.RESULT_SET_HARDCORE to enabled)
@@ -66,6 +66,7 @@ sealed interface InGameMenuCommand {
             when (value) {
                 is Boolean -> intent.putExtra(key, value)
                 is Int -> intent.putExtra(key, value)
+                is Float -> intent.putExtra(key, value)
             }
         }
     }

@@ -77,8 +77,9 @@ internal fun GameShortcutBar(
 ) {
     val hasQuickLoad = OnScreenShortcut.QUICK_LOAD in shortcuts
     val hasRewind = OnScreenShortcut.REWIND in shortcuts
+    val hasSpeed = OnScreenShortcut.SPEED in shortcuts
     val isHardcore =
-        if (hasQuickLoad || hasRewind) {
+        if (hasQuickLoad || hasRewind || hasSpeed) {
             val session = viewModel.hardcorePolicy.sessionState
             val hardcoreUpdates = remember(session) { session.map { it.isHardcoreActive }.distinctUntilChanged() }
             hardcoreUpdates.collectAsState(session.value.isHardcoreActive).value
@@ -144,9 +145,14 @@ internal fun GameShortcutBar(
                         },
             )
         }
-        if (OnScreenShortcut.SPEED in shortcuts) {
+        if (hasSpeed) {
             val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
-            GameSpeedButton(frameSpeed = frameSpeed, onToggle = viewModel::toggleDoubleSpeed)
+            GameSpeedButton(
+                frameSpeed = frameSpeed,
+                slowMotionAllowed = !isHardcore,
+                onToggle = viewModel::toggleDoubleSpeed,
+                onSelect = viewModel::applyFrameSpeed,
+            )
         }
     }
 }

@@ -105,10 +105,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         val extras = intent.extras
         val legacyFastForwardEnabled = extras?.getBoolean(GameMenuContract.EXTRA_FAST_FORWARD, false) ?: false
         val frameSpeed =
-            extras?.getInt(
+            extras?.getFloat(
                 GameMenuContract.EXTRA_FRAME_SPEED,
-                if (legacyFastForwardEnabled) 2 else 1,
-            ) ?: 1
+                if (legacyFastForwardEnabled) 2f else 1f,
+            ) ?: 1f
 
         val gameMenuRequest =
             GameMenuRequest(

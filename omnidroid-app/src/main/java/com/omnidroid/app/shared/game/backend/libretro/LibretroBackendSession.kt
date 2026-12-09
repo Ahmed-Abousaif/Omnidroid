@@ -133,17 +133,17 @@ class LibretroBackendSession(
     // --- FastForwardableSession ---
 
     override fun setFastForwardEnabled(enabled: Boolean) {
-        retroGameView.frameSpeed = if (enabled) 2 else 1
+        retroGameView.frameSpeed = if (enabled) 2f else 1f
     }
 
     override fun setSpeedMultiplier(multiplier: Float) {
         val decision = hardcorePolicy?.canSetFrameSpeedMultiplier(multiplier)
         if (decision is HardcoreDecision.Blocked) {
             onHardcoreBlocked?.invoke(decision)
-            retroGameView.frameSpeed = 1
+            retroGameView.frameSpeed = 1f
             return
         }
-        retroGameView.frameSpeed = multiplier.toInt().coerceAtLeast(1)
+        retroGameView.frameSpeed = multiplier.coerceIn(0.25f, 16f)
     }
 
     // --- RewindableSession ---

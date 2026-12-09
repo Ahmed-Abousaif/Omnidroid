@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Промените диск</string>
     <string name="game_menu_edit_touch_controls">Измените контроле</string>
     <string name="game_menu_mute_audio">Нечујно</string>
-    <string name="game_menu_fast_forward">Убрзано</string>
     <string name="game_menu_change_disk_disk">Диск %1$s</string>
     <string name="game_menu_tilt_sensor">Сензор нагиба</string>
     <string name="game_loading_preparing_game">Припрема игре…</string>

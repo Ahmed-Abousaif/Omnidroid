@@ -509,7 +509,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 )
 
-                val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1
+                val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1f
 
                 this.putExtra(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, canEditTouchControls)
                 this.putExtra(
@@ -525,7 +525,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     GameMenuContract.EXTRA_FAST_FORWARD,
 
-                    currentFrameSpeed > 1,
+                    currentFrameSpeed > 1f,
 
                 )
 
@@ -1027,11 +1027,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 val frameSpeed =
 
-                    frameSpeedResult.getIntExtra(
+                    frameSpeedResult.getFloatExtra(
 
                         GameMenuContract.RESULT_SET_FRAME_SPEED,
 
-                        1,
+                        1f,
 
                     )
 
@@ -1051,7 +1051,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     )
 
-                baseGameScreenViewModel.applyFrameSpeed(if (fastForwardEnabled) 2 else 1)
+                baseGameScreenViewModel.applyFrameSpeed(if (fastForwardEnabled) 2f else 1f)
 
             }
 

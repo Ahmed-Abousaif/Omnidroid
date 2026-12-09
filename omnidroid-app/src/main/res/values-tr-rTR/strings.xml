@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Disk değiştir</string>
     <string name="game_menu_edit_touch_controls">Kontrolleri düzenle</string>
     <string name="game_menu_mute_audio">Sesi Kapat</string>
-    <string name="game_menu_fast_forward">Hızlı-İleri</string>
     <string name="game_menu_change_disk_disk">%1$s Diski</string>
     <string name="game_menu_tilt_sensor">Hareket Sensörü</string>
     <string name="game_loading_preparing_game">Oyun hazırlanıyor… </string>

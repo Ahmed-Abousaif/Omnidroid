@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface IRetroGameView : DefaultLifecycleObserver {
     var audioEnabled: Boolean
-    var frameSpeed: Int
+    var frameSpeed: Float
     var shader: ShaderConfig?
 
     /** Applied image bounds in normalized coordinates relative to [asView]. */

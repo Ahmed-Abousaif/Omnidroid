@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Cambia Disco</string>
     <string name="game_menu_edit_touch_controls">Modifica Controlli</string>
     <string name="game_menu_mute_audio">Muto</string>
-    <string name="game_menu_fast_forward">Avanzamento Veloce</string>
     <string name="game_menu_change_disk_disk">Disco %1$s</string>
     <string name="game_menu_tilt_sensor">Sensore Di Inclinazione</string>
     <string name="game_loading_preparing_game">Preparazione del gioco…</string>

@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">ディスクの変更</string>
     <string name="game_menu_edit_touch_controls">コントロールを編集</string>
     <string name="game_menu_mute_audio">ミュート</string>
-    <string name="game_menu_fast_forward">早送り</string>
     <string name="game_menu_change_disk_disk">ディスク %1$s</string>
     <string name="game_menu_tilt_sensor">傾斜センサー</string>
     <string name="game_toast_settings_button_using_gamepad">ゲームパッドが検出されました。 %1$s の設定メニューにアクセスします。</string>

@@ -74,7 +74,6 @@
     <string name="game_menu_change_disk_button">Đổi ổ đĩa</string>
     <string name="game_menu_edit_touch_controls">Chỉnh sửa điều khiển</string>
     <string name="game_menu_mute_audio">Tắt tiếng</string>
-    <string name="game_menu_fast_forward">Tua nhanh</string>
     <string name="game_menu_change_disk_disk">Ổ đĩa %1$s</string>
     <string name="game_loading_preparing_game">Đang chuẩn bị trò chơi…</string>
     <string name="game_toast_settings_button_using_gamepad">Đã phát hiện gamepad. Hãy truy cập menu cài đặt bằng %1$s.</string>

@@ -106,7 +106,7 @@ class SwitchBackendSession(
             setAudioMuted(!value)
         }
 
-    override var frameSpeed: Int = 1
+    override var frameSpeed: Float = 1f
     override var shader: ShaderConfig? = null
 
     override fun applyGameViewport(

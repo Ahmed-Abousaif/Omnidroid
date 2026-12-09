@@ -83,7 +83,7 @@ class GameViewModelRetroGameView(
 
     private val retroGameViewFlow = MutableStateFlow<IRetroGameView?>(null)
     var retroGameView: IRetroGameView? by MutableStateProperty(retroGameViewFlow)
-    private val _frameSpeed = MutableStateFlow(1)
+    private val _frameSpeed = MutableStateFlow(1f)
     val frameSpeed = _frameSpeed.asStateFlow()
     private val frameSpeedPreferences = GameFrameSpeedPreferences(appContext)
     private var rendererSettingsGuard: RendererSettingsGuard? = null
@@ -106,7 +106,7 @@ class GameViewModelRetroGameView(
 
     fun getGameState(): Flow<GameState> = gameState.debounce(200)
 
-    fun setFrameSpeed(multiplier: Int) {
+    fun setFrameSpeed(multiplier: Float) {
         val view = retroGameView ?: return
         view.frameSpeed = multiplier
         _frameSpeed.value = view.frameSpeed

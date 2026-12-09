@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Αλλαγή Δίσκου</string>
     <string name="game_menu_edit_touch_controls">Επεξεργασία Εικονικών Κουμπιών</string>
     <string name="game_menu_mute_audio">Σίγαση</string>
-    <string name="game_menu_fast_forward">Γρήγορη κίνηση</string>
     <string name="game_menu_change_disk_disk">Δίσκος %1$s</string>
     <string name="game_menu_tilt_sensor">Αισθητήρας Κλίσης</string>
     <string name="game_loading_preparing_game">Προετοιμασία παιχνιδιού…</string>

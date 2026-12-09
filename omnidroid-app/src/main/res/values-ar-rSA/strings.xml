@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">تغيير القرص</string>
     <string name="game_menu_edit_touch_controls">تعديل عناصر التحكم</string>
     <string name="game_menu_mute_audio">كتم</string>
-    <string name="game_menu_fast_forward">التقديم السريع</string>
     <string name="game_menu_change_disk_disk">القرص %1$s</string>
     <string name="game_menu_tilt_sensor">مستشعر الميل</string>
     <string name="game_loading_preparing_game">جاري إعداد اللعبة…</string>

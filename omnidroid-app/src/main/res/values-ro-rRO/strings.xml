@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Schimbă discul</string>
     <string name="game_menu_edit_touch_controls">Editați comenzile</string>
     <string name="game_menu_mute_audio">Mut</string>
-    <string name="game_menu_fast_forward">Derulați rapid înainte</string>
     <string name="game_menu_change_disk_disk">Discul %1$s</string>
     <string name="game_menu_tilt_sensor">Senzor de înclinare</string>
     <string name="game_loading_preparing_game">Se pregătește jocul…</string>

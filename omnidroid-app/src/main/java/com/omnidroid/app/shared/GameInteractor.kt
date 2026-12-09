@@ -179,7 +179,7 @@ class GameInteractor(
 
     fun setFrameSpeed(
         game: Game,
-        speed: Int,
+        speed: Float,
     ) {
         frameSpeedPrefs.set(game.id, speed)
     }

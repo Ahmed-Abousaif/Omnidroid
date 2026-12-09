@@ -11,7 +11,7 @@ data class LibraryGameMenuActions(
     val restart: (Game) -> Unit,
     val favorite: (Game, Boolean) -> Unit,
     val cloudOverride: (Game, GameCloudSyncOverride) -> Unit,
-    val frameSpeed: (Game, Int) -> Unit,
+    val frameSpeed: (Game, Float) -> Unit,
     val syncNow: (Game) -> Unit,
     val setThumbnail: (Game, Uri) -> Unit,
     val removeThumbnail: (Game) -> Unit,

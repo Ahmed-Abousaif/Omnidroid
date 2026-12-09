@@ -2,32 +2,42 @@ package com.omnidroid.lib.savesync
 
 import android.content.Context
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
-import kotlinx.coroutines.flow.map
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
+import kotlinx.coroutines.flow.map
+import kotlin.math.abs
+
+/** Game speed multipliers offered to the player. Speeds below 1 are slow motion. */
+object GameSpeed {
+    const val NORMAL = 1f
+    val PRESETS = listOf(0.5f, 1f, 2f, 4f, 8f)
+
+    /** The matching preset, or [NORMAL] when [speed] is not one. */
+    fun sanitize(speed: Float): Float = PRESETS.firstOrNull { abs(it - speed) < 0.01f } ?: NORMAL
+
+    /** "0.5", "1", "2"… without a trailing ".0". */
+    fun format(speed: Float): String = if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()
+}
 
 class GameFrameSpeedPreferences(context: Context) {
     private val prefs = SharedPreferencesHelper.getSharedPreferences(context)
 
-    fun observe(gameId: Int) = FlowSharedPreferences(prefs).getInt(key(gameId), DEFAULT_SPEED).asFlow()
-        .map { if (it in ALLOWED_SPEEDS) it else DEFAULT_SPEED }
+    fun observe(gameId: Int) =
+        FlowSharedPreferences(prefs).getFloat(key(gameId), legacy(gameId)).asFlow().map(GameSpeed::sanitize)
 
-    fun get(gameId: Int): Int {
-        val stored = prefs.getInt(key(gameId), DEFAULT_SPEED)
-        return if (stored in ALLOWED_SPEEDS) stored else DEFAULT_SPEED
-    }
+    fun get(gameId: Int): Float = GameSpeed.sanitize(prefs.getFloat(key(gameId), legacy(gameId)))
 
     fun set(
         gameId: Int,
-        speed: Int,
+        speed: Float,
     ) {
-        val sanitized = if (speed in ALLOWED_SPEEDS) speed else DEFAULT_SPEED
-        prefs.edit().putInt(key(gameId), sanitized).apply()
+        prefs.edit().putFloat(key(gameId), GameSpeed.sanitize(speed)).remove(legacyKey(gameId)).apply()
     }
 
-    private fun key(gameId: Int) = "frame_speed_$gameId"
+    /** Speeds used to be whole multipliers stored as Int; 16x is no longer offered, so it becomes 8x. */
+    private fun legacy(gameId: Int): Float =
+        prefs.getInt(legacyKey(gameId), 1).toFloat().coerceAtMost(GameSpeed.PRESETS.last())
 
-    companion object {
-        const val DEFAULT_SPEED = 1
-        val ALLOWED_SPEEDS = setOf(1, 2, 4, 8, 16)
-    }
+    private fun key(gameId: Int) = "game_speed_$gameId"
+
+    private fun legacyKey(gameId: Int) = "frame_speed_$gameId"
 }

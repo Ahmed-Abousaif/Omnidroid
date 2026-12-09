@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Vaihda Levy</string>
     <string name="game_menu_edit_touch_controls">Muokkaa Ohjaimia</string>
     <string name="game_menu_mute_audio">Mykistä</string>
-    <string name="game_menu_fast_forward">Nopea Eteenpäin</string>
     <string name="game_menu_change_disk_disk">Levy %1$s</string>
     <string name="game_menu_tilt_sensor">Kallistus Anturi</string>
     <string name="game_toast_settings_button_using_gamepad">Pelimatto havaittu. Pääsy asetusvalikkoon %1$s.</string>

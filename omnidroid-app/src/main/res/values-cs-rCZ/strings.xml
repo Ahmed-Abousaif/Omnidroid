@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Změnit disk</string>
     <string name="game_menu_edit_touch_controls">Úprava ovládání</string>
     <string name="game_menu_mute_audio">Ztlumit</string>
-    <string name="game_menu_fast_forward">Rychlý posun vpřed</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Senzor naklonění</string>
     <string name="game_loading_preparing_game">Připravuji hru…</string>

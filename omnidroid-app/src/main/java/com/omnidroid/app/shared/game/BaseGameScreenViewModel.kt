@@ -493,7 +493,7 @@ class BaseGameScreenViewModel(
         if (!sessionState.moduleLoaded || !sessionState.loggedIn || !resolution.supported) return
 
         if (raCoordinator.hardcorePolicy.isHardcoreActive && retroView.frameSpeed < 1) {
-            retroGameView.setFrameSpeed(1)
+            retroGameView.setFrameSpeed(1f)
         }
 
         engine.attachToLibretroSession(resolution.consoleId)
@@ -593,7 +593,7 @@ class BaseGameScreenViewModel(
     private fun enforceHardcoreRuntimeLimits(retroView: IRetroGameView) {
         if (!raCoordinator.hardcorePolicy.isHardcoreActive) return
         if (retroView.frameSpeed < 1) {
-            retroGameView.setFrameSpeed(1)
+            retroGameView.setFrameSpeed(1f)
         }
         retroGameView.refreshCoreVariables()
     }
@@ -612,12 +612,12 @@ class BaseGameScreenViewModel(
         sideEffects.showMenu()
     }
 
-    fun applyFrameSpeed(requestedSpeed: Int) {
-        val decision = raCoordinator.hardcorePolicy.canSetFrameSpeedMultiplier(requestedSpeed.toFloat())
+    fun applyFrameSpeed(requestedSpeed: Float) {
+        val decision = raCoordinator.hardcorePolicy.canSetFrameSpeedMultiplier(requestedSpeed)
         if (decision is HardcoreDecision.Blocked) {
             showHardcoreBlockedToast(decision)
-            retroGameView.setFrameSpeed(1)
-            GameFrameSpeedPreferences(appContext).set(game.id, 1)
+            retroGameView.setFrameSpeed(1f)
+            GameFrameSpeedPreferences(appContext).set(game.id, 1f)
             return
         }
         retroGameView.setFrameSpeed(requestedSpeed)
@@ -627,7 +627,7 @@ class BaseGameScreenViewModel(
     fun toggleDoubleSpeed() {
         val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
         touchControls.playTouchHapticForButton(pressed = true)
-        applyFrameSpeed(if (currentSpeed == 1) 2 else 1)
+        applyFrameSpeed(if (currentSpeed == 1f) 2f else 1f)
     }
 
     fun holdTouchRewind(pressed: Boolean) {
@@ -832,11 +832,11 @@ class BaseGameScreenViewModel(
 
     fun toggleFastForward() {
         retroGameView.retroGameView?.apply {
-            val cycle = listOf(1, 2, 4)
+            val cycle = listOf(1f, 2f, 4f)
 
             val index = cycle.indexOf(frameSpeed)
 
-            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1)
+            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1f)
         }
     }
 

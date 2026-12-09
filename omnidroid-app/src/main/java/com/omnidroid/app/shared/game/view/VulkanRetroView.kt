@@ -63,7 +63,7 @@ class VulkanRetroView(
             runCatching { LibretroDroid.setAudioEnabled(value) }
         }
 
-    override var frameSpeed: Int = 1
+    override var frameSpeed: Float = 1f
         set(value) {
             field = value
             runCatching { LibretroDroid.setFrameSpeed(value) }

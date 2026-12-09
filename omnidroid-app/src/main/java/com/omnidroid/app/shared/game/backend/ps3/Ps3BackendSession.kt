@@ -195,7 +195,7 @@ class Ps3BackendSession(
         set(value) {
             setAudioMuted(!value)
         }
-    override var frameSpeed: Int = 1
+    override var frameSpeed: Float = 1f
     override var shader: ShaderConfig? = null
     private val gameSurfaceViewport = GameSurfaceViewport(container, surfaceView, ::maybeBoot)
 

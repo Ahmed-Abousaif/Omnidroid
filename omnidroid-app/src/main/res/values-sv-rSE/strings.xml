@@ -76,7 +76,6 @@
     <string name="game_menu_change_disk_button">Ändra disk</string>
     <string name="game_menu_edit_touch_controls">Redigera kontroller</string>
     <string name="game_menu_mute_audio">Stäng av ljud</string>
-    <string name="game_menu_fast_forward">Snabbspola</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Lutnings Sensor</string>
     <string name="game_loading_preparing_game">Förbereder spel…</string>
