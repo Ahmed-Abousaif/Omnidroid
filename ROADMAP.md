@@ -6,6 +6,10 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v3.6.5
+
+- Fixed stuttering, freezing, and audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games introduced in 3.6.0. On screens that refresh at about 60 Hz, Gambatte and mGBA again run one frame per screen refresh. Faster screens use the native 59.73 Hz timing and catch up at most two frames per refresh. After a brief audio underrun, sound now resumes after half the usual refill time instead of staying silent until the buffer is full. The 3.6.0 audio quality improvements, including **Smooth sound**, are unchanged.
+
 ### v3.6.0
 
 - Replaced the extra-display placeholder with a live **Metrics** dashboard (presentation rate with a frame-rate graph, frame interval, battery level, and memory use) and an interactive second-screen mode for Nintendo DS, 3DS, and Wii U that mirrors the touch screen onto the secondary display with touch input and a toggle to switch to Metrics (while keeping Samsung DeX desktop sessions on the main screen). ([538c2f7](https://github.com/Ahmed-Abousaif/Omnidroid/commit/538c2f76f3fddcae6c81ed6b5248201548de0a65))
