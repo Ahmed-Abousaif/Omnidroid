@@ -149,6 +149,12 @@ interface GameDao {
     @Update
     suspend fun update(game: Game)
 
+    @Query("UPDATE games SET lastPlayedAt = :lastPlayedAt WHERE id = :id")
+    suspend fun updateLastPlayedAt(
+        id: Int,
+        lastPlayedAt: Long,
+    )
+
     @Update
     fun update(games: List<Game>)
 
