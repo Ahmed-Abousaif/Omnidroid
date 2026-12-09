@@ -14,6 +14,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Renamed **Fast-Forward** in the pause menu to **Game Speed**. The row shows the current speed at its end, and its dialog is now a slider with 0.5x, 1x, 2x, 4x, and 8x presets. 16x was removed, and games saved at 16x now start at 8x.
 - Added 0.5x slow motion for supported consoles. The game advances one frame every other screen refresh, and the sound plays at half speed. Slow motion is unavailable in RetroAchievements Hardcore mode.
 - Hold the on-screen **Speed** shortcut to expand it into Slow (0.5x), Normal (1x), Fast (2x), Faster (4x), and Fastest (8x). Slide to a speed and let go to pick it, or let go on the button to keep the current speed. A tap still switches between 1x and 2x. The button is slightly larger and as wide as its longest speed. Hardware validation is pending.
+- Added `.rar` archive support (RAR4 and RAR5) for library scanning, ROM identification, external launches, and game loading, as with ZIP and 7z. Extraction uses a vendored, read-only build of libarchive 3.8.11. Encrypted entries, multi-volume sets, and files after the first in RAR4 solid archives are reported as unsupported. The 7z code now shares a format-neutral archive layer with RAR. On-device validation is pending. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ### v3.6.0
 
@@ -267,7 +268,6 @@ Community requests, feature milestones, and bug reports from the community, orga
 ## In progress
 
 - **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **RAR archive support.** Browse, scan, recognize, and launch games directly from `.rar` archives, as with ZIP and 7z. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - **Fast-forward and slow motion.** Move and restyle the on-screen Speed button, add and switch between multipliers such as 3× and 4×, and slow gameplay below normal speed. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
@@ -276,6 +276,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Other open items
 
+- libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
 - Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
 - Google Play Store release (closed testing) (_u/Kwametoure1_)
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
