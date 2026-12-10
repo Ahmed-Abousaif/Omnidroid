@@ -114,7 +114,7 @@ import com.omnidroid.touchinput.radial.layouts.LocalTouchControlsTopClearance
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
-import com.omnidroid.touchinput.radial.ui.GlassSurface
+import com.omnidroid.touchinput.radial.ui.GlassPanel
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonPressFeedback
 import gg.padkit.PadKit
 import gg.padkit.config.DirectionHapticFeedback
@@ -596,11 +596,11 @@ private fun TouchControlsRestoreTab(onClick: () -> Unit) {
 @Composable
 private fun PadContainer(modifier: Modifier = Modifier) {
     val theme = LocalOmnidroidPadTheme.current
-    GlassSurface(
+    GlassPanel(
         modifier = modifier,
         cornerRadius = theme.level0CornerRadius,
-        fillColor = theme.level0Fill,
-        borderColor = theme.level0Border,
+        fill = { theme.level0Fill },
+        border = { theme.level0Border },
         borderWidth = theme.level0BorderWidth,
         shadowColor = theme.level0Shadow,
         shadowWidth = theme.level0ShadowWidth,
