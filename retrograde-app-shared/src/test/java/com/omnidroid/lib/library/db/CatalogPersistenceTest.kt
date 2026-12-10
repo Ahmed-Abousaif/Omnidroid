@@ -49,8 +49,6 @@ class CatalogPersistenceTest {
             "CRC",
             "abcd",
             "key:CRC",
-            null,
-            false,
             1,
         )
 

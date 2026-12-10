@@ -6340,8 +6340,6 @@ Lcom/omnidroid/lib/savesync/GameFrameSpeedPreferences$Companion;
 Lcom/omnidroid/lib/savesync/GameFrameSpeedPreferences;
 Lcom/omnidroid/lib/savesync/SaveSyncManager;
 Lcom/omnidroid/lib/storage/DirectoriesManager;
-Lcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;
-Lcom/omnidroid/metadata/libretrodb/CoverSearcher;
 Lcom/omnidroid/metadata/libretrodb/MetadataSliceInstallerImpl;
 Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager$$ExternalSyntheticLambda0;
 Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager$$ExternalSyntheticLambda1;
@@ -13579,11 +13577,6 @@ PLcom/omnidroid/lib/storage/local/StorageAccessFrameworkProvider;->listChildren(
 PLcom/omnidroid/lib/storage/local/StorageAccessFrameworkProvider;->openChd(Landroid/net/Uri;)Lcom/omnidroid/lib/library/scan/ChdSectors;
 PLcom/omnidroid/lib/storage/local/StorageAccessFrameworkProvider;->openRandomAccess(Landroid/net/Uri;)Lcom/omnidroid/lib/library/scan/RandomAccessBytes;
 PLcom/omnidroid/lib/storage/local/StorageAccessFrameworkProvider;->traverseDirectoryEntries(Landroid/net/Uri;Lcom/omnidroid/lib/storage/StorageListOptions;)Lkotlinx/coroutines/flow/Flow;
-PLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion$$ExternalSyntheticLambda0;-><init>()V
-PLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-PLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;->computeCoverUrl$lambda$5(Ljava/lang/String;)Ljava/lang/CharSequence;
-PLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;->computeCoverUrl(Lcom/omnidroid/lib/library/GameSystem;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-PLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;->encode(Ljava/lang/String;)Ljava/lang/String;
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider$$ExternalSyntheticLambda0;-><init>(Lcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;)V
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider$$ExternalSyntheticLambda1;-><init>(Ljava/lang/String;Ljava/lang/String;)V
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider$$ExternalSyntheticLambda2;-><init>()V
@@ -13601,7 +13594,6 @@ PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider$sliceStamps$1;->i
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;-><init>(Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager;)V
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->access$findByLooseName(Lcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->access$pickBestPrefixMatch(Lcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;Lcom/omnidroid/metadata/libretrodb/db/dao/GameDao;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->computeCoverUrl(Lcom/omnidroid/lib/library/GameSystem;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->describe(Ljava/lang/String;Ljava/lang/String;Lcom/omnidroid/lib/library/scan/MetadataKey;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->find(Ljava/lang/String;Lcom/omnidroid/lib/library/scan/MetadataKey;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 PLcom/omnidroid/metadata/libretrodb/LibretroDBMetadataProvider;->findByLooseName(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -29871,7 +29863,6 @@ SPLcom/omnidroid/app/OmnidroidApplicationModule;->castDisplayManager(Landroid/co
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->coreManager(Lcom/omnidroid/lib/storage/DirectoriesManager;Lretrofit2/Retrofit;Lcom/omnidroid/lib/core/MetadataSliceInstaller;)Lcom/omnidroid/lib/core/CoreUpdater;
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->coreVariablesManager(Ldagger/Lazy;)Lcom/omnidroid/lib/core/CoreVariablesManager;
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->coresSelection(Ldagger/Lazy;)Lcom/omnidroid/lib/core/CoresSelection;
-SPLcom/omnidroid/app/OmnidroidApplicationModule;->coverSearcher(Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager;)Lcom/omnidroid/metadata/libretrodb/CoverSearcher;
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->directoriesManager(Landroid/content/Context;)Lcom/omnidroid/lib/storage/DirectoriesManager;
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->gameCloudSyncPreferences(Landroid/content/Context;)Lcom/omnidroid/lib/savesync/GameCloudSyncPreferences;
 SPLcom/omnidroid/app/OmnidroidApplicationModule;->gameLauncher(Lcom/omnidroid/lib/core/CoresSelection;Lcom/omnidroid/app/shared/main/GameLaunchTaskHandler;Lcom/omnidroid/lib/savesync/SaveSyncManager;Lcom/omnidroid/app/mobile/feature/settings/SettingsManager;Lcom/omnidroid/lib/savesync/GameCloudSyncPreferences;Lcom/omnidroid/app/shared/cast/CastDisplayManager;Lcom/omnidroid/app/shared/input/InputDeviceManager;)Lcom/omnidroid/app/shared/game/GameLauncher;
@@ -29891,7 +29882,6 @@ SPLcom/omnidroid/app/OmnidroidApplicationModule_CastDisplayManagerFactory;->cast
 SPLcom/omnidroid/app/OmnidroidApplicationModule_CoreManagerFactory;->coreManager(Lcom/omnidroid/lib/storage/DirectoriesManager;Lretrofit2/Retrofit;Lcom/omnidroid/lib/core/MetadataSliceInstaller;)Lcom/omnidroid/lib/core/CoreUpdater;
 SPLcom/omnidroid/app/OmnidroidApplicationModule_CoreVariablesManagerFactory;->coreVariablesManager(Ldagger/Lazy;)Lcom/omnidroid/lib/core/CoreVariablesManager;
 SPLcom/omnidroid/app/OmnidroidApplicationModule_CoresSelectionFactory;->coresSelection(Ldagger/Lazy;)Lcom/omnidroid/lib/core/CoresSelection;
-SPLcom/omnidroid/app/OmnidroidApplicationModule_CoverSearcherFactory;->coverSearcher(Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager;)Lcom/omnidroid/metadata/libretrodb/CoverSearcher;
 SPLcom/omnidroid/app/OmnidroidApplicationModule_DirectoriesManagerFactory;->directoriesManager(Landroid/content/Context;)Lcom/omnidroid/lib/storage/DirectoriesManager;
 SPLcom/omnidroid/app/OmnidroidApplicationModule_GameCloudSyncPreferencesFactory;->gameCloudSyncPreferences(Landroid/content/Context;)Lcom/omnidroid/lib/savesync/GameCloudSyncPreferences;
 SPLcom/omnidroid/app/OmnidroidApplicationModule_GameLauncherFactory;->gameLauncher(Lcom/omnidroid/lib/core/CoresSelection;Lcom/omnidroid/app/shared/main/GameLaunchTaskHandler;Lcom/omnidroid/lib/savesync/SaveSyncManager;Lcom/omnidroid/app/mobile/feature/settings/SettingsManager;Lcom/omnidroid/lib/savesync/GameCloudSyncPreferences;Lcom/omnidroid/app/shared/cast/CastDisplayManager;Lcom/omnidroid/app/shared/input/InputDeviceManager;)Lcom/omnidroid/app/shared/game/GameLauncher;
@@ -30333,11 +30323,9 @@ SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuActions;->eq
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt$$ExternalSyntheticLambda17;-><init>()V
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt$$ExternalSyntheticLambda17;->invoke()Ljava/lang/Object;
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt$$ExternalSyntheticLambda18;-><init>(Landroid/content/Context;Landroidx/compose/runtime/MutableState;Lcom/omnidroid/lib/library/db/RetrogradeDatabase;Landroidx/compose/runtime/State;)V
-SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt$$ExternalSyntheticLambda19;-><init>(Landroidx/compose/runtime/MutableState;Lcom/omnidroid/lib/library/db/RetrogradeDatabase;ZZLcom/omnidroid/metadata/libretrodb/CoverSearcher;Lcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuActions;I)V
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt;-><clinit>()V
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt;->LibraryGameMenu$lambda$1(Landroidx/compose/runtime/MutableState;)Lcom/omnidroid/lib/library/db/entity/Game;
 SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt;->LibraryGameMenu$lambda$4$lambda$3()Landroidx/compose/runtime/MutableState;
-SPLcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuKt;->LibraryGameMenu(Landroidx/compose/runtime/MutableState;Lcom/omnidroid/lib/library/db/RetrogradeDatabase;ZZLcom/omnidroid/metadata/libretrodb/CoverSearcher;Lcom/omnidroid/app/mobile/feature/library/gamemenu/LibraryGameMenuActions;Landroidx/compose/runtime/Composer;I)V
 SPLcom/omnidroid/app/mobile/feature/main/Hilt_MainActivity$1;-><init>(Lcom/omnidroid/app/mobile/feature/main/Hilt_MainActivity;)V
 SPLcom/omnidroid/app/mobile/feature/main/Hilt_MainActivity$1;->onContextAvailable(Landroid/content/Context;)V
 SPLcom/omnidroid/app/mobile/feature/main/Hilt_MainActivity;-><init>()V
@@ -30492,7 +30480,6 @@ SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->activity()Landroid/app/A
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->ensureLegacyStoragePermissionsIfNeeded()V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getAppUpdater()Lcom/omnidroid/app/update/AppUpdater;
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getCastDisplayManager()Lcom/omnidroid/app/shared/cast/CastDisplayManager;
-SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getCoverSearcher()Lcom/omnidroid/metadata/libretrodb/CoverSearcher;
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getGameInteractor()Lcom/omnidroid/app/shared/GameInteractor;
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getInputDeviceManager()Lcom/omnidroid/app/shared/input/InputDeviceManager;
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity;->getMainViewModel()Lcom/omnidroid/app/mobile/feature/main/MainViewModel;
@@ -30510,7 +30497,6 @@ SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectCa
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectCoreUpdater(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/lib/core/CoreUpdater;)V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectCoreVariablesManager(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/lib/core/CoreVariablesManager;)V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectCoresSelection(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/lib/core/CoresSelection;)V
-SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectCoverSearcher(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/metadata/libretrodb/CoverSearcher;)V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectDirectoriesManager(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/lib/storage/DirectoriesManager;)V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectGameInteractor(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/app/shared/GameInteractor;)V
 SPLcom/omnidroid/app/mobile/feature/main/MainActivity_MembersInjector;->injectGameLaunchTaskHandler(Lcom/omnidroid/app/mobile/feature/main/MainActivity;Lcom/omnidroid/app/shared/main/GameLaunchTaskHandler;)V
@@ -31494,10 +31480,6 @@ SPLcom/omnidroid/lib/savesync/GameFrameSpeedPreferences;-><clinit>()V
 SPLcom/omnidroid/lib/savesync/GameFrameSpeedPreferences;-><init>(Landroid/content/Context;)V
 SPLcom/omnidroid/lib/savesync/SaveSyncManager;-><init>()V
 SPLcom/omnidroid/lib/storage/DirectoriesManager;-><init>(Landroid/content/Context;)V
-SPLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;-><init>()V
-SPLcom/omnidroid/metadata/libretrodb/CoverSearcher$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-SPLcom/omnidroid/metadata/libretrodb/CoverSearcher;-><clinit>()V
-SPLcom/omnidroid/metadata/libretrodb/CoverSearcher;-><init>(Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager;)V
 SPLcom/omnidroid/metadata/libretrodb/MetadataSliceInstallerImpl;-><init>(Lcom/omnidroid/metadata/libretrodb/db/LibretroDatabase;Lokhttp3/OkHttpClient;Lcom/omnidroid/lib/core/SliceInstallListener;)V
 SPLcom/omnidroid/metadata/libretrodb/db/LibretroDBManager$$ExternalSyntheticLambda0;-><init>(Lcom/omnidroid/metadata/libretrodb/db/LibretroDBManager;)V
 SPLcom/omnidroid/metadata/libretrodb/db/LibretroDBManager$$ExternalSyntheticLambda0;->invoke()Ljava/lang/Object;

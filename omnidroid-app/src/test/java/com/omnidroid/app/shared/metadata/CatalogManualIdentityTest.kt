@@ -60,8 +60,6 @@ class CatalogManualIdentityTest {
                         keyType = null,
                         keyValue = null,
                         matchMethod = "crc",
-                        libretroUrl = null,
-                        thumbnailIndexed = false,
                         updatedAt = 0,
                     ),
                 )

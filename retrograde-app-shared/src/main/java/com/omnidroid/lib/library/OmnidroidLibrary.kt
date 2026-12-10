@@ -523,8 +523,7 @@ class OmnidroidLibrary(
             existing != null &&
                 currentStamps[existing.systemId] != null &&
                 (
-                    existing.coverFrontUrl.isNullOrBlank() ||
-                        '_' in existing.title ||
+                    '_' in existing.title ||
                         existing.title == existing.fileName.substringBeforeLast('.') ||
                         LibretroTitles.isArticleSorted(existing.title)
                 )
@@ -651,7 +650,7 @@ class OmnidroidLibrary(
                 system,
                 described.name ?: fallbackTitle,
                 described.developer,
-                nativeCoverPath ?: described.thumbnail,
+                nativeCoverPath,
                 startedAtMs,
                 archiveEntry,
             )
@@ -676,8 +675,6 @@ class OmnidroidLibrary(
                 keyType = key?.type?.name,
                 keyValue = key?.value,
                 matchMethod = described.matchMethod,
-                libretroUrl = described.thumbnail,
-                thumbnailIndexed = described.thumbnailIndexed,
                 updatedAt = startedAtMs,
                 fileSize = primary.size,
                 fileLastModified = primary.lastModified,
@@ -863,7 +860,8 @@ class OmnidroidLibrary(
                     current.systemId == system.dbname &&
                     current.fileSize == primary.size &&
                     current.fileLastModified == primary.lastModified
-            val finalCover = if (current.isManualMatch || keepSelected) current.coverFrontUrl else cover
+            // Scans only supply embedded covers; online artwork is kept until enrichment replaces it.
+            val finalCover = if (current.isManualMatch || keepSelected) current.coverFrontUrl else cover ?: current.coverFrontUrl
             val fileName = archiveEntry ?: current.fileName
             val changed =
                 current.title != finalTitle ||

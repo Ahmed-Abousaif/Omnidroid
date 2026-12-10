@@ -76,7 +76,6 @@ import com.omnidroid.lib.storage.StorageProvider
 import com.omnidroid.lib.storage.StorageProviderRegistry
 import com.omnidroid.lib.storage.local.LocalStorageProvider
 import com.omnidroid.lib.storage.local.StorageAccessFrameworkProvider
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import com.omnidroid.metadata.libretrodb.LibretroDBMetadataProvider
 import com.omnidroid.metadata.libretrodb.MetadataSliceInstallerImpl
 import com.omnidroid.metadata.libretrodb.db.LibretroDBManager
@@ -165,6 +164,7 @@ object OmnidroidApplicationModule {
             Migrations.VERSION_18_19,
             Migrations.VERSION_19_20,
             Migrations.VERSION_20_21,
+            Migrations.VERSION_21_22,
         ).fallbackToDestructiveMigration()
         .build()
 
@@ -172,10 +172,6 @@ object OmnidroidApplicationModule {
     @Singleton
     fun gameMetadataProvider(libretroDBManager: LibretroDBManager): GameMetadataProvider =
         LibretroDBMetadataProvider(libretroDBManager)
-
-    @Provides
-    @Singleton
-    fun coverSearcher(libretroDBManager: LibretroDBManager): CoverSearcher = CoverSearcher(libretroDBManager)
 
     @Provides
     @Singleton

@@ -43,7 +43,7 @@ class CoverDownloadCoordinationTest {
             override fun getFilesDir(): File = directory
         }
 
-    private val url = "https://thumbnails.libretro.com/test/cover.png"
+    private val url = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/test-cover.jpg"
 
     private fun bytes(): ByteArray {
         val bitmap = Bitmap.createBitmap(100, 150, Bitmap.Config.ARGB_8888)

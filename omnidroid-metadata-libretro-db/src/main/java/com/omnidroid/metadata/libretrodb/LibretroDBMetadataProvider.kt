@@ -1,6 +1,5 @@
 package com.omnidroid.metadata.libretrodb
 
-import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.metadata.GameMetadata
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
@@ -48,20 +47,11 @@ class LibretroDBMetadataProvider(
                         it.type == MetadataKeyType.ROM_BASE || it.type == MetadataKeyType.ROM_NAME
                     }?.let { findByLooseName(systemId, it.value) }
         val title = row?.name?.takeIf(::isLibraryTitle) ?: fallbackTitle
-        val coverTitle = row?.rawName ?: row?.name ?: title
         return GameMetadata(
             name = title,
             system = systemId,
             romName = null,
             developer = null,
-            thumbnail =
-                if (row !=
-                    null
-                ) {
-                    computeCoverUrl(GameSystem.findById(systemId), coverTitle, row.thumbnailPath)
-                } else {
-                    null
-                },
             rawTitle = row?.rawName ?: row?.name,
             matchMethod =
                 if (direct != null) {
@@ -71,7 +61,6 @@ class LibretroDBMetadataProvider(
                 } else {
                     "filename"
                 },
-            thumbnailIndexed = row?.thumbnailPath != null,
         )
     }
 
@@ -148,7 +137,6 @@ class LibretroDBMetadataProvider(
             system = cart.system,
             romName = null,
             developer = null,
-            thumbnail = null,
         )
     }
 
@@ -205,7 +193,6 @@ class LibretroDBMetadataProvider(
                 romHash = it.romHash,
                 normalizedName = it.normalizedName,
                 rawName = it.rawName,
-                thumbnailPath = it.thumbnailPath,
             )
         }
     }
@@ -225,8 +212,7 @@ class LibretroDBMetadataProvider(
         return matches.maxWithOrNull(
             compareBy<LibretroRom> {
                 LibretroTitleMatching.regionScore(queryNorm, it.normalizedName ?: "")
-            }.thenByDescending { it.thumbnailPath != null }
-                .thenBy { it.normalizedName ?: "" },
+            }.thenBy { it.normalizedName ?: "" },
         )
     }
 
@@ -252,10 +238,4 @@ class LibretroDBMetadataProvider(
             }
         }
     }
-
-    private fun computeCoverUrl(
-        system: GameSystem?,
-        name: String?,
-        thumbnailPath: String? = null,
-    ): String? = CoverSearcher.computeCoverUrl(system, name, thumbnailPath)
 }

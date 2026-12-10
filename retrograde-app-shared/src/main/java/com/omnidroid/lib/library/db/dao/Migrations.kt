@@ -287,4 +287,49 @@ object Migrations {
                 )
             }
         }
+
+    /**
+     * Libretro thumbnails are gone: drop their identity columns, clear automatic libretro covers
+     * so enrichment fetches IGDB art, and add the queue of anonymous unique-install reports.
+     * User-chosen covers and manual matches are kept.
+     */
+    val VERSION_21_22: Migration =
+        object : Migration(21, 22) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `game_identities_new` (
+                    `gameId` INTEGER NOT NULL PRIMARY KEY, `identityKey` TEXT NOT NULL, `lookupKey` TEXT NOT NULL,
+                    `system` TEXT NOT NULL, `title` TEXT NOT NULL, `alternateTitle` TEXT, `region` TEXT,
+                    `keyType` TEXT, `keyValue` TEXT, `matchMethod` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL, `fileSize` INTEGER, `fileLastModified` INTEGER,
+                    FOREIGN KEY(`gameId`) REFERENCES `games`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)""",
+                )
+                database.execSQL(
+                    """INSERT INTO `game_identities_new` (`gameId`, `identityKey`, `lookupKey`, `system`, `title`,
+                    `alternateTitle`, `region`, `keyType`, `keyValue`, `matchMethod`, `updatedAt`, `fileSize`, `fileLastModified`)
+                    SELECT `gameId`, `identityKey`, `lookupKey`, `system`, `title`, `alternateTitle`, `region`, `keyType`,
+                    `keyValue`, `matchMethod`, `updatedAt`, `fileSize`, `fileLastModified` FROM `game_identities`""",
+                )
+                database.execSQL("DROP TABLE `game_identities`")
+                database.execSQL("ALTER TABLE `game_identities_new` RENAME TO `game_identities`")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_game_identities_lookupKey` ON `game_identities` (`lookupKey`)",
+                )
+                val libretro =
+                    "(%1\$s LIKE 'http://thumbnails.libretro.com/%%' OR %1\$s LIKE 'https://thumbnails.libretro.com/%%' " +
+                        "OR %1\$s LIKE 'https://raw.githubusercontent.com/libretro-thumbnails/%%')"
+                database.execSQL(
+                    "UPDATE `games` SET `coverFrontUrl` = NULL WHERE `isManualMatch` = 0 AND " +
+                        libretro.format("`coverFrontUrl`"),
+                )
+                database.execSQL(
+                    "DELETE FROM `game_artwork` WHERE `source` = 'libretro' OR " + libretro.format("`sourceUrl`"),
+                )
+                database.execSQL("DELETE FROM `artwork_attempts` WHERE " + libretro.format("`url`"))
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `catalog_reported` (
+                    `catalogId` TEXT NOT NULL PRIMARY KEY, `reportedAt` INTEGER NOT NULL)""",
+                )
+            }
+        }
 }

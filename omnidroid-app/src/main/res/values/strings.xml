@@ -499,7 +499,7 @@
     <string name="game_context_menu_search_cover">Fix match / Search box art</string>
     <string name="game_card_options_label">Game options</string>
     <string name="game_search_cover_title">Fix Match / Search Box Art</string>
-    <string name="game_search_cover_hint">Search Libretro database...</string>
+    <string name="game_search_cover_hint">Game title</string>
     <string name="game_search_cover_no_results">No matching covers found</string>
     <string name="game_search_cover_failed">Couldn\'t search for covers. Check your connection and try again.</string>
     <string name="game_match_dialog_title">Apply Game Match</string>

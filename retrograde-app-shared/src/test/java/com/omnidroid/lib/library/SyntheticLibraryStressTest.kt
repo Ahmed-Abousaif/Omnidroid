@@ -36,7 +36,7 @@ class SyntheticLibraryStressTest {
                     title = "Synthetic Game %05d".format(index),
                     systemId = if (index % 2 == 0) "nes" else "snes",
                     developer = "Omnidroid",
-                    coverFrontUrl = "https://thumbnails.libretro.com/Nintendo%20-%20Nintendo%20Entertainment%20System/Named_Boxarts/Synthetic%20$index.png",
+                    coverFrontUrl = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/synthetic$index.jpg",
                     lastIndexedAt = index.toLong(),
                     fileSize = 32_768L + index,
                     fileLastModified = 1_700_000_000_000L + index,

@@ -111,7 +111,7 @@ class MetadataEndToEndTest {
                 // no copyrighted ROM, mock metadata provider or mocked HTTP response is used.
                 for (index in 0..1) {
                     manager.dbInstance.openHelper.writableDatabase.execSQL(
-                        "INSERT INTO games(id, name, system, crc32, size, rawName, thumbnailPath) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO games(id, name, system, crc32, size, rawName) VALUES (?, ?, ?, ?, ?, ?)",
                         arrayOf(
                             fixtureIds[index],
                             "Super Mario World",
@@ -119,13 +119,6 @@ class MetadataEndToEndTest {
                             crc(files[index]),
                             32768,
                             "Super Mario World (USA)",
-                            if (index ==
-                                0
-                            ) {
-                                "Named_Boxarts/Super Mario World (USA).png"
-                            } else {
-                                "Named_Boxarts/__omnidroid_e2e_missing__.png"
-                            },
                         ),
                     )
                 }
@@ -148,20 +141,14 @@ class MetadataEndToEndTest {
                     assertEquals("key:CRC", identity.matchMethod)
                 }
                 var repository = MetadataRepository(context, libraryDb, local, client, settings)
-                repository.enrich(listOf(games[0]))
-                val localGame = checkNotNull(libraryDb.gameDao().selectById(games[0].id))
-                assertEquals("libretro", libraryDb.catalogDao().artwork(localGame.id)?.source)
-                assertTrue(
-                    localGame.coverFrontUrl!!.startsWith("https://raw.githubusercontent.com/libretro-thumbnails/"),
-                )
-                assertNotNull(cache.gridFile(localGame.id, localGame.coverFrontUrl!!))
-                assertEquals("Working libretro source must not contact metadata service", 0, serverRequests.get())
-
-                repository.enrich(games.drop(1))
+                repository.enrich(games)
                 val fallback = checkNotNull(libraryDb.gameDao().selectById(games[1].id))
                 val duplicate = checkNotNull(libraryDb.gameDao().selectById(games[2].id))
-                assertEquals("igdb", libraryDb.catalogDao().artwork(fallback.id)?.source)
-                assertTrue(fallback.coverFrontUrl!!.startsWith("https://images.igdb.com/"))
+                for (game in games) {
+                    val saved = checkNotNull(libraryDb.gameDao().selectById(game.id))
+                    assertEquals("igdb", libraryDb.catalogDao().artwork(saved.id)?.source)
+                    assertTrue(saved.coverFrontUrl!!.startsWith("https://images.igdb.com/"))
+                }
                 assertEquals(fallback.coverFrontUrl, duplicate.coverFrontUrl)
                 assertNotNull(cache.gridFile(fallback.id, fallback.coverFrontUrl!!))
                 assertNotNull(cache.gridFile(duplicate.id, duplicate.coverFrontUrl!!))
@@ -179,7 +166,8 @@ class MetadataEndToEndTest {
                 val details = checkNotNull(repository.details(fallback))
                 assertEquals("1070", details.providerGameId)
                 assertFalse(details.description.isNullOrBlank())
-                assertEquals(1, serverRequests.get())
+                // One compact resolve, then details by catalog ID only.
+                assertEquals(2, serverRequests.get())
                 assertNotNull(cache.ensureDetail(fallback.id, fallback.coverFrontUrl!!))
                 assertEquals(
                     sourceFiles,
@@ -247,7 +235,7 @@ class MetadataEndToEndTest {
                 assertEquals(0, offlineRequests.get())
                 Log.i(
                     "MetadataE2E",
-                    "PASS real scan -> CRC/local SQLite -> libretro source -> IGDB via local Nitro/Postgres -> decoded artwork -> durable offline reuse; catalogRequests=${serverRequests.get()}",
+                    "PASS real scan -> CRC/local SQLite -> IGDB via local Nitro/Postgres (v2) -> decoded artwork -> durable offline reuse; catalogRequests=${serverRequests.get()}",
                 )
             } finally {
                 cache.attachAttempts((context.applicationContext as OmnidroidApplication).retrogradeDb.catalogDao())
