@@ -37,6 +37,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_DISABLED,
                     TILT_CONFIGURATION_CROSS,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val SNES =
@@ -51,6 +52,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_CROSS,
                     TILT_CONFIGURATION_L_R,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val SMS =
@@ -118,6 +120,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_DISABLED,
                     TILT_CONFIGURATION_CROSS,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val GBA =
@@ -132,6 +135,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_CROSS,
                     TILT_CONFIGURATION_L_R,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val N64 =
@@ -267,6 +271,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_CROSS,
                     TILT_CONFIGURATION_L_R,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val LYNX =
@@ -479,6 +484,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_ANALOG_LEFT,
                     TILT_CONFIGURATION_L_R,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val PS2_DUALSHOCK2 =
@@ -542,6 +548,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_L1_R1,
                     TILT_CONFIGURATION_L2_R2,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val WII_REMOTE =
@@ -616,6 +623,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_L1_R1,
                     TILT_CONFIGURATION_L2_R2,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val SWITCH_PRO =
@@ -636,6 +644,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_L1_R1,
                     TILT_CONFIGURATION_L2_R2,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val WII_U_PRO =
@@ -656,5 +665,6 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_L1_R1,
                     TILT_CONFIGURATION_L2_R2,
                 ),
+            nintendoFaceButtons = true,
         )
 }

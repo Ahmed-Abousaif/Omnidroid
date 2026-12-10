@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
+import android.view.InputDevice
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.Icon
@@ -24,6 +25,9 @@ import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuOption
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuSection
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuToggle
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuPage
+import com.omnidroid.app.shared.input.InputDeviceManager
+import com.omnidroid.app.utils.android.settings.booleanPreferenceState
+import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 
 @Composable
@@ -35,6 +39,7 @@ fun GameMenuHomeScreen(
     raVisible: Boolean = false,
     hardcoreActive: Boolean = false,
     raSummarySubtitle: String? = null,
+    gamepads: List<InputDevice> = emptyList(),
 ) {
     val request = gameMenuRequest
     var audioEnabled by remember(request.audioEnabled) { mutableStateOf(request.audioEnabled) }
@@ -218,6 +223,29 @@ fun GameMenuHomeScreen(
                     navController.navigateToRoute(GameMenuRoute.ON_SCREEN_SHORTCUTS)
                 }
             }
+            if (request.coreConfig.usesNintendoFaceButtons()) {
+                gamepads.forEach { device ->
+                    val matchLabels =
+                        booleanPreferenceState(
+                            key = InputDeviceManager.computeMatchButtonLabelsPreference(device),
+                            default = false,
+                        )
+                    MenuToggle(
+                        id = "match-labels-${device.descriptor}",
+                        title = {
+                            Text(
+                                if (gamepads.size == 1) {
+                                    stringResource(R.string.game_menu_match_button_labels)
+                                } else {
+                                    stringResource(R.string.game_menu_match_button_labels_device, device.name)
+                                },
+                            )
+                        },
+                        value = matchLabels.value,
+                        icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                    ) { matchLabels.value = it }
+                }
+            }
             MenuAction("game-screen", titleRes = R.string.game_screen_title) {
                 onCommand(InGameMenuCommand.EditGameScreen)
             }
@@ -263,6 +291,9 @@ internal fun GameMenuShortcutsScreen(request: GameMenuRequest) {
         }
     }
 }
+
+private fun SystemCoreConfig.usesNintendoFaceButtons(): Boolean =
+    controllerConfigs.values.any { configs -> configs.any { it.nintendoFaceButtons } }
 
 private fun GameMenuRequest.supportedOnScreenShortcuts(): List<OnScreenShortcut> =
     OnScreenShortcut.entries.filter { shortcut ->
