@@ -153,7 +153,7 @@ class GithubCoreDownloader(
         fun versionFor(coreID: CoreID): String = coreRevisions[coreID] ?: CORES_VERSION
 
         // Keep in sync with omnidroid-app versionName / OmnidroidCores git tags.
-        const val CORES_VERSION = "3.6.5"
+        const val CORES_VERSION = "4.0.0"
         val BASE_URI = Uri.parse("https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/")
     }
 }
