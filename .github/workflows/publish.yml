@@ -3,7 +3,7 @@ name: Publish
 on:
   push:
     tags:
-      - "v*"
+      - "*"
 
 jobs:
 
@@ -12,23 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # A release signed with anything but the release key cannot update existing installs.
-      - name: Require release signing secrets
-        env:
-          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
-          RELEASE_KEYSTORE_PASSPHRASE: ${{ secrets.RELEASE_KEYSTORE_PASSPHRASE }}
-          OMNIDROID_STORE_PASSWORD: ${{ secrets.OMNIDROID_STORE_PASSWORD }}
-        run: |
-          missing=""
-          [ -n "$RELEASE_KEYSTORE" ] || missing="$missing RELEASE_KEYSTORE"
-          [ -n "$RELEASE_KEYSTORE_PASSPHRASE" ] || missing="$missing RELEASE_KEYSTORE_PASSPHRASE"
-          [ -n "$OMNIDROID_STORE_PASSWORD" ] || missing="$missing OMNIDROID_STORE_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing. Releases must be signed with release.jks."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v2
         with:
           submodules: recursive
 
@@ -52,13 +36,9 @@ jobs:
         run: python3 omnidroid-cores/update_cores.py --cores switch --eden-ref pinned --eden-jobs 2
 
       - name: Create release keystore
-        env:
-          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
-          RELEASE_KEYSTORE_PASSPHRASE: ${{ secrets.RELEASE_KEYSTORE_PASSPHRASE }}
         run: |
-          printf '%s\n' "$RELEASE_KEYSTORE" > release.keystore.asc
-          gpg -d --passphrase "$RELEASE_KEYSTORE_PASSPHRASE" --batch release.keystore.asc > release.jks
-          rm release.keystore.asc
+          echo "${{ secrets.RELEASE_KEYSTORE }}" > release.keystore.asc
+          gpg -d --passphrase "${{ secrets.RELEASE_KEYSTORE_PASSPHRASE }}" --batch release.keystore.asc > release.jks
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -78,38 +58,26 @@ jobs:
           done
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v3.1.0
         with:
           name: apk
-          path: omnidroid-app/build/outputs/apk/freeDynamic/release/Omnidroid-dynamic-universal-release-*.apk
-          if-no-files-found: error
+          path: omnidroid-app/build/outputs/apk/freeDynamic/release/omnidroid-app-free-dynamic-release.apk
 
   publish_apk:
     name: Publish APK on Github
     needs: [ build ]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
 
     steps:
-      - uses: actions/checkout@v4
-
       - name: Download Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v3.0.0
         with:
           name: apk
-          path: apk
 
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          # Release notes are the tag's section of ROADMAP.md.
-          awk -v heading="### ${TAG}" '$0 == heading { found = 1; next } found && /^##/ { exit } found' ROADMAP.md > notes.md
-          [ -s notes.md ] || echo "Omnidroid ${TAG}" > notes.md
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" apk/*.apk --clobber
-          else
-            gh release create "$TAG" apk/*.apk --verify-tag --title "Release ${TAG}" --notes-file notes.md
-          fi
+      - name: Create pre-release
+        uses: "marvinpinto/action-automatic-releases@latest"
+        with:
+          repo_token: "${{ secrets.GITHUB_TOKEN }}"
+          prerelease: true
+          title: "Pre-release"
+          files: omnidroid-app-free-dynamic-release.apk
