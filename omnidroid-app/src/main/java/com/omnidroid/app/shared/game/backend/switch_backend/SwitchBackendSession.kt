@@ -436,11 +436,7 @@ class SwitchBackendSession(
             sharedPreferences.getBoolean(asyncPrefKey, true)
         }
 
-        val targetPath = if (game.fileUri.startsWith("file://", ignoreCase = true)) {
-            android.net.Uri.parse(game.fileUri).path ?: game.fileUri
-        } else {
-            game.fileUri
-        }
+        val targetPath = EdenBridge.launchPath(game.fileUri)
 
         SoftwareKeyboard.attach(activity)
         EdenBridge.startEmulation(

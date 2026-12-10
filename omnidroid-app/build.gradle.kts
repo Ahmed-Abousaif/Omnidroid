@@ -45,9 +45,9 @@ android {
             "\"${metadataBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
 
-        versionCode = 365
+        versionCode = 400
 
-        versionName = "3.6.5" // Keep in sync with OmnidroidCores when you cut version tags
+        versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags
 
         applicationId = "com.omnidroid"
 

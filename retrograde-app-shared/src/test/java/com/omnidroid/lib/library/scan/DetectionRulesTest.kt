@@ -627,6 +627,7 @@ class DetectionRulesTest {
         assertEquals(16f / 9f, switchSystem.aspectRatio)
         assertTrue(switchSystem.supportedExtensions.contains("xci"))
         assertTrue(switchSystem.supportedExtensions.contains("nsp"))
+        assertTrue(switchSystem.supportedExtensions.contains("nsz"))
 
         val coreConfig = switchSystem.systemCoreConfigs.first()
         assertEquals(com.omnidroid.lib.library.CoreID.SWITCH, coreConfig.coreID)

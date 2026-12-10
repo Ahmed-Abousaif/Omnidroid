@@ -6,6 +6,17 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v4.0.0
+
+- Nintendo Switch updates and DLC now apply in game, and no longer appear as separate games in the library. A library scan sorts every NSP, NSZ, and XCI into a base game, update, or DLC by its title ID, read from the file's tickets, its `.cnmt.xml`, or a `[TitleID]` tag in the file name, so no keys are needed. When a game starts, its enabled updates and DLC are handed to Eden, which uses the newest update. Duplicate entries from earlier scans are removed on the next rescan. Cartridge dumps (`.xci`) whose file names don't include a title ID are matched after the game has been started once.
+- Added a **DLC & Updates** tab to Nintendo Switch game details. It lists each update and DLC found for the game, with its version and title ID, and a switch to turn it on or off.
+- Added `.nsz` (compressed NSP) support for Nintendo Switch. Eden plays block-compressed NSZ files; solid-compressed ones are listed but not loaded.
+- Updated Nintendo Switch emulation to Eden's latest `master` ([`80b718a`](https://git.eden-emu.dev/eden-emu/eden/commit/80b718a6daa453d76eae3590282cb074c53b824b), 10 December 2026), which includes 57 upstream changes since the previous update.
+- Fixed swapped Dreamcast face buttons on the on-screen pad. B, A, X, and Y now sit where they are on a real controller, and cores that change their frame rate or sample rate mid-game, such as in some cutscenes, now run at the new timing. ([#163](https://github.com/Ahmed-Abousaif/Omnidroid/issues/163), [#164](https://github.com/Ahmed-Abousaif/Omnidroid/pull/164), [@Reinschwert](https://github.com/Reinschwert))
+- Added **Match button labels**, a per-controller option in Settings > Input devices and the in-game menu. When it's on, the button labelled A presses A on Nintendo systems, which fixes swapped A/B and X/Y on 3DS with a physical controller. It's off by default; PlayStation and Sega systems always map by position. Controller input is also handled faster, buttons no longer stay stuck after a remap or when a controller disconnects, and battery or LED changes no longer restart the controller setup. ([#165](https://github.com/Ahmed-Abousaif/Omnidroid/pull/165))
+- Reduced on-screen pad overhead: pressing a button only redraws it, the pad's shadow cache no longer grows while editing touch controls, and touch and stylus routing no longer allocate on every event. ([#166](https://github.com/Ahmed-Abousaif/Omnidroid/pull/166))
+- Fixed periodic audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games on 60 Hz screens, where the audio played 0.9% too slowly and cut out every few seconds. The native frontend also reads input without locking, uploads software-rendered frames without converting them in place, and locks the shared Vulkan queue when presenting. ([#167](https://github.com/Ahmed-Abousaif/Omnidroid/pull/167))
+
 ### v3.6.5
 
 - Fixed stuttering, freezing, and audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games introduced in 3.6.0. On screens that refresh at about 60 Hz, Gambatte and mGBA again run one frame per screen refresh. Faster screens use the native 59.73 Hz timing and catch up at most two frames per refresh. After a brief audio underrun, sound now resumes after half the usual refill time instead of staying silent until the buffer is full. The 3.6.0 audio quality improvements, including **Smooth sound**, are unchanged.

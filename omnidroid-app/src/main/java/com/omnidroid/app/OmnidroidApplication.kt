@@ -88,7 +88,7 @@ class OmnidroidApplication :
         )
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.SWITCH) {
             com.omnidroid.app.shared.game.backend.switch_backend
-                .SwitchBackendRuntime()
+                .SwitchBackendRuntime { retrogradeDb }
         }
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.PS3) {
             com.omnidroid.app.shared.game.backend.ps3
