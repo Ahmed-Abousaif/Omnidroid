@@ -36,6 +36,7 @@ class SystemDetectorTest {
         assertEquals(SystemID.NINTENDO_3DS, SystemDetector.detectSystem("3dsx")?.id)
         assertEquals(SystemID.NINTENDO_3DS, SystemDetector.detectSystem("cxi")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("nsp")?.id)
+        assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("nsz")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem(".NSP")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("xci")?.id)
         assertEquals(SystemID.WII_U, SystemDetector.detectSystem("wux")?.id)

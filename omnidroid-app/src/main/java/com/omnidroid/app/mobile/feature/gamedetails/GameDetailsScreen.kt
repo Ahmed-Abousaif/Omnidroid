@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Settings
@@ -53,6 +55,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -104,6 +108,8 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.library.db.entity.SwitchContentFile
+import com.omnidroid.lib.library.scan.SwitchContent
 import com.omnidroid.lib.ra.RaAchievementBucket
 import com.omnidroid.lib.ra.RaLeaderboardBucket
 import kotlinx.serialization.json.Json
@@ -134,6 +140,7 @@ fun GameDetailsScreen(
     coverOrigin: GameCoverOrigin = GameCoverOrigin.Library,
 ) {
     val state = viewModel.state.collectAsState().value
+    val switchAddons = viewModel.switchAddons.collectAsState().value
     val game = state.game
 
     var showNameDialog by remember { mutableStateOf(false) }
@@ -292,6 +299,8 @@ fun GameDetailsScreen(
                     state = state,
                     selectedTab = selectedTab,
                     onTabSelected = { selectedTab = it },
+                    switchAddons = switchAddons,
+                    onAddonToggle = viewModel::setAddonEnabled,
                     onEditName = {
                         nameDraft = game.customName ?: game.title
                         showNameDialog = true
@@ -607,6 +616,7 @@ private val DetailsActionsMinWidth = DetailsActionHeight * 3 + 20.dp
 private enum class GameDetailsTab {
     Info,
     Achievements,
+    Addons,
 }
 
 @Composable
@@ -616,9 +626,16 @@ private fun GameDetailsInfo(
     state: GameDetailsViewModel.UiState,
     selectedTab: GameDetailsTab,
     onTabSelected: (GameDetailsTab) -> Unit,
+    switchAddons: GameDetailsViewModel.SwitchAddonsState?,
+    onAddonToggle: (SwitchContentFile, Boolean) -> Unit,
     onEditName: () -> Unit,
 ) {
     val context = LocalContext.current
+    val tabs =
+        remember(switchAddons != null) {
+            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || switchAddons != null }
+        }
+    val shownTab = selectedTab.takeIf { it in tabs } ?: GameDetailsTab.Info
     val systemName = remember(game.id) { GameUtils.getGameSubtitle(context, game) }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -646,17 +663,23 @@ private fun GameDetailsInfo(
                 modifier = Modifier.size(18.dp),
             )
         }
-        GameDetailsTabs(selectedTab = selectedTab, onTabSelected = onTabSelected)
+        GameDetailsTabs(tabs = tabs, selectedTab = shownTab, onTabSelected = onTabSelected)
         Box(
             modifier =
                 Modifier
                     .weight(1f)
                     .fillMaxWidth(),
         ) {
-            if (selectedTab == GameDetailsTab.Achievements) {
+            if (shownTab == GameDetailsTab.Achievements) {
                 GameDetailsAchievementsContent(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     raCache = state.raCache,
+                )
+            } else if (shownTab == GameDetailsTab.Addons && switchAddons != null) {
+                GameDetailsAddonsContent(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    state = switchAddons,
+                    onToggle = onAddonToggle,
                 )
             } else {
                 GameDetailsInfoContent(
@@ -757,7 +780,102 @@ private fun GameDetailsAchievementsContent(
 }
 
 @Composable
+private fun GameDetailsAddonsContent(
+    modifier: Modifier,
+    state: GameDetailsViewModel.SwitchAddonsState,
+    onToggle: (SwitchContentFile, Boolean) -> Unit,
+) {
+    val message =
+        when {
+            !state.titleKnown -> R.string.switch_addons_title_unknown
+            state.addons.isEmpty() -> R.string.switch_addons_empty
+            else -> null
+        }
+    if (message != null) {
+        Box(modifier = modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = chromeMutedContentColor,
+                textAlign = TextAlign.Center,
+            )
+        }
+        return
+    }
+    Column(
+        modifier = modifier.padding(top = 2.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.switch_addons_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = chromeMutedContentColor.copy(alpha = 0.8f),
+        )
+        state.addons.forEach { addon ->
+            SwitchAddonRow(addon = addon, onToggle = { onToggle(addon, it) })
+        }
+    }
+}
+
+private val ADDON_FILE_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
+
+@Composable
+private fun SwitchAddonRow(
+    addon: SwitchContentFile,
+    onToggle: (Boolean) -> Unit,
+) {
+    val shape = DetailsActionCorner
+    val baseName = addon.fileName.substringBeforeLast('.')
+    val name = remember(addon.fileName) { baseName.replace(ADDON_FILE_TAG, "").trim().ifBlank { baseName } }
+    val kind =
+        stringResource(
+            if (addon.kind == SwitchContent.Kind.UPDATE) R.string.switch_addon_update else R.string.switch_addon_dlc,
+        )
+    val subtitle = listOfNotNull(kind, addon.version?.let { "v$it" }, addon.titleId).joinToString(" · ")
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .controllerFocusGlow(shape)
+                .clip(shape)
+                .background(chromeColors.panel.copy(alpha = 0.16f))
+                .border(1.dp, chromeColors.content.copy(alpha = 0.08f), shape)
+                .toggleable(value = addon.isEnabled, role = Role.Switch, onValueChange = onToggle)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = chromeColors.content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = chromeMutedContentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Switch(
+            checked = addon.isEnabled,
+            onCheckedChange = null,
+            colors =
+                SwitchDefaults.colors(
+                    checkedTrackColor = libraryAccentColor,
+                    checkedThumbColor = onLibraryAccentColor,
+                ),
+        )
+    }
+}
+
+@Composable
 private fun GameDetailsTabs(
+    tabs: List<GameDetailsTab>,
     selectedTab: GameDetailsTab,
     onTabSelected: (GameDetailsTab) -> Unit,
 ) {
@@ -775,10 +893,16 @@ private fun GameDetailsTabs(
                 .padding(DetailsTabPadding),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GameDetailsTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val selected = selectedTab == tab
             val label =
-                stringResource(if (tab == GameDetailsTab.Info) R.string.game_info else R.string.game_achievements)
+                stringResource(
+                    when (tab) {
+                        GameDetailsTab.Info -> R.string.game_info
+                        GameDetailsTab.Achievements -> R.string.game_achievements
+                        GameDetailsTab.Addons -> R.string.game_switch_addons
+                    },
+                )
             Row(
                 modifier =
                     Modifier
@@ -797,7 +921,11 @@ private fun GameDetailsTabs(
             ) {
                 Icon(
                     imageVector =
-                        if (tab == GameDetailsTab.Info) Icons.Outlined.Info else Icons.Outlined.EmojiEvents,
+                        when (tab) {
+                            GameDetailsTab.Info -> Icons.Outlined.Info
+                            GameDetailsTab.Achievements -> Icons.Outlined.EmojiEvents
+                            GameDetailsTab.Addons -> Icons.Outlined.Extension
+                        },
                     contentDescription = null,
                     tint = if (selected) libraryAccentColor else chromeMutedContentColor,
                     modifier = Modifier.size(16.dp),

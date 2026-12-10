@@ -87,6 +87,7 @@ object DetectionRules {
             "irx" to SystemID.PS2,
             "xci" to SystemID.SWITCH,
             "nsp" to SystemID.SWITCH,
+            "nsz" to SystemID.SWITCH,
             "nso" to SystemID.SWITCH,
             "nca" to SystemID.SWITCH,
         )

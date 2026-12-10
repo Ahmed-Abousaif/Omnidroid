@@ -258,4 +258,33 @@ object Migrations {
                 )
             }
         }
+
+    val VERSION_20_21: Migration =
+        object : Migration(20, 21) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `switch_content` (
+                        `fileUri` TEXT NOT NULL,
+                        `fileName` TEXT NOT NULL,
+                        `contentType` INTEGER NOT NULL,
+                        `titleId` TEXT,
+                        `baseTitleId` TEXT,
+                        `version` INTEGER,
+                        `fileSize` INTEGER NOT NULL,
+                        `fileLastModified` INTEGER NOT NULL,
+                        `isEnabled` INTEGER NOT NULL DEFAULT 1,
+                        `lastIndexedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`fileUri`)
+                    )
+                    """.trimIndent(),
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_switch_content_baseTitleId` ON `switch_content` (`baseTitleId`)",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_switch_content_lastIndexedAt` ON `switch_content` (`lastIndexedAt`)",
+                )
+            }
+        }
 }

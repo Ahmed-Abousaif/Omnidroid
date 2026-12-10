@@ -137,6 +137,12 @@
     <string name="game_sessions">Sessions</string>
     <string name="game_achievements">Achievements</string>
     <string name="game_info">Info</string>
+    <string name="game_switch_addons">DLC &amp; Updates</string>
+    <string name="switch_addon_update">Update</string>
+    <string name="switch_addon_dlc">DLC</string>
+    <string name="switch_addons_hint">Enabled updates and DLC are applied when the game starts. With several updates enabled, the newest one is used.</string>
+    <string name="switch_addons_empty">No updates or DLC for this game were found in your library folders.</string>
+    <string name="switch_addons_title_unknown">This game file doesn\'t name its title ID. Start the game once, then its updates and DLC will show here.</string>
     <string name="game_retro_achievements_wip">RetroAchievements are WIP</string>
     <string name="game_never_played">Never</string>
     <string name="game_play_time_hours">%1$d h %2$d min</string>

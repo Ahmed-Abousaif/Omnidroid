@@ -480,6 +480,47 @@ object EdenBridge {
         }
     }
 
+    /** Eden opens plain paths and SAF content URIs, not file:// URIs. */
+    fun launchPath(fileUri: String): String =
+        if (fileUri.startsWith("file://", ignoreCase = true)) {
+            android.net.Uri
+                .parse(fileUri)
+                .path ?: fileUri
+        } else {
+            fileUri
+        }
+
+    /**
+     * Replaces Eden's manual content with [gamePath] and its [addonPaths], so the next [startEmulation]
+     * applies those updates and DLC. Later updates for the same title override earlier ones, so
+     * [addonPaths] should list older versions first.
+     */
+    fun registerContent(
+        gamePath: String,
+        programId: String?,
+        addonPaths: List<String>,
+    ) {
+        if (!NativeLibrary.isLoaded) return
+        try {
+            NativeLibrary.clearFilesystemProvider()
+            (listOf(gamePath) + addonPaths).forEach { path ->
+                runCatching { NativeLibrary.addFileToFilesystemProvider(path) }
+                    .onFailure { Timber.w(it, "Eden could not register Switch content $path") }
+            }
+            if (programId != null) {
+                val patches = runCatching { NativeLibrary.getPatchesForFile(gamePath, programId) }.getOrNull()
+                Timber.i(
+                    "Switch add-ons for %s: %d registered, Eden applies [%s]",
+                    programId,
+                    addonPaths.size,
+                    patches.orEmpty().joinToString { "${it.name} ${it.version}${if (it.enabled) "" else " (off)"}" },
+                )
+            }
+        } catch (e: UnsatisfiedLinkError) {
+            Timber.w(e, "This Eden build cannot register Switch updates and DLC")
+        }
+    }
+
     fun startEmulation(
         gamePath: String,
         surface: Surface,

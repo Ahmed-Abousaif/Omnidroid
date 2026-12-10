@@ -7,6 +7,7 @@ import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.db.entity.SwitchContentFile
 import com.omnidroid.lib.library.db.entity.UnrecognizedFile
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.LibretroTitles
@@ -22,6 +23,7 @@ import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.lib.library.scan.PartialContentHasher
 import com.omnidroid.lib.library.scan.ScanInput
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
+import com.omnidroid.lib.library.scan.SwitchContent
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.saves.SaveFileRenamer
 import com.omnidroid.lib.storage.BaseStorageFile
@@ -145,7 +147,15 @@ class OmnidroidLibrary(
             Timber.i("SAF skip-cache left ${skippedIds.size} directories unscanned")
         }
 
-        val grouped = StorageFilesMerger.mergeDataFiles(provider, allFiles)
+        val gameFiles =
+            separateSwitchContent(
+                provider,
+                allFiles,
+                skipTracker,
+                startedAtMs,
+                listingComplete = !provider.lastListingHadErrors(),
+            )
+        val grouped = StorageFilesMerger.mergeDataFiles(provider, gameFiles)
         var existing = gamesForProvider(provider)
         // Prefetch hashes for games that share size+mtime with another game (rename disambiguation).
         ensurePartialHashesForAmbiguous(provider, existing)
@@ -343,6 +353,95 @@ class OmnidroidLibrary(
         }
         updateDataFiles(group, game.id, startedAtMs)
         retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
+    }
+
+    /**
+     * Records every Switch NSP/XCI with its content type and returns [files] without the updates
+     * and DLC, so they attach to their base game instead of showing as games of their own.
+     */
+    private fun separateSwitchContent(
+        provider: StorageProvider,
+        files: List<BaseStorageFile>,
+        skipTracker: SkippedSubtreeTracker,
+        startedAtMs: Long,
+        listingComplete: Boolean,
+    ): List<BaseStorageFile> {
+        val dao = retrogradedb.switchContentDao()
+        val schemes = provider.uriSchemes.toSet()
+        val known =
+            dao
+                .selectAll()
+                .filter { Uri.parse(it.fileUri).scheme in schemes }
+                .associateBy { it.fileUri }
+        val providerGames = gamesForProvider(provider)
+        // Folders skipped by the SAF cache are not listed; their Switch games still need sorting.
+        val unlisted =
+            providerGames
+                .filter { game ->
+                    game.systemId == SystemID.SWITCH.dbname &&
+                        SwitchContent.isCandidate(game.fileName) &&
+                        skipTracker.isUnderSkipped(game.fileUri)
+                }.map { game ->
+                    BaseStorageFile(
+                        name = game.fileName,
+                        size = game.fileSize ?: 0L,
+                        uri = Uri.parse(game.fileUri),
+                        lastModified = game.fileLastModified ?: 0L,
+                    )
+                }
+        val candidates =
+            (files.filter { SwitchContent.isCandidate(it.name) } + unlisted).distinctBy { it.uri.toString() }
+        if (candidates.isEmpty() && known.isEmpty()) return files
+
+        val unchanged = mutableListOf<String>()
+        val changed = mutableListOf<SwitchContentFile>()
+        val addonUris = mutableSetOf<String>()
+        for (file in candidates) {
+            val uri = file.uri.toString()
+            val cached = known[uri]
+            val row =
+                if (cached != null && cached.fileSize == file.size && cached.fileLastModified == file.lastModified) {
+                    unchanged += uri
+                    cached
+                } else {
+                    val info = SwitchContent.classify(file.name) { provider.openRandomAccess(file.uri) }
+                    // Keep a title ID learned at launch when the file itself does not name one.
+                    val previous = cached?.takeIf { it.contentType == info.kind.code }
+                    SwitchContentFile(
+                        fileUri = uri,
+                        fileName = file.name,
+                        contentType = info.kind.code,
+                        titleId = info.titleId ?: previous?.titleId,
+                        baseTitleId = info.baseTitleId ?: previous?.baseTitleId,
+                        version = info.version,
+                        fileSize = file.size,
+                        fileLastModified = file.lastModified,
+                        isEnabled = cached?.isEnabled ?: true,
+                        lastIndexedAt = startedAtMs,
+                    ).also { changed += it }
+                }
+            if (row.isAddon) addonUris += uri
+        }
+        unchanged.chunked(500).forEach { dao.touch(it, startedAtMs) }
+        if (changed.isNotEmpty()) dao.upsert(changed)
+
+        if (listingComplete) {
+            val listed = candidates.mapTo(mutableSetOf()) { it.uri.toString() }
+            val gone =
+                known.keys.filter { uri -> uri !in listed && !skipTracker.isUnderSkipped(uri) }
+            gone.chunked(500).forEach(dao::delete)
+        }
+
+        // Earlier versions listed updates and DLC as games of their own.
+        val addonGames = providerGames.filter { it.fileUri in addonUris }
+        if (addonGames.isNotEmpty()) {
+            addonGames.forEach { game ->
+                game.customCoverPath?.let { path -> runCatching { File(path.substringBefore('?')).delete() } }
+            }
+            retrogradedb.gameDao().delete(addonGames)
+            Timber.i("Moved ${addonGames.size} Switch updates and DLC out of the game list")
+        }
+        return files.filterNot { it.uri.toString() in addonUris }
     }
 
     private fun ensurePartialHashesForAmbiguous(
