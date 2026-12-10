@@ -46,6 +46,7 @@
     <string name="cheats_save">Save code</string>
     <string name="cheats_attribution">Libretro · CC BY-SA 4.0</string>
     <string name="cover_search_igdb">Search IGDB</string>
+    <string name="cover_search_prompt">Search IGDB to find covers for this game.</string>
     <string name="cover_search_online">Search Online</string>
     <string name="cover_online_query">Search images</string>
     <string name="cover_online_hint">Long-press an image to preview and select it. Open an image result first for a larger version.</string>

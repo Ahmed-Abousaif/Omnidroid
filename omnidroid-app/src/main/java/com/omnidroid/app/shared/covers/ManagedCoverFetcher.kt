@@ -32,7 +32,7 @@ class ManagedCoverFetcher
         override suspend fun fetch(): SourceResult {
             val file =
                 CoverUtils
-                    .ensureWithMirror(
+                    .ensureCover(
                         storeProvider(options.context),
                         data.gameId,
                         data.url,

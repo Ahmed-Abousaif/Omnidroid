@@ -37,8 +37,6 @@ import retrofit2.Retrofit
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SettingsSubscreenEntryPoint {
-    fun coverSearcher(): com.omnidroid.metadata.libretrodb.CoverSearcher
-
     fun retrogradeDb(): RetrogradeDatabase
 
     fun biosManager(): BiosManager
@@ -87,7 +85,6 @@ internal fun SettingsSubscreenContent(
                         ),
                     key = key,
                 ),
-                entryPoint.coverSearcher(),
                 modifier,
             )
         }

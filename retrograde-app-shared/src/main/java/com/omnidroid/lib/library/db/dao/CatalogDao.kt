@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.omnidroid.lib.library.db.entity.ArtworkAttempt
 import com.omnidroid.lib.library.db.entity.CatalogLookup
+import com.omnidroid.lib.library.db.entity.CatalogReported
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.GameArtwork
 import com.omnidroid.lib.library.db.entity.GameIdentity
@@ -35,6 +36,19 @@ abstract class CatalogDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun putLookup(lookup: CatalogLookup)
+
+    /** Queues a matched catalog game for its one anonymous report; already-known IDs are kept. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun queueReport(entry: CatalogReported)
+
+    @Query("SELECT catalogId FROM catalog_reported WHERE reportedAt = 0 ORDER BY catalogId LIMIT :limit")
+    abstract suspend fun pendingReports(limit: Int): List<String>
+
+    @Query("UPDATE catalog_reported SET reportedAt = :at WHERE catalogId IN (:ids)")
+    abstract suspend fun markReported(
+        ids: List<String>,
+        at: Long,
+    )
 
     @Query("SELECT * FROM artwork_attempts WHERE url = :url")
     abstract suspend fun attempt(url: String): ArtworkAttempt?

@@ -99,6 +99,155 @@ data class CatalogChanges(
     val changes: List<CatalogResolution> = emptyList(),
 )
 
+/** v2 library item: system, title, optional filename (no path), region code, first-submission flag. */
+@Serializable
+data class CompactItem(
+    val s: String,
+    val t: String,
+    val f: String? = null,
+    val r: String? = null,
+    val n: Int? = null,
+)
+
+@Serializable
+data class CompactBatch(
+    val items: List<CompactItem>,
+)
+
+@Serializable
+data class CompactSearch(
+    val item: CompactItem,
+)
+
+/** v2 result: a match carries `id`/`g` (and cover image `c`); otherwise `st` and `w` seconds. */
+@Serializable
+data class CompactResult(
+    val id: String? = null,
+    val g: String? = null,
+    val p: String? = null,
+    val c: String? = null,
+    val cu: String? = null,
+    val d: String? = null,
+    val st: String? = null,
+    val w: Long? = null,
+) {
+    fun toResolution(
+        key: String,
+        title: String,
+        now: Long = System.currentTimeMillis(),
+    ): CatalogResolution {
+        val retryAt = w?.let { now + it * 1000 }
+        if (id == null || g == null) {
+            val state =
+                when (st) {
+                    "nf" -> "not_found"
+                    "a" -> "ambiguous"
+                    "u" -> "unsupported"
+                    else -> "retry"
+                }
+            return CatalogResolution(key, state, retryAt = retryAt)
+        }
+        val provider = p ?: "igdb"
+        val cover = cu ?: c?.let(CatalogImages::igdbCover)
+        val assets = cover?.let { listOf(CatalogArtwork("cover", it, c.orEmpty(), provider = provider)) }.orEmpty()
+        val match =
+            CatalogGame(
+                catalogId = id,
+                provider = provider,
+                providerGameId = g,
+                title = title,
+                sourceUrl = "",
+                assets = assets,
+                developer = d,
+                fetchedAt = now,
+                matchMethod = "catalog",
+            )
+        return CatalogResolution(key, "matched", match, retryAt = retryAt)
+    }
+}
+
+@Serializable
+data class CompactResponse(
+    val r: List<CompactResult> = emptyList(),
+)
+
+@Serializable
+data class SearchResponse(
+    val st: String = "retry",
+    val w: Long? = null,
+    val match: CatalogGame? = null,
+    val candidates: List<CatalogGame> = emptyList(),
+)
+
+@Serializable
+data class DetailsResponse(
+    val match: CatalogGame,
+    val w: Long? = null,
+)
+
+@Serializable
+data class SeenReport(
+    val ids: List<String>,
+)
+
+@Serializable
+data class CompactChange(
+    val k: String,
+    val id: String,
+    val g: String,
+    val p: String? = null,
+    val covers: List<List<String>> = emptyList(),
+) {
+    fun toResolution(now: Long = System.currentTimeMillis()): CatalogResolution {
+        val provider = p ?: "igdb"
+        val assets =
+            covers.mapNotNull { entry ->
+                val imageId = entry.firstOrNull() ?: return@mapNotNull null
+                val url = CatalogImages.igdbCover(imageId) ?: return@mapNotNull null
+                CatalogArtwork("cover", url, imageId, region = entry.getOrNull(1), provider = provider)
+            }
+        return CatalogResolution(
+            k,
+            "matched",
+            CatalogGame(
+                catalogId = id,
+                provider = provider,
+                providerGameId = g,
+                title = "",
+                sourceUrl = "",
+                assets = assets,
+                fetchedAt = now,
+                matchMethod = "admin_review",
+            ),
+        )
+    }
+}
+
+@Serializable
+data class CompactChanges(
+    val revision: Long,
+    val more: Boolean = false,
+    val c: List<CompactChange> = emptyList(),
+)
+
+object CatalogImages {
+    private val imageId = Regex("[A-Za-z0-9_-]{1,100}")
+
+    /** The cover size the server's catalog records use. */
+    fun igdbCover(id: String): String? =
+        id.takeIf { imageId.matches(it) }?.let { "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/$it.jpg" }
+
+    /** Region label to the compact request code. */
+    fun regionCode(region: String?): String? =
+        when (region) {
+            "North America" -> "na"
+            "Europe" -> "eu"
+            "Japan" -> "jp"
+            "Worldwide" -> "ww"
+            else -> null
+        }
+}
+
 /** Local evidence is retained, but CRC/serial values and filesystem paths are not uploaded. */
 object CatalogKeys {
     private val tags = Regex("\\(([^)]*)\\)|\\[([^]]*)]")

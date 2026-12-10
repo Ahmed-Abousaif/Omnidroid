@@ -2,15 +2,11 @@ package com.omnidroid.app.testing
 
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,23 +22,14 @@ import com.omnidroid.app.mobile.feature.gamemenu.cheats.GameMenuCheatsViewModel
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
 import com.omnidroid.app.shared.cheats.Cheat
 import com.omnidroid.app.shared.cheats.CheatsStore
-import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.entity.Game
-import com.omnidroid.metadata.libretrodb.CoverSearcher
-import com.omnidroid.metadata.libretrodb.db.LibretroDBManager
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** Real Android UI, generated artwork and isolated synthetic metadata rows; no game assets. */
@@ -59,54 +46,19 @@ class ArcaduneInspiredWorkflowTest {
         compose.runOnUiThread { compose.activity.requestedOrientation =
             if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         compose.waitUntil(10_000) { (compose.activity.resources.configuration.orientation == 2) == landscape }
-        val context = compose.activity.applicationContext
-        val manager = LibretroDBManager(context)
-        val searcher = CoverSearcher(manager)
-        val ids = (0..7).map { -915100 - it }
-        try {
-            runBlocking {
-                ids.forEachIndexed { i, id ->
-                    manager.dbInstance.openHelper.writableDatabase.execSQL(
-                        "INSERT OR REPLACE INTO games(id,name,system,rawName,normalizedName,thumbnailPath) VALUES(?,?,?,?,?,?)",
-                        arrayOf<Any>(id, "$prefix $i", "nes", "$prefix $i", "$prefix $i".lowercase(), "Named_Boxarts/$prefix $i.png"),
-                    )
-                }
-                val bitmap = Bitmap.createBitmap(120, 160, Bitmap.Config.ARGB_8888)
-                Canvas(bitmap).apply {
-                    drawColor(Color.rgb(28, 60, 74))
-                    drawText("TEST", 12f, 80f, Paint().apply { color = Color.WHITE; textSize = 28f })
-                }
-                val bytes = ByteArrayOutputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it); it.toByteArray() }
-                bitmap.recycle()
-                val client = OkHttpClient.Builder().addInterceptor { chain ->
-                    Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                        .body(bytes.toResponseBody()).build()
-                }.build()
-                val cache = CoverCacheStore(context, client)
-                searcher.search("nes", prefix).forEach { assertNotNull(cache.ensureGrid(0, it.coverUrl)) }
-            }
-            compose.setContent { AppTheme { CoverSearchDialog(game(), searcher, {}, {}, {}) } }
-            compose.waitUntil(20_000) { compose.onAllNodesWithTag("cover-match-thumbnail", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            val field = compose.onNodeWithTag("cover-match-query").fetchSemanticsNode().boundsInRoot
-            val igdb = compose.onNodeWithTag("cover-search-igdb").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val online = compose.onNodeWithTag("cover-search-online").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val density = compose.activity.resources.displayMetrics.density
-            assertEquals(igdb.width, online.width, 1f)
-            assertEquals(field.left, igdb.left, 1f)
-            assertEquals(field.right, online.right, 1f)
-            assertTrue("Buttons must be adjacent", online.left - igdb.right <= 7 * density)
-            screenshot("covers-${if (landscape) "landscape" else "portrait"}", true)
-            assertTrue("Button gap is ${(igdb.top - field.bottom) / density} dp", igdb.top - field.bottom <= 9 * density)
-            val thumb = compose.onAllNodesWithTag("cover-match-thumbnail", useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
-            assertTrue("Covers remain compact", thumb.width <= 45 * density && thumb.height <= 61 * density)
-            screenshot("covers-${if (landscape) "landscape" else "portrait"}", true)
-            // Verify selecting a candidate opens the existing cover-only/full-match choice.
-            compose.onNodeWithText("$prefix 0").performClick()
-            compose.onNodeWithText(compose.activity.getString(com.omnidroid.R.string.game_match_apply_cover_only)).assertIsDisplayed()
-        } finally {
-            ids.forEach { manager.dbInstance.openHelper.writableDatabase.execSQL("DELETE FROM games WHERE id = ?", arrayOf(it)) }
-            manager.dbInstance.close()
-        }
+        // Covers come only from an explicit online search, so the dialog opens with a prompt.
+        compose.setContent { AppTheme { CoverSearchDialog(game(), {}, {}, {}) } }
+        compose.onNodeWithText(compose.activity.getString(com.omnidroid.R.string.cover_search_prompt)).assertIsDisplayed()
+        val field = compose.onNodeWithTag("cover-match-query").fetchSemanticsNode().boundsInRoot
+        val igdb = compose.onNodeWithTag("cover-search-igdb").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val online = compose.onNodeWithTag("cover-search-online").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val density = compose.activity.resources.displayMetrics.density
+        assertEquals(igdb.width, online.width, 1f)
+        assertEquals(field.left, igdb.left, 1f)
+        assertEquals(field.right, online.right, 1f)
+        assertTrue("Buttons must be adjacent", online.left - igdb.right <= 7 * density)
+        assertTrue("Button gap is ${(igdb.top - field.bottom) / density} dp", igdb.top - field.bottom <= 9 * density)
+        screenshot("covers-${if (landscape) "landscape" else "portrait"}", true)
     }
 
     @Test fun cheatEditorPersistsDisabledCodesAndEnforcesHardcoreUi() {
@@ -156,10 +108,9 @@ class ArcaduneInspiredWorkflowTest {
         }
         val vm = com.omnidroid.app.mobile.feature.covermanager.CoverManagerViewModel(context, database)
         val owner = ViewModelStore().apply { put("covers", vm) }
-        val manager = LibretroDBManager(context)
         try {
             compose.setContent { AppTheme {
-                com.omnidroid.app.mobile.feature.covermanager.CoverManagerScreen(vm, CoverSearcher(manager))
+                com.omnidroid.app.mobile.feature.covermanager.CoverManagerScreen(vm)
             } }
             compose.waitUntil(20_000) { vm.state.value.finished }
             assertEquals(setOf("Fixture missing", "Fixture broken"), vm.state.value.issues.map { it.game.title }.toSet())
@@ -167,7 +118,7 @@ class ArcaduneInspiredWorkflowTest {
             compose.onNodeWithText("Fixture broken").assertIsDisplayed()
             screenshot("cover-manager", false)
         } finally {
-            owner.clear(); database.close(); manager.dbInstance.close()
+            owner.clear(); database.close()
             readable.delete(); broken.delete(); directory.delete()
         }
     }

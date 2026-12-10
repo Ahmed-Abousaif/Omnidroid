@@ -31,6 +31,7 @@ import com.omnidroid.lib.library.db.dao.SwitchContentDao
 import com.omnidroid.lib.library.db.dao.UnrecognizedFileDao
 import com.omnidroid.lib.library.db.entity.ArtworkAttempt
 import com.omnidroid.lib.library.db.entity.CatalogLookup
+import com.omnidroid.lib.library.db.entity.CatalogReported
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.GameArtwork
@@ -53,10 +54,11 @@ import com.omnidroid.lib.library.db.entity.UnrecognizedFile
         CatalogLookup::class,
         GameArtwork::class,
         ArtworkAttempt::class,
+        CatalogReported::class,
         RaGameCache::class,
         SwitchContentFile::class,
     ],
-    version = 21,
+    version = 22,
     exportSchema = true,
 )
 abstract class RetrogradeDatabase : RoomDatabase() {

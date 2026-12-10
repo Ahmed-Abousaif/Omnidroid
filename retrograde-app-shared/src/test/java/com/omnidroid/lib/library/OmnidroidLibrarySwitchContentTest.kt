@@ -180,7 +180,7 @@ class OmnidroidLibrarySwitchContentTest {
             fallbackTitle: String,
             key: MetadataKey?,
             fileSize: Long,
-        ) = GameMetadata(name = fallbackTitle, system = systemId, romName = null, developer = null, thumbnail = null)
+        ) = GameMetadata(name = fallbackTitle, system = systemId, romName = null, developer = null)
 
         override suspend fun resolveArcade(
             setName: String,

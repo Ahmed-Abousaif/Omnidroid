@@ -179,9 +179,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     lateinit var libretroDb: com.omnidroid.metadata.libretrodb.db.LibretroDBManager
 
     @Inject
-    lateinit var coverSearcher: com.omnidroid.metadata.libretrodb.CoverSearcher
-
-    @Inject
     lateinit var sliceInstaller: MetadataSliceInstaller
 
     @Inject
@@ -656,7 +653,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                             coverSearchGame?.let { searched ->
                                 CoverSearchDialog(
                                     searched,
-                                    coverSearcher,
                                     onDismiss = { coverSearchGame = null },
                                     onUpdateCoverOnly = { gameInteractor.onSetCoverUrl(searched, it) },
                                     onFixFullMatch = { gameInteractor.onFixGameMatch(searched, it) },
@@ -832,7 +828,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 retrogradeDb = retrogradeDb,
                 saveSyncSupported = gameInteractor.isSaveSyncSupported(),
                 gamepadConnected = gamepadConnected,
-                coverSearcher = coverSearcher,
                 actions = LibraryGameMenuActions(
                     play = {
                         libraryViewModel.clearSearchQuery()

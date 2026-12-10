@@ -68,7 +68,6 @@ import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.metadata.libretrodb.CoverSearchResult
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -175,9 +174,8 @@ class CoverManagerViewModel(
             }
         if (result is SuccessResult) return null
         if (data is File) return Issue(game, R.string.cover_manager_broken)
-        val sources = game.coverFrontUrl?.let(CoverSearcher::libretroSources).orEmpty()
         val missing =
-            sources.isNotEmpty() && sources.all { CoverUtils.coverCache(context).failure(it)?.state == "missing" }
+            game.coverFrontUrl?.let { CoverUtils.coverCache(context).failure(it)?.state == "missing" } == true
         return Issue(game, if (missing) R.string.cover_manager_missing else R.string.cover_manager_unverified)
     }
 
@@ -262,7 +260,6 @@ class CoverManagerViewModel(
 @Composable
 fun CoverManagerScreen(
     vm: CoverManagerViewModel,
-    coverSearcher: CoverSearcher,
     modifier: Modifier = Modifier,
 ) {
     val state by vm.state.collectAsState()
@@ -345,7 +342,6 @@ fun CoverManagerScreen(
     selected?.let { game ->
         CoverSearchDialog(
             game,
-            coverSearcher,
             onDismiss = {
                 selected = null
                 vm.recheckAsync(game.id)

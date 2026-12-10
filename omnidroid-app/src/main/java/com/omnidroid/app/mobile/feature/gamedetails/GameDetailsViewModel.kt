@@ -176,7 +176,7 @@ class GameDetailsViewModel(
                 val url = game?.coverFrontUrl ?: return@collect
                 if (url.isBlank()) return@collect
                 runCatching {
-                    CoverUtils.ensureWithMirror(
+                    CoverUtils.ensureCover(
                         CoverUtils.coverCache(appContext),
                         game.id,
                         url,

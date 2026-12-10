@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.omnidroid.app.mobile.feature.main.mergeOnlineCoverResults
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
@@ -18,10 +17,11 @@ import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.catalog.CatalogArtwork
 import com.omnidroid.lib.library.metadata.catalog.CatalogGame
 import com.omnidroid.lib.library.metadata.catalog.CatalogKeys
-import com.omnidroid.lib.library.metadata.catalog.CatalogResolution
-import com.omnidroid.lib.library.metadata.catalog.CatalogResponse
+import com.omnidroid.lib.library.metadata.catalog.CompactResponse
+import com.omnidroid.lib.library.metadata.catalog.CompactResult
+import com.omnidroid.lib.library.metadata.catalog.DetailsResponse
+import com.omnidroid.lib.library.metadata.catalog.SearchResponse
 import com.omnidroid.lib.library.scan.MetadataKey
-import com.omnidroid.metadata.libretrodb.CoverSearchResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -146,8 +146,6 @@ class ManualOnlineMatchTest {
                     keyType = null,
                     keyValue = null,
                     matchMethod = "filename",
-                    libretroUrl = null,
-                    thumbnailIndexed = false,
                     updatedAt = 1L,
                     fileSize = 4096L,
                     fileLastModified = 1L,
@@ -155,27 +153,6 @@ class ManualOnlineMatchTest {
             )
             game
         }
-
-    @Test
-    fun mergeOnlineCoverResultsPlacesOnlineAtTop() {
-        val local =
-            listOf(
-                CoverSearchResult("Local A", "https://thumbnails.libretro.com/a.png", 90),
-                CoverSearchResult("Local B", "https://thumbnails.libretro.com/b.png", 80),
-            )
-        val online =
-            listOf(
-                CoverSearchResult("IGDB 1", igdbCoverUrl, 100),
-                CoverSearchResult("Local A Online", "https://thumbnails.libretro.com/a.png", 0),
-            )
-
-        val merged = mergeOnlineCoverResults(local, online)
-        assertEquals(
-            listOf(igdbCoverUrl, "https://thumbnails.libretro.com/a.png", "https://thumbnails.libretro.com/b.png"),
-            merged.map { it.coverUrl },
-        )
-        assertEquals("IGDB 1", merged.first().title)
-    }
 
     @Test
     fun fullOnlineMatchPersistsAndHydratesLikeServerIgdbMatch() =
@@ -220,6 +197,7 @@ class ManualOnlineMatchTest {
                                     provider = "igdb",
                                 ),
                     )
+                val catalogId = "0b9e3c1a-7d2f-4e8b-9a61-3f5c2d4e6a7b"
                 val paths = mutableListOf<String>()
                 val apiClient =
                     OkHttpClient
@@ -227,37 +205,22 @@ class ManualOnlineMatchTest {
                         .addInterceptor { chain ->
                             val path = chain.request().url.encodedPath
                             paths += path
-                            val key = CatalogKeys.lookup("snes", "Chrono Trigger")
                             val payload =
                                 when (path) {
-                                    "/api/metadata/search" ->
-                                        CatalogResponse(
-                                            results =
-                                                listOf(
-                                                    CatalogResolution(
-                                                        key = key,
-                                                        state = "ambiguous",
-                                                        candidates = listOf(searchMatch),
-                                                    ),
-                                                ),
+                                    "/api/v2/metadata/search" ->
+                                        json.encodeToString(SearchResponse(st = "ambiguous", candidates = listOf(searchMatch)))
+                                    "/api/v2/metadata/resolve" ->
+                                        json.encodeToString(
+                                            CompactResponse(listOf(CompactResult(id = catalogId, g = "101", c = "co_chrono", d = "Square"))),
                                         )
-                                    "/api/metadata/resolve" ->
-                                        CatalogResponse(
-                                            results =
-                                                listOf(
-                                                    CatalogResolution(
-                                                        key = key,
-                                                        state = "matched",
-                                                        match = hydratedMatch,
-                                                    ),
-                                                ),
-                                        )
+                                    "/api/v2/metadata/game/$catalogId" ->
+                                        json.encodeToString(DetailsResponse(hydratedMatch.copy(catalogId = catalogId)))
                                     else -> error("Unexpected endpoint: $path")
                                 }
                             response(
                                 chain.request().url.toString(),
                                 200,
-                                json.encodeToString(payload).toByteArray(Charsets.UTF_8),
+                                payload.toByteArray(Charsets.UTF_8),
                                 "application/json",
                             )
                         }.build()
@@ -312,7 +275,10 @@ class ManualOnlineMatchTest {
                 assertEquals(callsBeforeDetails, paths.size)
                 assertEquals("A time-travel RPG classic.", details.description)
                 assertEquals(igdbBgUrl, details.artwork("background", null)?.url)
-                assertEquals(listOf("/api/metadata/search", "/api/metadata/resolve"), paths)
+                assertEquals(
+                    listOf("/api/v2/metadata/search", "/api/v2/metadata/resolve", "/api/v2/metadata/game/$catalogId"),
+                    paths,
+                )
             } finally {
                 db.close()
             }
@@ -360,7 +326,7 @@ class ManualOnlineMatchTest {
                             response(
                                 chain.request().url.toString(),
                                 200,
-                                json.encodeToString(CatalogResponse()).toByteArray(Charsets.UTF_8),
+                                json.encodeToString(CompactResponse()).toByteArray(Charsets.UTF_8),
                                 "application/json",
                             )
                         }.build()
@@ -411,11 +377,11 @@ class ManualOnlineMatchTest {
                 assertEquals(igdbBgUrl, details.artwork("background", null)?.url)
                 assertEquals(0, resolveCalls.size)
 
-                // Switching back to a non-catalog (local libretro) cover clears IGDB artwork provenance.
+                // Switching to a cover without a catalog match clears IGDB artwork provenance.
                 repository.applyManualMatch(
                     game = saved,
                     newTitle = null,
-                    newCoverUrl = "https://thumbnails.libretro.com/snes/Named_Boxarts/Example.png",
+                    newCoverUrl = "https://images.igdb.com/igdb/image/upload/t_cover_big/co_other.jpg",
                     catalogMatch = null,
                 )
                 assertNull(db.catalogDao().artwork(1))

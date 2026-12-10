@@ -4,19 +4,19 @@ import android.content.Context
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.CoverUtils
 import com.omnidroid.app.shared.covers.CustomCoverManager
-import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.CatalogLookup
+import com.omnidroid.lib.library.db.entity.CatalogReported
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.GameArtwork
 import com.omnidroid.lib.library.db.entity.GameIdentity
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.catalog.CatalogGame
-import com.omnidroid.lib.library.metadata.catalog.CatalogIdentity
+import com.omnidroid.lib.library.metadata.catalog.CatalogImages
 import com.omnidroid.lib.library.metadata.catalog.CatalogKeys
 import com.omnidroid.lib.library.metadata.catalog.CatalogResolution
+import com.omnidroid.lib.library.metadata.catalog.CompactItem
 import com.omnidroid.metadata.libretrodb.CoverSearchResult
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -58,21 +58,21 @@ class MetadataRepository
             try {
                 repeat(5) {
                     val changes = client.changes(settings.catalogRevision)
-                    for (change in changes.changes) {
+                    for (change in changes.c) {
                         // Retain corrections even before a ROM is imported, so an older offline
                         // seed cannot later resurrect the superseded provider association.
                         dao.putLookup(
                             CatalogLookup(
-                                change.key,
+                                change.k,
                                 "matched",
-                                client.json.encodeToString(change),
+                                client.json.encodeToString(change.toResolution()),
                                 0,
                                 System.currentTimeMillis(),
                             ),
                         )
                     }
                     settings.catalogRevision = changes.revision
-                    if (!changes.hasMore) return
+                    if (!changes.more) return
                 }
             } catch (
                 cancelled: CancellationException,
@@ -80,6 +80,26 @@ class MetadataRepository
                 throw cancelled
             } catch (_: Exception) {
                 // Permanent local matches remain valid without the service.
+            }
+        }
+
+        /**
+         * Reports each matched catalog game once per install to the anonymous unique-install
+         * counter. Only catalog IDs are sent; an ID is marked reported once the server accepts it.
+         */
+        suspend fun reportSeen() {
+            if (!settings.configured) return
+            repeat(20) {
+                val ids = dao.pendingReports(500)
+                if (ids.isEmpty()) return
+                try {
+                    client.seen(ids)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    return
+                }
+                dao.markReported(ids, System.currentTimeMillis())
             }
         }
 
@@ -132,14 +152,6 @@ class MetadataRepository
                     keyType = null,
                     keyValue = null,
                     matchMethod = if (game.isManualMatch) "manual" else described?.matchMethod ?: "filename",
-                    libretroUrl =
-                        described?.thumbnail
-                            ?: game.coverFrontUrl?.takeIf { CoverSearcher.libretroMirrorUrl(it) != null }
-                            ?: CoverSearcher.computeCoverUrl(
-                                GameSystem.findById(game.systemId),
-                                title,
-                            ),
-                    thumbnailIndexed = described?.thumbnailIndexed ?: false,
                     updatedAt = System.currentTimeMillis(),
                     fileSize = game.fileSize,
                     fileLastModified = game.fileLastModified,
@@ -172,7 +184,7 @@ class MetadataRepository
             return value
         }
 
-        /** Local artwork is always attempted before an online catalog lookup. */
+        /** Saved, bundled and corrected matches apply locally; only unknown games reach the service. */
         suspend fun enrich(games: List<Game>): Boolean {
             var retry = false
             val pending = ArrayList<Pair<Game, GameIdentity>>()
@@ -185,17 +197,6 @@ class MetadataRepository
                     continue
                 }
                 val identity = identity(game)
-                val localUrl = identity.libretroUrl
-                if (localUrl != null) {
-                    when (resolveLibretroArtwork(game, identity, localUrl)) {
-                        LibretroOutcome.APPLIED -> continue
-                        LibretroOutcome.DEFERRED -> {
-                            retry = true
-                            continue
-                        }
-                        LibretroOutcome.MISSING -> Unit
-                    }
-                }
                 val cached = lookup(identity)
                 val result = decode(cached)
                 if (result?.state == "matched") {
@@ -206,127 +207,135 @@ class MetadataRepository
                     retry = true
                 }
             }
-            for (chunk in pending.chunked(10)) {
+            for (chunk in pending.chunked(BATCH_SIZE)) {
                 if (!settings.configured) break
                 // One device batch lock also coalesces background/visible/detail lookups.
                 locks.getOrPut("batch") { Mutex() }.withLock {
+                    val now = System.currentTimeMillis()
+                    val firstKeys = HashSet<String>()
                     val due =
-                        chunk.filter { (_, id) ->
+                        chunk.mapNotNull { (game, id) ->
                             val row = dao.lookup(id.lookupKey)
-                            row == null || (row.state != "matched" && row.retryAt <= System.currentTimeMillis())
+                            if (row == null || (row.state != "matched" && row.retryAt <= now)) {
+                                // A name counts once per install: only the first submission is flagged.
+                                Triple(game, id, row == null && firstKeys.add(id.lookupKey))
+                            } else {
+                                null
+                            }
                         }
                     if (due.isEmpty()) return@withLock
                     // Preserve each ROM name even when several entries share a lookup key.
-                    // The server coalesces provider searches and counts the game once per request.
-                    val identities = due.map { (game, identity) -> identity.request().fromDevice(game) }
-                    val results = fetch(identities)
+                    val requests = due.map { (game, identity, first) -> LookupRequest(identity.lookupKey, identity.title, item(game, identity, first)) }
+                    val results = fetch(requests)
                     if (results.any { it.state == "retry" }) retry = true
                     for ((game, identity) in due) {
-                        results.find { it.key == identity.lookupKey }?.match?.let {
-                            apply(
-                                game,
-                                identity,
-                                it,
-                            )
-                        }
+                        results.find { it.key == identity.lookupKey }?.match?.let { apply(game, identity, it) }
                     }
                 }
             }
             return retry
         }
 
-        private enum class LibretroOutcome { APPLIED, DEFERRED, MISSING }
+        private class LookupRequest(
+            val key: String,
+            val title: String,
+            val item: CompactItem,
+        )
 
-        private suspend fun resolveLibretroArtwork(
-            game: Game,
+        /** Compact v2 item: no lookup key, no duplicate titles, filename without any folder path. */
+        private fun item(
+            game: Game?,
             identity: GameIdentity,
-            localUrl: String,
-        ): LibretroOutcome {
-            val resolved = CoverUtils.ensureWithMirror(cache, game.id, localUrl, CoverCacheStore.Tier.GRID)
-            if (resolved != null) {
-                val (source, _) = resolved
-                val artwork = dao.artwork(game.id)
-                if (game.coverFrontUrl != source ||
-                    artwork?.source != "libretro" ||
-                    artwork.sourceUrl != source ||
-                    artwork.identityKey != identity.identityKey
-                ) {
-                    dao.applyArtwork(GameArtwork(game.id, identity.identityKey, "libretro", source))
-                }
-                return LibretroOutcome.APPLIED
-            }
-            // Always try the official GitHub mirror first; only a definitive miss there (or on the
-            // primary URL when no mirror applies) permits falling back to IGDB.
-            val terminalSource = CoverSearcher.libretroSources(localUrl).last()
-            return if (cache.failure(terminalSource)?.state == "missing") {
-                LibretroOutcome.MISSING
-            } else {
-                LibretroOutcome.DEFERRED
-            }
-        }
+            first: Boolean,
+            title: String = identity.title,
+        ) = CompactItem(
+            s = identity.system,
+            t = title.take(MAX_TITLE),
+            f =
+                game
+                    ?.fileName
+                    ?.substringAfterLast('/')
+                    ?.substringAfterLast('\\')
+                    ?.take(512)
+                    ?.takeIf { it.isNotBlank() },
+            r = CatalogImages.regionCode(identity.region),
+            n = if (first) 1 else null,
+        )
 
-        private fun CatalogIdentity.fromDevice(game: Game): CatalogIdentity =
-            copy(
-                deviceName =
-                    game.fileName
-                        .substringAfterLast('/')
-                        .substringAfterLast('\\')
-                        .take(512)
-                        .takeIf { it.isNotBlank() },
-                deviceTitle = game.title.take(512).takeIf { it.isNotBlank() },
-            )
-
-        private suspend fun fetch(identities: List<CatalogIdentity>): List<CatalogResolution> {
+        private suspend fun fetch(requests: List<LookupRequest>): List<CatalogResolution> {
+            val now = System.currentTimeMillis()
             val results =
                 try {
-                    client.resolve(identities).results
+                    val response = client.resolve(requests.map { it.item }).r
+                    requests.mapIndexed { index, request ->
+                        response.getOrNull(index)?.toResolution(request.key, request.title, now)
+                            ?: CatalogResolution(request.key, "retry", retryAt = now + 60_000)
+                    }
                 } catch (
                     cancelled: CancellationException,
                 ) {
                     throw cancelled
                 } catch (error: Exception) {
-                    val retryAt = (error as? CatalogUnavailable)?.retryAt ?: System.currentTimeMillis() + 60_000
+                    val retryAt = (error as? CatalogUnavailable)?.retryAt ?: now + 60_000
                     Timber.d("Metadata lookup deferred")
-                    identities.map { CatalogResolution(it.key, "retry", retryAt = retryAt) }
+                    requests.map { CatalogResolution(it.key, "retry", retryAt = retryAt) }
                 }
-            for (identity in identities) {
-                val result =
-                    results.find { it.key == identity.key }
-                        ?: CatalogResolution(identity.key, "retry", retryAt = System.currentTimeMillis() + 60_000)
-                val previous = decode(dao.lookup(identity.key))
-                // A transient details refresh cannot erase a permanent provider association.
-                val retained =
-                    if (result.state != "matched" &&
-                        previous?.state == "matched"
-                    ) {
-                        previous.copy(retryAt = result.retryAt)
-                    } else {
-                        result
-                    }
-                val retryAt =
-                    retained.retryAt
-                        ?: if (retained.state == "matched") 0 else System.currentTimeMillis() + 14 * 86_400_000L
-                val assetRetry =
-                    if (retained.state == "matched" &&
-                        retained.match?.assets?.none { it.kind == "cover" } == true
-                    ) {
-                        System.currentTimeMillis() +
-                            14 * 86_400_000L
-                    } else {
-                        0
-                    }
-                dao.putLookup(
-                    CatalogLookup(
-                        identity.key,
-                        retained.state,
-                        client.json.encodeToString(retained),
-                        retryAt,
-                        System.currentTimeMillis(),
-                        assetRetry,
-                    ),
-                )
-            }
+            for (result in results.distinctBy { it.key }) store(result)
             return results
+        }
+
+        private suspend fun store(result: CatalogResolution) {
+            val previous = decode(dao.lookup(result.key))
+            // A transient failure cannot erase a permanent provider association.
+            val retained =
+                if (result.state != "matched" &&
+                    previous?.state == "matched"
+                ) {
+                    previous.copy(retryAt = result.retryAt)
+                } else {
+                    result
+                }
+            val retryAt =
+                retained.retryAt
+                    ?: if (retained.state == "matched") 0 else System.currentTimeMillis() + 14 * 86_400_000L
+            val assetRetry =
+                if (retained.state == "matched" &&
+                    retained.match?.assets?.none { it.kind == "cover" } == true
+                ) {
+                    System.currentTimeMillis() +
+                        14 * 86_400_000L
+                } else {
+                    0
+                }
+            dao.putLookup(
+                CatalogLookup(
+                    result.key,
+                    retained.state,
+                    client.json.encodeToString(retained),
+                    retryAt,
+                    System.currentTimeMillis(),
+                    assetRetry,
+                ),
+            )
+        }
+
+        /** Replaces a stored match with a fuller record (details or refreshed artwork). */
+        private suspend fun saveMatch(
+            key: String,
+            match: CatalogGame,
+            retryAt: Long = 0,
+        ) {
+            val current = dao.lookup(key)
+            dao.putLookup(
+                CatalogLookup(
+                    key,
+                    "matched",
+                    client.json.encodeToString(CatalogResolution(key, "matched", match)),
+                    retryAt,
+                    System.currentTimeMillis(),
+                    current?.assetRetryAt ?: 0,
+                ),
+            )
         }
 
         private suspend fun apply(
@@ -334,6 +343,8 @@ class MetadataRepository
             identity: GameIdentity,
             match: CatalogGame,
         ) {
+            // Counted once per install, whatever supplied the match.
+            match.catalogId?.let { dao.queueReport(CatalogReported(it)) }
             val artwork = match.artwork("cover", identity.region)
             if (artwork == null) {
                 refreshArtwork(game, identity, match)
@@ -363,10 +374,17 @@ class MetadataRepository
                 if (current.assetRetryAt > System.currentTimeMillis()) return@withLock
                 // A failed/unchanged asset refresh does not start a loop across duplicate ROMs.
                 dao.putLookup(current.copy(assetRetryAt = now + 7 * 86_400_000L))
+                // Refresh by catalog ID: no names are sent again.
+                val catalogId = match.catalogId ?: return@withLock
                 val refreshed =
-                    fetch(listOf(identity.request().fromDevice(game).copy(refreshAssets = true)))
-                        .firstOrNull()
-                        ?.match ?: return@withLock
+                    try {
+                        client.details(catalogId, refresh = true)?.match
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    } ?: return@withLock
+                saveMatch(identity.lookupKey, refreshed)
                 val replacement = refreshed.artwork("cover", identity.region)
                 val previous = match.artwork("cover", identity.region)
                 val updated = dao.lookup(identity.lookupKey)
@@ -379,34 +397,43 @@ class MetadataRepository
             val id = identity(game)
             return locks.getOrPut("batch") { Mutex() }.withLock {
                 val cached = lookup(id)
-                val stored = decode(cached)?.match
-                if (stored?.detailsComplete == true ||
-                    (cached != null && cached.retryAt > System.currentTimeMillis())
-                ) {
+                var stored = decode(cached)?.match
+                val now = System.currentTimeMillis()
+                if (stored?.detailsComplete == true || (cached != null && cached.retryAt > now)) {
                     return@withLock stored
                 }
-                val request =
-                    if (game.isManualMatch && stored != null) {
-                        id.request(details = true).fromDevice(game).copy(
-                            title = CatalogKeys.cleanTitle(stored.title),
-                            alternateTitle = null,
-                        )
-                    } else {
-                        id.request(details = true).fromDevice(game)
-                    }
-                fetch(listOf(request))
-                decode(dao.lookup(id.lookupKey))?.match?.also { match ->
-                    match.developer?.takeIf { it.isNotBlank() }?.let { developer ->
-                        if (game.isManualMatch) {
-                            val latest = database.gameDao().selectById(game.id)
-                            if (latest != null && latest.developer.isNullOrBlank()) {
-                                database.gameDao().update(latest.copy(developer = developer))
-                            }
-                        } else {
-                            dao.fillDeveloper(game.id, id.identityKey, developer)
+                if (stored == null) {
+                    if (!settings.configured) return@withLock null
+                    fetch(listOf(LookupRequest(id.lookupKey, id.title, item(game, id, cached == null))))
+                    stored = decode(dao.lookup(id.lookupKey))?.match ?: return@withLock null
+                }
+                // Details are requested by catalog ID alone and are HTTP-cacheable.
+                val catalogId = stored.catalogId ?: return@withLock stored
+                val response =
+                    try {
+                        client.details(catalogId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    } ?: return@withLock stored
+                val full = response.match
+                saveMatch(
+                    id.lookupKey,
+                    full,
+                    if (full.detailsComplete) 0 else now + (response.w ?: 60) * 1000,
+                )
+                full.developer?.takeIf { it.isNotBlank() }?.let { developer ->
+                    if (game.isManualMatch) {
+                        val latest = database.gameDao().selectById(game.id)
+                        if (latest != null && latest.developer.isNullOrBlank()) {
+                            database.gameDao().update(latest.copy(developer = developer))
                         }
+                    } else {
+                        dao.fillDeveloper(game.id, id.identityKey, developer)
                     }
                 }
+                full
             }
         }
 
@@ -487,6 +514,7 @@ class MetadataRepository
                         },
                 ),
             )
+            match.catalogId?.let { dao.queueReport(CatalogReported(it)) }
             val artworkProvider =
                 match.artwork("cover", identity.region)?.provider ?: match.provider
             dao.putManualArtwork(
@@ -505,18 +533,19 @@ class MetadataRepository
             catalogMatch: CatalogGame,
         ): CatalogGame? =
             try {
-                val request =
-                    identity.request(details = true).fromDevice(game).copy(
-                        key = CatalogKeys.lookup(identity.system, catalogMatch.title),
-                        title = CatalogKeys.cleanTitle(catalogMatch.title),
-                        alternateTitle = null,
-                    )
                 val match =
-                    client
-                        .resolve(listOf(request))
-                        .results
-                        .firstOrNull { it.state == "matched" }
-                        ?.match
+                    catalogMatch.catalogId?.let { client.details(it)?.match }
+                        ?: run {
+                            val title = CatalogKeys.cleanTitle(catalogMatch.title)
+                            val resolved =
+                                client
+                                    .resolve(listOf(item(null, identity, false, title)))
+                                    .r
+                                    .firstOrNull()
+                                    ?.toResolution(CatalogKeys.lookup(identity.system, title), catalogMatch.title)
+                                    ?.match
+                            resolved?.catalogId?.let { client.details(it)?.match } ?: resolved
+                        }
                 match?.takeIf {
                     catalogMatch.providerGameId.isBlank() ||
                         it.providerGameId.isBlank() ||
@@ -534,39 +563,39 @@ class MetadataRepository
             query: String,
         ): List<CoverSearchResult> {
             val id = identity(game)
-            val request =
-                id.request().fromDevice(game).copy(
-                    key = CatalogKeys.lookup(game.systemId, query),
-                    title = CatalogKeys.cleanTitle(query),
-                    alternateTitle = null,
-                )
-            val existing = dao.lookup(request.key)
+            val key = CatalogKeys.lookup(game.systemId, query)
+            val existing = dao.lookup(key)
             val resolution =
                 if (existing != null &&
                     (existing.state == "matched" || existing.retryAt > System.currentTimeMillis())
                 ) {
                     decode(existing)
                 } else {
-                    val result = client.search(request).results.firstOrNull()
-                    if (result !=
-                        null
-                    ) {
-                        dao.putLookup(
-                            CatalogLookup(
-                                request.key,
-                                result.state,
-                                client.json.encodeToString(result),
-                                result.retryAt ?: if (result.state ==
-                                    "matched"
-                                ) {
-                                    0
-                                } else {
-                                    System.currentTimeMillis() + 7 * 86_400_000L
-                                },
-                                System.currentTimeMillis(),
+                    val response =
+                        client.search(
+                            CompactItem(
+                                s = game.systemId,
+                                t = CatalogKeys.cleanTitle(query).take(MAX_TITLE),
+                                r = CatalogImages.regionCode(id.region),
                             ),
                         )
-                    }
+                    val result =
+                        CatalogResolution(
+                            key,
+                            response.st,
+                            response.match,
+                            response.candidates,
+                            response.w?.let { System.currentTimeMillis() + it * 1000 },
+                        )
+                    dao.putLookup(
+                        CatalogLookup(
+                            key,
+                            result.state,
+                            client.json.encodeToString(result),
+                            result.retryAt ?: if (result.state == "matched") 0 else System.currentTimeMillis() + 7 * 86_400_000L,
+                            System.currentTimeMillis(),
+                        ),
+                    )
                     result
                 }
             return (listOfNotNull(resolution?.match) + resolution?.candidates.orEmpty())
@@ -590,6 +619,10 @@ class MetadataRepository
         }
 
         companion object {
+            /** Items per v2 resolve request (the server accepts up to 50). */
+            const val BATCH_SIZE = 50
+            private const val MAX_TITLE = 200
+
             fun get(context: Context): MetadataRepository =
                 EntryPointAccessors
                     .fromApplication(
