@@ -23,25 +23,36 @@ internal fun rememberGameTouchInput(
         onDispose { router.cancel()?.let { forwardTouch(retroView, retroBounds, it) } }
     }
     return remember(router) {
-        { pointers -> router.update(pointers).forEach { forwardTouch(retroView, retroBounds, it) } }
+        { pointers ->
+            val events = router.update(pointers)
+            for (index in events.indices) forwardTouch(retroView, retroBounds, events[index])
+        }
     }
 }
 
-private fun forwardTouch(retroView: IRetroGameView, bounds: Rect, event: StylusPointerRouter.Event) {
+private fun forwardTouch(
+    retroView: IRetroGameView,
+    bounds: Rect,
+    event: StylusPointerRouter.Event,
+) {
     val view = retroView.asView()
     if (view.width <= 0 || view.height <= 0 || bounds.width <= 0f || bounds.height <= 0f) return
-    val action = when (event.action) {
-        StylusPointerRouter.Action.DOWN -> MotionEvent.ACTION_DOWN
-        StylusPointerRouter.Action.MOVE -> MotionEvent.ACTION_MOVE
-        StylusPointerRouter.Action.UP -> MotionEvent.ACTION_UP
-    }
+    val action =
+        when (event.action) {
+            StylusPointerRouter.Action.DOWN -> MotionEvent.ACTION_DOWN
+            StylusPointerRouter.Action.MOVE -> MotionEvent.ACTION_MOVE
+            StylusPointerRouter.Action.UP -> MotionEvent.ACTION_UP
+        }
     val now = SystemClock.uptimeMillis()
-    val motion = MotionEvent.obtain(
-        now, now, action,
-        (event.position.x - bounds.left) * view.width / bounds.width,
-        (event.position.y - bounds.top) * view.height / bounds.height,
-        0,
-    )
+    val motion =
+        MotionEvent.obtain(
+            now,
+            now,
+            action,
+            (event.position.x - bounds.left) * view.width / bounds.width,
+            (event.position.y - bounds.top) * view.height / bounds.height,
+            0,
+        )
     try {
         retroView.onTouchEvent(motion)
     } finally {
