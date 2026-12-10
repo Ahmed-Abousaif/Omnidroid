@@ -12,17 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.input.GamePadBindingActivity
 import com.omnidroid.app.mobile.feature.input.GamePadShortcutBindingActivity
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
+import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
+import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.shared.input.InputBindingUpdater
+import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.InputKey
 import com.omnidroid.app.shared.input.ShortcutBindingUpdater
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
@@ -88,6 +88,15 @@ private fun DeviceBindingCategory(
     val customizableKeys = device.getOmnidroidInputDevice().getCustomizableKeys()
 
     OmnidroidSettingsGroup(title = { Text(text = device.name) }) {
+        OmnidroidSettingsSwitch(
+            state =
+                booleanPreferenceState(
+                    key = InputDeviceManager.computeMatchButtonLabelsPreference(device),
+                    default = false,
+                ),
+            titleRes = R.string.settings_gamepad_title_match_labels,
+            subtitleRes = R.string.settings_gamepad_description_match_labels,
+        )
         customizableKeys.forEach { retroKey ->
             val inputKey = bindings.keys[retroKey] ?: InputKey(KeyEvent.KEYCODE_UNKNOWN)
 

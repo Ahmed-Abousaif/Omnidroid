@@ -362,9 +362,7 @@ class GameViewModelTouchControls(
     fun isMenuPressed(): Flow<Boolean> = menuPressed
 
     private fun handleVirtualInputButton(event: InputEvent.Button) {
-        if (systemId in setOf(SystemID.MSX, SystemID.MSX2) &&
-            event.pressed
-        ) {
+        if (event.pressed && systemId in MSX_SYSTEMS) {
             retroGameView.retroGameView?.setControllerType(0, 257)
         }
         val action = if (event.pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
@@ -418,6 +416,7 @@ class GameViewModelTouchControls(
 
     companion object {
         const val MENU_LOADING_ANIMATION_MILLIS = 500
+        private val MSX_SYSTEMS = setOf(SystemID.MSX, SystemID.MSX2)
         private const val DEFAULT_PAD_OPACITY = 1f
     }
 }

@@ -173,6 +173,12 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     .collectAsState(emptyList())
                     .value
                     .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+            val enabledGamepads =
+                remember { inputDeviceManager.getEnabledInputsObservable() }
+                    .collectAsState(emptyList())
+                    .value
+                    .filter { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+                    .distinctBy { it.descriptor }
             val raSessionState by hardcorePolicy.sessionState.collectAsState()
             val raActiveGame by raCoordinator.engine.activeGame.collectAsState()
             val raSummary by raCoordinator.engine.activeSummary.collectAsState()
@@ -241,6 +247,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                             raResolution?.supported == true,
                                     hardcoreActive = hardcoreActive,
                                     raSummarySubtitle = raSummaryText,
+                                    gamepads = enabledGamepads,
                                 )
                             }
                             composable(GameMenuRoute.ON_SCREEN_SHORTCUTS) {

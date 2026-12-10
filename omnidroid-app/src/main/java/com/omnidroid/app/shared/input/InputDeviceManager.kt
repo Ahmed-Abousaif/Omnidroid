@@ -16,6 +16,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -46,6 +47,42 @@ class InputDeviceManager(
             }
             .map { bindings -> { bindings[it] ?: mapOf() } }
     }
+
+    /**
+     * Everything a running game needs to route one enabled controller, in port order. One
+     * subscription instead of separate bindings, shortcuts and port flows, each of which registered
+     * its own InputDeviceListener and re-read the same preferences.
+     */
+    data class GamepadProfile(
+        val device: InputDevice,
+        val bindings: Map<InputKey, RetroKey>,
+        val shortcuts: List<GameShortcut>,
+        val matchButtonLabels: Boolean,
+    )
+
+    fun getGamepadProfilesObservable(): Flow<List<GamepadProfile>> =
+        getEnabledInputsObservable()
+            .flatMapLatest { devices ->
+                if (devices.isEmpty()) return@flatMapLatest flowOf(emptyList())
+                val profiles =
+                    devices.map { device ->
+                        combine(
+                            getBindingsFlow(device),
+                            getShortcutBindingsFlow(device),
+                            getMatchButtonLabelsFlow(device),
+                        ) { bindings, shortcuts, matchLabels ->
+                            GamepadProfile(device, bindings, shortcuts, matchLabels)
+                        }
+                    }
+                combine(profiles) { it.toList() }
+            }.distinctUntilChanged()
+
+    /** Whether this controller's face buttons follow their printed labels on Nintendo systems. */
+    fun getMatchButtonLabelsFlow(inputDevice: InputDevice): Flow<Boolean> =
+        flowSharedPreferences
+            .getBoolean(computeMatchButtonLabelsPreference(inputDevice), false)
+            .asFlow()
+            .flowOn(Dispatchers.IO)
 
     fun getGameShortcutsObservable(): Flow<Map<InputDevice, List<GameShortcut>>> {
         return getEnabledInputsObservable()
@@ -188,9 +225,10 @@ class InputDeviceManager(
         withContext(Dispatchers.IO) {
             val bindingsKey = computeKeyBindingGamePadPreference(inputDevice)
             val shortcutsPrefix = "${bindingsKey}_shortcut_"
+            val labelsKey = computeMatchButtonLabelsPreference(inputDevice)
             sharedPreferences.edit(commit = true) {
                 sharedPreferences.all.keys
-                    .filter { it == bindingsKey || it.startsWith(shortcutsPrefix) }
+                    .filter { it == bindingsKey || it == labelsKey || it.startsWith(shortcutsPrefix) }
                     .forEach { remove(it) }
             }
         }
@@ -199,7 +237,10 @@ class InputDeviceManager(
         withContext(Dispatchers.IO) {
             sharedPreferences.edit(commit = true) {
                 sharedPreferences.all.keys
-                    .filter { it.startsWith(GAME_PAD_BINDING_PREFERENCE_BASE_KEY) }
+                    .filter {
+                        it.startsWith(GAME_PAD_BINDING_PREFERENCE_BASE_KEY) ||
+                            it.startsWith(MATCH_BUTTON_LABELS_PREFERENCE_BASE_KEY)
+                    }
                     .forEach { remove(it) }
             }
         }
@@ -225,7 +266,13 @@ class InputDeviceManager(
         return result
             .onSubscription { inputManager.registerInputDeviceListener(listener, null) }
             .onCompletion { inputManager.unregisterInputDeviceListener(listener) }
+            // Some controllers report "changed" for battery or LED updates, and each report hands out
+            // new InputDevice objects. Re-emitting those restarted every downstream flow, dropping
+            // held buttons mid-game, so only a different set of controllers counts as a change.
+            .distinctUntilChanged { old, new -> old.identities() == new.identities() }
     }
+
+    private fun List<InputDevice>.identities() = map { Triple(it.id, it.descriptor, it.sources) }
 
     fun getDistinctGamePadsObservable(): Flow<List<InputDevice>> {
         return getGamePadsObservable()
@@ -287,6 +334,7 @@ class InputDeviceManager(
         /** Stored instead of a combo when the user clears a shortcut. */
         private const val SHORTCUT_CLEARED = "cleared"
         private const val GAME_PAD_ENABLED_PREFERENCE_BASE_KEY = "pref_key_gamepad_enabled"
+        private const val MATCH_BUTTON_LABELS_PREFERENCE_BASE_KEY = "pref_key_gamepad_match_labels"
 
         private val bindingsMapSerializer = MapSerializer(InputKey.serializer(), RetroKey.serializer())
         private val bindingsComboSerializer = PairSerializer(InputKey.serializer(), InputKey.serializer())
@@ -307,6 +355,9 @@ class InputDeviceManager(
             inputDevice: InputDevice,
             type: GameShortcutType,
         ) = "${GAME_PAD_BINDING_PREFERENCE_BASE_KEY}_${getSharedPreferencesId(inputDevice)}_shortcut_$type."
+
+        fun computeMatchButtonLabelsPreference(inputDevice: InputDevice) =
+            "${MATCH_BUTTON_LABELS_PREFERENCE_BASE_KEY}_${getSharedPreferencesId(inputDevice)}"
 
         fun computeKeyBindingGamePadPreference(inputDevice: InputDevice) =
             "${GAME_PAD_BINDING_PREFERENCE_BASE_KEY}_${getSharedPreferencesId(inputDevice)}"
