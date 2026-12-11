@@ -36,12 +36,21 @@ class GitHubAppUpdater(
 
     private var pendingRelease: ParsedGitHubRelease? = null
 
+    /** True while [installApk] copies the APK into a new session, before its id is recorded. */
+    @Volatile
+    private var sessionStarting = false
+
     override val state: StateFlow<UpdateState> = _state.asStateFlow()
     override val supportsGitHubOptions: Boolean = true
 
     init {
-        AppUpdateBus.setListener { update ->
-            _state.value = update
+        AppUpdateBus.setListener { outcome ->
+            _state.value =
+                when (outcome) {
+                    InstallOutcome.Installed -> UpdateState.UpToDate()
+                    InstallOutcome.Cancelled -> offerAgainOrIdle()
+                    is InstallOutcome.Failed -> UpdateState.Error(outcome.message)
+                }
         }
         restoreCachedAvailable()
     }
@@ -54,6 +63,8 @@ class GitHubAppUpdater(
             _state.value = if (force) UpdateState.Error("GitHub repo not configured") else UpdateState.Idle
             return
         }
+        // An activity recreated mid-update must not replace the download or install with a fresh offer.
+        if (_state.value is UpdateState.Downloading || _state.value is UpdateState.Installing) return
 
         _state.value = UpdateState.Checking
         val result =
@@ -103,6 +114,8 @@ class GitHubAppUpdater(
         activity: Activity,
         @Suppress("UNUSED_PARAMETER") updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
     ) {
+        // A second tap while downloading or installing must not start a second install.
+        if (_state.value is UpdateState.Downloading || _state.value is UpdateState.Installing) return
         val release =
             pendingRelease
                 ?: cachedReleaseOrNull()
@@ -135,8 +148,23 @@ class GitHubAppUpdater(
     }
 
     override fun onHostResumed(activity: Activity) {
-        if (_state.value is UpdateState.ReadyToInstall || prefs.pendingApkPath != null) {
-            onUnknownSourcesReturned(activity)
+        // The host also resumes while the system confirmation dialog is up (HyperOS runs its installer as
+        // several activities), so resuming must never start an install of its own: that stacked one
+        // confirmation dialog per resume (#171). Only coming back from the unknown-sources settings does.
+        when (
+            ResumeAction.from(
+                state = _state.value,
+                canRequestInstalls = appContext.packageManager.canRequestPackageInstalls(),
+                activeSessionAlive = sessionStarting || activeSessionAlive(),
+            )
+        ) {
+            ResumeAction.INSTALL -> onUnknownSourcesReturned(activity)
+            ResumeAction.RECOVER -> {
+                // The session ended without a result reaching us (e.g. the process was restarted).
+                prefs.activeInstallSessionId = null
+                _state.value = offerAgainOrIdle()
+            }
+            ResumeAction.NONE -> Unit
         }
     }
 
@@ -147,17 +175,36 @@ class GitHubAppUpdater(
             prefs.pendingApkPath = null
             return
         }
+        beginInstall(apk)
+    }
+
+    /** Starts the one install session; a call while one is starting or awaiting the user does nothing. */
+    private fun beginInstall(apk: File) {
+        if (_state.value is UpdateState.Installing) return
+        _state.value = UpdateState.Installing
+        sessionStarting = true
         scope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching { installApk(activity, apk) }
-                    .onFailure { error ->
-                        Timber.w(error, "Resume install failed")
-                        apk.delete()
-                        prefs.pendingApkPath = null
-                        _state.value = UpdateState.Error(error.message)
-                    }
+            val result = withContext(Dispatchers.IO) { runCatching { installApk(apk) } }
+            sessionStarting = false
+            result.onFailure { error ->
+                Timber.w(error, "PackageInstaller failed")
+                apk.delete()
+                prefs.pendingApkPath = null
+                prefs.activeInstallSessionId = null
+                _state.value = UpdateState.Error(error.message)
             }
         }
+    }
+
+    private fun activeSessionAlive(): Boolean {
+        val id = prefs.activeInstallSessionId ?: return false
+        return runCatching { appContext.packageManager.packageInstaller.getSessionInfo(id) != null }
+            .getOrDefault(false)
+    }
+
+    private fun offerAgainOrIdle(): UpdateState {
+        val release = pendingRelease ?: cachedReleaseOrNull() ?: return UpdateState.Idle
+        return UpdateState.Available(release.version, release.notes)
     }
 
     private fun restoreCachedAvailable() {
@@ -250,19 +297,7 @@ class GitHubAppUpdater(
             return
         }
 
-        withContext(Dispatchers.IO) {
-            runCatching { installApk(activity, apkFile) }
-                .onSuccess {
-                    // System confirmation UI takes over; clear the in-app banner.
-                    _state.value = UpdateState.Idle
-                }
-                .onFailure { error ->
-                    Timber.w(error, "PackageInstaller failed")
-                    apkFile.delete()
-                    prefs.pendingApkPath = null
-                    _state.value = UpdateState.Error(error.message)
-                }
-        }
+        beginInstall(apkFile)
     }
 
     private fun downloadWithProgress(
@@ -344,16 +379,21 @@ class GitHubAppUpdater(
         return digest.digest().joinToString("") { b -> "%02x".format(b) }
     }
 
-    private fun installApk(
-        context: Context,
-        apk: File,
-    ) {
+    private fun installApk(apk: File) {
+        val context = appContext
         val installer = context.packageManager.packageInstaller
+        // Drop any session left from an earlier attempt, so at most one can ever ask the user to confirm.
+        // Clear the active id first so their results count as stale.
+        prefs.activeInstallSessionId = null
+        installer.mySessions.forEach { old ->
+            runCatching { installer.abandonSession(old.sessionId) }
+        }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val sessionId = installer.createSession(params)
+        prefs.activeInstallSessionId = sessionId
         installer.openSession(sessionId).use { session ->
             session.openWrite("omnidroid-update", 0, apk.length()).use { out ->
                 apk.inputStream().use { input -> input.copyTo(out) }
@@ -380,5 +420,30 @@ class GitHubAppUpdater(
             msg.isNotBlank() -> msg
             else -> "Update check failed"
         }
+    }
+}
+
+/** What the updater does when the host activity resumes. */
+internal enum class ResumeAction {
+    NONE,
+
+    /** Back from the unknown-sources settings with the permission granted: install the downloaded APK. */
+    INSTALL,
+
+    /** We think an install is under way, but its session is gone: offer the update again. */
+    RECOVER,
+    ;
+
+    companion object {
+        fun from(
+            state: UpdateState,
+            canRequestInstalls: Boolean,
+            activeSessionAlive: Boolean,
+        ): ResumeAction =
+            when (state) {
+                is UpdateState.ReadyToInstall -> if (canRequestInstalls) INSTALL else NONE
+                is UpdateState.Installing -> if (activeSessionAlive) NONE else RECOVER
+                else -> NONE
+            }
     }
 }

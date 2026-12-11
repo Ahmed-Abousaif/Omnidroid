@@ -16,6 +16,9 @@ sealed class UpdateState {
 
     data object ReadyToInstall : UpdateState()
 
+    /** The install session is committed and the system confirmation UI owns the next step. */
+    data object Installing : UpdateState()
+
     data class UpToDate(
         val canReinstall: Boolean = false,
     ) : UpdateState()
