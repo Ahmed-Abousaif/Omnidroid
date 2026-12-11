@@ -18,6 +18,11 @@ class AppUpdatePreferences(
         get() = prefs.getString(KEY_PENDING_APK, null)
         set(value) = prefs.edit().putString(KEY_PENDING_APK, value).apply()
 
+    /** The PackageInstaller session of the install in progress; results from any other session are stale. */
+    var activeInstallSessionId: Int?
+        get() = prefs.getInt(KEY_ACTIVE_SESSION, NO_SESSION).takeIf { it != NO_SESSION }
+        set(value) = prefs.edit().putInt(KEY_ACTIVE_SESSION, value ?: NO_SESSION).apply()
+
     var cachedAvailableVersion: String?
         get() = prefs.getString(KEY_CACHED_VERSION, null)
         set(value) = prefs.edit().putString(KEY_CACHED_VERSION, value).apply()
@@ -59,6 +64,8 @@ class AppUpdatePreferences(
     companion object {
         private const val KEY_SKIPPED_VERSION = "app_update_skipped_version"
         private const val KEY_PENDING_APK = "app_update_pending_apk"
+        private const val KEY_ACTIVE_SESSION = "app_update_active_session"
+        private const val NO_SESSION = -1
         private const val KEY_CACHED_VERSION = "app_update_cached_version"
         private const val KEY_CACHED_NOTES = "app_update_cached_notes"
         private const val KEY_CACHED_APK_URL = "app_update_cached_apk_url"

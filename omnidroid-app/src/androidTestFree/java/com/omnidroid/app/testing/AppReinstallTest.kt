@@ -60,7 +60,12 @@ class AppReinstallTest {
         preferences
             .edit()
             .apply {
-                savedPreferences.forEach { (key, value) -> putString(key, value as String?) }
+                savedPreferences.forEach { (key, value) ->
+                    when (value) {
+                        is Int -> putInt(key, value)
+                        else -> putString(key, value as String?)
+                    }
+                }
             }.commit()
     }
 
