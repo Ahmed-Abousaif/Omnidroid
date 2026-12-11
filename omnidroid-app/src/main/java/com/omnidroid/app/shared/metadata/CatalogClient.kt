@@ -5,8 +5,10 @@ import com.omnidroid.lib.library.metadata.catalog.CompactChanges
 import com.omnidroid.lib.library.metadata.catalog.CompactItem
 import com.omnidroid.lib.library.metadata.catalog.CompactResponse
 import com.omnidroid.lib.library.metadata.catalog.CompactSearch
+import com.omnidroid.lib.library.metadata.catalog.CompactSelect
 import com.omnidroid.lib.library.metadata.catalog.DetailsResponse
 import com.omnidroid.lib.library.metadata.catalog.SearchResponse
+import com.omnidroid.lib.library.metadata.catalog.SelectResponse
 import com.omnidroid.lib.library.metadata.catalog.SeenReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,6 +63,16 @@ class CatalogClient internal constructor(
 
     suspend fun search(item: CompactItem): SearchResponse =
         wire.decodeFromString(post("search", wire.encodeToString(CompactSearch(item))))
+
+    /** Records a fix-match choice with the game's original scan names; returns the chosen game with its catalog ID. */
+    suspend fun select(
+        item: CompactItem,
+        providerGameId: String,
+        provider: String?,
+    ): SelectResponse =
+        wire.decodeFromString(
+            post("select", wire.encodeToString(CompactSelect(item, providerGameId, provider?.takeIf { it != "igdb" }))),
+        )
 
     /** Details by catalog ID only. Returns null when the server no longer knows the game. */
     suspend fun details(

@@ -450,28 +450,30 @@ class MetadataRepository
         ) {
             CustomCoverManager(context).deleteCustomCover(game.id, game.customCoverPath)
             val current = database.gameDao().selectById(game.id) ?: game
+            // Tell the catalog which game the user picked, described by the original scan.
+            val confirmedMatch = catalogMatch?.let { selectOnServer(current, it) ?: it }
             val updatedGame =
                 current.copy(
                     title = newTitle ?: current.title,
                     coverFrontUrl = newCoverUrl,
-                    developer = catalogMatch?.developer?.takeIf { it.isNotBlank() } ?: current.developer,
+                    developer = confirmedMatch?.developer?.takeIf { it.isNotBlank() } ?: current.developer,
                     customCoverPath = null,
                     customName = if (newTitle != null) null else current.customName,
                     isManualMatch = true,
                 )
             database.gameDao().update(updatedGame)
             val identity = identity(updatedGame)
-            if (catalogMatch == null) {
+            if (confirmedMatch == null) {
                 dao.deleteArtwork(updatedGame.id)
                 return
             }
-            saveManualCatalogMatch(updatedGame, identity, newCoverUrl, catalogMatch)
+            saveManualCatalogMatch(updatedGame, identity, newCoverUrl, confirmedMatch)
             runCatching {
                 cache.ensureGrid(updatedGame.id, newCoverUrl)
             }
-            if (!catalogMatch.detailsComplete && settings.configured) {
+            if (!confirmedMatch.detailsComplete && settings.configured) {
                 locks.getOrPut("batch") { Mutex() }.withLock {
-                    val hydrated = hydrateManualMatch(updatedGame, identity, catalogMatch)
+                    val hydrated = hydrateManualMatch(updatedGame, identity, confirmedMatch)
                     if (hydrated != null) {
                         saveManualCatalogMatch(updatedGame, identity, newCoverUrl, hydrated)
                         val hydratedDeveloper = hydrated.developer?.takeIf { it.isNotBlank() }
@@ -483,6 +485,41 @@ class MetadataRepository
                         }
                     }
                 }
+            }
+        }
+
+        /**
+         * Sends the user's choice with the game's original title and filename, as a library scan
+         * would, never the searched text. Returns the chosen game with its catalog ID, or null
+         * when offline (the choice still applies on this device).
+         */
+        private suspend fun selectOnServer(
+            current: Game,
+            choice: CatalogGame,
+        ): CatalogGame? {
+            if (!settings.configured || choice.providerGameId.isBlank()) return null
+            return try {
+                val scanTitle =
+                    if (current.isManualMatch) {
+                        CatalogKeys.cleanTitle(
+                            current.fileName.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.'),
+                        )
+                    } else {
+                        identity(current).title
+                    }
+                val original = identity(current)
+                val previous = decode(dao.lookup(original.lookupKey))?.match?.providerGameId
+                client
+                    .select(
+                        item(current, original, first = previous != choice.providerGameId, title = scanTitle.ifBlank { original.title }),
+                        choice.providerGameId,
+                        choice.provider,
+                    ).match
+                    .takeIf { it.providerGameId == choice.providerGameId }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
             }
         }
 
@@ -563,12 +600,13 @@ class MetadataRepository
             query: String,
         ): List<CoverSearchResult> {
             val id = identity(game)
-            val key = CatalogKeys.lookup(game.systemId, query)
-            val existing = dao.lookup(key)
+            // Search results are kept for one day under their own key, apart from library lookups,
+            // so the same search the next day asks the catalog again.
+            val key = SEARCH_PREFIX + CatalogKeys.lookup(game.systemId, query)
+            val now = System.currentTimeMillis()
+            val existing = dao.lookup(key)?.takeIf { now - it.fetchedAt < SEARCH_CACHE_MS }
             val resolution =
-                if (existing != null &&
-                    (existing.state == "matched" || existing.retryAt > System.currentTimeMillis())
-                ) {
+                if (existing != null) {
                     decode(existing)
                 } else {
                     val response =
@@ -585,17 +623,12 @@ class MetadataRepository
                             response.st,
                             response.match,
                             response.candidates,
-                            response.w?.let { System.currentTimeMillis() + it * 1000 },
+                            response.w?.let { now + it * 1000 },
                         )
-                    dao.putLookup(
-                        CatalogLookup(
-                            key,
-                            result.state,
-                            client.json.encodeToString(result),
-                            result.retryAt ?: if (result.state == "matched") 0 else System.currentTimeMillis() + 7 * 86_400_000L,
-                            System.currentTimeMillis(),
-                        ),
-                    )
+                    // A retry answer is not kept, so the user can search again right away.
+                    if (result.state != "retry") {
+                        dao.putLookup(CatalogLookup(key, result.state, client.json.encodeToString(result), now + SEARCH_CACHE_MS, now))
+                    }
                     result
                 }
             return (listOfNotNull(resolution?.match) + resolution?.candidates.orEmpty())
@@ -622,6 +655,8 @@ class MetadataRepository
             /** Items per v2 resolve request (the server accepts up to 50). */
             const val BATCH_SIZE = 50
             private const val MAX_TITLE = 200
+            private const val SEARCH_PREFIX = "search:"
+            private const val SEARCH_CACHE_MS = 86_400_000L
 
             fun get(context: Context): MetadataRepository =
                 EntryPointAccessors

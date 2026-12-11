@@ -179,6 +179,19 @@ data class SearchResponse(
     val candidates: List<CatalogGame> = emptyList(),
 )
 
+/** A fix-match choice: the game as originally scanned plus the chosen provider game. */
+@Serializable
+data class CompactSelect(
+    val item: CompactItem,
+    val g: String,
+    val p: String? = null,
+)
+
+@Serializable
+data class SelectResponse(
+    val match: CatalogGame,
+)
+
 @Serializable
 data class DetailsResponse(
     val match: CatalogGame,
