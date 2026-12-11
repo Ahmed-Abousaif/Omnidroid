@@ -21,6 +21,8 @@ import com.omnidroid.lib.library.metadata.catalog.CompactResponse
 import com.omnidroid.lib.library.metadata.catalog.CompactResult
 import com.omnidroid.lib.library.metadata.catalog.DetailsResponse
 import com.omnidroid.lib.library.metadata.catalog.SearchResponse
+import com.omnidroid.lib.library.metadata.catalog.SelectResponse
+import okio.Buffer
 import com.omnidroid.lib.library.scan.MetadataKey
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
@@ -199,6 +201,7 @@ class ManualOnlineMatchTest {
                     )
                 val catalogId = "0b9e3c1a-7d2f-4e8b-9a61-3f5c2d4e6a7b"
                 val paths = mutableListOf<String>()
+                val selectBodies = mutableListOf<String>()
                 val apiClient =
                     OkHttpClient
                         .Builder()
@@ -209,6 +212,10 @@ class ManualOnlineMatchTest {
                                 when (path) {
                                     "/api/v2/metadata/search" ->
                                         json.encodeToString(SearchResponse(st = "ambiguous", candidates = listOf(searchMatch)))
+                                    "/api/v2/metadata/select" -> {
+                                        selectBodies += Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
+                                        json.encodeToString(SelectResponse(hydratedMatch.copy(catalogId = catalogId)))
+                                    }
                                     "/api/v2/metadata/resolve" ->
                                         json.encodeToString(
                                             CompactResponse(listOf(CompactResult(id = catalogId, g = "101", c = "co_chrono", d = "Square"))),
@@ -275,8 +282,16 @@ class ManualOnlineMatchTest {
                 assertEquals(callsBeforeDetails, paths.size)
                 assertEquals("A time-travel RPG classic.", details.description)
                 assertEquals(igdbBgUrl, details.artwork("background", null)?.url)
+                // The choice is sent with the original scan title and filename, never the searched text,
+                // and the server's complete record means no extra resolve or details calls.
+                assertEquals(1, selectBodies.size)
+                assertTrue(selectBodies.single().contains("\"t\":\"Wrong Name\""))
+                assertTrue(selectBodies.single().contains("\"f\":\"ct_hack.sfc\""))
+                assertTrue(selectBodies.single().contains("\"g\":\"101\""))
+                // A repeated search the same day is answered from the one-day cache.
+                repository.search(game, "Chrono Trigger")
                 assertEquals(
-                    listOf("/api/v2/metadata/search", "/api/v2/metadata/resolve", "/api/v2/metadata/game/$catalogId"),
+                    listOf("/api/v2/metadata/search", "/api/v2/metadata/select"),
                     paths,
                 )
             } finally {
@@ -323,10 +338,16 @@ class ManualOnlineMatchTest {
                         .Builder()
                         .addInterceptor { chain ->
                             resolveCalls += chain.request().url.encodedPath
+                            val payload =
+                                if (chain.request().url.encodedPath == "/api/v2/metadata/select") {
+                                    json.encodeToString(SelectResponse(igdbMatch.copy(catalogId = "0b9e3c1a-7d2f-4e8b-9a61-3f5c2d4e6a7b")))
+                                } else {
+                                    json.encodeToString(CompactResponse())
+                                }
                             response(
                                 chain.request().url.toString(),
                                 200,
-                                json.encodeToString(CompactResponse()).toByteArray(Charsets.UTF_8),
+                                payload.toByteArray(Charsets.UTF_8),
                                 "application/json",
                             )
                         }.build()
@@ -375,7 +396,8 @@ class ManualOnlineMatchTest {
                 val details = checkNotNull(repository.details(saved))
                 assertEquals("Saved even in cover-only mode.", details.description)
                 assertEquals(igdbBgUrl, details.artwork("background", null)?.url)
-                assertEquals(0, resolveCalls.size)
+                // Only the selection is reported; no resolve request is made.
+                assertEquals(listOf("/api/v2/metadata/select"), resolveCalls)
 
                 // Switching to a cover without a catalog match clears IGDB artwork provenance.
                 repository.applyManualMatch(

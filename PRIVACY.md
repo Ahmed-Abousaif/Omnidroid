@@ -37,7 +37,7 @@ To count how many people have each game, the app reports each matched catalog ga
 
 Accepted game-to-provider associations, public game metadata and artwork references are retained in a shared catalog without an expiry. They are not associated with an Omnidroid account. Failed or ambiguous lookups are remembered temporarily to avoid repeated requests. Submitted names are kept once per game as catalog aliases. The service uses a salted network-address hash for temporary rate limits and keeps aggregate counters. Cover images download directly from IGDB's image servers.
 
-You can restrict background artwork downloads to unmetered networks in Library settings. Your manual cover selections and match corrections remain on your device; selecting a candidate does not publish a global correction. Additional game information and artwork are provided by [IGDB.com](https://www.igdb.com).
+You can restrict background artwork downloads to unmetered networks in Library settings. Text you type into a manual search is not stored by the service; on your device, search results are kept for one day. When you choose a game to fix a match, the app sends the chosen game together with the game's original cleaned title, region and file name, and the service records those names on the chosen game like a library scan. Your choice does not change which game other people are matched to. Additional game information and artwork are provided by [IGDB.com](https://www.igdb.com).
 
 ### Manual image search and cheats
 
