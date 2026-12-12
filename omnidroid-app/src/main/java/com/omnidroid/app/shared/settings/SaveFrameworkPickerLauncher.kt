@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.settings
 
+import com.omnidroid.lib.storage.GamesFolders
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -17,7 +18,6 @@ import com.omnidroid.app.tv.folderpicker.TVFolderPickerActivity
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.app.utils.android.displayErrorDialog
 import com.omnidroid.lib.android.RetrogradeActivity
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.storage.DirectoriesManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -223,13 +223,11 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
     }
 
     private fun releaseOldPersistedUris(newUri: Uri) {
-        val legacyPrefs = SharedPreferencesHelper.getLegacySharedPreferences(this)
-        val romsKey = getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-        val romsUriString = legacyPrefs.getString(romsKey, null)
+        val gamesFolders = GamesFolders(this).trees
 
         contentResolver.persistedUriPermissions
             .filter { it.isReadPermission || it.isWritePermission }
-            .filter { it.uri != newUri && it.uri.toString() != romsUriString }
+            .filter { it.uri != newUri && it.uri !in gamesFolders }
             .forEach {
                 runCatching {
                     contentResolver.releasePersistableUriPermission(

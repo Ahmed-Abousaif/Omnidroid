@@ -46,6 +46,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Tapping the on-screen **Speed** button goes through 1x, 2x, and 4x, like the controller shortcut. The controller shortcut now also follows the Hardcore rules and is remembered per game.
 - Rewind jumps a full second at a time instead of half a second. It keeps the same 30 seconds of history in half the memory, and interrupts the game half as often to record it.
 - Nintendo DS games that use the microphone now work without a trip to Android settings. Omnidroid asks once, the first time you play a DS game, and the game starts whatever you answer.
+- Games can live in several folders, such as internal storage and an SD card. Add or remove them under **Settings > Library**. Folders inside one another are not scanned twice, and taking out an SD card only grays out the games on it.
 
 ### v3.6.5
 
@@ -329,7 +330,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Library and saves
 
-- [ ] **Several games folders**, such as internal storage and an SD card. Choosing a new folder replaces the old one today.
 - [ ] **Group multi-disc games automatically.** Without an `.m3u` file, each disc appears as its own game.
 - [ ] **Keep saves when the app is uninstalled.** By default they are in app storage, which Android deletes with the app.
 - [ ] **Full backup.** Include favorites, custom names, covers, play time, and settings, not only saves.

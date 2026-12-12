@@ -9,7 +9,6 @@
     <string name="rescan">再読み込み</string>
     <string name="stop">停止</string>
     <string name="none">なし</string>
-    <string name="directory">ディレクトリ</string>
     <string name="display_filter">表示フィルター</string>
     <string name="roms">ROM</string>
     <string name="ok">OK</string>

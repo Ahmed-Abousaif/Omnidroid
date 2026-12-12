@@ -1,18 +1,17 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
-import android.net.Uri
+import androidx.compose.runtime.setValue
+import com.omnidroid.app.shared.settings.GamesFolder
 import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.documentfile.provider.DocumentFile
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
@@ -130,7 +129,8 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
 @Composable
 internal fun RomsSettings(
     state: SettingsViewModel.State,
-    onChangeFolder: () -> Unit,
+    onAddFolder: () -> Unit,
+    onRemoveFolder: (GamesFolder) -> Unit,
     indexingInProgress: Boolean,
     scanInProgress: Boolean,
 ) {
@@ -142,34 +142,27 @@ internal fun RomsSettings(
         LibraryPeriodicScanScheduler.syncWithPreference(context)
     }
 
-    val currentDirectory = state.currentDirectory
-    val emptyDirectory = stringResource(R.string.none)
-
-    val currentDirectoryName by produceState(emptyDirectory, context, currentDirectory, emptyDirectory) {
-        value =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    DocumentFile.fromTreeUri(context, Uri.parse(currentDirectory))?.name
-                }.getOrNull() ?: emptyDirectory
-            }
+    var removing by remember { mutableStateOf<GamesFolder?>(null) }
+    removing?.let { folder ->
+        RemoveFolderDialog(folder, onRemove = onRemoveFolder, onDismiss = { removing = null })
     }
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_folder,
     ) {
+        state.gamesFolders.forEach { folder ->
+            OmnidroidSettingsMenuLink(
+                title = { Text(folder.path(context)) },
+                subtitleRes = R.string.settings_games_folder_remove_hint,
+                onClick = { removing = folder },
+                enabled = !indexingInProgress,
+            )
+        }
         OmnidroidSettingsMenuLink(
-            titleRes = R.string.directory,
-            subtitle = {
-                Text(
-                    text =
-                        if (indexingInProgress) {
-                            stringResource(R.string.settings_unavailable_while_indexing)
-                        } else {
-                            currentDirectoryName
-                        },
-                )
-            },
-            onClick = { onChangeFolder() },
+            titleRes = R.string.settings_games_folder_add,
+            subtitleRes =
+                if (indexingInProgress) R.string.settings_unavailable_while_indexing else R.string.settings_games_folder_add_hint,
+            onClick = onAddFolder,
             enabled = !indexingInProgress,
         )
         if (scanInProgress) {
@@ -196,4 +189,34 @@ internal fun RomsSettings(
             subtitleRes = R.string.settings_description_periodic_library_scan,
         )
     }
+}
+
+@Composable
+private fun RemoveFolderDialog(
+    folder: GamesFolder,
+    onRemove: (GamesFolder) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OmnidroidDialog(
+        destructive = true,
+        title = { Text(stringResource(R.string.settings_games_folder_remove_title)) },
+        text = {
+            Text(stringResource(R.string.settings_games_folder_remove_message, folder.path(LocalContext.current)))
+        },
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            OmnidroidDialogButton(
+                onClick = {
+                    onDismiss()
+                    onRemove(folder)
+                },
+                role = DialogActionRole.Destructive,
+            ) {
+                Text(stringResource(R.string.settings_games_folder_remove))
+            }
+        },
+        dismissButton = {
+            OmnidroidDialogButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

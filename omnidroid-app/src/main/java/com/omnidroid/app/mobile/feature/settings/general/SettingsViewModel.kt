@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
+import com.omnidroid.app.shared.settings.GamesFolder
 import android.content.Context
 import android.text.format.Formatter
 import androidx.lifecycle.ViewModel
@@ -51,7 +52,7 @@ class SettingsViewModel(
     )
 
     data class State(
-        val currentDirectory: String = "",
+        val gamesFolders: List<GamesFolder> = emptyList(),
         val customSavesDirectory: String = "",
         val isSaveSyncSupported: Boolean = false,
         val isMigrating: Boolean = false,
@@ -81,9 +82,9 @@ class SettingsViewModel(
                 ).asFlow(),
             isMigrating,
             migrationError,
-        ) { romsDir, savesDir, migrating, error ->
+        ) { _, savesDir, migrating, error ->
             State(
-                currentDirectory = romsDir,
+                gamesFolders = GamesFolder.all(context),
                 customSavesDirectory = savesDir,
                 isSaveSyncSupported = saveSyncManager.isSupported(),
                 isMigrating = migrating,
@@ -108,8 +109,12 @@ class SettingsViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun changeLocalStorageFolder() {
-        settingsInteractor.changeLocalStorageFolder()
+    fun addGamesFolder() {
+        settingsInteractor.addGamesFolder()
+    }
+
+    fun removeGamesFolder(folder: GamesFolder) {
+        settingsInteractor.removeGamesFolder(folder)
     }
 
     fun changeCustomSavesFolder() {

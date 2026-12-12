@@ -19,6 +19,8 @@
 
 package com.omnidroid.lib.storage.local
 
+import kotlinx.coroutines.flow.emitAll
+import com.omnidroid.lib.storage.GamesFolders
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -36,7 +38,6 @@ import com.omnidroid.lib.library.scan.ArchiveReader
 import com.omnidroid.lib.library.scan.ChdSectors
 import com.omnidroid.lib.library.scan.LibraryFileFilter
 import com.omnidroid.lib.library.scan.RandomAccessBytes
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.BaseStorageFile
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
@@ -71,7 +72,9 @@ class LocalStorageProvider(
     ): Flow<List<BaseStorageFile>> =
         flow {
             listingHadErrors = false
-            walkDirectory(getExternalFolder() ?: directoriesManager.getInternalRomsDirectory()).collect { emit(it) }
+            for (root in roots()) {
+                if (root.canRead()) emitAll(walkDirectory(root)) else listingHadErrors = true
+            }
             val installed = File(context.filesDir, "ps3/config/dev_hdd0/game")
             val descriptors =
                 installed.listFiles().orEmpty().filter { it.isDirectory }.flatMap { title ->
@@ -80,10 +83,10 @@ class LocalStorageProvider(
             emit(descriptors.map { BaseStorageFile(it.name, it.length(), it.toUri(), it.path, it.lastModified()) })
         }
 
-    override fun isLibraryRootReadable(): Boolean {
-        val root = getExternalFolder() ?: directoriesManager.getInternalRomsDirectory()
-        return root.exists() && root.canRead()
-    }
+    override fun isLibraryRootReadable(): Boolean = roots().any { it.canRead() }
+
+    private fun roots(): List<File> =
+        GamesFolders(context).directories.ifEmpty { listOf(directoriesManager.getInternalRomsDirectory()) }
 
     override fun openRandomAccess(uri: Uri): RandomAccessBytes? = ChannelBytes.open(context, uri)
 
@@ -101,12 +104,6 @@ class LocalStorageProvider(
 
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
-
-    private fun getExternalFolder(): File? {
-        val prefString = context.getString(R.string.pref_key_legacy_external_folder)
-        val preferenceManager = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        return preferenceManager.getString(prefString, null)?.let { File(it) }
-    }
 
     private fun walkDirectory(rootDirectory: File): Flow<List<BaseStorageFile>> =
         flow {

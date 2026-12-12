@@ -36,7 +36,6 @@
     <string name="stop">Stop</string>
     <string name="none">None</string>
     <string name="shortcut_not_set">Not set</string>
-    <string name="directory">Directory</string>
     <string name="display_filter">Display filter</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -66,7 +65,7 @@
     <string name="consoles_install_console">Install</string>
     <string name="library_pick_games_folder">Pick a games folder</string>
     <string name="library_empty_no_folder_title">Choose where your games are</string>
-    <string name="library_empty_no_folder_body">Pick the folder that holds your ROMs. Subfolders are scanned too.</string>
+    <string name="library_empty_no_folder_body">Pick the folder that holds your games. Subfolders are scanned too, and you can add more folders later.</string>
     <string name="library_empty_no_games_title">No games found</string>
     <string name="library_empty_no_console_games_title">No %1$s games found</string>
     <string name="library_empty_no_games_body">Make sure your games are in the chosen folder. If some are still missing, put them in one subfolder per console. ZIP, 7z, and RAR files work without unpacking.</string>
@@ -75,7 +74,6 @@
     <string name="library_empty_no_results_title">Nothing matches “%1$s”</string>
     <string name="library_empty_no_results_body">Search only looks in the console or list you have selected.</string>
     <string name="library_empty_rescan">Rescan</string>
-    <string name="library_empty_change_folder">Change folder</string>
     <string name="library_empty_folder_help">How to organize games</string>
     <string name="library_empty_clear_search">Clear search</string>
     <string name="consoles_emulator_auto">Add games from the library to set this up automatically.</string>
@@ -804,4 +802,12 @@
     <string name="game_microphone_message">Some Nintendo DS games ask you to speak or blow into the microphone. Only the game hears it, and you can change this later in Android settings.</string>
     <string name="game_microphone_allow">Continue</string>
     <string name="game_microphone_decline">Not now</string>
+    <string name="settings_games_folder_add">Add a games folder</string>
+    <string name="settings_games_folder_add_hint">You can use several, such as one on an SD card</string>
+    <string name="settings_games_folder_remove_hint">Tap to remove</string>
+    <string name="settings_games_folder_remove">Remove</string>
+    <string name="settings_games_folder_remove_title">Stop using this folder?</string>
+    <string name="settings_games_folder_remove_message">Omnidroid will no longer look for games in %1$s. Nothing is deleted from your device. Its games stay grayed out in the library, with their play time and favorites, until you choose Clear missing games.</string>
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_external">SD card</string>
 </resources>
