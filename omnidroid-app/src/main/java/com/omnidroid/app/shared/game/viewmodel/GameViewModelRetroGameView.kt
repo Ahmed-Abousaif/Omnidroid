@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.content.Context
 import android.content.pm.PackageManager
 import android.text.format.Formatter
@@ -190,6 +191,7 @@ class GameViewModelRetroGameView(
                 gameState.value =
                     if (loadingState is GameLoader.LoadingState.Ready) {
                         Timber.i("Setting state to loaded")
+                        if (loadingState.gameData.quickSaveData != null) GameSessionMarker.markAutosaveLoaded(appContext)
                         val retroViewData =
                             buildRetroViewData(
                                 applicationContext,

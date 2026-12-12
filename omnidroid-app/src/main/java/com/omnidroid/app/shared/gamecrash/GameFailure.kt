@@ -7,12 +7,14 @@ import java.io.Serializable
 
 /**
  * @param message what went wrong, when the game could say so itself. Otherwise [kind] explains it.
- * @param loadSave whether the failed launch restored the autosave.
+ * @param loadSave whether the failed launch asked for the autosave.
+ * @param autosaveLoaded whether there was one to restore.
  */
 data class GameFailure(
     val kind: Kind,
     val game: Game?,
     val loadSave: Boolean,
+    val autosaveLoaded: Boolean = false,
     val message: String? = null,
     val detail: String? = null,
 ) : Serializable {
@@ -30,5 +32,5 @@ data class GameFailure(
     val canRetry get() = game != null && game.id != 0
 
     /** A damaged autosave crashes the game again on every launch, so offer a way past it. */
-    val canSkipAutosave get() = canRetry && loadSave && kind != Kind.OUT_OF_MEMORY && message == null
+    val canSkipAutosave get() = canRetry && autosaveLoaded && kind != Kind.OUT_OF_MEMORY && message == null
 }

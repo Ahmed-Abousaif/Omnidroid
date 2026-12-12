@@ -89,6 +89,11 @@ class StorageAccessFrameworkProvider(
         format: ArchiveFormat,
     ): ArchiveReader? = ArchiveBackends.opener(format)?.let { NativeArchiveImages.open(context, uri, it) }
 
+    override fun describe(file: BaseStorageFile): BaseStorageFile {
+        val document = DocumentFile.fromSingleUri(context, file.uri) ?: return file
+        return file.copy(size = document.length(), lastModified = document.lastModified(), path = file.uri.path)
+    }
+
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
 

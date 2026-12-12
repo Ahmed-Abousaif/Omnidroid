@@ -137,7 +137,10 @@ private fun GameFailureScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                failure.message ?: stringResource(failure.kind.messageRes),
+                listOfNotNull(
+                    failure.message ?: stringResource(failure.kind.messageRes),
+                    if (failure.canSkipAutosave) stringResource(R.string.game_failure_autosave_hint) else null,
+                ).joinToString(" "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = chromeMutedContentColor,
                 textAlign = TextAlign.Center,

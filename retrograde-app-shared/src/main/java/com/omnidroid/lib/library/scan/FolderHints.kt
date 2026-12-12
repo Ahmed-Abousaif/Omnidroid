@@ -132,6 +132,12 @@ object FolderHints {
         }
     }
 
+    /** A path that [system] reads back as [target], for a file whose console the user chose. */
+    fun pathIn(
+        target: SystemID,
+        fileName: String,
+    ): String? = ALIASES.entries.firstOrNull { it.value == target }?.let { "/${it.key}/$fileName" }
+
     fun systemAmong(
         path: String?,
         allowed: Set<SystemID>,

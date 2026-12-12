@@ -94,6 +94,11 @@ class LocalStorageProvider(
         format: ArchiveFormat,
     ): ArchiveReader? = ArchiveBackends.opener(format)?.let { NativeArchiveImages.open(context, uri, it) }
 
+    override fun describe(file: BaseStorageFile): BaseStorageFile {
+        val local = File(file.uri.path ?: return file)
+        return file.copy(size = local.length(), lastModified = local.lastModified(), path = local.path)
+    }
+
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
 

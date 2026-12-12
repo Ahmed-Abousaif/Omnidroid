@@ -62,6 +62,9 @@ interface StorageProvider {
         format: ArchiveFormat,
     ): ArchiveReader? = null
 
+    /** Fills in the size and modification time of a file known only by its address. */
+    fun describe(file: BaseStorageFile): BaseStorageFile = file
+
     fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile?
 
     fun getGameRomFiles(

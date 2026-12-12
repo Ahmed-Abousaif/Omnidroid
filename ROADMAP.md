@@ -32,6 +32,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Help text no longer tells you to unzip games. ZIP, 7z, and RAR files work as they are.
 - When a game fails, a new screen says what happened in plain words and offers **Try again**, **Start without autosave** (a damaged autosave can crash a game on every launch), and **Back to library**. It works with a controller, also appears for games started from another app, and no longer suggests a factory reset.
 - Emulator crashes, freezes, and running out of memory are now detected even when the whole game process dies. The crash screen opens instead of dropping you back in the library without a word, and the session still counts toward play time.
+- Files the scanner can’t place can now be added to the right console. Choose the file under **Settings > Library > Unrecognized files**, then its console; only consoles that can open it are listed, and later scans keep your choice. Quick scans also no longer empty this list.
 
 ### v3.6.5
 
@@ -307,7 +308,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Onboarding and errors
 
-- [ ] **Actions for unrecognized files.** Let users choose the console for a file instead of only listing the problem.
 - [ ] **Import a missing BIOS.** Add a file picker to the missing-BIOS message and to BIOS settings, as Switch and PS3 have.
 - [ ] **Correct the BIOS instructions in the README.** They point to the system folder, which is private app storage users can't open.
 - [ ] **Validate `prod.keys`.** Any file is accepted and reported as imported.

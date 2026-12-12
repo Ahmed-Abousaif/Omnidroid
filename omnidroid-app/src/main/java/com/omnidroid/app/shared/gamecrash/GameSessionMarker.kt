@@ -19,9 +19,16 @@ object GameSessionMarker {
         val loadSave: Boolean,
         val startedAt: Long,
         val pid: Int,
+        /** The game was restored from its autosave, which could be what breaks it. */
+        val autosaveLoaded: Boolean = false,
     ) : Serializable
 
     private const val FILE_NAME = "running_game"
+
+    /** The game running in this process. */
+    @Volatile
+    var current: Session? = null
+        private set
 
     fun write(
         context: Context,
@@ -29,11 +36,20 @@ object GameSessionMarker {
         loadSave: Boolean,
         startedAt: Long,
     ) {
-        runCatching {
-            ObjectOutputStream(file(context).outputStream().buffered()).use {
-                it.writeObject(Session(game, loadSave, startedAt, Process.myPid()))
-            }
-        }.onFailure { Timber.w(it, "Unable to mark the running game") }
+        write(context, Session(game, loadSave, startedAt, Process.myPid()))
+    }
+
+    fun markAutosaveLoaded(context: Context) {
+        current?.let { write(context, it.copy(autosaveLoaded = true)) }
+    }
+
+    private fun write(
+        context: Context,
+        session: Session,
+    ) {
+        current = session
+        runCatching { ObjectOutputStream(file(context).outputStream().buffered()).use { it.writeObject(session) } }
+            .onFailure { Timber.w(it, "Unable to mark the running game") }
     }
 
     fun clear(context: Context) {

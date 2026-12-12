@@ -44,6 +44,13 @@ class GameCrashTest {
     }
 
     @Test
+    fun `a restored autosave is remembered`() {
+        GameSessionMarker.write(context, game, loadSave = true, startedAt = 42L)
+        GameSessionMarker.markAutosaveLoaded(context)
+        assertTrue(GameSessionMarker.take(context)!!.autosaveLoaded)
+    }
+
+    @Test
     fun `an orderly exit leaves nothing to report`() {
         GameSessionMarker.write(context, game, loadSave = true, startedAt = 42L)
         GameSessionMarker.clear(context)
@@ -63,9 +70,9 @@ class GameCrashTest {
 
     @Test
     fun `skipping the autosave is offered only when one was loaded into a crash`() {
-        val crash = GameFailure(GameFailure.Kind.CRASHED, game, loadSave = true)
+        val crash = GameFailure(GameFailure.Kind.CRASHED, game, loadSave = true, autosaveLoaded = true)
         assertTrue(crash.canSkipAutosave)
-        assertFalse(crash.copy(loadSave = false).canSkipAutosave)
+        assertFalse(crash.copy(autosaveLoaded = false).canSkipAutosave)
         assertFalse(crash.copy(game = game.copy(id = 0)).canSkipAutosave)
         assertFalse(crash.copy(message = "File not found").canSkipAutosave)
     }

@@ -84,6 +84,7 @@ class GameSessionCoordinator(
                 kind = kind,
                 game = gameProvider(),
                 loadSave = activity.intent.getBooleanExtra(BaseGameActivity.EXTRA_LOAD_SAVE, false),
+                autosaveLoaded = GameSessionMarker.current?.autosaveLoaded == true,
                 message = message,
                 detail = detail,
             )

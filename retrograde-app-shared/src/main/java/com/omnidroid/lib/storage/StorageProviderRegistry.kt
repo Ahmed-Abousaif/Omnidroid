@@ -41,8 +41,7 @@ class StorageProviderRegistry(context: Context, val providers: Set<StorageProvid
     val enabledProviders: Iterable<StorageProvider>
         get() = providers.filter { prefs.getBoolean(it.id, it.enabledByDefault) }
 
-    fun getProvider(game: Game): StorageProvider {
-        val uri = Uri.parse(game.fileUri)
-        return providersByScheme[uri.scheme]!!
-    }
+    fun getProvider(game: Game): StorageProvider = getProvider(Uri.parse(game.fileUri))
+
+    fun getProvider(uri: Uri): StorageProvider = providersByScheme[uri.scheme]!!
 }

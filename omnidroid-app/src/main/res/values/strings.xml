@@ -779,10 +779,16 @@
     <string name="game_failure_title_start">%1$s didn’t start</string>
     <string name="game_failure_title_stopped">%1$s stopped</string>
     <string name="game_failure_title_unknown">The game stopped</string>
-    <string name="game_failure_crashed">The emulator closed unexpectedly, so progress since your last save may be lost. If it happens again, start without the autosave.</string>
-    <string name="game_failure_frozen">The emulator stopped responding and was closed. If it happens again, start without the autosave.</string>
+    <string name="game_failure_crashed">The emulator closed unexpectedly, so progress since your last save may be lost.</string>
+    <string name="game_failure_frozen">The emulator stopped responding and was closed.</string>
     <string name="game_failure_out_of_memory">Your device ran out of memory. Close other apps, then try again.</string>
     <string name="game_failure_retry">Try again</string>
     <string name="game_failure_retry_without_autosave">Start without autosave</string>
     <string name="game_failure_back_to_library">Back to library</string>
+    
+    <string name="unrecognized_files_help">Choose a file to tell Omnidroid which console it belongs to.</string>
+    <string name="unrecognized_files_choose_console">Which console is this for?</string>
+    <string name="unrecognized_files_added">Added to %1$s</string>
+    <string name="unrecognized_files_add_failed">This file doesn’t contain a game for that console</string>
+    <string name="game_failure_autosave_hint">If it happens again, start without the autosave.</string>
 </resources>

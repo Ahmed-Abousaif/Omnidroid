@@ -93,7 +93,10 @@ class OmnidroidLibrary(
                 if (providers.isNotEmpty() && aggregate.biosScanComplete) {
                     kotlin.runCatching { biosManager.deleteBiosBefore(startedAtMs) }
                 }
-                kotlin.runCatching { retrogradedb.unrecognizedFileDao().deleteOlderThan(startedAtMs) }
+                // Quick scans skip unchanged folders, so they can't tell that a file there is gone either.
+                if (aggregate.biosScanComplete) {
+                    kotlin.runCatching { retrogradedb.unrecognizedFileDao().deleteOlderThan(startedAtMs) }
+                }
                 sliceStamps.set(currentStamps)
             }
         } catch (error: CancellationException) {
@@ -119,6 +122,41 @@ class OmnidroidLibrary(
         retrogradedb.gameDao().delete(missing)
         return missing.size
     }
+
+    /**
+     * Adds a file the scanner could not place to the console the user chose. Later scans keep it there.
+     * Returns false when the file can't be a game for [system], such as an archive without one.
+     */
+    suspend fun assignSystem(
+        file: UnrecognizedFile,
+        system: SystemID,
+    ): Boolean =
+        indexLock.withLock {
+            val uri = Uri.parse(file.fileUri)
+            val provider = storageProviderRegistry.get().getProvider(uri)
+            val primary = provider.describe(BaseStorageFile(name = file.fileName, size = 0L, uri = uri))
+            val group = GroupedStorageFiles(primary, emptyList())
+            val detection =
+                DetectionRules.identify(
+                    scanInput(provider, group).copy(path = FolderHints.pathIn(system, primary.name)),
+                )
+            val ready = (detection as? Detection.Ready)?.takeIf { it.system == system }
+            val opensAsIs = primary.extension in GameSystem.findById(system.dbname).supportedExtensions
+            if (ready == null && !opensAsIs) return@withLock false
+            saveGame(
+                group,
+                existing = null,
+                insertedId = null,
+                system = system,
+                key = ready?.key ?: (detection as? Detection.HashedBin)?.let { MetadataKey(MetadataKeyType.CRC, it.crc) },
+                startedAtMs = System.currentTimeMillis(),
+                metadata = gameMetadataProvider.get(),
+                archiveEntry = ready?.archiveEntry ?: (detection as? Detection.HashedBin)?.archiveEntry,
+                nativeTitle = ready?.title,
+                nativeCover = ready?.cover,
+            )
+            true
+        }
 
     private suspend fun indexProvider(
         provider: StorageProvider,

@@ -63,7 +63,7 @@ class GameLaunchTaskHandler(
             }
         GameCrashActivity.launch(
             activity,
-            GameFailure(kind, session.game, session.loadSave, detail = exit.detail),
+            GameFailure(kind, session.game, session.loadSave, session.autosaveLoaded, detail = exit.detail),
         )
     }
 
