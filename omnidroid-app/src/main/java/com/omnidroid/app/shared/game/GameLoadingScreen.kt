@@ -33,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +56,7 @@ internal fun GameLoadingScreen(
     game: Game,
     system: GameSystem,
     loadingMessage: String? = null,
+    progress: Float? = null,
 ) {
     val loadingLabel = stringResource(R.string.game_loading_console, stringResource(system.titleResId))
 
@@ -123,14 +126,33 @@ internal fun GameLoadingScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     GameLoadingIndicator(
+                        progress = progress,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
-                                .progressSemantics()
+                                .then(
+                                    if (progress != null) {
+                                        Modifier.progressSemantics(progress)
+                                    } else {
+                                        Modifier.progressSemantics()
+                                    },
+                                )
                                 .semantics {
                                     stateDescription = loadingMessage?.takeIf { it.isNotBlank() } ?: loadingLabel
                                 },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    // Always takes up a line, so the card does not jump when the first message arrives.
+                    Text(
+                        text = loadingMessage.orEmpty(),
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        minLines = 1,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
             }
@@ -138,31 +160,53 @@ internal fun GameLoadingScreen(
     }
 }
 
+/** Fills up with [progress]; without one, a short segment slides along so it can't be read as a percentage. */
 @Composable
-private fun GameLoadingIndicator(modifier: Modifier = Modifier) {
+private fun GameLoadingIndicator(
+    progress: Float?,
+    modifier: Modifier = Modifier,
+) {
+    val accent = libraryAccentColor
+    if (progress != null) {
+        Canvas(modifier) { drawLoadingBar(accent, start = 0f, end = progress.coerceIn(0f, 1f)) }
+        return
+    }
     val transition = rememberInfiniteTransition(label = "Game loading")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
+    val position by transition.animateFloat(
+        initialValue = -LOADING_SEGMENT,
         targetValue = 1f,
         animationSpec =
             infiniteRepeatable(
                 animation = tween(1600, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
-        label = "Loading bar fill",
+        label = "Loading segment position",
     )
-
-    val accent = libraryAccentColor
     Canvas(modifier) {
-        val cornerRadius = CornerRadius(size.height / 2f)
-        drawRoundRect(
-            color = accent.copy(alpha = 0.18f),
-            cornerRadius = cornerRadius,
-        )
-        drawRoundRect(
-            color = accent,
-            size = Size(size.width * progress, size.height),
-            cornerRadius = cornerRadius,
+        drawLoadingBar(
+            accent,
+            start = position.coerceAtLeast(0f),
+            end = (position + LOADING_SEGMENT).coerceAtMost(1f),
         )
     }
+}
+
+private const val LOADING_SEGMENT = 0.3f
+
+private fun DrawScope.drawLoadingBar(
+    accent: Color,
+    start: Float,
+    end: Float,
+) {
+    val cornerRadius = CornerRadius(size.height / 2f)
+    drawRoundRect(
+        color = accent.copy(alpha = 0.18f),
+        cornerRadius = cornerRadius,
+    )
+    drawRoundRect(
+        color = accent,
+        topLeft = Offset(size.width * start, 0f),
+        size = Size(size.width * (end - start), size.height),
+        cornerRadius = cornerRadius,
+    )
 }

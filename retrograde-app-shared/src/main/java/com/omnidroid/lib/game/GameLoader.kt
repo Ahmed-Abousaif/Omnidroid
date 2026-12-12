@@ -24,8 +24,11 @@ import android.content.SharedPreferences
 import android.os.Build
 import com.omnidroid.archive.ArchiveException
 import com.omnidroid.lib.bios.BiosManager
+import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.core.ConsoleInstallPreferences
+import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreAssetsException
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoreVariable
@@ -45,6 +48,7 @@ import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
+import com.omnidroid.lib.storage.local.NotEnoughSpaceException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -67,9 +71,14 @@ class GameLoader(
     sealed class LoadingState {
         object LoadingCore : LoadingState()
 
+        data class DownloadingCore(
+            val progress: CoreDownloadProgress,
+        ) : LoadingState()
+
         object LoadingGame : LoadingState()
 
-        data class ExtractingGame(
+        /** Copying or unpacking the game before it can start. */
+        data class PreparingGame(
             val percent: Int,
         ) : LoadingState()
 
@@ -100,7 +109,9 @@ class GameLoader(
 
                 val coreLibrary =
                     runCatching {
-                        resolveCoreLibrary(appContext, systemCoreConfig.coreID)
+                        resolveCoreLibrary(appContext, systemCoreConfig.coreID) {
+                            trySend(LoadingState.DownloadingCore(it))
+                        }
                     }.getOrElse {
                         when (it) {
                             is CancellationException -> throw it
@@ -131,7 +142,7 @@ class GameLoader(
                                 val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
                                 if (percent != lastReportedPercent) {
                                     lastReportedPercent = percent
-                                    trySend(LoadingState.ExtractingGame(percent))
+                                    trySend(LoadingState.PreparingGame(percent))
                                 }
                             }
                         }
@@ -139,6 +150,8 @@ class GameLoader(
                         when (it) {
                             is ArchiveException ->
                                 throw GameLoaderException(GameLoaderError.ArchiveError(it.error.message))
+                            is NotEnoughSpaceException ->
+                                throw GameLoaderException(GameLoaderError.NotEnoughSpace(it.requiredBytes))
                             else -> throw it
                         }
                     }
@@ -206,17 +219,20 @@ class GameLoader(
             }
         }
 
+    /** Native backends share code with the app, so they are updated whenever the network allows it. */
     suspend fun ensureCoreDownloaded(
         context: Context,
         coreID: CoreID,
+        onProgress: (CoreDownloadProgress) -> Unit = {},
     ): File {
-        val existing = CoreLibraryLocator.find(context, coreID)
-        if (existing != null && existing.exists() && existing.length() > 0L) {
-            return existing
+        try {
+            return updateCore(context, coreID, throttled(onProgress))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.w(error, "Could not update ${coreID.coreDisplayName}")
+            return CoreLibraryLocator.find(context, coreID) ?: throw GameLoaderException(GameLoaderError.LoadCore)
         }
-        coreUpdater.downloadCores(context, listOf(coreID))
-        return CoreLibraryLocator.find(context, coreID)
-            ?: throw GameLoaderException(GameLoaderError.LoadCore)
     }
 
     private fun isArchitectureSupported(systemCoreConfig: SystemCoreConfig): Boolean {
@@ -230,11 +246,50 @@ class GameLoader(
     private suspend fun resolveCoreLibrary(
         context: Context,
         coreID: CoreID,
+        onProgress: (CoreDownloadProgress) -> Unit,
     ): String {
-        coreUpdater.downloadCores(context, listOf(coreID))
+        // A core from the previous release still plays, so never make the player wait for mobile data
+        // or fail offline because of an update. Wi-Fi updates it here or in the background.
+        val installed = CoreLibraryLocator.find(context, coreID)
+        if (installed != null &&
+            CoreLibraryLocator.findCurrent(context, coreID) == null &&
+            !BackgroundDownloads.areAllowed(context) &&
+            CoreAssets.isReady(context, coreID)
+        ) {
+            return installed.absolutePath
+        }
+        return try {
+            updateCore(context, coreID, throttled(onProgress)).absolutePath
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: CoreAssetsException) {
+            // Support files from the previous release are enough to play.
+            installed?.absolutePath?.takeIf { CoreAssets.isReady(context, coreID) } ?: throw error
+        } catch (error: Exception) {
+            Timber.w(error, "Could not update ${coreID.coreDisplayName}")
+            CoreLibraryLocator.find(context, coreID)?.absolutePath ?: throw error
+        }
+    }
 
-        return CoreLibraryLocator.find(context, coreID)?.absolutePath
-            ?: throw GameLoaderException(GameLoaderError.LoadCore)
+    private suspend fun updateCore(
+        context: Context,
+        coreID: CoreID,
+        onProgress: (CoreDownloadProgress) -> Unit,
+    ): File {
+        coreUpdater.downloadCores(context, listOf(coreID), onProgress)
+        return CoreLibraryLocator.find(context, coreID) ?: throw GameLoaderException(GameLoaderError.LoadCore)
+    }
+
+    /** Reports whole percents only, so a fast download does not flood the loading screen. */
+    private fun throttled(report: (CoreDownloadProgress) -> Unit): (CoreDownloadProgress) -> Unit {
+        var lastPercent = -1L
+        return { progress ->
+            val percent = if (progress.totalBytes > 0L) progress.downloadedBytes * 100 / progress.totalBytes else 0L
+            if (percent != lastPercent) {
+                lastPercent = percent
+                report(progress)
+            }
+        }
     }
 
     @Suppress("ArrayInDataClass")

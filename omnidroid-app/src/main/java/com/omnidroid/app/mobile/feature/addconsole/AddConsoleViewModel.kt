@@ -177,7 +177,7 @@ class AddConsoleViewModel(
                         .map { meta ->
                             val systemNames = ConsoleManager.systemDbNames(meta)
                             val libraryGameCount = systemNames.sumOf { countBySystem[it] ?: 0 }
-                            val relatedSlices = ConsoleManager.slicesFor(meta)
+                            val relatedSlices = ConsoleManager.databasesFor(meta)
                             val installedRelated = relatedSlices.mapNotNull { slicesById[it.id] }
                             val databaseInstalled =
                                 relatedSlices.isNotEmpty() && installedRelated.size == relatedSlices.size

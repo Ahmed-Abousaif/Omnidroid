@@ -141,6 +141,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
                 tiltSensorSupported = extras?.getBoolean(GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED, false) ?: false,
+                quitLosesProgress = extras?.getBoolean(GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS, false) ?: false,
             )
 
         setContent {

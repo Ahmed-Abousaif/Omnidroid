@@ -47,7 +47,7 @@ class GearsystemDownloadTest {
                         error("Unexpected archive download")
                 }
             try {
-                val downloader = GithubCoreDownloader(directories, api)
+                val downloader = GithubCoreDownloader(directories, api) { null }
                 val downloaded = downloader.retrieve(CoreID.GEARSYSTEM)
                 assertTrue(downloaded.isFile)
                 assertEquals(GithubCoreDownloader.versionFor(CoreID.GEARSYSTEM), downloaded.parentFile!!.name)

@@ -8,10 +8,21 @@ import retrofit2.http.GET
 import retrofit2.http.Streaming
 import retrofit2.http.Url
 
+data class CoreDownloadProgress(
+    val coreID: CoreID,
+    val downloadedBytes: Long,
+    val totalBytes: Long,
+)
+
 interface CoreUpdater {
+    /**
+     * Brings [coreIDs] and their support files up to date. One core failing does not stop the others;
+     * the first failure is thrown at the end.
+     */
     suspend fun downloadCores(
         context: Context,
         coreIDs: List<CoreID>,
+        onProgress: (CoreDownloadProgress) -> Unit = {},
     )
 
     /**

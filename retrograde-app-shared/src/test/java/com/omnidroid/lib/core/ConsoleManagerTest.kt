@@ -20,6 +20,13 @@ class ConsoleManagerTest {
     }
 
     @Test
+    fun ps3HasNoDatabaseButKeepsItsCore() {
+        assertTrue(ConsoleManager.databasesFor(MetaSystemID.PS3).isEmpty())
+        assertTrue(SliceCatalog.forCore(CoreID.ARMSX3).isEmpty())
+        assertEquals(listOf(CoreID.ARMSX3), ConsoleManager.catalogCoresFor(MetaSystemID.PS3))
+    }
+
+    @Test
     fun systemDbNamesMatchMetaSystems() {
         assertEquals(listOf("md", "scd", "32x"), ConsoleManager.systemDbNames(MetaSystemID.GENESIS))
         assertEquals(listOf("ngp", "ngc"), ConsoleManager.systemDbNames(MetaSystemID.NGP))

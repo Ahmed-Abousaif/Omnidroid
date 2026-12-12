@@ -12,7 +12,7 @@ This guide describes the implementation after adding direct autosave loading, ex
 
 **Autosave** is a separate emulator state used to resume a game. There is one autosave per ROM filename and core. It does not occupy a manual slot. Players can also select it explicitly from Load State.
 
-**Quick Save / Quick Load** are controller shortcuts that use one snapshot held in memory for the current session. That snapshot disappears when the game process ends. Quick Save is not the on-disk autosave, despite some older internal names such as `quickSaveData` and `restoreQuickSave` referring to autosave.
+**Quick Save / Quick Load** are controller and on-screen shortcuts that use one snapshot per game and core. It is kept in memory for instant loading and written to slot file `.slot0`, which the numbered slot list never shows, so it survives the game process ending. Quick Save is not the on-disk autosave, despite some older internal names such as `quickSaveData` and `restoreQuickSave` referring to autosave.
 
 ## 2. Manual slots and adding more
 
@@ -71,7 +71,7 @@ Automatic restoration waits for the first rendered-frame event because some core
 - If autosave cannot be read at launch, the game can still open without it. The failure is reported to the session.
 - A failed automatic or explicit autosave load sets `preserveAutoSave`. Automatic state writes are suppressed for the rest of that session, unless a later explicit autosave load succeeds. SRAM and manual saving remain available. This protection is a session flag, not a permanent backup or archive.
 - Failed save-and-quit opens a dialog with Retry, Cancel, and Quit without saving. Cancel leaves the game running. Background save failure shows an error.
-- Quick Save reports success only after capture succeeds; a failed capture keeps the previous in-memory snapshot. Quick Load reports a missing snapshot or failed load instead of reporting success.
+- Quick Save reports success only after capture succeeds; a failed capture keeps the previous snapshot. The file is written in the background, and a failed write shows a second message. Quick Load reports a missing snapshot or failed load instead of reporting success.
 - Failure to list states produces a Retry action in the menu.
 - Cancellation is propagated through the app-level save/load handlers rather than shown as an ordinary save error.
 
@@ -123,7 +123,7 @@ Enabled means the current app configuration exposes support. It does not guarant
 - `LibretroBackendSession` implements `StateSaveableSession` for the adapter generally. Interface membership alone does not prove that a particular core supports serialization.
 - The working manual slot/file path runs through `GameViewModelSaves` and `StatesManager`. The adapter's `saveState(slot)` only captures bytes, and `loadState(slot)` is currently a stub returning true. Do not route file loading through these methods and assume it is implemented.
 - `SwitchBackendSession` does not implement `StateSaveableSession`; its `IRetroGameView` state methods return null/false. Flipping its configuration flag cannot create native state support.
-- Controller Quick Save/Load dispatch does not have the same `statesSupported` gate as the menu. Unsupported captures/loads can therefore reach the error handlers through shortcuts.
+- Quick Save/Load check `statesSupported` in `GameViewModelSaves` and tell the player when the console has no save states.
 
 For a future capability cleanup, inspect and align the configuration, backend descriptor, session interfaces, menu, shortcuts, and actual serialization path together. These are current limitations to account for, not changes already implemented by this guide.
 
@@ -177,7 +177,7 @@ Changing naming, compression, core folders, or metadata needs a compatibility pl
 - [InGameMenuCommand.kt](../omnidroid-app/src/main/java/com/omnidroid/app/mobile/feature/gamemenu/InGameMenuCommand.kt) and [GameMenuContract.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/GameMenuContract.kt): `Save(index)`, `Load(index)`, `SaveNew`, and `LoadAutoSave` transport. New-slot and autosave commands use separate keys rather than special manual-slot indices.
 - [GameMenuActivity.kt](../omnidroid-app/src/main/java/com/omnidroid/app/mobile/feature/gamemenu/GameMenuActivity.kt) and [BaseGameActivity.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/game/BaseGameActivity.kt): return commands after closing the menu, apply them to the running game, background triggers, and the failed-quit dialog.
 - [BaseGameScreenViewModel.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/game/BaseGameScreenViewModel.kt): loading guard, active-session gate, save/quit/background orchestration, and startup restoration.
-- [GameViewModelSaves.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/game/viewmodel/GameViewModelSaves.kt): capture, persistence, version/disc checks, in-memory Quick Save, and autosave preservation.
+- [GameViewModelSaves.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/game/viewmodel/GameViewModelSaves.kt): capture, persistence, version/disc checks, Quick Save, and autosave preservation.
 - [SaveStateRestorer.kt](../omnidroid-app/src/main/java/com/omnidroid/app/shared/game/viewmodel/SaveStateRestorer.kt): bounded restoration retries and exhausted-retry error.
 - [StatesManager.kt](../retrograde-app-shared/src/main/java/com/omnidroid/lib/saves/StatesManager.kt), [StatesPreviewManager.kt](../retrograde-app-shared/src/main/java/com/omnidroid/lib/saves/StatesPreviewManager.kt), and [SaveState.kt](../retrograde-app-shared/src/main/java/com/omnidroid/lib/saves/SaveState.kt): file storage, slot discovery/allocation, previews, and metadata.
 - [SavesManager.kt](../retrograde-app-shared/src/main/java/com/omnidroid/lib/saves/SavesManager.kt) and [SavesCoherencyEngine.kt](../retrograde-app-shared/src/main/java/com/omnidroid/lib/saves/SavesCoherencyEngine.kt): SRAM and the freshness check.

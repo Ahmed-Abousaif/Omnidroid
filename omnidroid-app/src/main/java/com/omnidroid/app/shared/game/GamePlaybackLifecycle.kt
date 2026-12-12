@@ -22,13 +22,16 @@ class GamePlaybackLifecycle(
     var settingsEditorOpen = false
         private set
 
+    var quitPromptOpen = false
+        private set
+
     init {
         host.addObserver(LifecycleEventObserver { _, _ -> updateState() })
         updateState()
     }
 
     fun onBackground() {
-        if (!menuOpen && !settingsEditorOpen) menuRequired = true
+        if (!menuOpen && !settingsEditorOpen && !quitPromptOpen) menuRequired = true
         updateState()
     }
 
@@ -54,9 +57,19 @@ class GamePlaybackLifecycle(
         updateState()
     }
 
+    fun onQuitPromptOpened() {
+        quitPromptOpen = true
+        updateState()
+    }
+
+    fun onQuitPromptClosed() {
+        quitPromptOpen = false
+        updateState()
+    }
+
     private fun updateState() {
         registry.currentState =
-            if (menuRequired || menuOpen || settingsEditorOpen) {
+            if (menuRequired || menuOpen || settingsEditorOpen || quitPromptOpen) {
                 minOf(host.currentState, Lifecycle.State.STARTED)
             } else {
                 host.currentState

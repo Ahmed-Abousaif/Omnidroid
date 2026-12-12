@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.game.viewmodel
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.text.format.Formatter
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -19,6 +20,7 @@ import com.omnidroid.app.shared.settings.HDModeQuality
 import com.omnidroid.common.coroutines.MutableStateProperty
 import com.omnidroid.common.coroutines.launchOnState
 import com.omnidroid.common.view.disableTouchEvents
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.game.GameLoader
@@ -69,7 +71,11 @@ class GameViewModelRetroGameView(
     sealed interface GameState {
         data object Uninitialized : GameState
 
-        data class Loading(val message: String) : GameState
+        /** [progress] goes from 0 to 1, or is null while there is nothing to measure. */
+        data class Loading(
+            val message: String,
+            val progress: Float? = null,
+        ) : GameState
 
         data class Loaded(
             val gameData: GameLoader.GameData,
@@ -104,7 +110,9 @@ class GameViewModelRetroGameView(
     @Volatile
     private var loadedGameDataSnapshot: GameLoader.GameData? = null
 
-    fun getGameState(): Flow<GameState> = gameState.debounce(200)
+    // Short steps are skipped to avoid flicker, but progress must come through while it keeps changing.
+    fun getGameState(): Flow<GameState> =
+        gameState.debounce { if (it is GameState.Loading && it.progress != null) 0L else LOADING_DEBOUNCE_MS }
 
     fun setFrameSpeed(multiplier: Float) {
         val view = retroGameView ?: return
@@ -114,6 +122,10 @@ class GameViewModelRetroGameView(
 
     fun setLoadingForNative(message: String) {
         gameState.value = GameState.Loading(message)
+    }
+
+    fun setCoreDownloadProgress(progress: CoreDownloadProgress) {
+        gameState.value = coreDownloadState(progress)
     }
 
     fun setReadyForNative() {
@@ -173,7 +185,7 @@ class GameViewModelRetroGameView(
                     sideEffects.requestFailureFinish(message)
                 }
             }
-            .debounce(200)
+            .debounce { if (it.hasProgress()) 0L else LOADING_DEBOUNCE_MS }
             .collect { loadingState ->
                 gameState.value =
                     if (loadingState is GameLoader.LoadingState.Ready) {
@@ -196,7 +208,7 @@ class GameViewModelRetroGameView(
                             retroViewData = retroViewData,
                         )
                     } else {
-                        GameState.Loading(getLoadingMessage(loadingState))
+                        getLoadingState(loadingState)
                     }
             }
     }
@@ -359,22 +371,31 @@ class GameViewModelRetroGameView(
         }
     }
 
-    private fun getLoadingMessage(loadingState: GameLoader.LoadingState): String {
-        return when (loadingState) {
-            is GameLoader.LoadingState.LoadingCore -> {
-                appContext.getString(com.omnidroid.ext.R.string.game_loading_download_core)
-            }
+    private fun GameLoader.LoadingState.hasProgress() =
+        this is GameLoader.LoadingState.DownloadingCore || this is GameLoader.LoadingState.PreparingGame
 
-            is GameLoader.LoadingState.LoadingGame -> {
-                appContext.getString(R.string.game_loading_preparing_game)
-            }
-
-            is GameLoader.LoadingState.ExtractingGame -> {
-                "${appContext.getString(R.string.game_loading_preparing_game)} (${loadingState.percent}%)"
-            }
-
-            else -> ""
+    private fun getLoadingState(loadingState: GameLoader.LoadingState): GameState.Loading =
+        when (loadingState) {
+            is GameLoader.LoadingState.DownloadingCore -> coreDownloadState(loadingState.progress)
+            is GameLoader.LoadingState.PreparingGame ->
+                GameState.Loading(
+                    appContext.getString(R.string.game_loading_preparing_game_percent, loadingState.percent),
+                    loadingState.percent / 100f,
+                )
+            else -> GameState.Loading(appContext.getString(R.string.game_loading_preparing_game))
         }
+
+    private fun coreDownloadState(progress: CoreDownloadProgress): GameState.Loading {
+        val name = progress.coreID.coreDisplayName
+        val downloaded = Formatter.formatShortFileSize(appContext, progress.downloadedBytes)
+        if (progress.totalBytes <= 0L) {
+            return GameState.Loading(appContext.getString(R.string.game_loading_download_core_size, name, downloaded))
+        }
+        val total = Formatter.formatShortFileSize(appContext, progress.totalBytes)
+        return GameState.Loading(
+            appContext.getString(R.string.game_loading_download_core_progress, name, downloaded, total),
+            (progress.downloadedBytes.toFloat() / progress.totalBytes).coerceIn(0f, 1f),
+        )
     }
 
     private fun printRetroVariables(retroGameView: IRetroGameView) {
@@ -539,7 +560,7 @@ class GameViewModelRetroGameView(
         }
     }
 
-    private fun getErrorMessage(gameError: GameLoaderError): String {
+    fun getErrorMessage(gameError: GameLoaderError): String {
         val message =
             when (gameError) {
                 is GameLoaderError.MissingAssets -> appContext.getString(
@@ -568,11 +589,21 @@ class GameViewModelRetroGameView(
                 is GameLoaderError.MissingBiosFiles -> {
                     appContext.getString(R.string.game_loader_error_missing_bios, gameError.missingFiles)
                 }
+                is GameLoaderError.NotEnoughSpace -> {
+                    appContext.getString(
+                        R.string.game_loader_error_not_enough_space,
+                        Formatter.formatShortFileSize(appContext, gameError.requiredBytes),
+                    )
+                }
                 is GameLoaderError.ArchiveError -> {
                     gameError.reason
                 }
             }
 
         return message
+    }
+
+    private companion object {
+        const val LOADING_DEBOUNCE_MS = 200L
     }
 }

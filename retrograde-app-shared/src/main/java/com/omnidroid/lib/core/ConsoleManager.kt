@@ -16,7 +16,11 @@ object ConsoleManager {
         return SliceCatalog.slices.filter { slice -> slice.systems.any { it in systemNames } }
     }
 
-    fun sliceIdsFor(metaSystemID: MetaSystemID): List<String> = slicesFor(metaSystemID).map { it.id }
+    /** The databases a console can download; empty when its games need none. */
+    fun databasesFor(metaSystemID: MetaSystemID): List<SliceCatalog.Slice> =
+        slicesFor(metaSystemID).filter { it.published }
+
+    fun sliceIdsFor(metaSystemID: MetaSystemID): List<String> = databasesFor(metaSystemID).map { it.id }
 
     fun systemDbNames(metaSystemID: MetaSystemID): List<String> = metaSystemID.systemIDs.map { it.dbname }
 

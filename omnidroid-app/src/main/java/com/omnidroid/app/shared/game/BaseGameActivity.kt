@@ -283,7 +283,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     if (playbackLifecycle.settingsEditorOpen) {
                         closeSettingsEditor()
                     } else {
-                        baseGameScreenViewModel.requestFinish()
+                        quitFromBack()
                     }
                 }
 
@@ -518,6 +518,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 )
                 this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
+                this.putExtra(
+                    GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS,
+                    baseGameScreenViewModel.quitLosesProgress(),
+                )
 
                 this.putExtra(GameMenuContract.EXTRA_FRAME_SPEED, currentFrameSpeed)
 
@@ -595,6 +599,36 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             }
 
+    }
+
+    /** Back saves and quits. When nothing would bring the game back to this point, it asks first. */
+    private fun quitFromBack() {
+        if (playbackLifecycle.quitPromptOpen) return
+        lifecycleScope.launch {
+            if (!baseGameScreenViewModel.shouldConfirmQuit()) {
+                baseGameScreenViewModel.requestFinish()
+            } else if (!playbackLifecycle.quitPromptOpen && baseGameScreenViewModel.canOpenMenu()) {
+                displayQuitDialog()
+            }
+        }
+    }
+
+    private fun displayQuitDialog() {
+        if (isFinishing || isDestroyed) return
+        playbackLifecycle.onQuitPromptOpened()
+        showOmnidroidDialog(
+            activity = this,
+            title = getString(R.string.game_menu_quit_confirm_title),
+            message = getString(R.string.game_menu_confirm_progress_loss),
+            forceDark = true,
+            onDismiss = { playbackLifecycle.onQuitPromptClosed() },
+            actions = listOf(
+                OmnidroidDialogAction(getString(R.string.cancel), DialogActionRole.Cancel),
+                OmnidroidDialogAction(getString(R.string.game_menu_quit), DialogActionRole.Destructive) {
+                    baseGameScreenViewModel.requestFinish()
+                },
+            ),
+        )
     }
 
     private fun displaySaveFailureDialog() {
@@ -1129,27 +1163,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             if (!unfulfilled.isNullOrEmpty()) {
 
-                if (!activity.isFinishing && !activity.isDestroyed) {
-
-                    val reqDesc = descriptor.requirementsFor(systemCoreConfig)!!
-
-                    val item = unfulfilled.first()
-
-                    showOmnidroidDialog(
-                        activity = activity,
-                        title = reqDesc.title,
-                        message = item.description,
-                        actions = listOf(
-                            OmnidroidDialogAction(activity.getString(android.R.string.cancel), DialogActionRole.Cancel),
-                            OmnidroidDialogAction(activity.getString(R.string.switch_keys_import_action)) {
-                                item.action?.let { action ->
-                                    com.omnidroid.app.shared.game.backend.RequirementPickerLauncherActivity.launch(activity, action)
-                                }
-                            },
-                        ),
-                    )
-
-                }
+                showMissingRequirementsDialog(
+                    activity,
+                    descriptor.requirementsFor(systemCoreConfig)!!,
+                    unfulfilled,
+                )
 
                 return
 

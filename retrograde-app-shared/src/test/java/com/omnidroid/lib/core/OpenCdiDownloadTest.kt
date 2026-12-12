@@ -47,7 +47,7 @@ class OpenCdiDownloadTest {
                         error("Unexpected archive download")
                 }
             try {
-                val downloader = GithubCoreDownloader(directories, api)
+                val downloader = GithubCoreDownloader(directories, api) { null }
                 val downloaded = downloader.retrieve(CoreID.OPENCDI)
                 assertTrue(downloaded.isFile)
                 assertEquals(GithubCoreDownloader.versionFor(CoreID.OPENCDI), downloaded.parentFile!!.name)

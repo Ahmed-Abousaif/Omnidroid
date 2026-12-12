@@ -44,6 +44,7 @@ fun GameMenuHomeScreen(
     val request = gameMenuRequest
     var audioEnabled by remember(request.audioEnabled) { mutableStateOf(request.audioEnabled) }
     var confirmRestart by remember { mutableStateOf(false) }
+    var confirmQuit by remember { mutableStateOf(false) }
     var confirmHardcoreValue by remember { mutableStateOf<Boolean?>(null) }
     val askToConfirm = confirmGameMenuActionsEnabled()
     if (confirmRestart) {
@@ -54,6 +55,16 @@ fun GameMenuHomeScreen(
         ) {
             confirmRestart = false
             onCommand(InGameMenuCommand.Restart)
+        }
+    }
+    if (confirmQuit) {
+        ConfirmProgressLossDialog(
+            title = stringResource(R.string.game_menu_quit_confirm_title),
+            confirmLabel = stringResource(R.string.game_menu_quit),
+            onDismiss = { confirmQuit = false },
+        ) {
+            confirmQuit = false
+            onCommand(InGameMenuCommand.Quit)
         }
     }
     confirmHardcoreValue?.let { targetHardcore ->
@@ -134,7 +145,7 @@ fun GameMenuHomeScreen(
                 titleRes = R.string.game_menu_quit,
                 icon = { MenuDrawableIcon(R.drawable.ic_menu_quit) },
             ) {
-                onCommand(InGameMenuCommand.Quit)
+                if (askToConfirm && request.quitLosesProgress) confirmQuit = true else onCommand(InGameMenuCommand.Quit)
             }
         }
         MenuSection("achievements", visible = raVisible, titleRes = R.string.settings_category_retroachievements) {

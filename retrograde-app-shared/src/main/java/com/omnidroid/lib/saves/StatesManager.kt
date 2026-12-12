@@ -64,6 +64,25 @@ class StatesManager(
             }
         }
 
+    /** The quick save uses slot file 0, which the numbered slot list never shows. */
+    suspend fun getQuickSave(
+        game: Game,
+        coreID: CoreID,
+    ): SaveState? =
+        withContext(Dispatchers.IO) {
+            writes.withLock { getSaveState(game, getQuickSaveFileName(game), coreID.coreName) }
+        }
+
+    suspend fun setQuickSave(
+        game: Game,
+        coreID: CoreID,
+        saveState: SaveState,
+    ) = withContext(Dispatchers.IO) {
+        writes.withLock {
+            setSaveState(game, getQuickSaveFileName(game), coreID.coreName, saveState)
+        }
+    }
+
     suspend fun getAutoSaveInfo(
         game: Game,
         coreID: CoreID,
@@ -297,6 +316,8 @@ class StatesManager(
     }
 
     private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"
+
+    private fun getQuickSaveFileName(game: Game) = "${game.fileName}.slot0"
 
     private fun getSlotSaveFileName(
         game: Game,

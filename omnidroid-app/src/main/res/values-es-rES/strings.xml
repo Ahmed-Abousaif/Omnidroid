@@ -118,7 +118,6 @@
     <string name="shortcut_binding_update_description">Presiona el primero y luego el segundo botón para unir un combo en tú \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Se requiere un mando para jugar. Por favor, conecta uno.</string>
     <string name="game_interactory_busy">Espera a que se completen las operaciones pendientes</string>
-    <string name="game_interactor_notification_permission_required">Por favor, activa las notificaciones de Inicio para continuar</string>
     <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;¿Cómo usar Omnidroid?</b><br/>
         Copia todas tus ROM en un directorio de tu dispositivo y selecciónalo en Omnidroid. Este directorio puede tener subdirectorios. Después de que se complete el escaneo deberías ver tus juegos.<br/><br/>
         <b>&#8226;¿Por qué no se detectan mis juegos?</b><br/>

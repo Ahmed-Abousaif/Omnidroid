@@ -14,6 +14,7 @@ import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.omnidroid.common.coroutines.retry
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreLibraryLocator
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.core.MetadataSliceInstaller
@@ -42,12 +43,14 @@ class CoreUpdaterImpl(
     override suspend fun downloadCores(
         context: Context,
         coreIDs: List<CoreID>,
+        onProgress: (CoreDownloadProgress) -> Unit,
     ) {
         val progress = SyncProgressTracker.session()
         try {
             // Rotation/resume checks must not announce downloads for current cached binaries.
             val missing = coreIDs.distinct().filter { CoreLibraryLocator.findCurrent(context, it) == null }
             val total = missing.size
+            var failure: Exception? = null
 
             if (missing.isNotEmpty() && isInstalledFromPlayStore(context)) {
                 missing.forEachIndexed { index, coreID ->
@@ -76,10 +79,20 @@ class CoreUpdaterImpl(
                     isIndeterminate = false,
                 )
                 log("Falling back to GitHub download for ${coreID.coreName}")
-                githubCoreDownloader.retrieve(coreID)
+                try {
+                    githubCoreDownloader.retrieve(coreID) { downloaded, size ->
+                        onProgress(CoreDownloadProgress(coreID, downloaded, size))
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    log("Could not install ${coreID.coreName}: ${error.message}")
+                    failure = failure ?: error
+                }
             }
 
             CoreAssets.install(context, coreIDs, api, directoriesManager)
+            failure?.let { throw it }
 
             try {
                 sliceInstaller.ensureSlices(context, coreIDs)

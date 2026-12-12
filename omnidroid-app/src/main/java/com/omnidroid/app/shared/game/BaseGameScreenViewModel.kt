@@ -40,6 +40,7 @@ import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.game.GameLoader
+import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
@@ -284,13 +285,21 @@ class BaseGameScreenViewModel(
         retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
         try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                gameLoader.ensureCoreDownloaded(activity.applicationContext, systemCoreConfig.coreID)
+                gameLoader.ensureCoreDownloaded(
+                    activity.applicationContext,
+                    systemCoreConfig.coreID,
+                    retroGameView::setCoreDownloadProgress,
+                )
             }
+            retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
             val runtime = requireNotNull(ConsoleBackendRegistry.getRuntime(activity, descriptor.id))
             runtime.prepare(activity, game, systemCoreConfig).getOrThrow()
             retroGameView.setReadyForNative()
         } catch (failure: kotlinx.coroutines.CancellationException) {
             throw failure
+        } catch (failure: GameLoaderException) {
+            Timber.e(failure, "Failed to load native backend")
+            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error))
         } catch (failure: Exception) {
             Timber.e(failure, "Failed to load native backend")
             sideEffects.requestFailureFinish(failure.message ?: "Failed to load ${descriptor.displayName}")
@@ -856,6 +865,12 @@ class BaseGameScreenViewModel(
                 Timber.e(e, "Error in reset")
             }
         }
+
+    suspend fun quitLosesProgress(): Boolean = saves.quitLosesProgress()
+
+    /** True when leaving now needs the player's OK: a game is running and its progress would be lost. */
+    suspend fun shouldConfirmQuit(): Boolean =
+        retroGameView.retroGameView != null && settingsManager.confirmProgressLoss() && saves.quitLosesProgress()
 
     fun requestFinish() {
         rewind.cancelHold()

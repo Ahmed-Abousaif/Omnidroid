@@ -16,7 +16,6 @@ enum class CoreID(
     val coreName: String,
     val coreDisplayName: String,
     val libretroFileName: String,
-    val buildbotName: String? = null,
 ) {
     STELLA(
         "stella",
@@ -94,7 +93,7 @@ enum class CoreID(
         "PCEFast",
         "libmednafen_pce_fast_libretro_android.so",
     ),
-    GEARGRAFX("geargrafx", "Geargrafx", "libgeargrafx_libretro_android.so", buildbotName = "geargrafx"),
+    GEARGRAFX("geargrafx", "Geargrafx", "libgeargrafx_libretro_android.so"),
     PROSYSTEM(
         "prosystem",
         "ProSystem",
@@ -156,19 +155,18 @@ enum class CoreID(
         "libomnidroid-armsx3.so",
     ),
     OPENCDI("opencdi", "OpenCDi", "libopencdi_libretro_android.so"),
-    A5200("a5200", "a5200", "liba5200_libretro_android.so", buildbotName = "a5200"),
-    ATARI800("atari800", "Atari800", "libatari800_libretro_android.so", buildbotName = "atari800"),
-    YABASANSHIRO("yabasanshiro", "YabaSanshiro", "libyabasanshiro_libretro_android.so", buildbotName = "yabasanshiro"),
-    OPERA("opera", "Opera", "libopera_libretro_android.so", buildbotName = "opera"),
-    GEARCOLECO("gearcoleco", "Gearcoleco", "libgearcoleco_libretro_android.so", buildbotName = "gearcoleco"),
-    VICE_X64("vice_x64", "VICE x64", "libvice_x64_libretro_android.so", buildbotName = "vice_x64"),
-    FMSX("fmsx", "fMSX", "libfmsx_libretro_android.so", buildbotName = "fmsx"),
-    APPLEWIN("applewin", "AppleWin", "libapplewin_libretro_android.so", buildbotName = "applewin"),
+    A5200("a5200", "a5200", "liba5200_libretro_android.so"),
+    ATARI800("atari800", "Atari800", "libatari800_libretro_android.so"),
+    YABASANSHIRO("yabasanshiro", "YabaSanshiro", "libyabasanshiro_libretro_android.so"),
+    OPERA("opera", "Opera", "libopera_libretro_android.so"),
+    GEARCOLECO("gearcoleco", "Gearcoleco", "libgearcoleco_libretro_android.so"),
+    VICE_X64("vice_x64", "VICE x64", "libvice_x64_libretro_android.so"),
+    FMSX("fmsx", "fMSX", "libfmsx_libretro_android.so"),
+    APPLEWIN("applewin", "AppleWin", "libapplewin_libretro_android.so"),
     VIRTUAL_JAGUAR(
         "virtualjaguar",
         "Virtual Jaguar",
         "libvirtualjaguar_libretro_android.so",
-        buildbotName = "virtualjaguar",
     ),
     ;
 

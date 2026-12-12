@@ -5,10 +5,12 @@ import com.omnidroid.lib.library.CoreID
 object SliceCatalog {
     const val SCHEMA_VERSION = 4
 
+    /** [published] is false for systems whose games describe themselves, so no database is made for them. */
     data class Slice(
         val id: String,
         val systems: List<String>,
         val cores: List<String>,
+        val published: Boolean = true,
     )
 
     val slices =
@@ -52,7 +54,7 @@ object SliceCatalog {
             Slice("wsc", listOf("wsc"), listOf("mednafen_wswan")),
             Slice("dos", listOf("dos"), listOf("dosbox_pure")),
             Slice("ps2", listOf("ps2"), listOf("armsx2")),
-            Slice("ps3", listOf("ps3"), listOf("armsx3")),
+            Slice("ps3", listOf("ps3"), listOf("armsx3"), published = false),
             Slice("gamecube", listOf("gamecube"), listOf("dolphin")),
             Slice("wii", listOf("wii"), listOf("dolphin")),
             Slice("wiiu", listOf("wiiu"), listOf("cemu")),
@@ -60,7 +62,8 @@ object SliceCatalog {
             Slice("switch", listOf("switch"), listOf("switch")),
         )
 
-    fun forCore(core: CoreID): List<Slice> = slices.filter { core.coreName in it.cores }
+    /** The databases to install with [core]. */
+    fun forCore(core: CoreID): List<Slice> = slices.filter { it.published && core.coreName in it.cores }
 
     fun byId(id: String): Slice? = slices.firstOrNull { it.id == id }
 

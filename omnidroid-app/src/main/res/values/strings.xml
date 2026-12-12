@@ -60,7 +60,7 @@
     <string name="consoles_attention">Needs attention</string>
     <string name="consoles_emulator_ready">Emulator ready</string>
     <string name="consoles_available">No games added</string>
-    <string name="consoles_db_unavailable">No database available</string>
+    <string name="consoles_database_not_needed">Not needed. Game details are read from the games themselves.</string>
     <string name="consoles_emulator_section">Emulator</string>
     <string name="consoles_emulator_unavailable">No emulator available for this system.</string>
     <string name="consoles_install_console">Install</string>
@@ -236,7 +236,7 @@
     <string name="settings_title_enable_autosave">Autosave state</string>
     <string name="settings_description_enable_autosave">Save state when exiting or backgrounding a game, and resume it on launch</string>
     <string name="settings_title_confirm_game_menu_actions">Confirm before losing progress</string>
-    <string name="settings_description_confirm_game_menu_actions">Ask before restarting, loading a state or overwriting a save from the in-game menu</string>
+    <string name="settings_description_confirm_game_menu_actions">Ask before restarting, loading a state, overwriting a save, or quitting a game that can’t resume where you left off</string>
     <string name="settings_title_custom_save_directory">Custom save directory</string>
     <string name="settings_description_custom_save_directory">Store in-game saves in any local or network folder</string>
     <string name="settings_save_directory_default">Default (app storage)</string>
@@ -340,6 +340,8 @@
     <string name="settings_switch_keys_import_success">prod.keys imported successfully</string>
     <string name="settings_switch_keys_import_failed">Failed to import prod.keys</string>
     <string name="switch_keys_import_action">Import prod.keys</string>
+    <string name="ps3_firmware_import_action">Choose firmware (.PUP)</string>
+    <string name="requirement_import_action">Choose file</string>
     <string name="settings_switch_firmware_import_success">Switch firmware installed successfully</string>
     <string name="settings_switch_firmware_import_failed">Failed to install firmware. Make sure the archive contains .nca files</string>
 
@@ -450,6 +452,21 @@
     <string name="settings_save_sync_export_description">Save a zip of local saves and states</string>
     <string name="settings_save_sync_import">Import backup</string>
     <string name="settings_save_sync_import_description">Merge a Omnidroid backup zip into this device</string>
+    <string name="settings_save_sync_nothing_selected">Nothing is selected to sync. Turn on Sync in-game saves first.</string>
+    <string name="save_backup_exporting">Saving backup…</string>
+    <string name="save_backup_importing">Importing saves…</string>
+    <plurals name="save_backup_exported">
+        <item quantity="one">Backup saved. It contains %1$d file.</item>
+        <item quantity="other">Backup saved. It contains %1$d files.</item>
+    </plurals>
+    <plurals name="save_backup_imported">
+        <item quantity="one">Imported %1$d file.</item>
+        <item quantity="other">Imported %1$d files.</item>
+    </plurals>
+    <string name="save_backup_export_empty">There are no saves to back up yet, so the backup is empty.</string>
+    <string name="save_backup_import_empty">No saves were found there. Choose a backup .zip or a folder that contains your saves.</string>
+    <string name="save_backup_export_failed">The backup could not be saved. Check that there is enough free space and that your save folder is available, then try again.</string>
+    <string name="save_backup_import_failed">The saves could not be imported. Check that the file or folder is still available, then try again.</string>
     <string name="settings_save_sync_import_folder">Import from folder</string>
     <string name="settings_save_sync_import_folder_description">Import saves and states from an uncompressed folder (SD card, USB, or Downloads). Battery saves as .sav (PizzaBoy, My Boy!, etc.) are converted to .srm automatically</string>
     <string name="settings_save_sync_migrate_lemuroid">Migrate from Lemuroid</string>
@@ -528,6 +545,7 @@
     <string name="game_menu_overwrite">Overwrite</string>
     <string name="game_menu_confirm_progress_loss">Progress since your last save will be lost.</string>
     <string name="game_menu_restart_confirm_title">Restart game?</string>
+    <string name="game_menu_quit_confirm_title">Quit game?</string>
     <string name="game_menu_load_confirm_title">Load %1$s?</string>
     <string name="game_menu_save_overwrite_title">Overwrite %1$s?</string>
     <string name="game_menu_save_overwrite_message">The save from %1$s will be replaced.</string>
@@ -542,11 +560,15 @@
     <string name="game_menu_tilt_sensor">Tilt Sensor</string>
 
     <string name="game_loading_preparing_game">Preparing game…</string>
+    <string name="game_loading_preparing_game_percent">Preparing game… %1$d%%</string>
+    <string name="game_loading_download_core_size">Downloading %1$s… %2$s</string>
+    <string name="game_loading_download_core_progress">Downloading %1$s… %2$s of %3$s</string>
     <string name="game_loading_console">%1$s Loading…</string>
 
     <string name="game_toast_settings_button_using_gamepad">Gamepad detected. Access settings menu with %1$s.</string>
     <string name="game_toast_renderer_change_deferred">Graphics backend changes apply the next time you start this game.</string>
     <string name="game_toast_load_state_failed">Cannot load this state</string>
+    <string name="game_toast_states_unsupported">This console does not support save states</string>
     <string name="game_toast_quick_save_loaded">Quick loaded</string>
     <string name="game_toast_quick_save_saved">Quick saved</string>
 
@@ -576,6 +598,7 @@
 
     <string name="game_loader_error_gl_incompatible">This Core requires an OpenGL ES version which is not supported by your device.</string>
     <string name="game_loader_error_load_game">Something bad happened while loading your game. Make sure the ROM is supported by Omnidroid and rescan your games.</string>
+    <string name="game_loader_error_not_enough_space">There isn’t enough free space to start this game. Free up about %1$s and try again.</string>
     <string name="game_loader_error_save">Something bad happened with your save file. If the issue persists, try disabling auto-save.</string>
     <string name="game_loader_error_unsupported_architecture">This Core is not supported by your device.</string>
 
@@ -615,7 +638,6 @@
 
 
     <string name="game_interactory_busy">Wait for the pending operations to complete</string>
-    <string name="game_interactor_notification_permission_required">Please enable notifications to continue</string>
 
     <string name="game_process_another_game_running">Please close the current game before starting another</string>
 
@@ -675,9 +697,8 @@
 
     <string name="game_menu_appearance">Appearance</string>
     <string name="dialog_more_below">More below</string>
-    <string name="pref_key_artwork_wifi_only" translatable="false">artwork_background_wifi_only</string>
-    <string name="settings_title_artwork_wifi_only">Background artwork on unmetered networks</string>
-    <string name="settings_description_artwork_wifi_only">Download missing artwork in the background only on Wi-Fi or another unmetered connection.</string>
+    <string name="settings_title_background_wifi_only">Background downloads on Wi-Fi only</string>
+    <string name="settings_description_background_wifi_only">Wait for Wi-Fi or another unmetered connection before downloading artwork and emulator updates. An emulator you need to start a game downloads right away.</string>
     <string name="game_search_online_covers">Search online covers</string>
     <string name="metadata_attribution">Additional game information and artwork provided by IGDB.com.</string>
     <string name="settings_title_metadata_sources">Game information sources</string>

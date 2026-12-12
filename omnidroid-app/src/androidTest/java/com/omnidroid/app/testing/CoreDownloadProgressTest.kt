@@ -77,6 +77,9 @@ class CoreDownloadProgressTest {
             object : ContextWrapper(app) {
                 override fun getFilesDir() = files
 
+                // The fixture core is not a published one, so leave out the list it would be checked against.
+                override fun getAssets() = error("No checksums in this test")
+
                 override fun getApplicationInfo() =
                     ApplicationInfo(super.getApplicationInfo()).apply {
                         nativeLibraryDir = native.absolutePath

@@ -21,6 +21,21 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
+    fun quitPromptPausesTheGameUntilItIsAnswered() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+
+        playback.onQuitPromptOpened()
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onBackground()
+        assertFalse("The prompt is already waiting when the player returns", playback.menuRequired)
+
+        playback.onQuitPromptClosed()
+        assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
+    }
+
+    @Test
     fun returningFromAnotherAppStaysPausedUntilMenuIsDismissed() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)

@@ -27,6 +27,10 @@ sealed class GameLoaderError {
         val missingFiles: List<String>,
     ) : GameLoaderError()
 
+    data class NotEnoughSpace(
+        val requiredBytes: Long,
+    ) : GameLoaderError()
+
     data class ArchiveError(
         val reason: String,
     ) : GameLoaderError()

@@ -12,7 +12,7 @@ Omnidroid includes these systems in its console picker and bundled APKs:
 - Apple II: AppleWin
 - Atari Jaguar cartridges: Virtual Jaguar
 
-The core updater and Play dynamic-feature modules include all nine cores for arm64-v8a, armeabi-v7a, x86 and x86_64. On-demand free builds download the new cores from the official Libretro Android buildbot. Bundled builds include the binaries and catalogs locally. Existing cores keep their current download source.
+The core updater and Play dynamic-feature modules include all nine cores for arm64-v8a, armeabi-v7a, x86 and x86_64. On-demand free builds download every core from the pinned OmnidroidCores release and check it against `core-checksums.json`. After changing `CORES_VERSION` or a pinned revision, run `python scripts/generate_core_checksums.py`; do not move a published tag, because the app rejects cores that differ from its list. Bundled builds include the binaries and catalogs locally.
 
 ## Firmware
 

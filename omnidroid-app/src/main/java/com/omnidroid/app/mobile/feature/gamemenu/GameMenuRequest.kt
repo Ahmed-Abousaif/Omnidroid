@@ -17,4 +17,5 @@ data class GameMenuRequest(
     val rewindSupported: Boolean = false,
     val editTouchControlsSupported: Boolean = true,
     val tiltSensorSupported: Boolean = false,
+    val quitLosesProgress: Boolean = false,
 )

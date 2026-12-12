@@ -66,9 +66,10 @@ fun InputStream.writeToFile(file: File) {
 fun ZipInputStream.extractEntryToFile(
     entryName: String,
     gameFile: File,
+    onProgress: (writtenBytes: Long, entryBytes: Long) -> Unit = { _, _ -> },
 ) {
     this.use { inputStream ->
-        val buffer = ByteArray(8192)
+        val buffer = ByteArray(64 * 1024)
         val simpleTargetName = entryName.substringAfterLast('/')
 
         while (true) {
@@ -79,8 +80,11 @@ fun ZipInputStream.extractEntryToFile(
             if (entry.name == entryName || simpleEntryName == simpleTargetName) {
                 gameFile.outputStream().use { out ->
                     var len: Int
+                    var written = 0L
                     while (inputStream.read(buffer).also { len = it } > 0) {
                         out.write(buffer, 0, len)
+                        written += len
+                        onProgress(written, entry.size)
                     }
                 }
                 return

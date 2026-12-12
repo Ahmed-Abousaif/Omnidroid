@@ -115,24 +115,19 @@ class SaveSyncWork
                 } ?: true
             return when {
                 isGameSync -> gameAlways
-                isAutoSync ->
-                    settingsManager.autoSaveSync() &&
-                        (
-                            settingsManager.syncSaves() ||
-                                GameCloudSyncPreferences(applicationContext)
-                                    .partitionGames(retrogradeDb.gameDao().selectAll())
-                                    .alwaysFileNames
-                                    .isNotEmpty()
-                        )
-                isManualSync ->
-                    settingsManager.syncSaves() ||
-                        GameCloudSyncPreferences(applicationContext)
-                            .partitionGames(retrogradeDb.gameDao().selectAll())
-                            .alwaysFileNames
-                            .isNotEmpty()
+                isAutoSync -> settingsManager.autoSaveSync() && hasAnythingToSync()
+                isManualSync -> hasAnythingToSync()
                 else -> false
             }
         }
+
+        private suspend fun hasAnythingToSync(): Boolean =
+            settingsManager.syncSaves() ||
+                settingsManager.syncStatesCores().isNotEmpty() ||
+                GameCloudSyncPreferences(applicationContext)
+                    .partitionGames(retrogradeDb.gameDao().selectAll())
+                    .alwaysFileNames
+                    .isNotEmpty()
 
         private fun displayNotification() {
             val notificationsManager = NotificationsManager(applicationContext)

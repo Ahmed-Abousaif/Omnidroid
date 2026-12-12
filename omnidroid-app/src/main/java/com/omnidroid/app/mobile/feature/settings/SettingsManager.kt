@@ -30,6 +30,8 @@ class SettingsManager(
 
     suspend fun autoSave() = booleanPreference(R.string.pref_key_autosave, true)
 
+    suspend fun confirmProgressLoss() = booleanPreference(R.string.pref_key_confirm_game_menu_actions, true)
+
     suspend fun hapticFeedbackMode() = stringPreference(R.string.pref_key_haptic_feedback_mode, "press")
 
     suspend fun vibrationIntensity() = floatPreference(R.string.pref_key_vibration_intensity, 100, 50)

@@ -67,7 +67,7 @@ class ArcaduneInspiredWorkflowTest {
         val store = CheatsStore(File(context.filesDir, "cheats"))
         store.save(fixture, listOf(Cheat("Infinite lives", "0000:09")))
         val request = GameMenuRequest(emptyList(), emptyList(), fixture, GameSystem.findById("nes").systemCoreConfigs.first(),
-            true, true, 1, 0, 0)
+            true, true, 1f, 0, 0)
         val vm = GameMenuCheatsViewModel(context, request)
         val owner = ViewModelStore().apply { put("cheats", vm) }
         val hardcore = androidx.compose.runtime.mutableStateOf(false)

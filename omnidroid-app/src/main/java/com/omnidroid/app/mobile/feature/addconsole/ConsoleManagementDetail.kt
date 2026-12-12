@@ -200,9 +200,9 @@ internal fun ConsoleManagementDetail(
                 value =
                     stringResource(
                         when {
+                            !console.databaseAvailable -> R.string.consoles_database_not_needed
                             console.databaseInstalled -> R.string.consoles_database_titles
                             console.hasDatabase -> R.string.consoles_database_partial_titles
-                            !console.databaseAvailable -> R.string.consoles_db_unavailable
                             else -> R.string.consoles_database_missing_status
                         },
                         console.databaseGameCount,

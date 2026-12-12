@@ -6,7 +6,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
-### v4.0.0
+### v4.0.0 (not released yet)
 
 - Nintendo Switch updates and DLC now apply in game, and no longer appear as separate games in the library. A library scan sorts every NSP, NSZ, and XCI into a base game, update, or DLC by its title ID, read from the file's tickets, its `.cnmt.xml`, or a `[TitleID]` tag in the file name, so no keys are needed. When a game starts, its enabled updates and DLC are handed to Eden, which uses the newest update. Duplicate entries from earlier scans are removed on the next rescan. Cartridge dumps (`.xci`) whose file names don't include a title ID are matched after the game has been started once.
 - Cover art now comes from IGDB through the shared Omnidroid catalog, because libretro's thumbnail servers are permanently offline. Games are still identified offline from the local game databases. Existing automatic libretro covers are cleared on update and replaced with IGDB art in the background; covers you chose yourself are kept. The app uses a smaller, faster catalog API (up to 50 games per request, details fetched by catalog ID), and reports each matched game once per install, anonymously, so the catalog can count unique players without any identifier.
@@ -18,6 +18,15 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Added **Match button labels**, a per-controller option in Settings > Input devices and the in-game menu. When it's on, the button labelled A presses A on Nintendo systems, which fixes swapped A/B and X/Y on 3DS with a physical controller. It's off by default; PlayStation and Sega systems always map by position. Controller input is also handled faster, buttons no longer stay stuck after a remap or when a controller disconnects, and battery or LED changes no longer restart the controller setup. ([#165](https://github.com/Ahmed-Abousaif/Omnidroid/pull/165))
 - Reduced on-screen pad overhead: pressing a button only redraws it, the pad's shadow cache no longer grows while editing touch controls, and touch and stylus routing no longer allocate on every event. ([#166](https://github.com/Ahmed-Abousaif/Omnidroid/pull/166))
 - Fixed periodic audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games on 60 Hz screens, where the audio played 0.9% too slowly and cut out every few seconds. The native frontend also reads input without locking, uploads software-rendered frames without converting them in place, and locks the shared Vulkan queue when presenting. ([#167](https://github.com/Ahmed-Abousaif/Omnidroid/pull/167))
+- Disc games open in place where Android allows it. Elsewhere, the last game played stays cached instead of being copied again on every launch, interrupted copies are replaced, and running out of space shows a clear message.
+- The loading screen shows real progress for emulator downloads, copying, and unpacking.
+- Emulators that didn't change in a release are kept instead of downloaded again, and the previous version keeps working until its replacement is installed, including offline. Background downloads wait for Wi-Fi by default. Every download is checked against a list shipped with the app, and the ten cores that came from libretro's nightly builds now come from the pinned OmnidroidCores release.
+- Games start even when notifications are declined, and the app asks only once.
+- Connecting a cloud account turns on save syncing, unless it was already switched off. Manual Sync says when nothing is selected.
+- Backup export and import report their result, and backups include saves kept in a custom save folder.
+- Quick Save is kept after the game closes.
+- Back and Quit ask for confirmation when progress would be lost, such as on consoles without save states.
+- Fixed the PlayStation 3 firmware prompt, whose button said "Import prod.keys", and the PlayStation 3 console page, which showed a missing database although none is needed.
 
 ### v3.6.5
 
@@ -287,6 +296,59 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ---
 
+## Up next
+
+Findings from the December 2026 review of the app, engine, cores, and touch controls. Tick an item when it lands, then move it to **Completed** under its release.
+
+### Onboarding and errors
+
+- [ ] **Remove the benchmark.** A 30-second benchmark is the first thing a new user sees, and nothing uses its score. Remove the welcome prompt, the benchmark in Device profile, and its code, so the first screen asks for the games folder.
+- [ ] **Hint for the in-game menu.** The on-screen menu button needs a half-second hold, and nothing says so. Controller users already get a message.
+- [ ] **Helpful crash screen.** Replace the plain text with buttons such as Try again, Report a problem, and Back to library, and stop suggesting a factory reset.
+- [ ] **Detect native core crashes.** When the game process dies, the library gets no error to show. Open the crash screen instead.
+- [ ] **Correct the help text.** It tells users to unzip games, although ZIP, 7z, and RAR all work.
+- [ ] **Actions for unrecognized files.** Let users choose the console for a file instead of only listing the problem.
+- [ ] **Import a missing BIOS.** Add a file picker to the missing-BIOS message and to BIOS settings, as Switch and PS3 have.
+- [ ] **Correct the BIOS instructions in the README.** They point to the system folder, which is private app storage users can't open.
+- [ ] **Validate `prod.keys`.** Any file is accepted and reported as imported.
+
+### Graphics, sound, and input
+
+- [ ] **Filters and HD mode under Vulkan.** HD mode, the CRT and LCD filters, and Dynamic background have no effect there. Vulkan is the 3DS default on most devices and the only Wii U option. See the [upscaling plan](docs/VULKAN_UPSCALING_PLAN.md).
+- [ ] **Rumble under Vulkan, Switch, and PS3.** `VulkanRetroView` never emits rumble events, and the Switch and PS3 sessions don't provide any.
+- [ ] **Match the screen refresh rate in OpenGL games.** Only Vulkan requests one, so motion is likely uneven on 90 Hz screens.
+- [ ] **Fall back to OpenGL when Vulkan fails to start**, on consoles that support both.
+- [ ] **Ask for microphone access.** DS games can't use the microphone unless the user finds the permission in Android settings.
+- [ ] **Show messages from cores.** They are only written to the log.
+- [ ] **Stop turning HD mode off on low battery.** Remove the 15% battery rule and its monitor entirely.
+- [ ] **Same speeds on touch and controller.** Tapping the on-screen **Speed** button should cycle 1x, 2x, and 4x like the controller shortcut, instead of 1x and 2x.
+- [ ] **Bigger rewind steps.** Rewind moves in half-second jumps and looks choppy. Make each jump longer.
+
+### Library and saves
+
+- [ ] **Several games folders**, such as internal storage and an SD card. Choosing a new folder replaces the old one today.
+- [ ] **Group multi-disc games automatically.** Without an `.m3u` file, each disc appears as its own game.
+- [ ] **Keep saves when the app is uninstalled.** By default they are in app storage, which Android deletes with the app.
+- [ ] **Full backup.** Include favorites, custom names, covers, play time, and settings, not only saves.
+- [ ] **Hide or remove a single game**, and **delete a save state**.
+- [ ] **Report a problem.** Send a report with device details and a log to the Omnidroid website. Release builds record no log today, the website needs a new endpoint to receive reports, and the privacy policy must cover what is sent.
+
+### Nice to have
+
+- [ ] Sort the library by recently added or most played.
+- [ ] Add home screen shortcuts to a game.
+- [ ] Capture and share screenshots.
+- [ ] Choose which controller is player 1.
+- [ ] Show the download size before installing an emulator.
+- [ ] Netplay, if it can stay simple enough for Omnidroid.
+
+### Repository housekeeping
+
+- [ ] **Resolve the `omni-libretrodroid` license.** Its README says "proprietary and closed source" and it has no license file, while Omnidroid is GPLv3. Check the license of the original LibretroDroid first.
+- [ ] **Update the store description.** It lists 24 systems instead of 44.
+
+---
+
 ## Other open items
 
 - libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
@@ -294,7 +356,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Google Play Store release (closed testing) (_u/Kwametoure1_)
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
-- DOS (DOSBox Pure) and Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
+- Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
 - PSP custom texture support (needed for some English patches) (_u/DragonBane52_)
 - SNES widescreen patches (_u/Le_Sairo_)
 - Better touchscreen customization overall (_u/Repulsive_Cow_2470_)

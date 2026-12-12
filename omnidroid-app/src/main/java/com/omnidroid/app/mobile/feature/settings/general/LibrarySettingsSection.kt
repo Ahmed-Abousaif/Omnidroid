@@ -28,11 +28,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.omnidroid.lib.R as LibR
 
 @Composable
 internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> Unit) {
     val context = LocalContext.current
-    val artworkWifiOnly = booleanPreferenceState(R.string.pref_key_artwork_wifi_only, true)
+    val wifiOnly = booleanPreferenceState(LibR.string.pref_key_background_wifi_only, true)
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_artwork,
@@ -43,11 +44,12 @@ internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> 
             onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
         )
         OmnidroidSettingsSwitch(
-            state = artworkWifiOnly,
-            titleRes = R.string.settings_title_artwork_wifi_only,
-            subtitleRes = R.string.settings_description_artwork_wifi_only,
+            state = wifiOnly,
+            titleRes = R.string.settings_title_background_wifi_only,
+            subtitleRes = R.string.settings_description_background_wifi_only,
+            onCheckedChange = { enabled -> if (!enabled) LibraryIndexScheduler.scheduleCoreUpdate(context) },
         )
-        LaunchedEffect(artworkWifiOnly.value) {
+        LaunchedEffect(wifiOnly.value) {
             com.omnidroid.app.shared.library.ArtworkEnrichmentWork
                 .schedule(context, reset = true)
         }

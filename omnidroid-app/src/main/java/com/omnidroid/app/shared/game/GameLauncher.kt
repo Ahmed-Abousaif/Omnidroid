@@ -6,10 +6,6 @@ import androidx.lifecycle.lifecycleScope
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
-import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogAction
-import com.omnidroid.app.mobile.shared.compose.dialog.showOmnidroidDialog
-import com.omnidroid.app.shared.game.backend.RequirementPickerLauncherActivity
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.main.BusyActivity
 import com.omnidroid.app.shared.main.GameLaunchTaskHandler
@@ -17,8 +13,6 @@ import com.omnidroid.app.shared.savesync.PreGameSyncActivity
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.common.displayToast
 import com.omnidroid.lib.backend.ConsoleBackendRegistry
-import com.omnidroid.lib.backend.RequirementDescriptor
-import com.omnidroid.lib.backend.RequirementItem
 import com.omnidroid.lib.backend.RequirementSeverity
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.CoresSelection
@@ -171,27 +165,4 @@ class GameLauncher(
         activity: Activity,
         coreID: CoreID,
     ): Boolean = withContext(Dispatchers.IO) { CoreLibraryLocator.findCurrent(activity, coreID) != null }
-
-    private fun showMissingRequirementsDialog(
-        activity: Activity,
-        descriptor: RequirementDescriptor,
-        unfulfilled: List<RequirementItem>,
-    ) {
-        if (activity.isFinishing || activity.isDestroyed) return
-
-        val item = unfulfilled.firstOrNull() ?: return
-
-        showOmnidroidDialog(
-            activity = activity,
-            title = descriptor.title,
-            message = item.description,
-            actions =
-                listOf(
-                    OmnidroidDialogAction(activity.getString(android.R.string.cancel), DialogActionRole.Cancel),
-                    OmnidroidDialogAction(activity.getString(R.string.switch_keys_import_action)) {
-                        item.action?.let { RequirementPickerLauncherActivity.launch(activity, it) }
-                    },
-                ),
-        )
-    }
 }

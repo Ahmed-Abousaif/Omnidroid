@@ -69,6 +69,17 @@ class StatesManagerTest {
         }
 
     @Test
+    fun quickSaveSurvivesARestartAndStaysOutOfTheSlotList() =
+        runBlocking {
+            assertNull(manager.getQuickSave(game, core))
+            manager.setQuickSave(game, core, state(7))
+            val restarted = StatesManager(directories)
+            assertArrayEquals(state(7).state, restarted.getQuickSave(game, core)!!.state)
+            assertTrue(restarted.getSavedSlotsInfo(game, core).none { it.saveInfo.exists })
+            assertNull(restarted.getAutoSave(game, core))
+        }
+
+    @Test
     fun discoversImportedSparseSlotsWithoutInventingEmptySlotsOrMatchingSidecars() =
         runBlocking {
             manager.setSlotSave(game, state(12), core, 12)

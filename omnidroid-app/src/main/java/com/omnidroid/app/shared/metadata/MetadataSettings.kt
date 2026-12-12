@@ -2,7 +2,7 @@ package com.omnidroid.app.shared.metadata
 
 import android.content.Context
 import com.omnidroid.BuildConfig
-import com.omnidroid.R
+import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -15,7 +15,7 @@ class MetadataSettings
         @param:ApplicationContext private val context: Context,
     ) {
         private val prefs get() = SharedPreferencesHelper.getSharedPreferences(context)
-        val wifiOnly get() = prefs.getBoolean(context.getString(R.string.pref_key_artwork_wifi_only), true)
+        val wifiOnly get() = BackgroundDownloads.onlyOnWifi(context)
         val baseUrl get() = BuildConfig.METADATA_BASE_URL.trimEnd('/')
         val configured get() = baseUrl.startsWith("https://")
         var catalogRevision: Long
