@@ -60,6 +60,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - You can choose which controller is player 1 when two or more are connected.
 - Consoles shows how large an emulator’s download is before you install it.
 - The store description lists every supported system and current feature.
+- The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
 
 ### v3.6.5
 
@@ -338,20 +339,11 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 - [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
   - **Question:** This needs a new build of the ARMSX3 engine, published in OmnidroidCores under a new tag. Should that be part of v4.0.0, or wait for the next engine update?
 
-### Nice to have
-
-- [ ] Netplay, if it can stay simple enough for Omnidroid.
-  - **Question:** Two choices decide whether this stays simple. Which players should it connect: only people on the same Wi-Fi, or over the internet too (which needs a relay server you would run and pay for)? And is it fine to start with a few consoles, such as NES, SNES, and Mega Drive, where it works reliably? Same Wi-Fi with those three is the simplest start.
-
-### Repository housekeeping
-
-- [ ] **Resolve the `omni-libretrodroid` license.** Its README says "proprietary and closed source" and it has no license file, while Omnidroid is GPLv3. Check the license of the original LibretroDroid first.
-  - **Question:** 74 of its source files still carry the GPLv3 notice of the original LibretroDroid author, which means the engine has to stay under GPLv3 when you share it; "proprietary" does not fit. May I replace that README line with GPLv3 and add the license file?
-
 ---
 
 ## Other open items
 
+- Netplay (paused for now). The simplest start is same Wi-Fi play on NES, SNES, and Mega Drive.
 - libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
 - Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
 - Google Play Store release (closed testing) (_u/Kwametoure1_)
