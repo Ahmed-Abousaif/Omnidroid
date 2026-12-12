@@ -29,6 +29,7 @@ class LibraryBackup(
         val system: String,
         val fileName: String,
         val favorite: Boolean = false,
+        val hidden: Boolean = false,
         val name: String? = null,
         val cover: String? = null,
         val match: Match? = null,
@@ -73,6 +74,7 @@ class LibraryBackup(
                         system = game.systemId,
                         fileName = game.fileName,
                         favorite = game.isFavorite,
+                        hidden = game.isHidden,
                         name = game.customName,
                         cover = cover?.let { "$COVERS/${game.id}.${it.extension.ifEmpty { "img" }}" },
                         match = if (game.isManualMatch) Match(game.title, game.developer, game.coverFrontUrl) else null,
@@ -138,6 +140,7 @@ class LibraryBackup(
         database.gameDao().update(
             current.copy(
                 isFavorite = current.isFavorite || entry.favorite,
+                isHidden = current.isHidden || entry.hidden,
                 customName = current.customName ?: entry.name,
                 customCoverPath = coverPath ?: current.customCoverPath,
                 customCoverOrigin = if (coverPath != null) "user" else current.customCoverOrigin,

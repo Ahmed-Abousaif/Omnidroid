@@ -132,6 +132,35 @@ class StatesManager(
             }
         }
 
+    /** Deletes the state in [index] wherever it is stored. Returns false when a copy could not be deleted. */
+    suspend fun deleteSlotSave(
+        game: Game,
+        coreID: CoreID,
+        index: Int,
+    ): Boolean = deleteState(game, coreID, getSlotSaveFileName(game, index))
+
+    suspend fun deleteAutoSave(
+        game: Game,
+        coreID: CoreID,
+    ): Boolean = deleteState(game, coreID, getAutoSaveFileName(game))
+
+    private suspend fun deleteState(
+        game: Game,
+        coreID: CoreID,
+        fileName: String,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            writes.withLock {
+                // Older versions stored states elsewhere, and one left behind would take this one's place.
+                val paths = stateSearchPaths(game, coreID.coreName, fileName).flatMap { listOf(it, "$it.metadata") }
+                for (path in paths) {
+                    if (customSaveStorage.getSaveInfo(path)?.exists == true) customSaveStorage.deleteSave(path)
+                }
+                // Some paths are the same file, so what is left says more than each delete's result.
+                paths.none { customSaveStorage.getSaveInfo(it)?.exists == true }
+            }
+        }
+
     private fun getSlotIndices(
         game: Game,
         coreName: String,

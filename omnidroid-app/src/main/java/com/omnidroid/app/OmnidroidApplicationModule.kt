@@ -165,6 +165,7 @@ object OmnidroidApplicationModule {
             Migrations.VERSION_19_20,
             Migrations.VERSION_20_21,
             Migrations.VERSION_21_22,
+            Migrations.VERSION_22_23,
         ).fallbackToDestructiveMigration()
         .build()
 

@@ -19,4 +19,5 @@ data class LibraryGameMenuActions(
     val fixMatch: (Game, CoverSearchResult) -> Unit,
     val setName: (Game, String) -> Unit,
     val removeName: (Game) -> Unit,
+    val hide: (Game) -> Unit,
 )

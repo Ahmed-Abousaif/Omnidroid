@@ -51,6 +51,9 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
 - After you pick a games folder, Omnidroid offers once to keep your saves in a folder that survives uninstalling the app. It is optional, also offered once to existing users, and moves nothing without your choice.
 - Backups include favorites, custom names and covers, play time, and settings, not only saves. On a new device, they return as soon as your games are scanned. Logins are never included, and importing doesn’t replace anything you already changed.
+- You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched.
+- You can sort the library by most played or recently added.
+- You can delete a save state from the Load menu.
 
 ### v3.6.5
 
@@ -324,9 +327,6 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 Findings from the December 2026 review of the app, engine, cores, and touch controls. Tick an item when it lands, then move it to **Completed** under its release.
 
-### Onboarding and errors
-
-
 ### Graphics, sound, and input
 
 - [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
@@ -334,12 +334,10 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Library and saves
 
-- [ ] **Hide or remove a single game**, and **delete a save state**.
 - [ ] **Report a problem.** Send a report with device details and a log to the Omnidroid website. Release builds record no log today, the website needs a new endpoint to receive reports, and the privacy policy must cover what is sent.
 
 ### Nice to have
 
-- [ ] Sort the library by recently added or most played.
 - [ ] Add home screen shortcuts to a game.
 - [ ] Capture and share screenshots.
 - [ ] Choose which controller is player 1.

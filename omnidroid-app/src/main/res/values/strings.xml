@@ -814,4 +814,17 @@
     <string name="save_folder_offer_message">If you uninstall Omnidroid, Android deletes your saves with it. Choose a folder to keep them in, for example a new one next to your games. You can change this later under Settings &gt; Saves.</string>
     <string name="save_folder_offer_choose">Choose a folder</string>
     <string name="save_folder_offer_skip">Not now</string>
+    <string name="library_sort_most_played">Most played</string>
+    <string name="library_sort_recently_added">Recently added</string>
+    <string name="game_hide">Hide from library</string>
+    <string name="game_hidden">Hidden. You can bring it back under Settings &gt; Library &gt; Hidden games.</string>
+    <string name="settings_hidden_games">Hidden games</string>
+    <string name="settings_hidden_games_none">None. Open a game’s menu to hide it from the library.</string>
+    <string name="settings_hidden_games_description">Choose games to bring back</string>
+    <string name="settings_hidden_games_show">Tap to show it again</string>
+    <string name="game_menu_delete_state">Delete a save</string>
+    <string name="game_menu_delete_state_description">Choose the save to delete, or tap here to cancel</string>
+    <string name="game_menu_delete_state_title">Delete %1$s?</string>
+    <string name="game_menu_delete_state_message">The save from %1$s can’t be recovered.</string>
+    <string name="game_menu_delete">Delete</string>
 </resources>

@@ -434,6 +434,8 @@ enum class LibrarySort(val order: GameOrder) {
     TITLE(GameOrder.TITLE),
     CONSOLE(GameOrder.CONSOLE),
     RECENTLY_PLAYED(GameOrder.RECENTLY_PLAYED),
+    MOST_PLAYED(GameOrder.MOST_PLAYED),
+    RECENTLY_ADDED(GameOrder.RECENTLY_ADDED),
     FAVORITES_FIRST(GameOrder.FAVORITES_FIRST),
 }
 

@@ -855,6 +855,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     fixMatch = { game, result -> gameInteractor.onFixGameMatch(game, result) },
                     setName = { game, name -> gameInteractor.onSetCustomName(game, name) },
                     removeName = { gameInteractor.onRemoveCustomName(it) },
+                    hide = {
+                        selectedGameState.value = null
+                        if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
+                        gameInteractor.onHide(it)
+                    },
                 ),
             )
 

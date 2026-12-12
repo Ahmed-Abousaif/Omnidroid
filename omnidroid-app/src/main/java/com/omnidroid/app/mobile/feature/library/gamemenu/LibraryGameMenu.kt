@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.library.gamemenu
 
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -241,7 +242,12 @@ private fun LibraryGameMenuRoot(
                 ) { actions.syncNow(game) }
             }
         }
-        MenuSection("appearance") { MenuLink("appearance", appearancePage, onNavigate) }
+        MenuSection("appearance") {
+            MenuLink("appearance", appearancePage, onNavigate)
+            MenuAction("hide", titleRes = R.string.game_hide,
+                icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+            ) { actions.hide(game) }
+        }
     }
 }
 

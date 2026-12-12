@@ -392,7 +392,7 @@ class OmnidroidLibraryManualMatchTest {
                                 ),
                                 "",
                             ).replace(
-                                Regex(",\\s*`isManualMatch`\\s+INTEGER\\s+NOT NULL(?:\\s+DEFAULT\\s+(?:\\(0\\)|0))?"),
+                                Regex(",\\s*`(?:isManualMatch|isHidden)`\\s+INTEGER\\s+NOT NULL(?:\\s+DEFAULT\\s+(?:\\(0\\)|0))?"),
                                 "",
                             )
                 }
@@ -436,6 +436,7 @@ class OmnidroidLibraryManualMatchTest {
                     Migrations.VERSION_19_20,
                     Migrations.VERSION_20_21,
                     Migrations.VERSION_21_22,
+                    Migrations.VERSION_22_23,
                 ).allowMainThreadQueries()
                 .build()
         try {

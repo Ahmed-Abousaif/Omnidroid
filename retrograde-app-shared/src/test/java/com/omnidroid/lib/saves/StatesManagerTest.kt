@@ -53,6 +53,20 @@ class StatesManagerTest {
     }
 
     @Test
+    fun deletingAStateRemovesEveryCopyAndLeavesTheOthers() =
+        runBlocking {
+            manager.setSlotSave(game, state(1), core, 0)
+            manager.setSlotSave(game, state(2), core, 1)
+            // A copy where older versions kept it, which would otherwise show up again.
+            val file = temporary.root.walk().first { it.name == "Game (USA).nes.slot1" }
+            file.copyTo(File(file.parentFile!!.parentFile!!, file.name))
+            assertTrue(manager.deleteSlotSave(game, core, 0))
+            assertNull(manager.getSlotSave(game, core, 0))
+            assertTrue(temporary.root.walk().none { it.name.startsWith("Game (USA).nes.slot1") })
+            assertArrayEquals(state(2).state, manager.getSlotSave(game, core, 1)!!.state)
+        }
+
+    @Test
     fun keepsFourDefaultSlotsAndAddsSlotsOnlyForTheirGameAndCore() =
         runBlocking {
             assertEquals(listOf(0, 1, 2, 3), manager.getSavedSlotsInfo(game, core).map { it.index })

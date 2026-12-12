@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared
 
+import android.widget.Toast
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -69,6 +70,12 @@ class GameInteractor(
             val current = retrogradeDb.gameDao().selectById(game.id) ?: return@launch
             retrogradeDb.gameDao().update(current.copy(isFavorite = isFavorite))
         }
+    }
+
+    /** The file stays where it is. Hidden games come back from Settings. */
+    fun onHide(game: Game) {
+        appScope.launch { retrogradeDb.gameDao().setHidden(game.id, true) }
+        activity.activity().displayToast(R.string.game_hidden, Toast.LENGTH_LONG)
     }
 
     fun onSetCustomCover(

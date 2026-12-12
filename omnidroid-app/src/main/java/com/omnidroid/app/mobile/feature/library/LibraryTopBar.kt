@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.library
 
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Timer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -665,6 +667,8 @@ private fun LibrarySort.labelRes(): Int =
     when (this) {
         LibrarySort.TITLE -> R.string.library_sort_title
         LibrarySort.RECENTLY_PLAYED -> R.string.library_sort_recent
+        LibrarySort.MOST_PLAYED -> R.string.library_sort_most_played
+        LibrarySort.RECENTLY_ADDED -> R.string.library_sort_recently_added
         LibrarySort.FAVORITES_FIRST -> R.string.library_sort_favorites
         LibrarySort.CONSOLE -> R.string.library_sort_console
     }
@@ -673,6 +677,8 @@ private fun LibrarySort.icon(): ImageVector =
     when (this) {
         LibrarySort.TITLE -> Icons.Filled.SortByAlpha
         LibrarySort.RECENTLY_PLAYED -> Icons.Outlined.History
+        LibrarySort.MOST_PLAYED -> Icons.Outlined.Timer
+        LibrarySort.RECENTLY_ADDED -> Icons.Outlined.NewReleases
         LibrarySort.FAVORITES_FIRST -> Icons.Filled.FavoriteBorder
         LibrarySort.CONSOLE -> Icons.Outlined.SportsEsports
     }

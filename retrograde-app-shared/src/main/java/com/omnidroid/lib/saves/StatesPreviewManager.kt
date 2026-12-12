@@ -62,6 +62,18 @@ class StatesPreviewManager(
         }
     }
 
+    suspend fun deletePreviewForSlot(
+        game: Game,
+        coreID: CoreID,
+        index: Int,
+    ) = withContext(Dispatchers.IO) {
+        val name = getSlotScreenshotName(game, index)
+        val consoleFolder = SaveConsoleFolders.forSystemId(game.systemId)
+        for (path in listOf("$consoleFolder/${coreID.coreName}/$name", "${coreID.coreName}/$name")) {
+            customSaveStorage.deleteSave("state-previews/$path")
+        }
+    }
+
     private fun readPreviewBytes(
         game: Game,
         coreID: CoreID,
