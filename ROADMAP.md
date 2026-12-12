@@ -47,6 +47,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Rewind jumps a full second at a time instead of half a second. It keeps the same 30 seconds of history in half the memory, and interrupts the game half as often to record it.
 - Nintendo DS games that use the microphone now work without a trip to Android settings. Omnidroid asks once, the first time you play a DS game, and the game starts whatever you answer.
 - Games can live in several folders, such as internal storage and an SD card. Add or remove them under **Settings > Library**. Folders inside one another are not scanned twice, and taking out an SD card only grays out the games on it.
+- Fixed disc games being copied again and again on launch, and asking for far more free space than they need, after many library scans. Cue sheets in different folders no longer mix up files with the same name.
+- Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
 
 ### v3.6.5
 
@@ -330,7 +332,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Library and saves
 
-- [ ] **Group multi-disc games automatically.** Without an `.m3u` file, each disc appears as its own game.
 - [ ] **Keep saves when the app is uninstalled.** By default they are in app storage, which Android deletes with the app.
 - [ ] **Full backup.** Include favorites, custom names, covers, play time, and settings, not only saves.
 - [ ] **Hide or remove a single game**, and **delete a save state**.

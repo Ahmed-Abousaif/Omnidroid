@@ -1,5 +1,6 @@
 package com.omnidroid.lib.library
 
+import com.omnidroid.lib.library.scan.DiscSets
 import android.content.SharedPreferences
 import android.net.Uri
 import com.omnidroid.common.kotlin.ArchiveFormat
@@ -193,7 +194,7 @@ class OmnidroidLibrary(
                 startedAtMs,
                 listingComplete = !provider.lastListingHadErrors(),
             )
-        val grouped = StorageFilesMerger.mergeDataFiles(provider, gameFiles)
+        val grouped = mergeDiscSets(provider, StorageFilesMerger.mergeDataFiles(provider, gameFiles))
         var existing = gamesForProvider(provider)
         // Prefetch hashes for games that share size+mtime with another game (rename disambiguation).
         ensurePartialHashesForAmbiguous(provider, existing)
@@ -384,11 +385,6 @@ class OmnidroidLibrary(
                 partialHash = hash,
             )
         retrogradedb.gameDao().updateFromScan(updated)
-        // Replace data files for this game from the new group.
-        val oldData = retrogradedb.dataFileDao().selectDataFilesForGame(game.id)
-        if (oldData.isNotEmpty()) {
-            retrogradedb.dataFileDao().delete(oldData)
-        }
         updateDataFiles(group, game.id, startedAtMs)
         retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
     }
@@ -480,6 +476,46 @@ class OmnidroidLibrary(
             Timber.i("Moved ${addonGames.size} Switch updates and DLC out of the game list")
         }
         return files.filterNot { it.uri.toString() in addonUris }
+    }
+
+    /**
+     * Joins the discs of a game into one entry that starts with disc 1. Only for consoles whose emulator
+     * can change discs, since the others would have no way to reach the second one.
+     */
+    private fun mergeDiscSets(
+        provider: StorageProvider,
+        groups: List<GroupedStorageFiles>,
+    ): List<GroupedStorageFiles> {
+        val sets = DiscSets.find(groups)
+        if (sets.isEmpty()) return groups
+
+        val games = gamesForProvider(provider).associateBy { it.fileUri }
+        val replacements = mutableMapOf<GroupedStorageFiles, GroupedStorageFiles>()
+        val joined = mutableSetOf<GroupedStorageFiles>()
+        val obsolete = mutableListOf<Game>()
+        for (discs in sets) {
+            val first = discs.first()
+            val others = discs.drop(1)
+            val system =
+                games[first.primaryFile.uri.toString()]?.systemId
+                    ?: (DetectionRules.identify(scanInput(provider, first)) as? Detection.Ready)?.system?.dbname
+                    ?: continue
+            val supported = GameSystem.findById(system)
+            if (!supported.hasMultiDiskSupport || "m3u" !in supported.supportedExtensions) continue
+
+            val entries = others.mapNotNull { games[it.primaryFile.uri.toString()] }
+            // A later disc that was played has saves of its own, so leave that game as the player knows it.
+            if (entries.any { it.lastPlayedAt != null }) continue
+
+            replacements[first] = first.copy(dataFiles = first.dataFiles + others.flatMap { it.allFiles() })
+            joined += others
+            obsolete += entries
+        }
+        if (obsolete.isNotEmpty()) {
+            retrogradedb.gameDao().delete(obsolete)
+            Timber.i("Joined ${obsolete.size} discs with the first disc of their games")
+        }
+        return groups.filterNot { it in joined }.map { replacements[it] ?: it }
     }
 
     private fun ensurePartialHashesForAmbiguous(
@@ -656,7 +692,11 @@ class OmnidroidLibrary(
                 ?.substringAfterLast('\\')
                 ?.substringBeforeLast('.')
                 ?.takeIf { it.isNotBlank() }
-                ?: primary.extensionlessName
+                ?: if (group.dataFiles.any { DiscSets.parse(it.name) != null }) {
+                    DiscSets.titleWithoutDisc(primary.name)
+                } else {
+                    primary.extensionlessName
+                }
         val described =
             metadata.describe(
                 system.dbname,
@@ -973,8 +1013,9 @@ class OmnidroidLibrary(
                     path = file.path,
                 )
             }
-        if (dataFiles.isNotEmpty()) {
-            retrogradedb.dataFileDao().insert(dataFiles)
+        val stored = retrogradedb.dataFileDao().selectDataFilesForGame(gameId).map { it.fileUri to it.fileName }
+        if (stored != dataFiles.map { it.fileUri to it.fileName }) {
+            retrogradedb.dataFileDao().replaceForGame(gameId, dataFiles)
         }
     }
 

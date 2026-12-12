@@ -137,15 +137,17 @@ class GameLoader(
                     runCatching {
                         val useVFS = systemCoreConfig.supportsLibretroVFS && directLoad
                         val dataFiles = retrogradeDatabase.dataFileDao().selectDataFilesForGame(game.id)
-                        omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS) { decoded, total ->
-                            if (total > 0L) {
-                                val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
-                                if (percent != lastReportedPercent) {
-                                    lastReportedPercent = percent
-                                    trySend(LoadingState.PreparingGame(percent))
+                        val files =
+                            omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS) { decoded, total ->
+                                if (total > 0L) {
+                                    val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
+                                    if (percent != lastReportedPercent) {
+                                        lastReportedPercent = percent
+                                        trySend(LoadingState.PreparingGame(percent))
+                                    }
                                 }
                             }
-                        }
+                        if (system.hasMultiDiskSupport) DiscPlaylist.addTo(appContext, files) else files
                     }.getOrElse {
                         when (it) {
                             is ArchiveException ->

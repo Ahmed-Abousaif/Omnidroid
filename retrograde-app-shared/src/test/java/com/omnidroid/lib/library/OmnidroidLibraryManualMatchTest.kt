@@ -267,6 +267,54 @@ class OmnidroidLibraryManualMatchTest {
         }
 
     @Test
+    fun discsOfAGameAreJoinedAndStoredOnce() =
+        runBlocking {
+            val discs =
+                listOf(1, 2).map {
+                    storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+                }
+            val games =
+                discs.mapIndexed { index, disc ->
+                    manualGame().copy(
+                        id = index + 1,
+                        fileName = disc.name,
+                        fileUri = disc.uri.toString(),
+                        systemId = SystemID.PSX.dbname,
+                        isManualMatch = false,
+                    )
+                }
+            database.gameDao().insert(games)
+
+            repeat(3) { scan(discs, forceDeep = true) }
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertEquals(listOf("Game (Disc 2).iso"), database.dataFileDao().selectDataFilesForGame(game.id).map { it.fileName })
+        }
+
+    @Test
+    fun laterDiscsThatWerePlayedStayInTheLibrary() =
+        runBlocking {
+            val discs =
+                listOf(1, 2).map {
+                    storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+                }
+            database.gameDao().insert(
+                discs.mapIndexed { index, disc ->
+                    manualGame().copy(
+                        id = index + 1,
+                        fileName = disc.name,
+                        fileUri = disc.uri.toString(),
+                        systemId = SystemID.PSX.dbname,
+                        lastPlayedAt = 5L,
+                    )
+                },
+            )
+            scan(discs, forceDeep = true)
+            assertEquals(2, database.gameDao().selectAll().size)
+        }
+
+    @Test
     fun unrecognizedFileStaysOnTheConsoleTheUserChose() =
         runBlocking {
             val disc = storageFile().copy(name = "Disc.iso", uri = Uri.parse("content://storage/Disc.iso"))
