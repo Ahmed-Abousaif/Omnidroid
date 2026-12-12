@@ -1,50 +1,27 @@
-Omnidroid is an open-source emulator based on Libretro. It's designed to work on a wide range of devices, from phones to TVs, and to provide the best user experience on Android. It's completely free and without ads.
+Play your games from 45 consoles, handhelds, and computers in one app. Choose the folder your games are in, and Omnidroid finds them, adds their covers, and installs the emulators they need. It is open source, completely free, and has no ads.
 
+Supported systems:
 
-Supported Systems:
-
-- Atari 2600 (A26)
-- Atari 7800 (A78)
-- Atari Lynx (Lynx)
-- Nintendo (NES)
-- Super Nintendo (SNES)
-- Game Boy (GB)
-- Game Boy Color (GBC)
-- Game Boy Advance (GBA)
-- Sega Genesis (aka Megadrive)
-- Sega CD (aka Mega CD)
-- Sega Master System (SMS)
-- Sega Game Gear (GG)
-- Nintendo 64 (N64)
-- PlayStation (PSX)
-- PlayStation Portable (PSP)
-- FinalBurn Neo (Arcade)
-- Nintendo DS (NDS)
-- NEC PC Engine (PCE)
-- Neo Geo Pocket (NGP)
-- Neo Geo Pocket Color (NGC)
-- WonderSwan (WS)
-- WonderSwan Color (WSC)
-- Nintendo Switch (Switch)
-- Nintendo 3DS (3DS)
-
+- Nintendo: NES, Super Nintendo, Nintendo 64, GameCube (Beta), Wii (Beta), Wii U (Beta), Switch (Beta), Game Boy, Game Boy Color, Game Boy Advance, DS, 3DS
+- PlayStation: PS1, PS2 (Beta), PS3 (Beta), PSP
+- Sega: SG-1000, Master System, Mega Drive / Genesis, Mega CD / Sega CD, 32X, Saturn, Dreamcast, Game Gear
+- Atari: 2600, 5200, 7800, Jaguar, Lynx, 8-bit computers
+- Other consoles: PC Engine / TurboGrafx-16, PC Engine CD, 3DO, ColecoVision, Philips CD-i (Beta), Neo Geo Pocket, Neo Geo Pocket Color, WonderSwan, WonderSwan Color
+- Computers: Commodore 64, Apple II, MSX, MSX2, DOS (Beta)
+- Arcade
 
 Features:
 
-- Automatically save and restore game states
-- ROMs scanning and indexing
-- Optimized touch controls
-- Quick save/load with slots
-- Support for zipped ROMs
-- Display simulation (LCD/CRT)
-- Fast-forward support
-- Gamepad support
-- Tilt to stick support
-- Touch control customization (size and position)
-- Cloud save sync
-- No ads
-- Local multiplayer (connect multiple gamepads to the same device)
+- Resumes each game where you left off, with save slots and backups
+- Touch controls you can move, resize, and recolor
+- Works with most controllers, with several players on one device
+- Screen filters (CRT, LCD, sharp) and an HD mode
+- Game speed control, rewind, and cheats
+- RetroAchievements
+- Favorites, play time, and sorting in a library made for touch and controllers
+- Casting to a TV, and support for Android TV
+- Zipped games open directly
 
-Keep in mind not every device can emulate every console. A very powerful one is required for more recent systems such as PSP and DS and 3DS.
+Newer systems such as PS2, PS3, 3DS, Wii U, and Switch need a powerful device, and some need a recent version of Android.
 
-This application does not contain any games. You need to provide your own legally owned ROM files.
+Omnidroid does not include any games. You need to provide your own legally owned copies. Some systems also need system (BIOS) files from your own console.

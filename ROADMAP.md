@@ -59,6 +59,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
 - You can choose which controller is player 1 when two or more are connected.
 - Consoles shows how large an emulator’s download is before you install it.
+- The store description lists every supported system and current feature.
 
 ### v3.6.5
 
@@ -337,9 +338,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 - [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
   - **Question:** This needs a new build of the ARMSX3 engine, published in OmnidroidCores under a new tag. Should that be part of v4.0.0, or wait for the next engine update?
 
-### Library and saves
-
-
 ### Nice to have
 
 - [ ] Netplay, if it can stay simple enough for Omnidroid.
@@ -348,7 +346,7 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 ### Repository housekeeping
 
 - [ ] **Resolve the `omni-libretrodroid` license.** Its README says "proprietary and closed source" and it has no license file, while Omnidroid is GPLv3. Check the license of the original LibretroDroid first.
-- [ ] **Update the store description.** It lists 24 systems instead of 44.
+  - **Question:** 74 of its source files still carry the GPLv3 notice of the original LibretroDroid author, which means the engine has to stay under GPLv3 when you share it; "proprietary" does not fit. May I replace that README line with GPLv3 and add the license file?
 
 ---
 
