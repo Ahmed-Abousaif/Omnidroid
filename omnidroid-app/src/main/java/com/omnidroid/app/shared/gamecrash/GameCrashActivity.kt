@@ -1,5 +1,10 @@
 package com.omnidroid.app.shared.gamecrash
 
+import com.omnidroid.app.shared.report.ReportProblemDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import dagger.hilt.android.AndroidEntryPoint
@@ -142,6 +147,8 @@ private fun GameFailureScreen(
     onClose: () -> Unit,
 ) {
     val firstAction = remember { FocusRequester() }
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    if (reporting) ReportProblemDialog(failure, onDismiss = { reporting = false })
     LaunchedEffect(Unit) { runCatching { firstAction.requestFocus() } }
 
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -203,6 +210,8 @@ private fun GameFailureScreen(
                 if (failure.canSkipAutosave) {
                     SecondaryAction(R.string.game_failure_retry_without_autosave) { onRetry(false) }
                 }
+                // A missing BIOS file is for the player to add, not a problem in the app.
+                if (!needsBios) SecondaryAction(R.string.report_title) { reporting = true }
                 SecondaryAction(
                     R.string.game_failure_back_to_library,
                     modifier = if (!failure.canRetry && !needsBios) first else Modifier,

@@ -54,6 +54,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched.
 - You can sort the library by most played or recently added.
 - You can delete a save state from the Load menu.
+- You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
 
 ### v3.6.5
 
@@ -334,7 +335,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Library and saves
 
-- [ ] **Report a problem.** Send a report with device details and a log to the Omnidroid website. Release builds record no log today, the website needs a new endpoint to receive reports, and the privacy policy must cover what is sent.
 
 ### Nice to have
 

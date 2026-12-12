@@ -827,4 +827,15 @@
     <string name="game_menu_delete_state_title">Delete %1$s?</string>
     <string name="game_menu_delete_state_message">The save from %1$s can’t be recovered.</string>
     <string name="game_menu_delete">Delete</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_settings_description">Tell the developer what went wrong</string>
+    <string name="report_note_label">What happened?</string>
+    <string name="report_what_is_sent">Your device model, Android and app version, the game, and the app’s recent log are sent with it. Saves, files, and accounts are not. Reports are private and deleted after 90 days.</string>
+    <string name="report_show_details">Show exactly what is sent</string>
+    <string name="report_hide_details">Hide details</string>
+    <string name="report_send">Send</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_failed">The report could not be sent. Check your connection and try again.</string>
+    <string name="report_sent_title">Thank you</string>
+    <string name="report_sent_message">Your report was sent. If you ask about it on Discord, mention the code %1$s.</string>
 </resources>
