@@ -114,6 +114,7 @@ import com.omnidroid.app.shared.game.GamePlatformSession
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.omnidroiddevice.OmnidroidInputDeviceGamePad
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
+import com.omnidroid.app.shared.library.PendingOperationsMonitor
 import com.omnidroid.app.shared.main.BusyActivity
 import com.omnidroid.app.shared.main.GameLaunchTaskHandler
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
@@ -142,6 +143,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.charlex.compose.material3.HtmlText
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 
@@ -149,6 +151,7 @@ import retrofit2.Retrofit
 class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     private var consoleRequest by mutableStateOf<Pair<MetaSystemID, Int>?>(null)
     private var consoleRequestSequence = 0
+    private var resumeCheckPending = false
 
     companion object {
         private const val EXTRA_CONSOLE = "console_setup_meta_system"
@@ -253,6 +256,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         )
         super.onCreate(savedInstanceState)
         readConsoleRequest(intent)
+        resumeCheckPending =
+            isLauncherOpen(savedInstanceState == null, intent.action, intent.categories, intent.flags)
         hideSystemBars()
         ensureLegacyStoragePermissionsIfNeeded()
 
@@ -997,6 +1002,35 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         hideSystemBars()
         GamePlatformSession.reportLibrary(this)
         appUpdater.onHostResumed(this)
+        resumeLastGameIfRequested()
+    }
+
+    /**
+     * Settings > Startup: go straight back into the last game, once per launcher open. Pausing, a
+     * new intent or a game result clears [resumeCheckPending], which abandons a lookup in flight.
+     */
+    private fun resumeLastGameIfRequested() {
+        if (!resumeCheckPending) return
+        lifecycleScope.safeLaunch {
+            if (!settingsManager.resumeLastGameOnLaunch()) return@safeLaunch
+            // The busy state starts idle until WorkManager reports, so read save syncs directly.
+            if (PendingOperationsMonitor(applicationContext).anySaveOperationInProgress().first()) return@safeLaunch
+            val game =
+                retrogradeDb
+                    .gameDao()
+                    .selectLastPlayed()
+                    .first()
+                    .firstOrNull()
+                    ?.takeIf { it.isAvailable } ?: return@safeLaunch
+            if (!resumeCheckPending) return@safeLaunch
+            resumeCheckPending = false
+            gameInteractor.onGamePlay(game)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        resumeCheckPending = false
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -1018,6 +1052,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         super.onNewIntent(intent)
         setIntent(intent)
         readConsoleRequest(intent)
+        resumeCheckPending = false
     }
 
     private fun predictiveFadeMillis(entry: NavBackStackEntry): Int {
@@ -1101,6 +1136,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
         when (requestCode) {
             BaseGameActivity.REQUEST_PLAY_GAME -> {
+                // Coming back from a game (even into a recreated activity) never resumes it again.
+                resumeCheckPending = false
                 lifecycleScope.safeLaunch {
                     gameLaunchTaskHandler.handleGameFinish(
                         this@MainActivity,

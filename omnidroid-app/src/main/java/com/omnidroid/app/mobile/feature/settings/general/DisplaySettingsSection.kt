@@ -129,6 +129,7 @@ private fun StartupScreenSettings(availableConsoles: List<MetaSystemID>) {
     val startupStore = remember { LibraryStartupStore(context) }
     val selected by startupStore.observe().collectAsState(initial = startupStore.get())
     var showPicker by remember { mutableStateOf(false) }
+    val resumeLastGame = booleanPreferenceState(R.string.pref_key_resume_last_game_on_launch, false)
 
     val destinations = remember(availableConsoles) { startupDestinations(availableConsoles) }
 
@@ -139,6 +140,11 @@ private fun StartupScreenSettings(availableConsoles: List<MetaSystemID>) {
             titleRes = R.string.settings_title_startup_destination,
             subtitle = { Text(text = startupDestinationLabel(selected)) },
             onClick = { showPicker = true },
+        )
+        OmnidroidSettingsSwitch(
+            state = resumeLastGame,
+            titleRes = R.string.settings_title_resume_last_game_on_launch,
+            subtitleRes = R.string.settings_description_resume_last_game_on_launch,
         )
     }
 
