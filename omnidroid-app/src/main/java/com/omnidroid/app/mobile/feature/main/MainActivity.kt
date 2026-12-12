@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.main
 
+import com.omnidroid.app.shared.settings.SaveFolderOfferDialog
 import androidx.lifecycle.withResumed
 import androidx.compose.material3.Text
 
@@ -866,6 +867,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     onDismiss = { showDisplays.value = false },
                 )
             }
+
+            SaveFolderOfferDialog(enabled = currentRoute == MainRoute.HOME)
 
             if (infoDialogDisplayed.value) {
                 val message =

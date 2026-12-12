@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.settings
 
+import android.provider.DocumentsContract
 import com.omnidroid.lib.storage.GamesFolders
 import android.Manifest
 import android.app.Activity
@@ -79,6 +80,11 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
                 addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                 putExtra(Intent.EXTRA_LOCAL_ONLY, false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    GamesFolders(this@SaveFrameworkPickerLauncher).trees.firstOrNull()?.let { games ->
+                        putExtra(DocumentsContract.EXTRA_INITIAL_URI, parentOf(games))
+                    }
+                }
             }
         try {
             startActivityForResult(intent, REQUEST_CODE_PICK_FOLDER)
@@ -86,6 +92,14 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
             Timber.e(e, "Storage Access Framework picker not available")
             showStorageAccessFrameworkNotSupportedDialog()
         }
+    }
+
+    /** The folder that holds [tree], so a new saves folder lands next to the games rather than among them. */
+    private fun parentOf(tree: Uri): Uri {
+        val id = DocumentsContract.getTreeDocumentId(tree)
+        val path = id.substringAfter(':')
+        val parent = id.substringBefore(':') + ":" + path.substringBeforeLast('/', "")
+        return DocumentsContract.buildDocumentUri(tree.authority, if (':' in id) parent else id)
     }
 
     private fun launchTvPicker() {

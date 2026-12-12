@@ -810,4 +810,8 @@
     <string name="settings_games_folder_remove_message">Omnidroid will no longer look for games in %1$s. Nothing is deleted from your device. Its games stay grayed out in the library, with their play time and favorites, until you choose Clear missing games.</string>
     <string name="storage_internal">Internal storage</string>
     <string name="storage_external">SD card</string>
+    <string name="save_folder_offer_title">Keep your saves safe?</string>
+    <string name="save_folder_offer_message">If you uninstall Omnidroid, Android deletes your saves with it. Choose a folder to keep them in, for example a new one next to your games. You can change this later under Settings &gt; Saves.</string>
+    <string name="save_folder_offer_choose">Choose a folder</string>
+    <string name="save_folder_offer_skip">Not now</string>
 </resources>
