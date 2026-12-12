@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.addconsole
 
+import kotlinx.coroutines.flow.flowOn
+import com.omnidroid.lib.core.CoreChecksums
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -80,6 +82,8 @@ class AddConsoleViewModel(
         val hasAssets: Boolean = false,
         val assetsInstalled: Boolean = true,
         val canUninstallCore: Boolean = coreInstalled && !coreBundled && registeredOrHasGames,
+        /** What installing the emulator downloads, or null when it is installed or the size is unknown. */
+        val downloadBytes: Long? = null,
     ) {
         val hasDatabase: Boolean get() = installedDatabaseCount > 0
         val databaseAvailable: Boolean get() = expectedDatabaseCount > 0
@@ -122,6 +126,7 @@ class AddConsoleViewModel(
     )
 
     private val applicationContext = appContext.applicationContext
+    private val checksums by lazy { CoreChecksums.load(applicationContext) }
     private val installPreferences = ConsoleInstallPreferences(applicationContext)
     private val busyMetaFlow = MutableStateFlow<MetaSystemID?>(null)
     private val busyActionFlow = MutableStateFlow<BusyAction?>(null)
@@ -213,6 +218,11 @@ class AddConsoleViewModel(
                                         CoreAssets.isReady(applicationContext, it)
                                     },
                                 canUninstallCore = coreInstalled && !coreBundled,
+                                downloadBytes =
+                                    selectedCores
+                                        .filterNot { ConsoleManager.isCorePresent(applicationContext, it) }
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.let { checksums?.downloadSize(it) },
                                 hasDownloadedCore =
                                     catalogCores.any {
                                         ConsoleManager.isCorePresent(applicationContext, it) &&
@@ -228,7 +238,10 @@ class AddConsoleViewModel(
                 errorMessage = busy.errorMessage,
                 loading = false,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+        }
+            // Looks for the files of every console, too much for the main thread.
+            .flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
     fun install(metaSystemID: MetaSystemID) {
         runExclusive(metaSystemID, BusyAction.INSTALL) {

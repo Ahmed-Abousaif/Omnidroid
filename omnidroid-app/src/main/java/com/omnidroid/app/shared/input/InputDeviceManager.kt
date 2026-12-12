@@ -294,13 +294,28 @@ class InputDeviceManager(
                 }
 
                 val deviceStatuesFlows = devices.map { getDeviceStatus(it) }
-                combine(deviceStatuesFlows) { deviceStatues ->
-                    deviceStatues
-                        .filter { it.enabled }
-                        .map { it.device }
+                val enabledDevices =
+                    combine(deviceStatuesFlows) { deviceStatues ->
+                        deviceStatues
+                            .filter { it.enabled }
+                            .map { it.device }
+                    }
+                combine(enabledDevices, getPlayerOneFlow()) { enabled, playerOne ->
+                    withPlayerOneFirst(enabled, playerOne) { getSharedPreferencesId(it) }
                 }
             }
     }
+
+    /** Games give ports to controllers in order, so the first one is player 1. */
+    suspend fun setPlayerOne(inputDevice: InputDevice) =
+        withContext(Dispatchers.IO) {
+            sharedPreferences.edit(commit = true) {
+                putString(PLAYER_ONE_PREFERENCE_KEY, getSharedPreferencesId(inputDevice))
+            }
+        }
+
+    private fun getPlayerOneFlow(): Flow<String> =
+        flowSharedPreferences.getString(PLAYER_ONE_PREFERENCE_KEY).asFlow().flowOn(Dispatchers.IO)
 
     private fun getDeviceStatus(inputDevice: InputDevice): Flow<DeviceStatus> {
         val defaultValue = inputDevice.getOmnidroidInputDevice().isEnabledByDefault(context)
@@ -333,11 +348,19 @@ class InputDeviceManager(
 
         /** Stored instead of a combo when the user clears a shortcut. */
         private const val SHORTCUT_CLEARED = "cleared"
+        private const val PLAYER_ONE_PREFERENCE_KEY = "pref_key_gamepad_player_one"
         private const val GAME_PAD_ENABLED_PREFERENCE_BASE_KEY = "pref_key_gamepad_enabled"
         private const val MATCH_BUTTON_LABELS_PREFERENCE_BASE_KEY = "pref_key_gamepad_match_labels"
 
         private val bindingsMapSerializer = MapSerializer(InputKey.serializer(), RetroKey.serializer())
         private val bindingsComboSerializer = PairSerializer(InputKey.serializer(), InputKey.serializer())
+
+        /** Keeps Android's order for the others, and for everyone while player 1's controller is away. */
+        internal fun <T> withPlayerOneFirst(
+            controllers: List<T>,
+            playerOne: String,
+            id: (T) -> String,
+        ): List<T> = controllers.sortedBy { if (id(it) == playerOne) 0 else 1 }
 
         private fun getSharedPreferencesId(inputDevice: InputDevice) = inputDevice.descriptor
 

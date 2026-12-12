@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.settings.inputdevices
 
+import com.omnidroid.app.utils.android.settings.OmnidroidSettingsList
 import android.content.Context
 import android.content.Intent
 import android.view.InputDevice
@@ -46,7 +47,7 @@ fun InputDevicesSettingsScreen(
 
     OmnidroidSettingsPage(modifier = modifier.fillMaxSize()) {
         if (state.devices.isNotEmpty()) {
-            EnabledDeviceCategory(state)
+            EnabledDeviceCategory(state, viewModel::setPlayerOne)
             SettingsHorizontalDivider()
         }
         if (state.bindings.isEmpty()) {
@@ -60,7 +61,8 @@ fun InputDevicesSettingsScreen(
             }
             SettingsHorizontalDivider()
         }
-        state.bindings.forEach { (device, bindings) ->
+        state.players.forEach { device ->
+            val bindings = state.bindings[device] ?: return@forEach
             DeviceBindingCategory(device, bindings, onReset = { viewModel.resetBindings(device) })
             SettingsHorizontalDivider()
         }
@@ -148,7 +150,10 @@ private fun DeviceShortcutBinding(
 }
 
 @Composable
-private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
+private fun EnabledDeviceCategory(
+    state: InputDevicesSettingsViewModel.State,
+    onPlayerOneChange: (InputDevice) -> Unit,
+) {
     OmnidroidSettingsGroup(titleRes = R.string.settings_gamepad_category_enabled) {
         state.devices.forEach { device ->
             OmnidroidSettingsSwitch(
@@ -156,8 +161,24 @@ private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
                 title = { Text(text = device.name) },
             )
         }
+        val players = state.players
+        if (players.size > 1) {
+            OmnidroidSettingsList(
+                titleRes = R.string.settings_gamepad_player_one,
+                items = controllerNames(players.map { it.name }),
+                // Controllers are listed in player order.
+                selectedIndex = 0,
+                onSelectionChange = { onPlayerOneChange(players[it]) },
+            )
+        }
     }
 }
+
+/** Two controllers of the same model share a name, so number them. */
+internal fun controllerNames(names: List<String>): List<String> =
+    names.mapIndexed { index, name ->
+        if (names.count { it == name } == 1) name else "$name (${names.take(index + 1).count { it == name }})"
+    }
 
 @Composable
 private fun GeneralOptionsCategory(viewModel: InputDevicesSettingsViewModel) {

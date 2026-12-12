@@ -57,6 +57,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
 - You can add a game to your home screen from its menu.
 - You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
+- You can choose which controller is player 1 when two or more are connected.
+- Consoles shows how large an emulator’s download is before you install it.
 
 ### v3.6.5
 
@@ -340,9 +342,8 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Nice to have
 
-- [ ] Choose which controller is player 1.
-- [ ] Show the download size before installing an emulator.
 - [ ] Netplay, if it can stay simple enough for Omnidroid.
+  - **Question:** Two choices decide whether this stays simple. Which players should it connect: only people on the same Wi-Fi, or over the internet too (which needs a relay server you would run and pay for)? And is it fine to start with a few consoles, such as NES, SNES, and Mega Drive, where it works reliably? Same Wi-Fi with those three is the simplest start.
 
 ### Repository housekeeping
 

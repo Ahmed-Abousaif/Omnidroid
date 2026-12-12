@@ -1,5 +1,7 @@
 package com.omnidroid.lib.core
 
+import com.omnidroid.lib.library.CoreID
+import android.os.Build
 import android.content.Context
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -28,6 +30,12 @@ class CoreChecksums(
         abi: String,
         fileName: String,
     ): Entry? = files["$abi/$fileName"]
+
+    /** Bytes to download for [coreIDs] on this device, or null when any of them is not listed. */
+    fun downloadSize(coreIDs: Collection<CoreID>): Long? =
+        coreIDs
+            .map { find(Build.SUPPORTED_ABIS.first(), it.libretroFileName)?.size ?: return null }
+            .sum()
 
     companion object {
         private const val ASSET = "core-checksums.json"
