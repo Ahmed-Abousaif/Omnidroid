@@ -799,4 +799,6 @@
     <string name="bios_import_success">Added %1$s</string>
     <string name="bios_import_unknown">Omnidroid doesn’t recognize this file as a BIOS</string>
     <string name="file_picker_missing">This device has no file picker. Put the file in your games folder, then rescan.</string>
+    <string name="game_vulkan_fallback">Vulkan didn’t start, so %1$s games now use OpenGL</string>
+    <string name="game_loader_error_vulkan">This emulator needs Vulkan, which didn’t start on this device. A system update may include a newer graphics driver.</string>
 </resources>

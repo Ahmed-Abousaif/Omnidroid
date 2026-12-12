@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.game.view
 
+import kotlinx.coroutines.flow.emptyFlow
+import com.omnidroid.libretrodroid.CoreMessage
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceView
@@ -122,6 +124,9 @@ interface IRetroGameView : DefaultLifecycleObserver {
     fun getGLRetroErrors(): Flow<Int>
 
     fun getRumbleEvents(): Flow<RumbleEvent>
+
+    /** Text the emulator wants the player to see. */
+    fun getCoreMessages(): Flow<CoreMessage> = emptyFlow()
 
     fun disableTouchEvents()
 

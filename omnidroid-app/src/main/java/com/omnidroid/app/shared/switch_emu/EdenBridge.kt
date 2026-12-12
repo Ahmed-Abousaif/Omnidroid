@@ -302,6 +302,7 @@ object EdenBridge {
                 NativeInput.connectControllers(0, true)
                 activePort = NativeInput.ConsoleDevice
             }
+            NativeInput.registerController(EdenRumble)
             Timber.i(
                 "EdenBridge.configureControllers: docked=%b, style=%s, isConnected0=%b, activePort=%d",
                 docked,

@@ -36,6 +36,12 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Missing BIOS files can be added on the spot. The error screen has an **Add BIOS files** button that opens a file picker and then starts the game, and **Settings > Emulation > BIOS & system files** has the same button. Files are recognized by their contents, several can be added at once or in a ZIP, and library scans no longer remove them.
 - The README explains how to add BIOS files from the app instead of pointing to a private folder.
 - `prod.keys` is checked before it is imported. Choosing the wrong file, such as `title.keys`, explains the problem and keeps the keys already installed.
+- HD mode, the CRT, LCD, and Sharp filters, and Dynamic background now work in games that use Vulkan, including 3DS and Wii U, with the same look as in OpenGL.
+- OpenGL games now ask the screen for a refresh rate that fits them, as Vulkan games already did, so motion is even on 90 Hz screens. Both follow the screen when its rate changes during a game.
+- When Vulkan fails to start, the game restarts with OpenGL by itself and that console keeps using it. Consoles that only support Vulkan explain the problem instead of showing a black screen.
+- Messages from emulators, such as a missing file, now appear on screen.
+- Rumble works in games that use Vulkan and in Nintendo Switch games. Turn it on under **Settings > Controls > Rumble**. It is also no longer started for consoles without rumble support.
+- Starting a game no longer flashes the launcher colors.
 
 ### v3.6.5
 
@@ -314,12 +320,9 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Graphics, sound, and input
 
-- [ ] **Filters and HD mode under Vulkan.** HD mode, the CRT and LCD filters, and Dynamic background have no effect there. Vulkan is the 3DS default on most devices and the only Wii U option. See the [upscaling plan](docs/VULKAN_UPSCALING_PLAN.md).
-- [ ] **Rumble under Vulkan, Switch, and PS3.** `VulkanRetroView` never emits rumble events, and the Switch and PS3 sessions don't provide any.
-- [ ] **Match the screen refresh rate in OpenGL games.** Only Vulkan requests one, so motion is likely uneven on 90 Hz screens.
-- [ ] **Fall back to OpenGL when Vulkan fails to start**, on consoles that support both.
+- [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
+  - **Question:** This needs a new build of the ARMSX3 engine, published in OmnidroidCores under a new tag. Should that be part of v4.0.0, or wait for the next engine update?
 - [ ] **Ask for microphone access.** DS games can't use the microphone unless the user finds the permission in Android settings.
-- [ ] **Show messages from cores.** They are only written to the log.
 - [ ] **Stop turning HD mode off on low battery.** Remove the 15% battery rule and its monitor entirely.
 - [ ] **Same speeds on touch and controller.** Tapping the on-screen **Speed** button should cycle 1x, 2x, and 4x like the controller shortcut, instead of 1x and 2x.
 - [ ] **Bigger rewind steps.** Rewind moves in half-second jumps and looks choppy. Make each jump longer.

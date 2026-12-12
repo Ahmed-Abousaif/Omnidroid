@@ -25,6 +25,9 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
 
         data class ConsoleSetupRequired(val message: String) : UiEffect
 
+        /** Starts the game again in a new process, after a setting it can only read there has changed. */
+        data class Relaunch(val message: String) : UiEffect
+
         data object LoadQuickSave : UiEffect
 
         data object SaveQuickSave : UiEffect
@@ -85,6 +88,10 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
                 uiEffects.emit(UiEffect.FailureFinish(message, error))
             }
         }
+    }
+
+    fun requestRelaunch(message: String) {
+        scope.launch { uiEffects.emit(UiEffect.Relaunch(message)) }
     }
 
     fun requestConsoleSetup(message: String) {

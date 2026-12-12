@@ -1,5 +1,8 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.common.displayToast
+import com.omnidroid.app.mobile.feature.main.MainActivity
+import android.widget.Toast
 import com.omnidroid.lib.game.GameLoaderError
 import android.app.Activity
 import android.content.Intent
@@ -79,6 +82,27 @@ class GameSessionCoordinator(
             missingBios = (error as? GameLoaderError.MissingBiosFiles)?.missingFiles.orEmpty(),
             beforeExit = beforeExit,
         )
+    }
+
+    fun performRelaunch(message: String) {
+        val game = gameProvider()
+        val loadSave = activity.intent.getBooleanExtra(BaseGameActivity.EXTRA_LOAD_SAVE, false)
+        if (game == null || (isExternalLaunch && game.id == 0)) {
+            performErrorFinish(message)
+            return
+        }
+        if (isExternalLaunch) {
+            activity.displayToast(message, Toast.LENGTH_LONG)
+            activity.startActivity(MainActivity.playIntent(activity, game.id, loadSave))
+        }
+        activity.setResult(
+            BaseGameActivity.RESULT_RELAUNCH,
+            Intent()
+                .putExtra(BaseGameActivity.PLAY_GAME_RESULT_MESSAGE, message)
+                .putExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME, game)
+                .putExtra(BaseGameActivity.EXTRA_LOAD_SAVE, loadSave),
+        )
+        finishAndExitProcess()
     }
 
     private fun finishWithFailure(

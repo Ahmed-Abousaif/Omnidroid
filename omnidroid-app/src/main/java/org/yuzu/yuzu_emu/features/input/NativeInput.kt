@@ -76,6 +76,9 @@ object NativeInput {
 
     private external fun setStyleIndexImpl(playerIndex: Int, styleIndex: Int)
 
+    /** Receives vibration for the port of [device]. */
+    external fun registerController(device: YuzuInputDevice)
+
     external fun getIsConnected(playerIndex: Int): Boolean
 
     fun connectControllers(playerIndex: Int, connected: Boolean = true) {

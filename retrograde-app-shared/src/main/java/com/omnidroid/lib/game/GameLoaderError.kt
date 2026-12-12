@@ -9,6 +9,9 @@ sealed class GameLoaderError {
 
     object Generic : GameLoaderError()
 
+    /** Neither the emulator nor the device offers another way to draw. */
+    object VulkanUnavailable : GameLoaderError()
+
     object LoadCore : GameLoaderError()
 
     object LoadGame : GameLoaderError()

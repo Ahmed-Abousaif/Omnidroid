@@ -593,6 +593,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     is GameViewModelSideEffects.UiEffect.SaveFailedOnQuit -> displaySaveFailureDialog()
 
                     is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message, it.error)
+                    is GameViewModelSideEffects.UiEffect.Relaunch -> sessionCoordinator.performRelaunch(it.message)
                     is GameViewModelSideEffects.UiEffect.ConsoleSetupRequired -> displayConsoleSetupDialog(it.message)
 
                     is GameViewModelSideEffects.UiEffect.SaveQuickSave -> performSaveQuickSave()
@@ -1142,6 +1143,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         const val EXTRA_EXTERNAL_LAUNCH = "EXTRA_EXTERNAL_LAUNCH"
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
+
+        /** Play the same game again; [PLAY_GAME_RESULT_MESSAGE] says why. */
+        const val RESULT_RELAUNCH = Activity.RESULT_FIRST_USER + 4
+
+        const val PLAY_GAME_RESULT_MESSAGE = "PLAY_GAME_RESULT_MESSAGE"
 
         fun launchGame(
 

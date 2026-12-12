@@ -1,5 +1,8 @@
 package com.omnidroid.app.shared.main
 
+import com.omnidroid.common.displayToast
+import com.omnidroid.app.mobile.feature.main.MainActivity
+import android.widget.Toast
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -37,6 +40,13 @@ class GameLaunchTaskHandler(
         when {
             resultCode == Activity.RESULT_OK && finishedGame != null ->
                 handleSuccessfulGameFinish(activity, finishedGame, data)
+            resultCode == BaseGameActivity.RESULT_RELAUNCH && finishedGame != null -> {
+                data?.getStringExtra(BaseGameActivity.PLAY_GAME_RESULT_MESSAGE)?.let {
+                    activity.displayToast(it, Toast.LENGTH_LONG)
+                }
+                val loadSave = data?.getBooleanExtra(BaseGameActivity.EXTRA_LOAD_SAVE, true) != false
+                activity.startActivity(MainActivity.playIntent(activity, finishedGame.id, loadSave))
+            }
             resultCode == BaseGameActivity.RESULT_ERROR -> {
                 @Suppress("DEPRECATION")
                 val failure = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_FAILURE) as? GameFailure

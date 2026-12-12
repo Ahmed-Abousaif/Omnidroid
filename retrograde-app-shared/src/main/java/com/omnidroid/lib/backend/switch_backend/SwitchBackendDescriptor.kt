@@ -32,7 +32,7 @@ class SwitchBackendDescriptor : ConsoleBackendDescriptor {
             supportsRewind = false,
             supportsCustomTouchLayout = true,
             supportsShaders = false,
-            supportsRumble = false,
+            supportsRumble = true,
         )
     }
 
