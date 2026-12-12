@@ -20,4 +20,6 @@ data class LibraryGameMenuActions(
     val setName: (Game, String) -> Unit,
     val removeName: (Game) -> Unit,
     val hide: (Game) -> Unit,
+    /** Null when the launcher has no shortcuts. */
+    val addShortcut: ((Game) -> Unit)?,
 )

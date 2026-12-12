@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.main
 
+import com.omnidroid.common.displayToast
+import com.omnidroid.app.shared.GameShortcut
 import com.omnidroid.app.shared.settings.SaveFolderOfferDialog
 import androidx.lifecycle.withResumed
 import androidx.compose.material3.Text
@@ -175,7 +177,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         val loadSave = intent.getBooleanExtra(EXTRA_PLAY_LOAD_SAVE, true)
         intent.removeExtra(EXTRA_PLAY_GAME_ID)
         lifecycleScope.launch {
-            val game = retrogradeDb.gameDao().selectById(gameId) ?: return@launch
+            val game =
+                retrogradeDb.gameDao().selectById(gameId)?.takeIf { it.isAvailable } ?: run {
+                    // A home screen shortcut outlives its game.
+                    displayToast(R.string.game_shortcut_missing)
+                    return@launch
+                }
             lifecycle.withResumed {
                 if (loadSave) gameInteractor.onGamePlay(game) else gameInteractor.onGameRestart(game)
             }
@@ -860,6 +867,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
                         gameInteractor.onHide(it)
                     },
+                    addShortcut = gameInteractor::onAddShortcut.takeIf { GameShortcut.isSupported(this@MainActivity) },
                 ),
             )
 

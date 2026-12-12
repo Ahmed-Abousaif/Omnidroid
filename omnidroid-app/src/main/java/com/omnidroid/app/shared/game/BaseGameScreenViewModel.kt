@@ -1,4 +1,10 @@
 package com.omnidroid.app.shared.game
+import kotlinx.coroutines.CancellationException
+import com.omnidroid.app.tv.shared.TVHelper
+import java.io.IOException
+import android.graphics.Bitmap
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
 import com.omnidroid.lib.savesync.GameSpeed
 import android.app.Activity
 import android.content.Context
@@ -808,6 +814,28 @@ class BaseGameScreenViewModel(
                     saves.loadSlot(index)
                 }
             }
+        }
+    }
+
+    private val screenshotChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** The game screen answers with [onScreenshot], since only it knows where the picture is. */
+    val screenshotRequests = screenshotChannel.receiveAsFlow()
+
+    fun requestScreenshot() {
+        screenshotChannel.trySend(Unit)
+    }
+
+    suspend fun onScreenshot(picture: Bitmap?) {
+        try {
+            val uri = GameScreenshot.save(appContext, game, picture ?: throw IOException("No picture"))
+            if (GameScreenshot.savesToGallery) sideEffects.showToast(appContext.getString(R.string.game_screenshot_saved))
+            if (!TVHelper.isTV(appContext)) sideEffects.share(GameScreenshot.shareIntent(uri))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Cannot save the screenshot")
+            sideEffects.showToast(appContext.getString(R.string.game_screenshot_failed))
         }
     }
 

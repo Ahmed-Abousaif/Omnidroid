@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import android.content.Intent
 import com.omnidroid.lib.game.GameLoaderError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,8 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
         data object ShowMenu : UiEffect
 
         data class ShowToast(val message: String) : UiEffect
+
+        data class Share(val intent: Intent) : UiEffect
 
         data object SuccessfulFinish : UiEffect
 
@@ -49,6 +52,10 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
                 uiEffects.emit(UiEffect.ShowToast(message))
             }
         }
+    }
+
+    fun share(intent: Intent) {
+        scope.launch { uiEffects.emit(UiEffect.Share(intent)) }
     }
 
     fun requestSaveFailureOnQuit() {

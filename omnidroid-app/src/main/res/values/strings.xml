@@ -838,4 +838,10 @@
     <string name="report_failed">The report could not be sent. Check your connection and try again.</string>
     <string name="report_sent_title">Thank you</string>
     <string name="report_sent_message">Your report was sent. If you ask about it on Discord, mention the code %1$s.</string>
+    <string name="game_menu_screenshot">Take a screenshot</string>
+    <string name="game_screenshot_saved">Saved in Pictures/Omnidroid</string>
+    <string name="game_screenshot_failed">The screenshot could not be saved</string>
+    <string name="game_add_shortcut">Add to home screen</string>
+    <string name="game_shortcut_failed">Your home screen doesn’t accept shortcuts</string>
+    <string name="game_shortcut_missing">This game is no longer in your library. Scan your games folder again, then add a new shortcut.</string>
 </resources>

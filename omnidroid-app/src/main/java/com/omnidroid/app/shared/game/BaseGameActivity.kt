@@ -592,6 +592,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     is GameViewModelSideEffects.UiEffect.ShowToast -> displayToast(it.message)
 
+                    is GameViewModelSideEffects.UiEffect.Share -> startActivity(it.intent)
+
                     is GameViewModelSideEffects.UiEffect.SuccessfulFinish -> performSuccessfulActivityFinish()
 
                     is GameViewModelSideEffects.UiEffect.SaveFailedOnQuit -> displaySaveFailureDialog()
@@ -1028,6 +1030,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_SAVE_NEW, false) == true) {
                 lifecycleScope.launch { baseGameScreenViewModel.saveNewSlot() }
+            }
+
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_SCREENSHOT, false) == true) {
+                baseGameScreenViewModel.requestScreenshot()
             }
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_LOAD_AUTOSAVE, false) == true) {

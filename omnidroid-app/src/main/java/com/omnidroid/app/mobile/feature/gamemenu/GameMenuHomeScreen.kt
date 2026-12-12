@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
+import androidx.compose.material.icons.outlined.PhotoCamera
 import android.view.InputDevice
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -133,6 +134,11 @@ fun GameMenuHomeScreen(
                 val override by changes.collectAsState(prefs.getOverride(request.game.id))
                 CloudSaveMenuChoice(override) { prefs.setOverride(request.game.id, it) }
             }
+            MenuAction(
+                "screenshot",
+                titleRes = R.string.game_menu_screenshot,
+                icon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
+            ) { onCommand(InGameMenuCommand.Screenshot) }
             MenuAction(
                 "restart",
                 titleRes = R.string.game_menu_restart,

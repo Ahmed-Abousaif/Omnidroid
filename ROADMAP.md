@@ -55,6 +55,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - You can sort the library by most played or recently added.
 - You can delete a save state from the Load menu.
 - You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
+- You can add a game to your home screen from its menu.
+- You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
 
 ### v3.6.5
 
@@ -338,8 +340,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Nice to have
 
-- [ ] Add home screen shortcuts to a game.
-- [ ] Capture and share screenshots.
 - [ ] Choose which controller is player 1.
 - [ ] Show the download size before installing an emulator.
 - [ ] Netplay, if it can stay simple enough for Omnidroid.

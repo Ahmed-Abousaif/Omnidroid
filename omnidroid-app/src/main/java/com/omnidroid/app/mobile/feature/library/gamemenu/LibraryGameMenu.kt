@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.library.gamemenu
 
+import androidx.compose.material.icons.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -244,6 +245,11 @@ private fun LibraryGameMenuRoot(
         }
         MenuSection("appearance") {
             MenuLink("appearance", appearancePage, onNavigate)
+            actions.addShortcut?.let { add ->
+                MenuAction("add-shortcut", titleRes = R.string.game_add_shortcut,
+                    icon = { Icon(Icons.Outlined.AddToHomeScreen, contentDescription = null) },
+                ) { add(game) }
+            }
             MenuAction("hide", titleRes = R.string.game_hide,
                 icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
             ) { actions.hide(game) }
