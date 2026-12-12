@@ -42,6 +42,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Messages from emulators, such as a missing file, now appear on screen.
 - Rumble works in games that use Vulkan and in Nintendo Switch games. Turn it on under **Settings > Controls > Rumble**. It is also no longer started for consoles without rumble support.
 - Starting a game no longer flashes the launcher colors.
+- HD mode no longer turns itself off below 15% battery.
 
 ### v3.6.5
 
@@ -323,7 +324,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 - [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
   - **Question:** This needs a new build of the ARMSX3 engine, published in OmnidroidCores under a new tag. Should that be part of v4.0.0, or wait for the next engine update?
 - [ ] **Ask for microphone access.** DS games can't use the microphone unless the user finds the permission in Android settings.
-- [ ] **Stop turning HD mode off on low battery.** Remove the 15% battery rule and its monitor entirely.
 - [ ] **Same speeds on touch and controller.** Tapping the on-screen **Speed** button should cycle 1x, 2x, and 4x like the controller shortcut, instead of 1x and 2x.
 - [ ] **Bigger rewind steps.** Rewind moves in half-second jumps and looks choppy. Make each jump longer.
 

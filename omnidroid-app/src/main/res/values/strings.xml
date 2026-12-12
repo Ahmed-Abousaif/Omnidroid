@@ -258,7 +258,6 @@
 
     <string name="settings_title_hd_mode">HD mode</string>
     <string name="settings_description_hd_mode">Apply post-processing upscaling filter</string>
-    <string name="settings_description_hd_mode_battery">HD mode is unavailable below 15% battery</string>
     <string name="settings_description_hd_quality">Adjust the quality of HD mode</string>
     <string name="settings_hd_quality_low">Low</string>
     <string name="settings_hd_quality_medium">Medium</string>
