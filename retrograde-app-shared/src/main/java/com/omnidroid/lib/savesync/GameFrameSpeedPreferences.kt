@@ -16,6 +16,14 @@ object GameSpeed {
 
     /** "0.5", "1", "2"… without a trailing ".0". */
     fun format(speed: Float): String = if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()
+
+    private val CYCLE = listOf(1f, 2f, 4f)
+
+    /** The speed after [speed] when tapping through them. Any speed picked elsewhere goes back to normal first. */
+    fun next(speed: Float): Float {
+        val index = CYCLE.indexOf(speed)
+        return if (index < 0) CYCLE.first() else CYCLE[(index + 1) % CYCLE.size]
+    }
 }
 
 class GameFrameSpeedPreferences(context: Context) {

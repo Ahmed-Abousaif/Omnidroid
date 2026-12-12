@@ -800,4 +800,8 @@
     <string name="file_picker_missing">This device has no file picker. Put the file in your games folder, then rescan.</string>
     <string name="game_vulkan_fallback">Vulkan didn’t start, so %1$s games now use OpenGL</string>
     <string name="game_loader_error_vulkan">This emulator needs Vulkan, which didn’t start on this device. A system update may include a newer graphics driver.</string>
+    <string name="game_microphone_title">Use the microphone?</string>
+    <string name="game_microphone_message">Some Nintendo DS games ask you to speak or blow into the microphone. Only the game hears it, and you can change this later in Android settings.</string>
+    <string name="game_microphone_allow">Continue</string>
+    <string name="game_microphone_decline">Not now</string>
 </resources>

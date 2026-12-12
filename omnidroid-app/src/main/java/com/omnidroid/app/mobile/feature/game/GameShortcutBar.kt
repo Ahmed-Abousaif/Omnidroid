@@ -150,7 +150,7 @@ internal fun GameShortcutBar(
             GameSpeedButton(
                 frameSpeed = frameSpeed,
                 slowMotionAllowed = !isHardcore,
-                onToggle = viewModel::toggleDoubleSpeed,
+                onToggle = viewModel::cycleFrameSpeedFromTouch,
                 onSelect = viewModel::applyFrameSpeed,
             )
         }

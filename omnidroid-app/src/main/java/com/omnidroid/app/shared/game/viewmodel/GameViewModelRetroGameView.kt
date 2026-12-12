@@ -1,12 +1,11 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.app.shared.game.MicrophoneAccess
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import android.os.SystemClock
 import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.content.Context
-import android.content.pm.PackageManager
 import android.text.format.Formatter
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -154,13 +153,7 @@ class GameViewModelRetroGameView(
         val directLoad = settingsManager.allowDirectGameLoad()
         val enableImmersiveMode = settingsManager.enableImmersiveMode()
 
-        val hasMicrophonePermission =
-            ContextCompat.checkSelfPermission(
-                applicationContext,
-                android.Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED
-
-        val enableMicrophone = systemCoreConfig.supportsMicrophone && hasMicrophonePermission
+        val enableMicrophone = systemCoreConfig.supportsMicrophone && MicrophoneAccess.isGranted(applicationContext)
 
         val loadingStatesFlow =
             gameLoader.load(

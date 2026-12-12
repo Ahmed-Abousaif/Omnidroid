@@ -1,4 +1,5 @@
 package com.omnidroid.app.shared.game
+import com.omnidroid.lib.savesync.GameSpeed
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
@@ -633,10 +634,16 @@ class BaseGameScreenViewModel(
         GameFrameSpeedPreferences(appContext).set(game.id, requestedSpeed)
     }
 
-    fun toggleDoubleSpeed() {
-        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+    /** The on-screen Speed button. */
+    fun cycleFrameSpeedFromTouch() {
         touchControls.playTouchHapticForButton(pressed = true)
-        applyFrameSpeed(if (currentSpeed == 1f) 2f else 1f)
+        cycleFrameSpeed()
+    }
+
+    /** 1x, 2x, 4x, and back, the same for touch and controllers. */
+    fun cycleFrameSpeed() {
+        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+        applyFrameSpeed(GameSpeed.next(currentSpeed))
     }
 
     /** Waits for the game to start, then explains the on-screen menu button to new players. */
@@ -843,16 +850,6 @@ class BaseGameScreenViewModel(
                     }
                 }
             }
-        }
-    }
-
-    fun toggleFastForward() {
-        retroGameView.retroGameView?.apply {
-            val cycle = listOf(1f, 2f, 4f)
-
-            val index = cycle.indexOf(frameSpeed)
-
-            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1f)
         }
     }
 

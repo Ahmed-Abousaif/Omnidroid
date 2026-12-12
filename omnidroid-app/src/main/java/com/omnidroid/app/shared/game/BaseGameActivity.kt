@@ -128,6 +128,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private lateinit var baseGameScreenViewModel: BaseGameScreenViewModel
 
+    private val microphoneAccess = MicrophoneAccess(this)
+
     private val startGameTime = System.currentTimeMillis()
 
     private var finishTriggered = false
@@ -258,6 +260,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         } else {
 
             lifecycleScope.launch {
+
+                microphoneAccess.askOnce(systemCoreConfig)
 
                 baseGameScreenViewModel.loadGame(
 
@@ -688,7 +692,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun performToggleFastForward() {
 
-        baseGameScreenViewModel.toggleFastForward()
+        baseGameScreenViewModel.cycleFrameSpeed()
 
     }
 

@@ -94,7 +94,7 @@ private val Foreground = Color(0xFFF5F3FA)
 private val PillPadding = PaddingValues(start = 10.dp * SCALE, end = 4.dp * SCALE, top = 4.dp * SCALE, bottom = 4.dp * SCALE)
 
 /**
- * Tap to switch between normal and double speed. Hold and the button expands downward into the
+ * Tap to go through 1x, 2x, and 4x. Hold and the button expands downward into the
  * list of speeds; slide to one and let go to pick it. Letting go on the button itself keeps the
  * current speed.
  */
@@ -109,7 +109,7 @@ internal fun GameSpeedButton(
     val presets = GameSpeed.PRESETS
     val label = stringResource(R.string.game_speed)
     val multiplier = gameSpeedLabel(frameSpeed)
-    val toggleLabel = stringResource(R.string.game_toggle_double_speed)
+    val toggleLabel = stringResource(R.string.game_cycle_speed)
     val accent = libraryAccentColor
     val shadowRadius = with(LocalDensity.current) { 1.5.dp.toPx() }
     val baseStyle = MaterialTheme.typography.labelMedium
