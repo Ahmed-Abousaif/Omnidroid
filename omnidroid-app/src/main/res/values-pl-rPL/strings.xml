@@ -105,7 +105,6 @@
         \n\nJeśli żaden z powyższych sposobów nie zadziała, możliwe, że ta gra/Rdzeń nie jest obsługiwany przez to urządzenie.
     </string>
     <string name="game_loader_error_missing_bios">Wygląda na to, że brakuje Ci wymaganych plików BIOS. Umieść je w katalogu Twoich plików ROM i przeskanuj ponownie. Wymagane pliki: %1$s</string>
-    <string name="dialog_saf_not_found">To urządzenie nie obsługuje selektora plików StorageAccessFramework. Proszę ręcznie skopiować nieskompresowane pliki ROM do %1$s i nacisnąć \"Skanuj ponownie\".</string>
     <string name="tv_folder_picker_title">Wybierz katalog plików ROM</string>
     <string name="tv_folder_picker_action_choose">Wybierz</string>
     <string name="tv_folder_picker_action_cancel">Anuluj</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">Naciśnij pierwszy, a następnie drugi przycisk, aby powiązać kombinację \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Gamepady są wymagane do gry. Prosimy o podłączenie jednego z nich.</string>
     <string name="game_interactory_busy">Poczekaj na zakończenie trwających operacji</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Jak korzystać z Omnidroid?</b><br/>
-        Skopiuj wszystkie pliki ROM do katalogu na swoim urządzeniu i wybierz go w Omnidroid. Katalog ten może mieć podkatalogi. Po zakończeniu skanowania powinieneś/powinnaś zobaczyć swoje gry.<br/><br/>
-        <b>&#8226;Dlaczego moje gry nie są wykrywane?</b><br/>
-        Jeśli gry są skompresowane, spróbuj je rozpakować. Jeśli to nie zadziała, spróbuj umieścić pliki ROM w oddzielnych katalogach, po jednym dla każdego systemu, o następujących nazwach: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Wygląda na to, że rdzeń Libretro napotkał nieoczekiwany problem. Jeśli nie ustąpi, spróbuj wykonać następujące czynności:\n
         \n\u2022 Wyłącz auto-zapis i uruchom grę ponownie.
         \n\u2022 Przejdź do ustawień Androida i wyczyść pamięć podręczną aplikacji.

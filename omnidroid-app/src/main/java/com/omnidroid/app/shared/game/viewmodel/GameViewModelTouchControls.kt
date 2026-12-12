@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.KeyEvent
@@ -75,6 +77,7 @@ class GameViewModelTouchControls(
     private val screenLayoutRevision = MutableStateFlow(0)
 
     private var loadingMenuJob: Job? = null
+    private var menuHintShown = false
     private var touchPreferencesJob: Job? = null
     private val touchPreferenceKeys =
         setOf(
@@ -345,18 +348,31 @@ class GameViewModelTouchControls(
 
     private fun onMenuPressed(pressed: Boolean) {
         menuPressed.value = pressed
+        val openingMenu = loadingMenuJob?.isActive == true
+        loadingMenuJob?.cancel()
+        loadingMenuJob = null
 
         if (pressed) {
-            loadingMenuJob?.cancel()
             loadingMenuJob =
                 scope.launch {
                     delay(MENU_LOADING_ANIMATION_MILLIS.toLong())
+                    if (!sharedPreferences.getBoolean(KEY_MENU_HOLD_LEARNED, false)) {
+                        sharedPreferences.edit { putBoolean(KEY_MENU_HOLD_LEARNED, true) }
+                    }
                     sideEffects.showMenu()
                 }
-        } else {
-            loadingMenuJob?.cancel()
-            loadingMenuJob = null
+        } else if (openingMenu) {
+            // Let go before the menu opened: a tap does nothing, so say what does.
+            sideEffects.showToast(appContext.getString(R.string.game_toast_keep_holding_menu))
         }
+    }
+
+    /** Explains the on-screen menu button at the start of a game until it has been used once. */
+    suspend fun showMenuHint() {
+        if (menuHintShown || sharedPreferences.getBoolean(KEY_MENU_HOLD_LEARNED, false)) return
+        if (!isTouchControllerVisible().first()) return
+        menuHintShown = true
+        sideEffects.showToast(appContext.getString(R.string.game_toast_hold_menu))
     }
 
     fun isMenuPressed(): Flow<Boolean> = menuPressed
@@ -416,6 +432,7 @@ class GameViewModelTouchControls(
 
     companion object {
         const val MENU_LOADING_ANIMATION_MILLIS = 500
+        private const val KEY_MENU_HOLD_LEARNED = "game_menu_hold_learned"
         private val MSX_SYSTEMS = setOf(SystemID.MSX, SystemID.MSX2)
         private const val DEFAULT_PAD_OPACITY = 1f
     }

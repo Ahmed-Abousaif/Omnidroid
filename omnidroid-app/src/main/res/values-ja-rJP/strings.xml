@@ -105,7 +105,6 @@
     </string>
     <string name="game_loader_error_missing_bios">必要なBIOSファイルが見つかりません。ROMディレクトリにBIOSを入れて、再スキャンしてください。
 \n必要なファイル：%1$s</string>
-    <string name="dialog_saf_not_found">このデバイスはStorageAccessFrameworkファイルピッカーをサポートしていません。非圧縮ROMファイルを手動で %1$s にコピーし、Rescanを押してください。</string>
     <string name="tv_folder_picker_title">ROMディレクトリを選択</string>
     <string name="tv_folder_picker_action_choose">選択</string>
     <string name="tv_folder_picker_action_cancel">キャンセル</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">最初のボタンを押し、次に2番目のボタンを押してコンボ\"%1$s\"をバインドします</string>
     <string name="tv_game_message_missing_gamepad">ゲームパッドが必要です。接続してください。</string>
     <string name="game_interactory_busy">保留中の操作が完了するまで待ちます</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Omnidroidの使い方は？</b><br/>
-        すべてのROMファイルをお使いのデバイス内のディレクトリにコピーし、Omnidroidでそのディレクトリを選択してください。このディレクトリ内にサブディレクトリがあっても問題ありません。スキャンが完了すると、ゲームが表示されるはずです。<br/><br/>
-        <b>&#8226;・ゲームが認識されないのはなぜ？</b><br/>
-      ゲームが圧縮されている場合は、まず解凍してみてください。それでも認識されない場合は、各システムごとにROMを別々のディレクトリに分けて配置してみてください。ディレクトリ名は次のようにしてください: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Libretroコアで予期しない問題が発生したようです。問題が続く場合は、以下をお試しください：\n
         \n\u2022 オートセーブを無効にしてゲームを再起動する
         \n\u2022 Androidの設定からアプリのキャッシュを削除する

@@ -104,7 +104,6 @@
         \n\nJos mikään yllämainituista ei toimi, saattaa olla mahdollista, että tämä laite ei tue tätä peliä/ydintä.
     </string>
     <string name="game_loader_error_missing_bios">Näyttää siltä, että sinulta puuttuu tarvittava BIOS, laita ne ROM-hakemistoosi ja rescan. Vaaditut tiedostot: %1$s</string>
-    <string name="dialog_saf_not_found">Tämä laite ei tue StorageAccessFramework tiedostojen poimintaa. Kopioi manuaalisesti pakkaamattomat ROM tiedostot %1$s ja paina Rescania.</string>
     <string name="tv_folder_picker_title">Valitse ROMien Hakemisto</string>
     <string name="tv_folder_picker_action_choose">Valitse</string>
     <string name="tv_folder_picker_action_cancel">Peruuta</string>

@@ -100,7 +100,6 @@
         \n\nNếu tất cả những điều trên không được, thì có thể là Trò chơi/Lõi này không được thiết bị hỗ trợ.
     </string>
     <string name="game_loader_error_missing_bios">Có vẻ như bạn thiếu BIOS được yêu cầu, hãy đặt chúng trong thư mục chứa các ROM của bạn và quét lại. Các tệp được yêu cầu: %1$s</string>
-    <string name="dialog_saf_not_found">Thiết bị này không hỗ trợ trình chọn tệp StorageAccessFramework. Vui lòng sao chép các tệp ROM đã giải nén vào %1$s theo cách thủ công và nhấn Quét lại.</string>
     <string name="tv_folder_picker_title">Chọn thư mục chứa ROM</string>
     <string name="tv_folder_picker_action_choose">Chọn</string>
     <string name="tv_folder_picker_action_cancel">Hủy</string>
@@ -110,11 +109,6 @@
     <string name="gamepad_binding_update_description">Nhấn một nút trên \"%1$s\" của bạn</string>
     <string name="tv_game_message_missing_gamepad">Yêu cầu có gamepad để chơi. Vui lòng kết nối một cái.</string>
     <string name="game_interactory_busy">Hãy đợi các hoạt động đang chờ được hoàn tất</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Tôi sử dụng Omnidroid như thế nào?</b><br/>
-        Sao chép tất cả tệp ROM vào một thư mục trên thiết bị và chọn nó từ trong Omnidroid. Thư mục này có thể có các thư mục con. Sau khi việc quét hoàn tất thì bạn sẽ thấy các trò chơi của bạn.<br/><br/>
-        <b>&#8226;Tại sao các trò chơi của tôi không được phát hiện?</b><br/>
-        Nếu các trò chơi của bạn đã được nén, hãy thử giải nén chúng. Nếu việc này không được thì hãy thử đặt các ROM vào các thư mục riêng, mỗi thư mục cho một hệ thống với các tên như sau: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Có vẻ như lõi Libretro đã gặp một vấn đề không mong đợi. Nếu vấn đề vẫn tiếp diễn thì vui lòng thử những điều sau:\n
         \n\u2022 Tắt tự động lưu và chạy lại trò chơi
         \n\u2022 Đi đến cài đặt của Android và xoá bộ nhớ đệm của ứng dụng

@@ -105,7 +105,6 @@
         \n\n Si aucun des éléments ci-dessus ne fonctionne, Il est possible que ce jeu/cœur n\'est pas pris en charge par votre appareil.
     </string>
     <string name="game_loader_error_missing_bios">Il semble que vous n\'ayez pas le BIOS requis, mettez-les dans votre répertoire ROMs et effectuez un rescan. Fichiers requis : %1$s</string>
-    <string name="dialog_saf_not_found">Cet appareil ne supporte pas le sélecteur de fichiers StorageAccessFramework. Veuillez copier manuellement les fichiers ROM décompressés dans %1$s et appuyer sur Rescancer.</string>
     <string name="tv_folder_picker_title">Sélectionnez le dossier contenant les ROMs</string>
     <string name="tv_folder_picker_action_choose">Sélectionner</string>
     <string name="tv_folder_picker_action_cancel">Annuler</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">Appuyez sur le premier, puis sur le deuxième bouton pour lier une combinaison sur votre «%1$s»</string>
     <string name="tv_game_message_missing_gamepad">Les manettes sont nécessaires pour jouer. Veuillez en connecter une.</string>
     <string name="game_interactory_busy">Attendez que l\'opération se termine</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Comment utiliser Omnidroid?</b><br/>
-        Copiez tous vos fichiers ROMs dans un dossier de votre appareil et sélectionnez-le dans l\'onglet \'paramètres\'. Ce dossier peut avoir des sous-dossiers. Une fois l\'analyse terminée, vous verrez vos jeux apparaître dans le menu.<br/><br/>
-        <b>&#8226;Pourquoi mes jeux ne sont-ils pas détectés?</b><br/>
-        Si vos jeux sont compressés, essayez de les décompresser. Si cela n\'aide pas, essayez de mettre les ROMs dans des dossiers séparés, un pour chaque console avec les noms suivants: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Il semble que le cœur de Libretro ait connu un problème inattendu. Si le problème persiste, essayez ce qui suit :\n
         \n\u2022 Désactivez la sauvegarde automatique et relancez le jeu
         \n\u2022 Allez dans les paramètres Android et videz le cache de l\'application

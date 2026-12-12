@@ -1,18 +1,11 @@
 package com.omnidroid.app.shared.deviceprofile
 
-import kotlinx.serialization.Serializable
-
-@Serializable
 data class DeviceProfile(
-    val capturedAtEpochMs: Long = 0L,
     val device: DeviceInfo = DeviceInfo(),
     val cpu: CpuInfo = CpuInfo(),
     val gpu: GpuInfo = GpuInfo(),
-    val quickBenchmark: BenchmarkResult? = null,
-    val extendedBenchmark: BenchmarkResult? = null,
 )
 
-@Serializable
 data class DeviceInfo(
     val manufacturer: String = "",
     val model: String = "",
@@ -29,7 +22,6 @@ data class DeviceInfo(
     val socModel: String = "",
 )
 
-@Serializable
 data class CpuInfo(
     val cores: Int = 0,
     val hardwareName: String = "",
@@ -38,7 +30,6 @@ data class CpuInfo(
     val frequenciesKHz: List<Long> = emptyList(),
 )
 
-@Serializable
 data class GpuInfo(
     val glesVersionRaw: Int = 0,
     val glesVersionLabel: String = "",
@@ -51,14 +42,4 @@ data class GpuInfo(
     val vulkanHardwareVersion: Int = -1,
     val vulkanComputeLevel: Int = -1,
     val vulkanComputeVersion: Int = -1,
-)
-
-@Serializable
-data class BenchmarkResult(
-    val kind: String,
-    val completedAtEpochMs: Long,
-    val durationMs: Long,
-    val iterations: Long,
-    /** Higher is better: iterations completed per second. */
-    val scoreOpsPerSec: Double,
 )

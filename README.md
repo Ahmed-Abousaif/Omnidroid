@@ -294,11 +294,10 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 </details>
 
 <details>
-<summary><b>📊 Device Profile & Hardware Benchmarking</b></summary>
+<summary><b>📊 Device Profile</b></summary>
 <br>
 
 - Under **Settings → Advanced → Device profile**, view detailed hardware specs: SoC, RAM, CPU cores/frequencies, GPU / OpenGL ES, and Vulkan driver versions.
-- Built-in 30-second CPU benchmark measures emulation throughput in ops/s.
 </details>
 
 <details>

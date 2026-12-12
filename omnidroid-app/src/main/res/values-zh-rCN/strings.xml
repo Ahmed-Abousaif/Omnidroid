@@ -105,7 +105,6 @@
         \n\n如果上述方法都不起作用，可能是该设备不支持此游戏/核心。
     </string>
     <string name="game_loader_error_missing_bios">似乎您缺少所需的 BIOS，把它们放到您的 ROM 目录并重新扫描。所需文件：%1$s</string>
-    <string name="dialog_saf_not_found">该设备不支持 StorageAccessFramework 文件选取器。请手动将未压缩的 ROM 文件复制到 %1$s 并点击重新扫描。</string>
     <string name="tv_folder_picker_title">选择 ROM 目录</string>
     <string name="tv_folder_picker_action_choose">选择</string>
     <string name="tv_folder_picker_action_cancel">取消</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">按第一个按钮，然后按第二个按钮将组合绑定到您的\"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">需要手柄才能玩。 请连接手柄。</string>
     <string name="game_interactory_busy">等待进行中的操作完成</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;我如何使用 Omnidroid？</b><br/>
-        将您所有的 ROM 文件复制到您设备上的一个目录里，并在 Omnidroid 中选择它。这个目录允许具有子目录。扫描完成后，您应该会看到自己的游戏。<br/><br/>
-        <b>&#8226;为什么检测不到我的游戏？</b><br/>
-        如果您的游戏是被压缩过的，请尝试将其解压缩。 如果这样做不起作用，请尝试将 ROM 放入单独的目录里，每个系统都有一个目录，其名称如下：$SYSTEMS。
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Libretro 核心似乎出现了异常。 如果该问题持续出现，请尝试以下方法：\n
         \n\u2022 禁用自动存档并重新运行游戏
         \n\u2022 进入 Android 设置并清除应用缓存

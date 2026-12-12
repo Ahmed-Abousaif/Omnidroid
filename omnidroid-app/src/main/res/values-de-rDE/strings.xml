@@ -105,7 +105,6 @@
         \n\nWenn keine der oben genannten Möglichkeiten funktioniert, ist es möglich, dass dieses Game/Core von diesem Gerät nicht unterstützt wird.
     </string>
     <string name="game_loader_error_missing_bios">Es sieht so aus, als würde das benötigte BIOS fehlen, lege es in dein ROM-Verzeichnis und scanne erneut. Benötigte Dateien: %1$s</string>
-    <string name="dialog_saf_not_found">Dieses Gerät unterstützt nicht die \"StorageAccessFrame\"-Dateiauswahl. Kopieren Sie unkomprimierte ROM-Dateien manuell nach %1$s und drücken Sie \"Rescan\".</string>
     <string name="tv_folder_picker_title">Wähle ROMs Verzeichnis</string>
     <string name="tv_folder_picker_action_choose">Auswählen</string>
     <string name="tv_folder_picker_action_cancel">Abbrechen</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">Drücken Sie die erste, dann die zweite Taste, um eine Kombo auf Ihre \"%1$s \" zu binden</string>
     <string name="tv_game_message_missing_gamepad">Controller sind zum Spielen erforderlich. Bitte eines verbinden.</string>
     <string name="game_interactory_busy">Warte, bis der Vorgang abgeschlossen ist</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Wie verwende ich Omnidroid?</b><br/>
-        Kopiere alle ROMs in ein Verzeichnis auf deinem Gerät und wähle es in Omnidroid aus. Dieses Verzeichnis darf Unterverzeichnisse haben. Nach dem Scan solltest du deine Spiele sehen.<br/><br/>
-        <b>&#8226;Warum werden meine Spiele nicht erkannt?</b><br/>
-        Wenn deine Spiele komprimiert sind, versuche sie zu entpacken. Wenn dies nicht funktioniert, versuche die ROMs in separate Verzeichnisse zu packen, eines für jedes System mit den folgenden Namen: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Es sieht so aus, als hätte der Libretro Core ein unerwartetes Problem gehabt. Wenn dies permanent auftritt, versuche bitte folgendes:\n
         \n\u2022 Auto-Speichern deaktivieren und das Spiel erneut starten
         \n\u2022 Gehe in die Android-Einstellungen und lösche den App-Cache

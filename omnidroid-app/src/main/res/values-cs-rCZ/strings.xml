@@ -105,7 +105,6 @@
         \n\nPokud nic z výše uvedeného nepomůže, je možné, že tato hra/jádro není podporováno vaším zařízením.
     </string>
     <string name="game_loader_error_missing_bios">Vypadá to, že vám chybí požadované BIOS soubory. Vložte je do složky s ROMkami a znovu naskenujte. Vyžadouvané soubory: %1$s</string>
-    <string name="dialog_saf_not_found">Toto zařízení nepodporuje výběr souborů zapomocí StorageAccessFramework. Prosím, zkopírujte ručně nekomprimované ROM soubory do %1$s a znovu oskenujte.</string>
     <string name="tv_folder_picker_title">Zvolit složku s ROMkami</string>
     <string name="tv_folder_picker_action_choose">Zvolit</string>
     <string name="tv_folder_picker_action_cancel">Zrušit</string>
@@ -118,11 +117,6 @@
     <string name="shortcut_binding_update_description">Stiskněte první, poté druhé tlačítko pro navázání kombinace na \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Gamepad je zapotřebí k hraní. Prosím připojte nějaký.</string>
     <string name="game_interactory_busy">Vyčkejte pro dokončení zbývajících operací</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Jak se používá Omnidroid</b><br/>
-        Zkopírujte veškeré vaše ROM soubory do složky na vašem zařízení a vyberte ji v Omnidroidu. Tahle složka může mít podsložky. Až sken zkončí, měli by jste vidět vaše hry.<br/><br/>
-        <b>&#8226;Proč to nenašlo žádné hry?</b><br/>
-        Pokud jsou vaše ROMky komprimované, zkuste je rozbalit. Pokud to nepomůže, zkuste vložit ROMky každé do složek zvlášť podle systému. Názvy systémů jsou: $SYSTEMS.
-    ]]></string>
     <string name="omnidroid_crash_disclamer">Vypadá to, že jádro od Libretro narazylo na nečekaný problém. Pokud přetrvává zkuste následující:\n
         \n\u2022 Vypněte automatické ukládání a znovu spusťte hru
         \n\u2022 Přejděte do nastavení Androidu a vyčistěte mezipaměť aplikace

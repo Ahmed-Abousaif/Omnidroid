@@ -313,6 +313,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         }
 
+        launchOnState(Lifecycle.State.RESUMED) {
+            baseGameScreenViewModel.showMenuHint()
+        }
+
         if (TVHelper.isTV(this)) {
 
             launchOnState(Lifecycle.State.CREATED) {

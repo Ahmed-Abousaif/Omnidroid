@@ -69,7 +69,7 @@
     <string name="library_empty_no_folder_body">Pick the folder that holds your ROMs. Subfolders are scanned too.</string>
     <string name="library_empty_no_games_title">No games found</string>
     <string name="library_empty_no_console_games_title">No %1$s games found</string>
-    <string name="library_empty_no_games_body">Make sure your games are in the chosen folder. Compressed or unrecognized files may need to be unzipped or sorted into one subfolder per console.</string>
+    <string name="library_empty_no_games_body">Make sure your games are in the chosen folder. If some are still missing, put them in one subfolder per console. ZIP, 7z, and RAR files work without unpacking.</string>
     <string name="library_empty_no_favorites_title">No favorites yet</string>
     <string name="library_empty_no_favorites_body">Long-press a game, or use its heart button, to add it here.</string>
     <string name="library_empty_no_results_title">Nothing matches “%1$s”</string>
@@ -355,11 +355,10 @@
 
 
     <string name="settings_title_device_profile">Device profile</string>
-    <string name="settings_description_device_profile">CPU, GPU, and performance benchmarks</string>
+    <string name="settings_description_device_profile">Processor, graphics, and memory details</string>
     <string name="settings_device_profile_loading">Collecting device information…</string>
     <string name="settings_device_profile_category_cpu">CPU</string>
     <string name="settings_device_profile_category_gpu">GPU</string>
-    <string name="settings_device_profile_category_benchmark">Benchmarks</string>
     <string name="settings_device_profile_cpu_name">Processor</string>
     <string name="settings_device_profile_cpu_hardware">CPU hardware</string>
     <string name="settings_device_profile_cpu_cores">Cores</string>
@@ -374,20 +373,7 @@
     <string name="settings_device_profile_supported">Supported</string>
     <string name="settings_device_profile_not_supported">Not supported</string>
     <string name="settings_device_profile_vulkan_compute_level">Vulkan compute level</string>
-    <string name="settings_device_profile_quick_benchmark">Quick baseline</string>
-    <string name="settings_device_profile_extended_benchmark">30-second benchmark</string>
-    <string name="settings_device_profile_benchmark_not_run">Not run yet</string>
-    <string name="settings_device_profile_score_unit">ops/s</string>
-    <string name="settings_device_profile_run_extended">Run 30-second benchmark</string>
-    <string name="settings_device_profile_run_extended_description">Measures CPU throughput to help tune emulator performance</string>
-    <string name="settings_device_profile_benchmark_running_title">Running benchmark</string>
-    <string name="settings_device_profile_benchmark_running_message">Please keep the app open. This takes about 30 seconds.</string>
-    <string name="settings_device_profile_benchmark_progress">%1$d%%</string>
 
-    <string name="device_profile_welcome_title">Welcome to Omnidroid</string>
-    <string name="device_profile_welcome_message">A quick 30-second check helps us tune games for your device. You can always run it later in Settings.</string>
-    <string name="device_profile_welcome_agree">Sounds good</string>
-    <string name="device_profile_welcome_decline">Not now</string>
 
     <string name="settings_title_low_latency_audio">Prefer low-latency audio</string>
     <string name="settings_description_low_latency_audio">Reduce audio latency on supported devices. Might increase audio glitches.</string>
@@ -565,6 +551,8 @@
     <string name="game_loading_download_core_progress">Downloading %1$s… %2$s of %3$s</string>
     <string name="game_loading_console">%1$s Loading…</string>
 
+    <string name="game_toast_hold_menu">Hold the ☰ button to open the game menu</string>
+    <string name="game_toast_keep_holding_menu">Keep holding to open the game menu</string>
     <string name="game_toast_settings_button_using_gamepad">Gamepad detected. Access settings menu with %1$s.</string>
     <string name="game_toast_renderer_change_deferred">Graphics backend changes apply the next time you start this game.</string>
     <string name="game_toast_load_state_failed">Cannot load this state</string>
@@ -612,7 +600,7 @@
     <string name="game_loader_error_missing_bios">It looks like you\'re missing the required BIOS, put them in your ROMs directory and rescan. Required files: %1$s</string>
 
 
-    <string name="dialog_saf_not_found">This device does not support the StorageAccessFramework file picker. Please manually copy uncompressed ROM files into %1$s and hit Rescan.</string>
+    <string name="dialog_saf_not_found">This device has no file picker. Copy your games into %1$s, then choose Rescan.</string>
 
 
     <string name="tv_folder_picker_title">Select ROMs Directory</string>
@@ -642,10 +630,10 @@
     <string name="game_process_another_game_running">Please close the current game before starting another</string>
 
     <string name="omnidroid_help_content"><![CDATA[
-        <b>&#8226;How do I use Omnidroid?</b><br/>
-        Copy all your ROMs files into a directory on your device and select it within Omnidroid. This directory is allowed to have subdirectories. After the scan completes you should see your games.<br/><br/>
-        <b>&#8226;Why aren\'t my games detected?</b><br/>
-        If your games are compressed, try uncompressing them. If this doesn\'t work try putting ROMs into separate directories, one for each system with the following names: $SYSTEMS.
+        <b>&#8226;How do I add games?</b><br/>
+        Put your games in a folder on your device, then choose that folder in Omnidroid. Subfolders are fine, and ZIP, 7z, and RAR files work without unpacking. Your games appear when the scan finishes.<br/><br/>
+        <b>&#8226;Why are some games missing?</b><br/>
+        Some file types are used by more than one console. Put those games in a subfolder named after their console, then rescan: $SYSTEMS.
     ]]></string>
 
     <string name="omnidroid_crash_disclamer">It looks like the Libretro core has experienced an unexpected issue. If it\'s persistent please try the following:\n

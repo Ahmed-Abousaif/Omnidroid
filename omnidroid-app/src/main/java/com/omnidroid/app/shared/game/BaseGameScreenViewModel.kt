@@ -639,6 +639,13 @@ class BaseGameScreenViewModel(
         applyFrameSpeed(if (currentSpeed == 1f) 2f else 1f)
     }
 
+    /** Waits for the game to start, then explains the on-screen menu button to new players. */
+    suspend fun showMenuHint() {
+        getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
+        loadingState.first { !it }
+        touchControls.showMenuHint()
+    }
+
     fun holdTouchRewind(pressed: Boolean) {
         rewind.hold(pressed)
         touchControls.playTouchHapticForButton(pressed)
