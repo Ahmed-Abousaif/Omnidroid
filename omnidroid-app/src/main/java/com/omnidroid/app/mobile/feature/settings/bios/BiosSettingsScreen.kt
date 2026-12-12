@@ -1,4 +1,5 @@
 package com.omnidroid.app.mobile.feature.settings.bios
+import com.omnidroid.app.shared.bios.BiosImporter
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,7 +62,7 @@ fun BiosScreen(
                             }
                         revision++
                         importProgress = null
-                        if (action is RequirementAction.BackendImport) {
+                        if (action is RequirementAction.BackendImport || (!result.success && result.message != null)) {
                             Toast
                                 .makeText(
                                     context,
@@ -97,6 +98,10 @@ fun BiosScreen(
                 }
             }
         }
+    val biosPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            viewModel.importBios(context.applicationContext, uris)
+        }
     val uiState =
         viewModel.uiState
             .collectAsState()
@@ -115,6 +120,12 @@ fun BiosScreen(
             androidx.compose.material3.LinearProgressIndicator()
             Text(text = message)
         }
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.bios_import,
+            subtitleRes = R.string.bios_import_description,
+            onClick = { BiosImporter.pick(context, biosPicker) },
+        )
+        SettingsHorizontalDivider()
         Ps2Choices(
             detected = ps2.map { it.libretroFileName }.toSet(),
             selection = uiState.ps2Selection,

@@ -299,7 +299,7 @@ class BaseGameScreenViewModel(
             throw failure
         } catch (failure: GameLoaderException) {
             Timber.e(failure, "Failed to load native backend")
-            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error))
+            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error), failure.error)
         } catch (failure: Exception) {
             Timber.e(failure, "Failed to load native backend")
             sideEffects.requestFailureFinish(failure.message ?: "Failed to load ${descriptor.displayName}")
@@ -327,7 +327,7 @@ class BaseGameScreenViewModel(
                     android.widget.FrameLayout(activity),
                 ) { resultCode ->
                     if (resultCode != 0) {
-                        sideEffects.requestFailureFinish("Emulation exited with code $resultCode")
+                        sideEffects.requestFailureFinish(appContext.getString(R.string.game_failure_native_exit, resultCode))
                     } else if (activeSession is com.omnidroid.lib.backend.NativeSaveSession) {
                         requestFinish()
                     } else {

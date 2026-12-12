@@ -42,7 +42,9 @@ data class GameExit(
             GameExit(
                 kind = kindOf(reason, status),
                 endedAt = timestamp,
-                detail = listOfNotNull(reasonName(reason), status.takeIf { it != 0 }?.toString(), description).joinToString(" · "),
+                detail = listOfNotNull(reasonName(reason), status.takeIf { it != 0 }?.toString(), description)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · "),
             )
 
         @RequiresApi(Build.VERSION_CODES.R)

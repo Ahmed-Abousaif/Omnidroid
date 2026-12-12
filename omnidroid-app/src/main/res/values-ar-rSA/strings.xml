@@ -94,7 +94,6 @@
     <string name="save_sync_notification_message">قد يستغرق ذلك بضع دقائق</string>
     <string name="game_running_notification_title_alternative">اللعبة قيد التشغيل</string>
     <string name="game_running_notification_message">تأكد من حفظ التقدم الخاص بك</string>
-    <string name="game_loader_error_missing_bios">يبدو أنك فقدت BIOS المطلوب، ضعهم في مجلد ROMs الخاص بك وإعادة الفحص. الملفات المطلوبة: %1$s</string>
     <string name="tv_folder_picker_title">حدد مجلد ROM</string>
     <string name="tv_folder_picker_action_choose">اختر</string>
     <string name="tv_folder_picker_action_cancel">إلغاء</string>

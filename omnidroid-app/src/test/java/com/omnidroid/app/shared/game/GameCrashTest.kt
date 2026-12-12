@@ -74,6 +74,6 @@ class GameCrashTest {
         assertTrue(crash.canSkipAutosave)
         assertFalse(crash.copy(autosaveLoaded = false).canSkipAutosave)
         assertFalse(crash.copy(game = game.copy(id = 0)).canSkipAutosave)
-        assertFalse(crash.copy(message = "File not found").canSkipAutosave)
+        assertFalse(crash.copy(kind = GameFailure.Kind.OUT_OF_MEMORY).canSkipAutosave)
     }
 }

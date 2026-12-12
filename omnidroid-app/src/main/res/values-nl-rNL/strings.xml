@@ -94,7 +94,6 @@
     <string name="save_sync_notification_message">Dit kan een paar minuten duren</string>
     <string name="game_running_notification_title_alternative">Game is actief</string>
     <string name="game_running_notification_message">Zorg ervoor dat je je voortgang opslaat</string>
-    <string name="game_loader_error_missing_bios">Het lijkt erop dat u de vereiste BIOS mist, plaats deze in uw ROM-map en herscan. Vereiste bestanden: %1$s</string>
     <string name="tv_folder_picker_title">Selecteer ROM-map</string>
     <string name="tv_folder_picker_action_choose">Selecteer</string>
     <string name="tv_folder_picker_action_cancel">Annuleren</string>

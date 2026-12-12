@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.lib.game.GameLoaderError
 import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.Activity
 import android.content.Intent
@@ -591,7 +592,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     is GameViewModelSideEffects.UiEffect.SaveFailedOnQuit -> displaySaveFailureDialog()
 
-                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message)
+                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message, it.error)
                     is GameViewModelSideEffects.UiEffect.ConsoleSetupRequired -> displayConsoleSetupDialog(it.message)
 
                     is GameViewModelSideEffects.UiEffect.SaveQuickSave -> performSaveQuickSave()
@@ -816,9 +817,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    private fun performErrorFinish(message: String) {
+    private fun performErrorFinish(message: String, error: GameLoaderError?) {
 
-        sessionCoordinator.performErrorFinish(message)
+        sessionCoordinator.performErrorFinish(message, error)
 
     }
 

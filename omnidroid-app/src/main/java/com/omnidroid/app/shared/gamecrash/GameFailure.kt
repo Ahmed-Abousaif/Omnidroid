@@ -17,6 +17,7 @@ data class GameFailure(
     val autosaveLoaded: Boolean = false,
     val message: String? = null,
     val detail: String? = null,
+    val missingBios: ArrayList<String> = arrayListOf(),
 ) : Serializable {
     enum class Kind(
         @StringRes val titleRes: Int,
@@ -32,5 +33,5 @@ data class GameFailure(
     val canRetry get() = game != null && game.id != 0
 
     /** A damaged autosave crashes the game again on every launch, so offer a way past it. */
-    val canSkipAutosave get() = canRetry && autosaveLoaded && kind != Kind.OUT_OF_MEMORY && message == null
+    val canSkipAutosave get() = canRetry && autosaveLoaded && kind != Kind.OUT_OF_MEMORY
 }

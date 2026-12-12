@@ -94,7 +94,6 @@
     <string name="save_sync_notification_message">Это может занять несколько минут</string>
     <string name="game_running_notification_title_alternative">Игра запущена</string>
     <string name="game_running_notification_message">Обязательно сохраните свой прогресс</string>
-    <string name="game_loader_error_missing_bios">Отсутствуют требуемые файлы BIOS, поместите их в каталог с ROM-файлами и пересканируйте. Требуемые файлы: %1$s</string>
     <string name="tv_folder_picker_title">Выберите каталог ROM-файлов</string>
     <string name="tv_folder_picker_action_choose">Выбрать</string>
     <string name="tv_folder_picker_action_cancel">Отмена</string>

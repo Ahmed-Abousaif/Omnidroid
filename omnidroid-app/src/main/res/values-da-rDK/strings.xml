@@ -94,7 +94,6 @@
     <string name="save_sync_notification_message">Dette kan tage nogle minutter</string>
     <string name="game_running_notification_title_alternative">Spillet kører</string>
     <string name="game_running_notification_message">Sørg for at gemme dine fremskridt</string>
-    <string name="game_loader_error_missing_bios">Det ser ud til, at du mangler de nødvendige BIOS, gem dem i din ROMS-mappe og skan igen. Krævede filer: %1$s</string>
     <string name="tv_folder_picker_title">Vælg ROMs-mappe</string>
     <string name="tv_folder_picker_action_choose">Vælg</string>
     <string name="tv_folder_picker_action_cancel">Annullér</string>

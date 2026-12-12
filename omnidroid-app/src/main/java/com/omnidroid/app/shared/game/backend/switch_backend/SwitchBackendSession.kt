@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.backend.switch_backend
 
+import com.omnidroid.lib.backend.switch_backend.SwitchKeys
 import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -400,7 +401,7 @@ class SwitchBackendSession(
         // next surface recreation (e.g. orientation change).
         if (!gameSurfaceViewport.isReady()) return
 
-        if (!EdenBridge.areKeysPresent(activity)) {
+        if (!SwitchKeys.isInstalled(activity)) {
             Timber.w("Switch keys missing when attempting to start emulation")
             return
         }

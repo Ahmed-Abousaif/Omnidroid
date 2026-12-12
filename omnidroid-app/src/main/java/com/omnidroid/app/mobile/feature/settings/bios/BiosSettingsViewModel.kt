@@ -1,5 +1,8 @@
 package com.omnidroid.app.mobile.feature.settings.bios
 
+import com.omnidroid.app.shared.bios.BiosImporter
+import android.net.Uri
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -56,6 +59,16 @@ class BiosSettingsViewModel(
                 SharingStarted.WhileSubscribed(5_000),
                 BiosManager.BiosInfo(emptyList(), emptyList()),
             )
+
+    fun importBios(
+        context: Context,
+        uris: List<Uri>,
+    ) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            if (BiosImporter.importAndReport(context, biosManager, uris)) refresh.value += 1
+        }
+    }
 
     fun selectPs2Bios(fileName: String?) {
         biosManager.setPs2Selection(fileName)

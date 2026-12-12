@@ -94,7 +94,6 @@
     <string name="save_sync_notification_message">몇 분 정도 걸립니다</string>
     <string name="game_running_notification_title_alternative">게임 실행 중</string>
     <string name="game_running_notification_message">진행 상황 저장을 잊지 마세요</string>
-    <string name="game_loader_error_missing_bios">필요한 BIOS 파일이 없는 것 같습니다. ROM 디렉토리에 필요한 파일을 추가한 뒤 게임을 다시 검색해주세요. 필요한 파일: %1$s</string>
     <string name="tv_folder_picker_title">ROM 디렉토리 선택</string>
     <string name="tv_folder_picker_action_choose">선택</string>
     <string name="tv_folder_picker_action_cancel">취소</string>

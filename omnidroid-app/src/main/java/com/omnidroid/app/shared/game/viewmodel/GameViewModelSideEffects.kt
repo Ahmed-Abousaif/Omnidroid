@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.lib.game.GameLoaderError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +18,11 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
 
         data object SaveFailedOnQuit : UiEffect
 
-        data class FailureFinish(val message: String) : UiEffect
+        data class FailureFinish(
+            val message: String,
+            val error: GameLoaderError?,
+        ) : UiEffect
+
         data class ConsoleSetupRequired(val message: String) : UiEffect
 
         data object LoadQuickSave : UiEffect
@@ -71,10 +76,13 @@ class GameViewModelSideEffects(private val scope: CoroutineScope) {
         }
     }
 
-    fun requestFailureFinish(message: String) {
+    fun requestFailureFinish(
+        message: String,
+        error: GameLoaderError? = null,
+    ) {
         scope.launch {
             withContext(Dispatchers.Main) {
-                uiEffects.emit(UiEffect.FailureFinish(message))
+                uiEffects.emit(UiEffect.FailureFinish(message, error))
             }
         }
     }

@@ -117,10 +117,10 @@ Download the latest APK from the [Releases](https://github.com/Ahmed-Abousaif/Om
 
 Most retro consoles run immediately without external BIOS files. For systems that require BIOS dumps or decryption keys:
 
-- **Nintendo Switch (Eden):** Requires `prod.keys` and supports optional System Firmware for games that require system applets or fonts (import via Settings → BIOS/Keys or place in your Switch storage directory).
+- **Nintendo Switch (Eden):** Requires `prod.keys` and supports optional System Firmware for games that require system applets or fonts (import both under **Settings → Emulation → BIOS & system files**).
 - **PlayStation 2 (ARMSX2):** Compatible with USA, Europe, and Japan BIOS images.
 - **Philips CD-i (Beta):** ARM64/ARMv7 devices. Add `cdi220b.rom` (recommended) or `cdi200.rom` to your scanned library for BIOS import. Digital Video titles also require `vmpega.rom`. Load `.cue`/`.bin`, `.iso`, or `.chd` discs; Dreamcast retains the `.cdi` file extension. Touch controls include pointer movement, buttons 1/2/1+2, pad speed and cursor boost.
-- Other BIOS files (e.g., PS1, Sega CD, GBA) can be placed in the standard Libretro system folder.
+- **Other BIOS files** (PlayStation, Nintendo DS, GBA, and more): choose **Settings → Emulation → BIOS & system files → Add BIOS files** and pick the files, or a ZIP that contains them. You can also leave them in your games folder, where a library scan finds them.
 
 ### 4. Controller Setup
 

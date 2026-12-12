@@ -93,7 +93,6 @@
     <string name="save_sync_notification_message">Tämä voi kestää jopa muutaman minuutin</string>
     <string name="game_running_notification_title_alternative">Peli on käynnissä</string>
     <string name="game_running_notification_message">Varmista, että tallennat edistymisesi</string>
-    <string name="game_loader_error_missing_bios">Näyttää siltä, että sinulta puuttuu tarvittava BIOS, laita ne ROM-hakemistoosi ja rescan. Vaaditut tiedostot: %1$s</string>
     <string name="tv_folder_picker_title">Valitse ROMien Hakemisto</string>
     <string name="tv_folder_picker_action_choose">Valitse</string>
     <string name="tv_folder_picker_action_cancel">Peruuta</string>

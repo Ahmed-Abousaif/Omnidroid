@@ -1,5 +1,12 @@
 package com.omnidroid.app.shared.gamecrash
 
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import dagger.hilt.android.AndroidEntryPoint
+import com.omnidroid.app.shared.bios.BiosImporter
+import com.omnidroid.lib.bios.BiosManager
+import androidx.lifecycle.lifecycleScope
+import androidx.activity.result.contract.ActivityResultContracts
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -50,7 +57,14 @@ import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.lib.android.RetrogradeComponentActivity
 
 /** Says why a game could not start or keep running, and what to do next. */
+@AndroidEntryPoint
 class GameCrashActivity : RetrogradeComponentActivity() {
+    @Inject
+    lateinit var biosManager: BiosManager
+
+    @Suppress("DEPRECATION")
+    private val failure by lazy { intent.getSerializableExtra(EXTRA_FAILURE) as? GameFailure }
+
     private val controller =
         ControllerInputBridge().apply {
             navigation = ControllerNavigationState().apply { onBack = ::finish }
@@ -62,8 +76,7 @@ class GameCrashActivity : RetrogradeComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        @Suppress("DEPRECATION")
-        val failure = intent.getSerializableExtra(EXTRA_FAILURE) as? GameFailure
+        val failure = failure
         if (failure == null) {
             finish()
             return
@@ -73,6 +86,7 @@ class GameCrashActivity : RetrogradeComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     GameFailureScreen(
                         failure = failure,
+                        onAddBios = ::pickBios,
                         onRetry = { loadSave -> retry(failure, loadSave) },
                         onClose = ::finish,
                     )
@@ -80,6 +94,18 @@ class GameCrashActivity : RetrogradeComponentActivity() {
             }
         }
     }
+
+    private val biosPicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isEmpty()) return@registerForActivityResult
+            lifecycleScope.launch {
+                val added = BiosImporter.importAndReport(this@GameCrashActivity, biosManager, uris)
+                // Starting the game checks again, and asks for the next file if another is missing.
+                if (added) failure?.let { retry(it, it.loadSave) }
+            }
+        }
+
+    private fun pickBios() = BiosImporter.pick(this, biosPicker)
 
     private fun retry(
         failure: GameFailure,
@@ -111,6 +137,7 @@ class GameCrashActivity : RetrogradeComponentActivity() {
 @Composable
 private fun GameFailureScreen(
     failure: GameFailure,
+    onAddBios: () -> Unit,
     onRetry: (loadSave: Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -163,7 +190,12 @@ private fun GameFailureScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val first = Modifier.focusRequester(firstAction)
-                if (failure.canRetry) {
+                val needsBios = failure.missingBios.isNotEmpty()
+                if (needsBios) {
+                    Button(onClick = onAddBios, modifier = first.controllerFocusGlow()) {
+                        Text(stringResource(R.string.bios_import))
+                    }
+                } else if (failure.canRetry) {
                     Button(onClick = { onRetry(failure.loadSave) }, modifier = first.controllerFocusGlow()) {
                         Text(stringResource(R.string.game_failure_retry))
                     }
@@ -173,7 +205,7 @@ private fun GameFailureScreen(
                 }
                 SecondaryAction(
                     R.string.game_failure_back_to_library,
-                    modifier = if (!failure.canRetry) first else Modifier,
+                    modifier = if (!failure.canRetry && !needsBios) first else Modifier,
                     onClick = onClose,
                 )
             }

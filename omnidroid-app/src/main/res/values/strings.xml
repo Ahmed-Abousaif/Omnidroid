@@ -339,6 +339,8 @@
     <string name="settings_switch_keys_missing">Missing prod.keys - Tap to select file</string>
     <string name="settings_switch_keys_import_success">prod.keys imported successfully</string>
     <string name="settings_switch_keys_import_failed">Failed to import prod.keys</string>
+    <string name="settings_switch_keys_invalid">This isn’t a prod.keys file. Choose the prod.keys file dumped from your Switch.</string>
+    <string name="settings_switch_keys_title_keys">This is a title.keys file. Choose prod.keys instead.</string>
     <string name="switch_keys_import_action">Import prod.keys</string>
     <string name="ps3_firmware_import_action">Choose firmware (.PUP)</string>
     <string name="requirement_import_action">Choose file</string>
@@ -592,7 +594,7 @@
 
     <string name="game_loader_error_generic">Something went wrong while starting this game. Try again, and if it keeps happening, check that the file isn’t damaged.</string>
 
-    <string name="game_loader_error_missing_bios">It looks like you\'re missing the required BIOS, put them in your ROMs directory and rescan. Required files: %1$s</string>
+    <string name="game_loader_error_missing_bios">%1$s needs a BIOS file copied from a real console. Add %2$s, or a ZIP that contains it.</string>
 
 
     <string name="dialog_saf_not_found">This device has no file picker. Copy your games into %1$s, then choose Rescan.</string>
@@ -791,4 +793,10 @@
     <string name="unrecognized_files_added">Added to %1$s</string>
     <string name="unrecognized_files_add_failed">This file doesn’t contain a game for that console</string>
     <string name="game_failure_autosave_hint">If it happens again, start without the autosave.</string>
+    <string name="game_failure_native_exit">The emulator stopped with error %1$d.</string>
+    <string name="bios_import">Add BIOS files</string>
+    <string name="bios_import_description">Choose one or more BIOS files, or a ZIP that contains them</string>
+    <string name="bios_import_success">Added %1$s</string>
+    <string name="bios_import_unknown">Omnidroid doesn’t recognize this file as a BIOS</string>
+    <string name="file_picker_missing">This device has no file picker. Put the file in your games folder, then rescan.</string>
 </resources>

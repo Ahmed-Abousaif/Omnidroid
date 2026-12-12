@@ -89,7 +89,6 @@
     <string name="save_sync_notification_message">這可能需要幾分鐘的時間。</string>
     <string name="game_running_notification_title_alternative">遊戲運行中</string>
     <string name="game_running_notification_message">請記得儲存您的遊戲進度。</string>
-    <string name="game_loader_error_missing_bios">您好像缺少了必要的BIOS，請將它們放在ROMs目錄中並重新掃描。所需文件: %1$s</string>
     <string name="tv_folder_picker_title">選擇 ROMs 目錄</string>
     <string name="tv_folder_picker_action_choose">選擇</string>
     <string name="tv_folder_picker_action_cancel">取消</string>

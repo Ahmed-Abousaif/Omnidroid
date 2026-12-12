@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.lib.game.GameLoaderError
 import android.app.Activity
 import android.content.Intent
 import com.omnidroid.app.OmnidroidApplication
@@ -68,15 +69,24 @@ class GameSessionCoordinator(
 
     fun performErrorFinish(
         message: String,
+        error: GameLoaderError? = null,
         beforeExit: (suspend () -> Unit)? = null,
     ) {
-        finishWithFailure(GameFailure.Kind.COULD_NOT_START, message = message.ifBlank { null }, beforeExit = beforeExit)
+        finishWithFailure(
+            GameFailure.Kind.COULD_NOT_START,
+            message = message.ifBlank { null },
+            autosaveLoaded = error is GameLoaderError.Saves,
+            missingBios = (error as? GameLoaderError.MissingBiosFiles)?.missingFiles.orEmpty(),
+            beforeExit = beforeExit,
+        )
     }
 
     private fun finishWithFailure(
         kind: GameFailure.Kind,
         message: String? = null,
         detail: String? = null,
+        autosaveLoaded: Boolean = GameSessionMarker.current?.autosaveLoaded == true,
+        missingBios: List<String> = emptyList(),
         beforeExit: (suspend () -> Unit)?,
     ) {
         val failure =
@@ -84,9 +94,10 @@ class GameSessionCoordinator(
                 kind = kind,
                 game = gameProvider(),
                 loadSave = activity.intent.getBooleanExtra(BaseGameActivity.EXTRA_LOAD_SAVE, false),
-                autosaveLoaded = GameSessionMarker.current?.autosaveLoaded == true,
+                autosaveLoaded = autosaveLoaded,
                 message = message,
                 detail = detail,
+                missingBios = ArrayList(missingBios),
             )
         // Another app started this game, so there is no library behind it to show the error.
         if (isExternalLaunch) GameCrashActivity.launch(activity, failure)

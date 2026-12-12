@@ -172,18 +172,12 @@ class GameViewModelRetroGameView(
         loadingStatesFlow
             .flowOn(Dispatchers.IO)
             .catch {
-                val message =
-                    if (it is GameLoaderException) {
-                        getErrorMessage(it.error)
-                    } else {
-                        ""
-                    }
-                if (it is GameLoaderException &&
-                    (it.error is GameLoaderError.MissingAssets || it.error is GameLoaderError.CoreUninstalled)
-                ) {
-                    sideEffects.requestConsoleSetup(message)
+                Timber.e(it, "Unable to load the game")
+                val error = (it as? GameLoaderException)?.error ?: GameLoaderError.Generic
+                if (error is GameLoaderError.MissingAssets || error is GameLoaderError.CoreUninstalled) {
+                    sideEffects.requestConsoleSetup(getErrorMessage(error))
                 } else {
-                    sideEffects.requestFailureFinish(message)
+                    sideEffects.requestFailureFinish(getErrorMessage(error), error)
                 }
             }
             .debounce { if (it.hasProgress()) 0L else LOADING_DEBOUNCE_MS }
@@ -557,7 +551,7 @@ class GameViewModelRetroGameView(
             ) {
                 sideEffects.requestConsoleSetup(getErrorMessage(GameLoaderError.MissingAssets(systemCoreConfig.coreID)))
             } else {
-                sideEffects.requestFailureFinish(getErrorMessage(gameLoaderError))
+                sideEffects.requestFailureFinish(getErrorMessage(gameLoaderError), gameLoaderError)
             }
         }
     }
@@ -589,7 +583,11 @@ class GameViewModelRetroGameView(
                     appContext.getString(R.string.game_loader_error_unsupported_architecture)
                 }
                 is GameLoaderError.MissingBiosFiles -> {
-                    appContext.getString(R.string.game_loader_error_missing_bios, gameError.missingFiles)
+                    appContext.getString(
+                        R.string.game_loader_error_missing_bios,
+                        appContext.getString(system.metaSystemID().titleResId),
+                        gameError.missingFiles.joinToString(", ") { it.substringAfterLast('/') },
+                    )
                 }
                 is GameLoaderError.NotEnoughSpace -> {
                     appContext.getString(

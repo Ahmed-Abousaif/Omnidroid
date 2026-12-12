@@ -45,16 +45,12 @@ class SwitchBackendDescriptor : ConsoleBackendDescriptor {
                     title = "Decryption Keys (prod.keys)",
                     description = "Required to decrypt Switch games.",
                     severity = RequirementSeverity.REQUIRED,
-                    isFulfilled = { context ->
-                        val keysFile = File(context.filesDir, "switch/keys/prod.keys")
-                        keysFile.exists() && keysFile.length() > 0
-                    },
+                    isFulfilled = SwitchKeys::isInstalled,
                     statusSummary = { context ->
-                        val keysFile = File(context.filesDir, "switch/keys/prod.keys")
-                        if (keysFile.exists() && keysFile.length() > 0) {
-                            "Installed"
-                        } else {
-                            "Missing - Tap to select file"
+                        when {
+                            SwitchKeys.isInstalled(context) -> "Installed"
+                            SwitchKeys.file(context).exists() -> "Not a valid prod.keys file - Tap to choose another"
+                            else -> "Missing - Tap to select file"
                         }
                     },
                     action = RequirementAction.FileImport(
