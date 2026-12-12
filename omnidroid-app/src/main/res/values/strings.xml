@@ -584,18 +584,13 @@
     <string name="game_running_notification_action_quit">Save &amp; Quit</string>
     <string name="game_running_notification_expanded_text">Active session in progress. Tap to return to your game or use the quick controls below.</string>
 
-    <string name="game_loader_error_gl_incompatible">This Core requires an OpenGL ES version which is not supported by your device.</string>
-    <string name="game_loader_error_load_game">Something bad happened while loading your game. Make sure the ROM is supported by Omnidroid and rescan your games.</string>
+    <string name="game_loader_error_gl_incompatible">This emulator needs a newer version of OpenGL ES than your device has.</string>
+    <string name="game_loader_error_load_game">The emulator couldn’t open this game. The file may be damaged, or in a format this console doesn’t support.</string>
     <string name="game_loader_error_not_enough_space">There isn’t enough free space to start this game. Free up about %1$s and try again.</string>
-    <string name="game_loader_error_save">Something bad happened with your save file. If the issue persists, try disabling auto-save.</string>
-    <string name="game_loader_error_unsupported_architecture">This Core is not supported by your device.</string>
+    <string name="game_loader_error_save">Your save couldn’t be loaded. Start without the autosave to keep playing.</string>
+    <string name="game_loader_error_unsupported_architecture">This emulator doesn’t support your device’s processor.</string>
 
-    <string name="game_loader_error_generic">Something bad happened. Try the following:\n
-        \n\u2022 Disable auto-save and re-run the game
-        \n\u2022 Go into Android settings and clear the app cache
-        \n\u2022 Go into Omnidroid settings and perform a Factory Reset
-        \n\nIf none of the above works, it might be possible that this Game/Core is not supported by this device.
-    </string>
+    <string name="game_loader_error_generic">Something went wrong while starting this game. Try again, and if it keeps happening, check that the file isn’t damaged.</string>
 
     <string name="game_loader_error_missing_bios">It looks like you\'re missing the required BIOS, put them in your ROMs directory and rescan. Required files: %1$s</string>
 
@@ -635,13 +630,6 @@
         <b>&#8226;Why are some games missing?</b><br/>
         Some file types are used by more than one console. Put those games in a subfolder named after their console, then rescan: $SYSTEMS.
     ]]></string>
-
-    <string name="omnidroid_crash_disclamer">It looks like the Libretro core has experienced an unexpected issue. If it\'s persistent please try the following:\n
-        \n\u2022 Disable auto-save and re-run the game
-        \n\u2022 Go into Android settings and clear the app cache
-        \n\u2022 Go into Omnidroid settings and perform a Factory Reset
-        \n\n If none of the above works, it might be possible that this Game/Core is not supported by this device.
-    </string>
 
     <string name="error_message_incompatible_state">This save state is not compatible with the current core version. Please load the latest in-game save or use a previous Omnidroid version.</string>
 
@@ -787,4 +775,14 @@
     <string name="ra_unlocked_label">Unlocked</string>
     <string name="ra_locked_label">Locked</string>
     <string name="ra_rarity_label">Rarity: %1$.1f%%</string>
+    
+    <string name="game_failure_title_start">%1$s didn’t start</string>
+    <string name="game_failure_title_stopped">%1$s stopped</string>
+    <string name="game_failure_title_unknown">The game stopped</string>
+    <string name="game_failure_crashed">The emulator closed unexpectedly, so progress since your last save may be lost. If it happens again, start without the autosave.</string>
+    <string name="game_failure_frozen">The emulator stopped responding and was closed. If it happens again, start without the autosave.</string>
+    <string name="game_failure_out_of_memory">Your device ran out of memory. Close other apps, then try again.</string>
+    <string name="game_failure_retry">Try again</string>
+    <string name="game_failure_retry_without_autosave">Start without autosave</string>
+    <string name="game_failure_back_to_library">Back to library</string>
 </resources>

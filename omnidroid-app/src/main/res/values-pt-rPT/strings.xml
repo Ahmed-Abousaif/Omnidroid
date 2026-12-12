@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">Isto pode levar alguns minutos</string>
     <string name="game_running_notification_title_alternative">O jogo está em execução</string>
     <string name="game_running_notification_message">Não se esqueça de salvar o seu progresso</string>
-    <string name="game_loader_error_gl_incompatible">Este Núcleo requer uma versão do OpenGL ES que não é suportada pelo seu dispositivo.</string>
-    <string name="game_loader_error_load_game">Aconteceu algo de errado durante o carregamento do seu jogo. Certifique-se de que a ROM é suportada pelo Omnidroid e reescaneie os seus jogos.</string>
-    <string name="game_loader_error_save">Aconteceu algo de errado com as suas gravações. Se o problema persistir, tente desactivar a auto-gravação.</string>
-    <string name="game_loader_error_unsupported_architecture">Este Núcleo não é suportado pelo seu dispositivo.</string>
-    <string name="game_loader_error_generic">Aconteceu algo de inesperado. Tente o seguinte por favor:\n
-        \n\u2022 Desabilite a auto-gravação e corra o jogo de novo
-        \n\u2022 Vá às configurações do Android e apague a cache da app
-        \n\u2022 Vá às configurações do Omnidroid e faça uma Redefinição de Fábrica
-        \n\n Se nenhuma destas sugestões funcionar, é possível que este Jogo/Núcleo não seja suportado pelo seu dispositivo.
-    </string>
     <string name="game_loader_error_missing_bios">Parece que falta a BIOS necessária, coloque-a no directório das suas ROMs e tente novamente. Arquivos necessários: %1$s</string>
     <string name="tv_folder_picker_title">Seleccionar directório de ROMs</string>
     <string name="tv_folder_picker_action_choose">Seleccionar</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">Pressione o primeiro, depois o segundo botão para vincular um combo no seu \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">É necessário comandos para jogar. Por favor, conecte um.</string>
     <string name="game_interactory_busy">Aguarde pela conclusão das operações pendentes</string>
-    <string name="omnidroid_crash_disclamer">Parece que o núcleo Libretro sofreu um erro inesperado. Se persistir, tente o seguinte por favor:\n
-        \n\u2022 Desabilite a auto-gravação e corra o jogo de novo
-        \n\u2022 Vá às configurações do Android e apague a cache da app
-        \n\u2022 Vá às configurações do Omnidroid e faça uma Redefinição de Fábrica
-        \n\n Se nenhuma destas sugestões funcionar, é possível que este Jogo/Núcleo não seja suportado pelo seu dispositivo.
-    </string>
     <string name="error_message_incompatible_state">Este estado de gravação não é compatível com a versão actual do núcleo. Por favor, carregue a última gravação dentro do jogo ou use uma versão anterior do Omnidroid.</string>
     <string name="shader_filter_names_auto">Automático</string>
     <string name="shader_filter_names_sharp">Afiado</string>

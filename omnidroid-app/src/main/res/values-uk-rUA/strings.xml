@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">Це може зайняти кілька хвилин</string>
     <string name="game_running_notification_title_alternative">Гра працює</string>
     <string name="game_running_notification_message">Переконайтеся, що ви зберегли свій прогрес</string>
-    <string name="game_loader_error_gl_incompatible">Це ядро потребує версію OpenGL ES яка не підтримується вашим пристроєм.</string>
-    <string name="game_loader_error_load_game">Трапилось щось погане під час завантаження вашої гри. Переконайтеся, що прошивка підтримується Omnidroid і перескануйте ваші ігри.</string>
-    <string name="game_loader_error_save">Щось пішло не так при збереженні файлу. Якщо проблема не зникне, спробуйте вимкнути автозбереження.</string>
-    <string name="game_loader_error_unsupported_architecture">Це ядро не підтримується вашим пристроєм.</string>
-    <string name="game_loader_error_generic">Щось погане трапилося. Спробуйте наступне:\n
-        \n\u2022 Вимкнути автозбереження і повторно запустити гру
-        \n\u2022 В налаштуваннях Android очистити кеш програми
-        \n\u2022 В налаштуваннях Omnidroid виконати Скидання до заводських налаштувань
-        \n\nЯкщо нічого з переліченого не допомогло, може бути що ця гра/ядро не підтримується на вашому приладі.
-    </string>
     <string name="game_loader_error_missing_bios">Схоже, що у вас відсутній необхідний BIOS, помістіть його у папку з вашими ROM-ами і повторно проскануйте. Необхідні файли: %1$s</string>
     <string name="tv_folder_picker_title">Вибрати директорію з ROM</string>
     <string name="tv_folder_picker_action_choose">Обрати</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">Натисніть першою, а потім другу кнопку, щоб пов\'язати комбо на вашому \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Для гри потрібен ґеймпад. Будь ласка, під\'єднайте його.</string>
     <string name="game_interactory_busy">Дочекайтеся завершення операції</string>
-    <string name="omnidroid_crash_disclamer">Схоже що ядро Libretro отримала неочікувану помилку. Якщо помилка залишається, спробуйте зробити наступне:\n
-        \n\u2022 Вимкнути автозбереження і повторно запустити гру
-        \n\u2022 В налаштуваннях Android очистити кеш програми
-        \n\u2022 В налаштуваннях Omnidroid виконати Скидання до заводських налаштувань
-        \n\nЯкщо нічого з переліченого не допомогло, може бути що ця гра/ядро не підтримується на вашому приладі.
-    </string>
     <string name="error_message_incompatible_state">Цей стан збереження несумісний з поточною версією ядра. Будь ласка, завантажте останню версію в грі, або використовуйте попередню версію Omnidroid.</string>
     <string name="shader_filter_names_auto">Автоматично</string>
     <string name="shader_filter_names_sharp">Різко</string>

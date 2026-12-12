@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">这可能需要几分钟的时间</string>
     <string name="game_running_notification_title_alternative">游戏正在运行</string>
     <string name="game_running_notification_message">请务必及时保存您的游戏进度</string>
-    <string name="game_loader_error_gl_incompatible">您的设备不支持此核心需要的 OpenGL ES 版本。</string>
-    <string name="game_loader_error_load_game">在加载您的游戏时发生了异常。请确保该 ROM 受 Omnidroid 支持，并重新扫描您的游戏。</string>
-    <string name="game_loader_error_save">您的存档文件出了点问题。如果问题仍然存在，请尝试关闭自动存档功能。</string>
-    <string name="game_loader_error_unsupported_architecture">您的设备不支持该核心。</string>
-    <string name="game_loader_error_generic">发生了异常。 请尝试以下方法：\n
-        \n\u2022 禁用自动保存并重新运行游戏
-        \n\u2022 进入 Android 设置并清除应用缓存
-        \n\u2022 进入 Omnidroid 设置并执行重置数据
-        \n\n如果上述方法都不起作用，可能是该设备不支持此游戏/核心。
-    </string>
     <string name="game_loader_error_missing_bios">似乎您缺少所需的 BIOS，把它们放到您的 ROM 目录并重新扫描。所需文件：%1$s</string>
     <string name="tv_folder_picker_title">选择 ROM 目录</string>
     <string name="tv_folder_picker_action_choose">选择</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">按第一个按钮，然后按第二个按钮将组合绑定到您的\"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">需要手柄才能玩。 请连接手柄。</string>
     <string name="game_interactory_busy">等待进行中的操作完成</string>
-    <string name="omnidroid_crash_disclamer">Libretro 核心似乎出现了异常。 如果该问题持续出现，请尝试以下方法：\n
-        \n\u2022 禁用自动存档并重新运行游戏
-        \n\u2022 进入 Android 设置并清除应用缓存
-        \n\u2022 进入 Omnidroid 设置并执行重置数据
-        \n\n 如果上述方法都不起作用，可能是该设备不支持这个游戏/核心。
-    </string>
     <string name="error_message_incompatible_state">此保存状态与当前核心版本不兼容。请加载游戏内最新的保存状态或使用以前的 Omnidroid 版本。</string>
     <string name="shader_filter_names_auto">自动</string>
     <string name="shader_filter_names_sharp">锐利</string>

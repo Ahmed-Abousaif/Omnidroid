@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">Cela peut prendre quelques minutes</string>
     <string name="game_running_notification_title_alternative">Un jeu est en marche</string>
     <string name="game_running_notification_message">N\'oubliez pas de sauvegarder votre progression</string>
-    <string name="game_loader_error_gl_incompatible">Ce Cœur nécessite une version d\'OpenGL ES qui n\'est pas prise en charge par votre appareil.</string>
-    <string name="game_loader_error_load_game">Un problème est survenu lors du chargement de votre jeu. Assurez-vous que la ROM est compatible avec Omnidroid et réanalysez vos jeux.</string>
-    <string name="game_loader_error_save">Quelque chose s\'est mal passé avec votre fichier de sauvegarde. Si le problème persiste, essayez de désactiver la sauvegarde automatique.</string>
-    <string name="game_loader_error_unsupported_architecture">Ce noyau n\'est pas supporté par votre appareil.</string>
-    <string name="game_loader_error_generic">Il semble que le cœur de Libretro ait connu un problème inattendu. Si le problème persiste, essayez ce qui suit :\n
-        \n\u2022 Désactivez la sauvegarde automatique et relancez le jeu
-        \n\u2022 Allez dans les paramètres Android et videz le cache de l\'application
-        \n\u2022 Allez dans les paramètres de Omnidroid et effectuez une réinitialisation aux réglages d\'origine
-        \n\n Si aucun des éléments ci-dessus ne fonctionne, Il est possible que ce jeu/cœur n\'est pas pris en charge par votre appareil.
-    </string>
     <string name="game_loader_error_missing_bios">Il semble que vous n\'ayez pas le BIOS requis, mettez-les dans votre répertoire ROMs et effectuez un rescan. Fichiers requis : %1$s</string>
     <string name="tv_folder_picker_title">Sélectionnez le dossier contenant les ROMs</string>
     <string name="tv_folder_picker_action_choose">Sélectionner</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">Appuyez sur le premier, puis sur le deuxième bouton pour lier une combinaison sur votre «%1$s»</string>
     <string name="tv_game_message_missing_gamepad">Les manettes sont nécessaires pour jouer. Veuillez en connecter une.</string>
     <string name="game_interactory_busy">Attendez que l\'opération se termine</string>
-    <string name="omnidroid_crash_disclamer">Il semble que le cœur de Libretro ait connu un problème inattendu. Si le problème persiste, essayez ce qui suit :\n
-        \n\u2022 Désactivez la sauvegarde automatique et relancez le jeu
-        \n\u2022 Allez dans les paramètres Android et videz le cache de l\'application
-        \n\u2022 Allez dans les paramètres de Omnidroid et effectuez une réinitialisation aux réglages d\'origine
-        \n\n Si aucun des éléments ci-dessus ne fonctionne, Il est possible que ce jeu/cœur n\'est pas pris en charge par votre appareil.
-    </string>
     <string name="error_message_incompatible_state">Cet état de mémoire n\'est pas compatible avec la version actuelle du noyau. Veuillez charger la dernière sauvegarde en jeu ou utiliser une version de Omnidroid antérieure.</string>
     <string name="shader_filter_names_auto">Auto</string>
     <string name="shader_filter_names_sharp">Netteté</string>

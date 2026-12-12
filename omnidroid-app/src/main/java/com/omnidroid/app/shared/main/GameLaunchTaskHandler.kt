@@ -3,18 +3,17 @@ package com.omnidroid.app.shared.main
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import com.omnidroid.R
-import com.omnidroid.app.mobile.feature.gamedetails.PlayTimeStore
-import com.omnidroid.app.mobile.feature.profile.UserProfileStore
-import com.omnidroid.app.mobile.feature.profile.XPCalculator
 import com.omnidroid.app.shared.game.BaseGameActivity
+import com.omnidroid.app.shared.game.GameSessionRecorder
 import com.omnidroid.app.shared.gamecrash.GameCrashActivity
+import com.omnidroid.app.shared.gamecrash.GameExit
+import com.omnidroid.app.shared.gamecrash.GameFailure
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import com.omnidroid.app.shared.savesync.SaveSyncWork
 import com.omnidroid.app.shared.storage.cache.CacheCleanerWork
 import com.omnidroid.ext.feature.review.ReviewManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
-import com.omnidroid.lib.library.db.entity.GameSession
 import kotlinx.coroutines.delay
 
 class GameLaunchTaskHandler(
@@ -30,24 +29,42 @@ class GameLaunchTaskHandler(
         resultCode: Int,
         data: Intent?,
     ) {
+        val interrupted = GameSessionMarker.take(activity).takeIf { resultCode == Activity.RESULT_CANCELED }
+        @Suppress("DEPRECATION")
         val finishedGame =
-            data?.extras?.getSerializable(BaseGameActivity.PLAY_GAME_RESULT_GAME) as Game?
+            data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game ?: interrupted?.game
         rescheduleBackgroundWork(activity.applicationContext, finishedGame)
-        when (resultCode) {
-            Activity.RESULT_OK -> handleSuccessfulGameFinish(activity, data)
-            BaseGameActivity.RESULT_ERROR ->
-                handleUnsuccessfulGameFinish(
-                    activity,
-                    data?.getStringExtra(BaseGameActivity.PLAY_GAME_RESULT_ERROR)!!,
-                    null,
-                )
-            BaseGameActivity.RESULT_UNEXPECTED_ERROR ->
-                handleUnsuccessfulGameFinish(
-                    activity,
-                    activity.getString(R.string.omnidroid_crash_disclamer),
-                    data?.getStringExtra(BaseGameActivity.PLAY_GAME_RESULT_ERROR),
-                )
+        when {
+            resultCode == Activity.RESULT_OK && finishedGame != null ->
+                handleSuccessfulGameFinish(activity, finishedGame, data)
+            resultCode == BaseGameActivity.RESULT_ERROR -> {
+                @Suppress("DEPRECATION")
+                val failure = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_FAILURE) as? GameFailure
+                failure?.let { GameCrashActivity.launch(activity, it) }
+            }
+            interrupted != null -> handleInterruptedGame(activity, interrupted)
         }
+    }
+
+    /** The game process died without a result, usually because the emulator crashed. */
+    private suspend fun handleInterruptedGame(
+        activity: Activity,
+        session: GameSessionMarker.Session,
+    ) {
+        val exit = GameExit.find(activity, session.pid)
+        val duration = (exit.endedAt - session.startedAt).coerceAtLeast(0L)
+        GameSessionRecorder.record(activity, retrogradeDb, session.game.id, duration, exit.endedAt)
+        val kind =
+            when (exit.kind) {
+                GameExit.Kind.CRASHED -> GameFailure.Kind.CRASHED
+                GameExit.Kind.FROZEN -> GameFailure.Kind.FROZEN
+                GameExit.Kind.OUT_OF_MEMORY -> GameFailure.Kind.OUT_OF_MEMORY
+                GameExit.Kind.CLOSED -> return
+            }
+        GameCrashActivity.launch(
+            activity,
+            GameFailure(kind, session.game, session.loadSave, detail = exit.detail),
+        )
     }
 
     private fun cancelBackgroundWork(context: Context) {
@@ -73,45 +90,13 @@ class GameLaunchTaskHandler(
         CacheCleanerWork.enqueueCleanCacheLRU(context)
     }
 
-    private fun handleUnsuccessfulGameFinish(
-        activity: Activity,
-        message: String,
-        messageDetail: String?,
-    ) {
-        GameCrashActivity.launch(activity, message, messageDetail)
-    }
-
     private suspend fun handleSuccessfulGameFinish(
         activity: Activity,
+        game: Game,
         data: Intent?,
     ) {
-        val duration =
-            data?.extras?.getLong(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION)
-                ?: 0L
-        val game = data?.extras?.getSerializable(BaseGameActivity.PLAY_GAME_RESULT_GAME) as Game
-
-        if (game.id != 0) {
-            updateGamePlayedTimestamp(game)
-            // Keep per-game playtime in SharedPreferences for quick reads on game detail screens
-            PlayTimeStore(activity).add(game.id, duration)
-
-            // Record a session in Room — this is the source of truth for XP and total playtime
-            val profileStore = UserProfileStore(activity)
-            profileStore.recordSessionStreak()
-            val streak = profileStore.getCurrentStreak()
-            val baseXP = XPCalculator.baseXPFromSession(duration)
-            val xpEarned = (baseXP * XPCalculator.streakMultiplier(streak)).toLong()
-            retrogradeDb.gameSessionDao().insert(
-                GameSession(
-                    gameId = game.id,
-                    durationMs = duration,
-                    playedAt = System.currentTimeMillis(),
-                    xpEarned = xpEarned,
-                    streakDay = streak,
-                ),
-            )
-        }
-
+        val duration = data?.getLongExtra(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION, 0L) ?: 0L
+        GameSessionRecorder.record(activity, retrogradeDb, game.id, duration, System.currentTimeMillis())
         displayReviewRequest(activity, duration)
     }
 
@@ -121,9 +106,5 @@ class GameLaunchTaskHandler(
     ) {
         delay(500)
         reviewManager.launchReviewFlow(activity, durationMillis)
-    }
-
-    private suspend fun updateGamePlayedTimestamp(game: Game) {
-        retrogradeDb.gameDao().update(game.copy(lastPlayedAt = System.currentTimeMillis()))
     }
 }

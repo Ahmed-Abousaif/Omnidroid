@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">قد يستغرق ذلك بضع دقائق</string>
     <string name="game_running_notification_title_alternative">اللعبة قيد التشغيل</string>
     <string name="game_running_notification_message">تأكد من حفظ التقدم الخاص بك</string>
-    <string name="game_loader_error_gl_incompatible">تتطلب هذا النواة إصدار OpenGL ES الذي لا يدعمه جهازك.</string>
-    <string name="game_loader_error_load_game">حدث شيء سيئ أثناء تحميل لعبتك. تأكد من أن الروم مدعوم من Omnidroid وإعادة فحص ألعابك.</string>
-    <string name="game_loader_error_save">حدث شيء سيئ مع حفظ الملف الخاص بك. إذا استمرت المشكلة، حاول تعطيل الحفظ التلقائي.</string>
-    <string name="game_loader_error_unsupported_architecture">هذا النواة غير مدعومة من قبل جهازك.</string>
-    <string name="game_loader_error_generic">حدث شيء سيئ. جرب ما يلي:\n
-        \n\u2022 تعطيل الحفظ التلقائي وإعادة تشغيل اللعبة
-        \n\u2022 انتقل إلى إعدادات أندرويد ومسح ذاكرة التخزين المؤقت للتطبيق
-        \n\u2022 انتقل إلى إعدادات Omnidroid وأجري إعادة ضبط للمصنع
-        \n\nإذا لم تعمل أي من الخطوات المذكورة أعلاه، قد يكون من الممكن أن تكون هذه اللعبة/النواة غير مدعومة على هذا الجهاز.
-    </string>
     <string name="game_loader_error_missing_bios">يبدو أنك فقدت BIOS المطلوب، ضعهم في مجلد ROMs الخاص بك وإعادة الفحص. الملفات المطلوبة: %1$s</string>
     <string name="tv_folder_picker_title">حدد مجلد ROM</string>
     <string name="tv_folder_picker_action_choose">اختر</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">اضغط على الزر الأول، ثم ثانية لربط مجموعة على \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">وحدة التحكم مطلوبة للعب. الرجاء توصيل واحدة منها.</string>
     <string name="game_interactory_busy">انتظر حتى تكتمل العمليات المعلقة</string>
-    <string name="omnidroid_crash_disclamer">يبدو أن نواة ليبرترو قد واجهة مشكلة غير متوقعة. إذا كان الأمر مستمرا الرجاء محاولة ما يلي:\n
-        \n\u2022 تعطيل الحفظ التلقائي وإعادة تشغيل اللعبة
-        \n\u2022 اذهب إلى إعدادات أندرويد ومسح ذاكرة التخزين المؤقت للتطبيق
-        \n\u2022 اذهب إلى إعدادات Omnidroid وأجري إعادة تعيين المصنع
-        \n\n إذا لم يعمل أي من التطبيقات المذكورة أعلاه، قد يكون من الممكن أن تكون هذه اللعبة/النواة غير مدعومة من هذا الجهاز.
-    </string>
     <string name="error_message_incompatible_state">حالة الحفظ هذه غير متوافقة مع الإصدار الأساسي الحالي. الرجاء تحميل أحدث نسخة احتياطية في اللعبة أو استخدام إصدار محاكي Omnidroid السابق.</string>
     <string name="shader_filter_names_auto">تلقائي</string>
     <string name="shader_filter_names_sharp">حاد</string>

@@ -81,19 +81,10 @@
     <string name="save_sync_notification_title">סינכרון המשחק עם הענן בתהליך</string>
     <string name="game_running_notification_title_alternative">המשחק פועל כעת</string>
     <string name="game_running_notification_message">אנא וודא ששמרת את ההתקדמות שלך</string>
-    <string name="game_loader_error_gl_incompatible">ליבה זו דורשת גירסה של OpenGL ES שמכשירך אינו תומך בה.</string>
-    <string name="game_loader_error_load_game">משהו רע התרחש בעת טעינת המשחק. אנא וודא שהקובץ נתמך על ידי למורואיד וסרוק מחדש את המשחקים שלך.</string>
-    <string name="game_loader_error_save">משהו רע התרחש עם קובץ השמירה. אם הבעיה אינה מפסיקה, נסה לבטל את השמירה האוטומטית.</string>
     <string name="tv_folder_picker_action_choose">בחר</string>
     <string name="tv_folder_picker_action_cancel">בטל</string>
     <string name="tv_folder_storage_primary">מקום אחסון ראשי</string>
     <string name="tv_folder_storage_secondary">מקום אחסון משני %1$s</string>
     <string name="tv_folder_storage_title">בחר מקום אחסון</string>
-    <string name="omnidroid_crash_disclamer">נראה שהליבה של Liberto נתקלה בבעיה לא צפויה. אם מצב זה חוזר על עצמו נסה את הפתרונות הבאים:\n
-        \n\u2022 בטל שמירות אוטומטיות והפעל מחדש את המשחק
-        \n\u2022 מחק את מטמון האפליקציה דרך הגדרות ה-Android
-        \n\u2022 כנס אל הגדרות האפליקציה ובצע איפוס להגדרות היצרן
-        \n\n אם אף אחד מהפתרונות לא עזר, ייתכן שהמשחק/הליבה אינם נתמכים במכשיר זה.
-    </string>
     <string name="error_message_incompatible_state">מצב שמירה זה אינו נתמך על ידי גרסת הליבה הנוכחית. טען את השמירה האחרונה שבוצעה על ידי המשחק (in-game) או לחלופין, התקן גרסה ישנה יותר של Omnidroid.</string>
 </resources>

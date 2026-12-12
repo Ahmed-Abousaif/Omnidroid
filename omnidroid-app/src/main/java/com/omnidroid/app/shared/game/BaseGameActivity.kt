@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
@@ -167,6 +168,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         systemCoreConfig = intent.getSerializableExtra(EXTRA_SYSTEM_CORE_CONFIG) as SystemCoreConfig
 
         system = GameSystem.findById(game.systemId)
+
+        GameSessionMarker.write(this, game, intent.getBooleanExtra(EXTRA_LOAD_SAVE, false), startGameTime)
 
         val viewModel by viewModels<BaseGameScreenViewModel> {
 
@@ -1133,13 +1136,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         const val PLAY_GAME_RESULT_LEANBACK = "PLAY_GAME_RESULT_LEANBACK"
 
-        const val PLAY_GAME_RESULT_ERROR = "PLAY_GAME_RESULT_ERROR"
+        const val PLAY_GAME_RESULT_FAILURE = "PLAY_GAME_RESULT_FAILURE"
 
         const val EXTRA_EXTERNAL_LAUNCH = "EXTRA_EXTERNAL_LAUNCH"
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
-
-        const val RESULT_UNEXPECTED_ERROR = Activity.RESULT_FIRST_USER + 3
 
         fun launchGame(
 

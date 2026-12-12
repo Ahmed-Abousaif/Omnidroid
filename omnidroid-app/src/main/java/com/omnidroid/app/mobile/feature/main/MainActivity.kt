@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.main
 
+import androidx.lifecycle.withResumed
 import androidx.compose.material3.Text
 
 import android.Manifest
@@ -148,11 +149,36 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     companion object {
         private const val EXTRA_CONSOLE = "console_setup_meta_system"
+        private const val EXTRA_PLAY_GAME_ID = "play_game_id"
+        private const val EXTRA_PLAY_LOAD_SAVE = "play_load_save"
 
         fun consoleIntent(context: Context, console: MetaSystemID): Intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_CONSOLE, console.name)
+
+        fun playIntent(
+            context: Context,
+            gameId: Int,
+            loadSave: Boolean,
+        ): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_PLAY_GAME_ID, gameId)
+                .putExtra(EXTRA_PLAY_LOAD_SAVE, loadSave)
+    }
+
+    private fun readPlayRequest(intent: Intent) {
+        val gameId = intent.getIntExtra(EXTRA_PLAY_GAME_ID, 0)
+        if (gameId == 0) return
+        val loadSave = intent.getBooleanExtra(EXTRA_PLAY_LOAD_SAVE, true)
+        intent.removeExtra(EXTRA_PLAY_GAME_ID)
+        lifecycleScope.launch {
+            val game = retrogradeDb.gameDao().selectById(gameId) ?: return@launch
+            lifecycle.withResumed {
+                if (loadSave) gameInteractor.onGamePlay(game) else gameInteractor.onGameRestart(game)
+            }
+        }
     }
 
     private fun readConsoleRequest(intent: Intent) {
@@ -249,6 +275,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         )
         super.onCreate(savedInstanceState)
         readConsoleRequest(intent)
+        readPlayRequest(intent)
         hideSystemBars()
         ensureLegacyStoragePermissionsIfNeeded()
 
@@ -971,6 +998,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         super.onNewIntent(intent)
         setIntent(intent)
         readConsoleRequest(intent)
+        readPlayRequest(intent)
     }
 
     private fun predictiveFadeMillis(entry: NavBackStackEntry): Int {

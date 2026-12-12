@@ -30,6 +30,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Removed the 30-second benchmark and its welcome prompt, so the first screen asks for the games folder. Device profile collects its details only when opened, which also removes work from the first launch.
 - The on-screen menu button now explains itself. Games show "Hold the ☰ button to open the game menu" until you have used it once, and letting go too early shows a reminder.
 - Help text no longer tells you to unzip games. ZIP, 7z, and RAR files work as they are.
+- When a game fails, a new screen says what happened in plain words and offers **Try again**, **Start without autosave** (a damaged autosave can crash a game on every launch), and **Back to library**. It works with a controller, also appears for games started from another app, and no longer suggests a factory reset.
+- Emulator crashes, freezes, and running out of memory are now detected even when the whole game process dies. The crash screen opens instead of dropping you back in the library without a word, and the session still counts toward play time.
 
 ### v3.6.5
 
@@ -305,8 +307,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Onboarding and errors
 
-- [ ] **Helpful crash screen.** Replace the plain text with buttons such as Try again, Report a problem, and Back to library, and stop suggesting a factory reset.
-- [ ] **Detect native core crashes.** When the game process dies, the library gets no error to show. Open the crash screen instead.
 - [ ] **Actions for unrecognized files.** Let users choose the console for a file instead of only listing the problem.
 - [ ] **Import a missing BIOS.** Add a file picker to the missing-BIOS message and to BIOS settings, as Switch and PS3 have.
 - [ ] **Correct the BIOS instructions in the README.** They point to the system folder, which is private app storage users can't open.

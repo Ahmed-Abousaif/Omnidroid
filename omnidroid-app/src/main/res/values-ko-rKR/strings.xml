@@ -94,16 +94,6 @@
     <string name="save_sync_notification_message">몇 분 정도 걸립니다</string>
     <string name="game_running_notification_title_alternative">게임 실행 중</string>
     <string name="game_running_notification_message">진행 상황 저장을 잊지 마세요</string>
-    <string name="game_loader_error_gl_incompatible">이 장치에서는 이 코어가 요구하는 OpenGL ES 버전이 지원되지 않습니다.</string>
-    <string name="game_loader_error_load_game">게임을 불러오는 도중 문제가 발생했습니다. ROM 파일이 Omnidroid에서 지원되는 파일인지 확인한 뒤 게임을 다시 검색해주세요.</string>
-    <string name="game_loader_error_save">세이브 파일에 문제가 발생했습니다. 문제가 지속될 경우 자동 저장을 비활성화하는 것이 좋습니다.</string>
-    <string name="game_loader_error_unsupported_architecture">이 장치에서 지원되지 않는 코어입니다.</string>
-    <string name="game_loader_error_generic">문제가 발생했습니다. 다음 조치를 취해보세요:\n
-        \n\u2022 자동 저장을 비활성화하고 게임 다시 실행
-        \n\u2022 안드로이드 설정에서 앱 캐시 초기화
-        \n\u2022 Omnidroid 설정에서 설정 초기화
-        \n\n이후에도 계속 문제가 발생할 경우, 이 장치에서 이 게임 또는 코어가 지원되지 않는 것일 수도 있습니다.
-    </string>
     <string name="game_loader_error_missing_bios">필요한 BIOS 파일이 없는 것 같습니다. ROM 디렉토리에 필요한 파일을 추가한 뒤 게임을 다시 검색해주세요. 필요한 파일: %1$s</string>
     <string name="tv_folder_picker_title">ROM 디렉토리 선택</string>
     <string name="tv_folder_picker_action_choose">선택</string>
@@ -118,12 +108,6 @@
     <string name="tv_game_message_missing_gamepad">게임패드가 필요합니다. 게임패드를 연결해주세요.</string>
     <string name="game_interactory_busy">현재 작업이 완료될 때까지 기다려주세요</string>
     <string name="game_process_another_game_running">다른 게임을 시작하려면 먼저 실행중인 게임을 종료해주세요</string>
-    <string name="omnidroid_crash_disclamer">Libretro 코어에서 예기치 못한 문제가 발생했습니다. 문제가 지속된다면 다음 조치를 취해보세요:\n
-        \n\u2022 자동 저장을 비활성화하고 게임 다시 실행
-        \n\u2022 안드로이드 설정에서 앱 캐시 초기화
-        \n\u2022 Omnidroid 설정에서 설정 초기화
-        \n\n 이후에도 계속 문제가 발생할 경우, 이 장치에서 이 게임 또는 코어가 지원되지 않는 것일 수도 있습니다.
-    </string>
     <string name="error_message_incompatible_state">이 상태저장은 현재 코어 버전과 호환되지 않습니다. 가장 최근의 인게임 세이브 데이터를 사용하거나 이전 버전의 Omnidroid를 사용하세요.</string>
     <string name="shader_filter_names_auto">자동</string>
     <string name="shader_filter_names_sharp">선명하게</string>

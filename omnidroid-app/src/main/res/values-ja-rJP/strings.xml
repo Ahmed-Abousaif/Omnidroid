@@ -93,16 +93,6 @@
     <string name="save_sync_notification_message">これは数分かかることがあります</string>
     <string name="game_running_notification_title_alternative">ゲームを実行しています</string>
     <string name="game_running_notification_message">進捗状況を保存してください</string>
-    <string name="game_loader_error_gl_incompatible">このコアはお使いのデバイスでサポートされていないOpenGL ESバージョンが必要です。</string>
-    <string name="game_loader_error_load_game">ゲームの読み込み中に問題が発生しました。ROMがOmnidroidでサポートされていることを確認し、ゲームを再スキャンしてください。</string>
-    <string name="game_loader_error_save">セーブファイルに問題が発生しました。問題が解決しない場合は、自動保存を無効にしてください。</string>
-    <string name="game_loader_error_unsupported_architecture">このコアはお使いのデバイスではサポートされていません。</string>
-    <string name="game_loader_error_generic">何か問題が発生しました。以下の対処をお試しください：\n
-        \n\u2022 オートセーブを無効にして、ゲームを再実行する
-        \n\u2022 Androidの設定からアプリのキャッシュを削除する
-        \n\u2022 Omnidroidの設定で「工場出荷時にリセット」を実行する
-        \n\n上記を試しても解決しない場合、このゲームやコアがこの端末でサポートされていない可能性があります。
-    </string>
     <string name="game_loader_error_missing_bios">必要なBIOSファイルが見つかりません。ROMディレクトリにBIOSを入れて、再スキャンしてください。
 \n必要なファイル：%1$s</string>
     <string name="tv_folder_picker_title">ROMディレクトリを選択</string>
@@ -117,12 +107,6 @@
     <string name="shortcut_binding_update_description">最初のボタンを押し、次に2番目のボタンを押してコンボ\"%1$s\"をバインドします</string>
     <string name="tv_game_message_missing_gamepad">ゲームパッドが必要です。接続してください。</string>
     <string name="game_interactory_busy">保留中の操作が完了するまで待ちます</string>
-    <string name="omnidroid_crash_disclamer">Libretroコアで予期しない問題が発生したようです。問題が続く場合は、以下をお試しください：\n
-        \n\u2022 オートセーブを無効にしてゲームを再起動する
-        \n\u2022 Androidの設定からアプリのキャッシュを削除する
-        \n\u2022 Omnidroidの設定で初期化を実行する
-        \n\n 上記を試しても改善しない場合、このゲームやコアはお使いの端末でサポートされていない可能性があります。
-    </string>
     <string name="error_message_incompatible_state">この一時保存データは現在のコアバージョンと互換性がありません。最新のゲーム内セーブを読み込むか、以前のOmnidroidバージョンを使用してください。</string>
     <string name="shader_filter_names_auto">自動</string>
     <string name="shader_filter_names_sharp">シャープ。</string>
