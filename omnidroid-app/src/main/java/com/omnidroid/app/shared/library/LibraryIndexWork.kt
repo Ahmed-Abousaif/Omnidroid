@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.library
 
+import com.omnidroid.lib.library.db.RetrogradeDatabase
+import com.omnidroid.app.shared.savesync.LibraryBackup
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -23,6 +25,7 @@ class LibraryIndexWork
         @Assisted context: Context,
         @Assisted workerParams: WorkerParameters,
         private val omnidroidLibrary: OmnidroidLibrary,
+        private val database: RetrogradeDatabase,
     ) : CoroutineWorker(context, workerParams) {
         override suspend fun doWork(): Result {
             val notificationsManager = NotificationsManager(applicationContext)
@@ -47,6 +50,10 @@ class LibraryIndexWork
             result.exceptionOrNull()?.let {
                 Timber.e(it, "Library indexing work terminated with an exception")
             }
+
+            // Favorites, names, and play time from a backup wait here until their games are found.
+            runCatching { LibraryBackup(applicationContext, database).applyWaiting() }
+                .onFailure { Timber.e(it, "Unable to restore the library from a backup") }
 
             val indexResult = result.getOrDefault(LibraryIndexResult.EMPTY)
             val silent =

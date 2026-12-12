@@ -434,7 +434,7 @@
     <string name="settings_save_sync_conflict_use_cloud">Use cloud</string>
     <string name="settings_save_sync_conflict_keep_both">Keep both</string>
     <string name="settings_save_sync_export">Export backup</string>
-    <string name="settings_save_sync_export_description">Save a zip of local saves and states</string>
+    <string name="settings_save_sync_export_description">Save a zip with your saves, favorites, names, covers, play time, and settings. Logins are left out.</string>
     <string name="settings_save_sync_import">Import backup</string>
     <string name="settings_save_sync_import_description">Merge a Omnidroid backup zip into this device</string>
     <string name="settings_save_sync_nothing_selected">Nothing is selected to sync. Turn on Sync in-game saves first.</string>

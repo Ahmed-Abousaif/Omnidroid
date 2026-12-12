@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.savesync
 
+import kotlinx.coroutines.runBlocking
 import android.app.Application
 import android.net.Uri
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
@@ -61,12 +62,13 @@ class SaveBackupManagerTest {
         writeFile(directories.getProfileDirectory(), "profile.json")
 
         val archive = temporary.newFile("backup.zip")
-        val count = SaveBackupManager(context, directories).exportTo(Uri.fromFile(archive))
+        val count = runBlocking { SaveBackupManager(context, directories).exportTo(Uri.fromFile(archive)) }
 
         val expectedEntries =
             savePaths.map { "saves/$it" }.toSet() +
                 setOf(
                     "manifest.json",
+                    "settings.json",
                     "states/Azahar/shaders/game.state",
                     "state-previews/core/game.jpg",
                     "profile/profile.json",
@@ -80,7 +82,7 @@ class SaveBackupManagerTest {
                     .toSet()
             assertEquals(expectedEntries, actualEntries)
         }
-        assertEquals("The manifest is not a save", expectedEntries.size - 1, count)
+        assertEquals("The manifest and settings are not saves", expectedEntries.size - 2, count)
         assertTrue(cacheFiles.all { it.isFile })
     }
 
@@ -96,7 +98,7 @@ class SaveBackupManagerTest {
         preferences.edit().putString(key, folder.absolutePath).commit()
         val archive = temporary.newFile("custom.zip")
         try {
-            SaveBackupManager(context, directories).exportTo(Uri.fromFile(archive))
+            runBlocking { SaveBackupManager(context, directories).exportTo(Uri.fromFile(archive)) }
         } finally {
             preferences.edit().remove(key).commit()
         }
@@ -118,7 +120,7 @@ class SaveBackupManagerTest {
             zip.write(byteArrayOf(1))
             zip.closeEntry()
         }
-        assertEquals(0, SaveBackupManager(context, directories).importFrom(Uri.fromFile(archive)))
+        assertEquals(0, runBlocking { SaveBackupManager(context, directories).importFrom(Uri.fromFile(archive)) })
         assertFalse(File(directories.getSavesDirectory(), "../../escaped.srm").exists())
     }
 

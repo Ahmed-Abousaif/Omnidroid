@@ -50,6 +50,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Fixed disc games being copied again and again on launch, and asking for far more free space than they need, after many library scans. Cue sheets in different folders no longer mix up files with the same name.
 - Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
 - After you pick a games folder, Omnidroid offers once to keep your saves in a folder that survives uninstalling the app. It is optional, also offered once to existing users, and moves nothing without your choice.
+- Backups include favorites, custom names and covers, play time, and settings, not only saves. On a new device, they return as soon as your games are scanned. Logins are never included, and importing doesn’t replace anything you already changed.
 
 ### v3.6.5
 
@@ -333,7 +334,6 @@ Findings from the December 2026 review of the app, engine, cores, and touch cont
 
 ### Library and saves
 
-- [ ] **Full backup.** Include favorites, custom names, covers, play time, and settings, not only saves.
 - [ ] **Hide or remove a single game**, and **delete a save state**.
 - [ ] **Report a problem.** Send a report with device details and a log to the Omnidroid website. Release builds record no log today, the website needs a new endpoint to receive reports, and the privacy policy must cover what is sent.
 

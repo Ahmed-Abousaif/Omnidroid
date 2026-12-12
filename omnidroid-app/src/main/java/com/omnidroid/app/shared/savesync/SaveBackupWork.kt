@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.savesync
 
+import com.omnidroid.lib.library.db.RetrogradeDatabase
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -29,6 +30,7 @@ class SaveBackupWork
         @Assisted context: Context,
         @Assisted workerParams: WorkerParameters,
         private val directoriesManager: DirectoriesManager,
+        private val database: RetrogradeDatabase,
     ) : CoroutineWorker(context, workerParams) {
         override suspend fun doWork(): Result {
             val action = inputData.getString(ACTION)
@@ -60,7 +62,7 @@ class SaveBackupWork
             action: String,
             uri: Uri?,
         ): Int {
-            val manager = SaveBackupManager(applicationContext, directoriesManager)
+            val manager = SaveBackupManager(applicationContext, directoriesManager, LibraryBackup(applicationContext, database))
             return when (action) {
                 ACTION_EXPORT -> manager.exportTo(requireNotNull(uri))
                 ACTION_IMPORT -> manager.importFrom(requireNotNull(uri))
