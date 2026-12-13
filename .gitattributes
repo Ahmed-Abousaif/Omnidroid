@@ -1,2 +1,6 @@
 gradlew text eol=lf
 gradlew.bat text eol=crlf
+
+# Read by the Linux build container, which shares this checkout on Windows.
+*.sh text eol=lf
+modules/ps3/engine/** text eol=lf

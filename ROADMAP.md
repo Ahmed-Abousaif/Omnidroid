@@ -61,6 +61,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Consoles shows how large an emulator’s download is before you install it.
 - The store description lists every supported system and current feature.
 - The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
+- Rumble works in PlayStation 3 games. Turn it on under **Settings > Controls > Rumble**.
+- Updated PlayStation 3 emulation to [ARMSX3 1.8.2](https://github.com/ARMSX2/ARMSX3/commit/6e2d86b9efcfe60fbea345ced7c42441883f01c8), with three weeks of upstream fixes. Only the PlayStation 3 emulator downloads again.
 
 ### v3.6.5
 
@@ -332,12 +334,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Up next
 
-Findings from the December 2026 review of the app, engine, cores, and touch controls. Tick an item when it lands, then move it to **Completed** under its release.
-
-### Graphics, sound, and input
-
-- [ ] **Rumble on PS3.** The PS3 engine receives the game's rumble but has no way to pass it to the app.
-  - **Question:** This needs a new build of the ARMSX3 engine, published in OmnidroidCores under a new tag. Should that be part of v4.0.0, or wait for the next engine update?
+Nothing is planned right now. Tick an item when it lands, then move it to **Completed** under its release.
 
 ---
 
