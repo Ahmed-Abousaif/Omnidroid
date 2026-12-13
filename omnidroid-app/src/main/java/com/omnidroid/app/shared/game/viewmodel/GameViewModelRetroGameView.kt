@@ -643,6 +643,13 @@ class GameViewModelRetroGameView(
                         Formatter.formatShortFileSize(appContext, gameError.requiredBytes),
                     )
                 }
+                is GameLoaderError.WaitingForWifi ->
+                    gameError.downloadBytes?.let {
+                        appContext.getString(
+                            R.string.game_loader_error_wifi_only_size,
+                            Formatter.formatShortFileSize(appContext, it),
+                        )
+                    } ?: appContext.getString(R.string.game_loader_error_wifi_only)
                 is GameLoaderError.ArchiveError -> {
                     gameError.reason
                 }

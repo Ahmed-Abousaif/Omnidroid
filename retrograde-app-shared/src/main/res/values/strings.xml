@@ -354,4 +354,6 @@
     <string name="setting_switch_async_shaders">Asynchronous Shaders</string>
     <string name="value_switch_async_shaders_enabled">Enabled</string>
     <string name="value_switch_async_shaders_disabled">Disabled</string>
+    <string name="core_download_name">Downloading %1$s</string>
+    <string name="core_download_progress">%1$s: %2$d%% of %3$s</string>
 </resources>

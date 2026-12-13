@@ -22,6 +22,11 @@ sealed class GameLoaderError {
 
     object CoreUninstalled : GameLoaderError()
 
+    /** The emulator is missing, and the player chose to download only on Wi-Fi. Null when its size is unknown. */
+    data class WaitingForWifi(
+        val downloadBytes: Long?,
+    ) : GameLoaderError()
+
     object Saves : GameLoaderError()
 
     object UnsupportedArchitecture : GameLoaderError()

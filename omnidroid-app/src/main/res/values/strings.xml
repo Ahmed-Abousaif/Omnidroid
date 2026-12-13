@@ -672,8 +672,8 @@
 
     <string name="game_menu_appearance">Appearance</string>
     <string name="dialog_more_below">More below</string>
-    <string name="settings_title_background_wifi_only">Background downloads on Wi-Fi only</string>
-    <string name="settings_description_background_wifi_only">Wait for Wi-Fi or another unmetered connection before downloading artwork and emulator updates. An emulator you need to start a game downloads right away.</string>
+    <string name="settings_title_background_wifi_only">Download on Wi-Fi only</string>
+    <string name="settings_description_background_wifi_only">Wait for Wi-Fi or another unmetered connection before downloading artwork and emulators, including one a game needs to start.</string>
     <string name="game_search_online_covers">Search online covers</string>
     <string name="metadata_attribution">Additional game information and artwork provided by IGDB.com.</string>
     <string name="settings_title_metadata_sources">Game information sources</string>
@@ -846,4 +846,7 @@
     <string name="game_shortcut_missing">This game is no longer in your library. Scan your games folder again, then add a new shortcut.</string>
     <string name="settings_gamepad_player_one">Player 1</string>
     <string name="consoles_download_size">%1$s download</string>
+    <string name="core_download_notification_title">Downloading emulators</string>
+    <string name="game_loader_error_wifi_only_size">This game needs its emulator, a %1$s download, and downloads are set to Wi-Fi only. Connect to Wi-Fi and try again, or turn off Download on Wi-Fi only under Settings &gt; Library.</string>
+    <string name="game_loader_error_wifi_only">This game needs its emulator, and downloads are set to Wi-Fi only. Connect to Wi-Fi and try again, or turn off Download on Wi-Fi only under Settings &gt; Library.</string>
 </resources>

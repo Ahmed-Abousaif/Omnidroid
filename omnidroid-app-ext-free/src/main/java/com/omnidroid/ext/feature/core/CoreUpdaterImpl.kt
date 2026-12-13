@@ -19,6 +19,7 @@
 
 package com.omnidroid.ext.feature.core
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreLibraryLocator
@@ -50,17 +51,15 @@ class CoreUpdaterImpl(
         try {
             // Rotation/resume checks must not announce downloads for current cached binaries.
             val missing = coreIDs.distinct().filter { CoreLibraryLocator.findCurrent(context, it) == null }
-            val total = missing.size
+            val totals = CoreDownloadTotals.of(context, missing)
             var failure: Exception? = null
-            missing.forEachIndexed { index, coreID ->
-                progress.update(
-                    stepText = "Downloading core: ${coreID.coreDisplayName}",
-                    current = index + 1,
-                    total = total,
-                    isIndeterminate = false,
-                )
+            missing.forEach { coreID ->
+                progress.update(stepText = totals.describe(context, coreID))
                 try {
-                    retrieveFile(context, coreID, onProgress)
+                    retrieveFile(context, coreID) {
+                        if (totals.add(it)) progress.update(stepText = totals.describe(context, coreID))
+                        onProgress(it)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

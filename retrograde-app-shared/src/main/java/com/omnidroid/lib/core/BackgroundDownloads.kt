@@ -13,6 +13,15 @@ object BackgroundDownloads {
             .getSharedPreferences(context)
             .getBoolean(context.getString(R.string.pref_key_background_wifi_only), true)
 
+    /** Online, but only on a network the player asked not to download on. */
+    fun waitForWifi(context: Context): Boolean {
+        if (!onlyOnWifi(context)) return false
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
     fun areAllowed(context: Context): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
         val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false

@@ -1,5 +1,6 @@
 package com.omnidroid.ext.feature.core
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -71,17 +72,16 @@ class CoreUpdaterImpl(
                 }
             }
 
-            missing.filter { CoreLibraryLocator.findCurrent(context, it) == null }.forEachIndexed { index, coreID ->
-                progress.update(
-                    stepText = "Downloading core: ${coreID.coreDisplayName}",
-                    current = index + 1,
-                    total = total,
-                    isIndeterminate = false,
-                )
+            val fallback = missing.filter { CoreLibraryLocator.findCurrent(context, it) == null }
+            val totals = CoreDownloadTotals.of(context, fallback)
+            fallback.forEach { coreID ->
+                progress.update(stepText = totals.describe(context, coreID))
                 log("Falling back to GitHub download for ${coreID.coreName}")
                 try {
                     githubCoreDownloader.retrieve(coreID) { downloaded, size ->
-                        onProgress(CoreDownloadProgress(coreID, downloaded, size))
+                        val report = CoreDownloadProgress(coreID, downloaded, size)
+                        if (totals.add(report)) progress.update(stepText = totals.describe(context, coreID))
+                        onProgress(report)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

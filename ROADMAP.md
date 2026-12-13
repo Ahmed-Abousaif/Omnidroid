@@ -63,6 +63,8 @@ Community requests, feature milestones, and bug reports from the community, orga
 - The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
 - Rumble works in PlayStation 3 games. Turn it on under **Settings > Controls > Rumble**.
 - Updated PlayStation 3 emulation to [ARMSX3 1.8.2](https://github.com/ARMSX2/ARMSX3/commit/6e2d86b9efcfe60fbea345ced7c42441883f01c8), with three weeks of upstream fixes. Only the PlayStation 3 emulator downloads again.
+- Emulator downloads after a library scan show their size and real progress, in the notification and in the library, such as "Dolphin: 37% of 24 MB".
+- **Download on Wi-Fi only** now also covers an emulator a game needs to start. On mobile data, the game explains what it needs, with its size, instead of downloading it.
 
 ### v3.6.5
 

@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.library
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -54,7 +55,7 @@ class CoreUpdateWork
                 )
 
                 if (missingCores.isNotEmpty() && !BackgroundDownloads.areAllowed(applicationContext)) {
-                    // Installed cores keep working meanwhile, and starting a game fetches a missing one.
+                    // Installed cores keep working meanwhile. A missing one waits for Wi-Fi too, also when a game needs it.
                     Timber.i("Waiting for a network that allows background downloads")
                     LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext)
                     // Small, and needed to recognise the games that were just scanned.
@@ -83,7 +84,20 @@ class CoreUpdateWork
                     )
                 }
 
-                coreUpdater.downloadCores(applicationContext, requiredCores)
+                val totals = CoreDownloadTotals.of(applicationContext, missingCores)
+                coreUpdater.downloadCores(applicationContext, requiredCores) { download ->
+                    if (noisy && totals.add(download)) {
+                        setForegroundAsync(
+                            createSyncForegroundInfo(
+                                NotificationsManager.CORE_INSTALL_NOTIFICATION_ID,
+                                NotificationsManager(applicationContext).downloadingCoresNotification(
+                                    totals.describe(applicationContext, download.coreID),
+                                    totals.percent,
+                                ),
+                            ),
+                        )
+                    }
+                }
                 sliceInstaller.ensureSlices(applicationContext, requiredCores)
                 GithubCoreDownloader.deleteOutdatedReleases(directoriesManager.getCoresDirectory())
             } catch (e: CancellationException) {
