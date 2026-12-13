@@ -155,7 +155,7 @@ Omnidroid supports **45 consoles, handhelds, and computers**:
 | **Super Nintendo (SNES)**        | Home Console (4th Gen)   | [snes9x](https://docs.libretro.com/library/snes9x/)                                                |
 | **NES / Famicom**                | Home Console (3rd Gen)   | [fceumm](https://docs.libretro.com/library/fceumm/)                                                |
 | **PlayStation 3 (PS3)** _(Beta)_ | Home Console (7th Gen)   | ARMSX3 (Android 13+, ARM64, Vulkan)                                                                |
-| **PlayStation 2 (PS2)** _(Beta)_ | Home Console (6th Gen)   | [ARMSX2](https://github.com/Ahmed-Abousaif/ARMSX2)                                                 |
+| **PlayStation 2 (PS2)** _(Beta)_ | Home Console (6th Gen)   | [ARMSX2](https://github.com/ARMSX2/ARMSX2)                                                         |
 | **PlayStation Portable (PSP)**   | Handheld (7th Gen)       | [ppsspp](https://docs.libretro.com/library/ppsspp/)                                                |
 | **PlayStation (PSX)**            | Home Console (5th Gen)   | [PCSX-ReARMed](https://docs.libretro.com/library/pcsx_rearmed/)                                    |
 | **Sega Dreamcast**               | Home Console (6th Gen)   | [flycast](https://docs.libretro.com/library/flycast/)                                              |
