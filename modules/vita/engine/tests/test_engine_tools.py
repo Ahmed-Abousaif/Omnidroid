@@ -65,6 +65,21 @@ class StageTest(unittest.TestCase):
             self.assertEqual((source / "a/b/patched.cpp").read_text(), "original\n")
 
 
+    def test_patches_apply_inside_another_git_checkout(self):
+        # CI stages under the Omnidroid checkout; git apply must still patch the staged tree.
+        with tempfile.TemporaryDirectory() as temporary:
+            outer = Path(temporary)
+            subprocess.run(["git", "init", "-q", str(outer)], check=True)
+            staged = outer / "build/staged"
+            (staged / "vita3k").mkdir(parents=True)
+            (staged / "vita3k/file.txt").write_text("old\n")
+            patch = outer / "change.patch"
+            patch.write_text("diff --git a/vita3k/file.txt b/vita3k/file.txt\n--- a/vita3k/file.txt\n"
+                             "+++ b/vita3k/file.txt\n@@ -1 +1 @@\n-old\n+new\n")
+            stage_project.apply_patches(staged, [patch])
+            self.assertEqual((staged / "vita3k/file.txt").read_text(), "new\n")
+
+
 class AssetsTest(unittest.TestCase):
     def test_pack_is_reproducible_and_assembly_embeds_it(self):
         with tempfile.TemporaryDirectory() as temporary:
