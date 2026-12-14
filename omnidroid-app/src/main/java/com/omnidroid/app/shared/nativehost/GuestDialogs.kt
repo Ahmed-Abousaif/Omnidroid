@@ -254,7 +254,6 @@ class GuestDialogs internal constructor(
             )
         if (request.handle == null) reply(request, request.cancelResult)
     }
-
 }
 
 /** One engine's dialog owner: the attached game screen, or automatic cancellation. */

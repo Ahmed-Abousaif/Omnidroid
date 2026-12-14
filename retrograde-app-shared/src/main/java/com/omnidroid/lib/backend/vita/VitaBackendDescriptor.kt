@@ -46,7 +46,12 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
                         isFulfilled = { firmwareInstalled(it) },
                         statusSummary = {
                             if (firmwareInstalled(it)) {
-                                val version = it.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString("firmware_version", null)
+                                val version =
+                                    it
+                                        .getSharedPreferences(
+                                            PREFERENCES,
+                                            Context.MODE_PRIVATE,
+                                        ).getString("firmware_version", null)
                                 if (version.isNullOrBlank()) "Installed" else "Installed ($version)"
                             } else {
                                 "Missing - select PSVUPDAT.PUP"
@@ -60,17 +65,33 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
                         description = "Recommended: install the font package (PSP2UPDAT.PUP) so games show their text.",
                         severity = RequirementSeverity.RECOMMENDED,
                         isFulfilled = { fontsInstalled(it) },
-                        statusSummary = { if (fontsInstalled(it)) "Installed" else "Not installed - select PSP2UPDAT.PUP" },
+                        statusSummary = {
+                            if (fontsInstalled(
+                                    it,
+                                )
+                            ) {
+                                "Installed"
+                            } else {
+                                "Not installed - select PSP2UPDAT.PUP"
+                            }
+                        },
                         action = RequirementAction.BackendImport(BackendID.VITA, OPERATION_FIRMWARE, listOf("pup")),
                     ),
                     RequirementItem(
                         id = "vita_package",
                         title = "Install Game, Update or DLC",
-                        description = "Install a .VPK, a .ZIP/.7Z dump or a .PKG package. PKG files need their license (work.bin or zRIF) installed first.",
+                        description =
+                            "Install a .VPK, a .ZIP/.7Z dump or a .PKG package. " +
+                                "PKG files need their license (work.bin or zRIF) installed first.",
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
                         statusSummary = { "Select a .VPK, .ZIP, .7Z or .PKG file" },
-                        action = RequirementAction.BackendImport(BackendID.VITA, OPERATION_CONTENT, listOf("vpk", "zip", "7z", "rar", "pkg")),
+                        action =
+                            RequirementAction.BackendImport(
+                                BackendID.VITA,
+                                OPERATION_CONTENT,
+                                listOf("vpk", "zip", "7z", "rar", "pkg"),
+                            ),
                     ),
                     RequirementItem(
                         id = "vita_license",
@@ -79,7 +100,12 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
                         statusSummary = { "Select work.bin or a .RIF file" },
-                        action = RequirementAction.BackendImport(BackendID.VITA, OPERATION_LICENSE, listOf("bin", "rif")),
+                        action =
+                            RequirementAction.BackendImport(
+                                BackendID.VITA,
+                                OPERATION_LICENSE,
+                                listOf("bin", "rif"),
+                            ),
                     ),
                 ),
         )

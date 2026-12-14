@@ -70,7 +70,11 @@ class NativeHostEvents(
         key: String,
         value: String,
     ) {
-        context?.getSharedPreferences(preferences, Context.MODE_PRIVATE)?.edit()?.putString(key, value)?.apply()
+        context
+            ?.getSharedPreferences(preferences, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putString(key, value)
+            ?.apply()
     }
 
     fun dialog(

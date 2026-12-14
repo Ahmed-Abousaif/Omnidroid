@@ -29,7 +29,11 @@ class VitaBackendRuntime : ConsoleBackendRuntime {
                 // Restore backed-up saves; native files written after the backup win.
                 dependencies(activity).savesManager().getSaveRAM(game, config)?.let { saved ->
                     Vita3kBridge.withDataAccess(activity) {
-                        Ps3SaveArchive.restore(VitaBackendDescriptor.saveDataDir(activity).apply { mkdirs() }, id, saved)
+                        Ps3SaveArchive.restore(
+                            VitaBackendDescriptor.saveDataDir(activity).apply { mkdirs() },
+                            id,
+                            saved,
+                        )
                     }
                 }
                 Unit
@@ -47,7 +51,10 @@ class VitaBackendRuntime : ConsoleBackendRuntime {
         game,
         // prepare() runs on another runtime instance; it cached the title ID it installed.
         requireNotNull(
-            VitaContent.cached(activity, Uri.parse(game.fileUri)) ?: VitaContent.read(activity, Uri.parse(game.fileUri)),
+            VitaContent.cached(
+                activity,
+                Uri.parse(game.fileUri),
+            ) ?: VitaContent.read(activity, Uri.parse(game.fileUri)),
         ) { "Could not identify this PS Vita game." }.titleId,
         PreferenceManager.getDefaultSharedPreferences(activity),
         VitaBackendDescriptor().capabilities(config),
