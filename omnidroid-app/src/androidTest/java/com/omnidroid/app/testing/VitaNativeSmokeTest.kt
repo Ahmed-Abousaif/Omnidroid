@@ -54,7 +54,13 @@ class VitaNativeSmokeTest {
         val game = arguments.getString("vitaGame")
         org.junit.Assume.assumeTrue("Pass vitaFirmware/vitaGame to run", firmware != null || game != null)
         firmware?.let {
-            val message = Vita3kBridge.install(context, android.net.Uri.fromFile(File(it)), VitaBackendDescriptor.OPERATION_FIRMWARE) {}
+            val message =
+                Vita3kBridge.install(
+                    context,
+                    android.net.Uri.fromFile(File(it)),
+                    VitaBackendDescriptor.OPERATION_FIRMWARE,
+                ) {
+                }
             assertTrue(message, VitaBackendDescriptor.firmwareInstalled(context))
         }
         game?.let {

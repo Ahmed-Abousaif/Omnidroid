@@ -56,6 +56,23 @@ def materialize(source: Path, destination: Path, relative: str) -> None:
         shutil.copy2(source / relative, target)
 
 
+def apply_patches(destination: Path, patches: list[Path]) -> None:
+    """Apply the series to the staged tree as plain patches.
+
+    When the staged tree sits inside another git checkout (CI stages under the
+    Omnidroid repository), `git apply` would treat it as a subdirectory of that
+    repository and silently skip every path outside it. Stop discovery at the
+    staged tree's parent so the patch paths stay relative to the staged tree.
+    """
+    if not patches:
+        return
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(destination.parent))
+    env.pop("GIT_DIR", None)
+    env.pop("GIT_WORK_TREE", None)
+    subprocess.run(["git", "apply", "--whitespace=nowarn", "--unsafe-paths", *map(str, patches)],
+                   cwd=destination, env=env, check=True)
+
+
 def stage(source: Path, destination: Path) -> None:
     source, destination = source.resolve(), destination.resolve()
     if source == destination or source in destination.parents:
@@ -73,9 +90,7 @@ def stage(source: Path, destination: Path) -> None:
         materialize(source, destination, relative)
     # The engine directory is added inside vita3k/, so that directory must be real too.
     materialize(source, destination, "vita3k/omnidroid-engine/CMakeLists.txt")
-    if patches:
-        subprocess.run(["git", "apply", "--whitespace=nowarn", "--unsafe-paths", *map(str, patches)],
-                       cwd=destination, check=True)
+    apply_patches(destination, patches)
 
     engine = destination / "vita3k/omnidroid-engine"
     shutil.copytree(ENGINE, engine, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tests", "__pycache__", "Dockerfile", "*.sh"))

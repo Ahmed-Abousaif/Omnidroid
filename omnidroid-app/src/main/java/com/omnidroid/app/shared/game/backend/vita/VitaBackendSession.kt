@@ -147,8 +147,10 @@ class VitaBackendSession(
                 .JSONObject()
                 .put("percent", if (level >= 0 && scale > 0) level * 100 / scale else -1)
                 .put("seconds", -1)
-                .put("charging", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
-                .put("present", battery.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true))
+                .put(
+                    "charging",
+                    status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
+                ).put("present", battery.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true))
         Vita3kBridge.setting("host.battery", json.toString())
     }
 
@@ -210,7 +212,9 @@ class VitaBackendSession(
         Vita3kBridge.executor.execute {
             if (stopped.get()) return@execute
             try {
-                VitaOptions.all.forEach { option -> Vita3kBridge.setting(option.engineKey, option.json(preference(option))) }
+                VitaOptions.all.forEach { option ->
+                    Vita3kBridge.setting(option.engineKey, option.json(preference(option)))
+                }
                 setAudioMuted(muted)
                 val result = Vita3kBridge.boot(activity, titleId)
                 if (result != 0) error(Vita3kBridge.bootError(result))
@@ -225,7 +229,12 @@ class VitaBackendSession(
                 Timber.e(failure, "PS Vita boot failed")
                 activity.runOnUiThread {
                     if (!stopped.get()) {
-                        android.widget.Toast.makeText(activity, failure.message, android.widget.Toast.LENGTH_LONG).show()
+                        android.widget.Toast
+                            .makeText(
+                                activity,
+                                failure.message,
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
                         onExit(-1)
                     }
                 }
@@ -296,7 +305,11 @@ class VitaBackendSession(
             if (!surfaceReady || surfaceView.width <= 1) return@withContext null
             kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
                 val bitmap =
-                    android.graphics.Bitmap.createBitmap(surfaceView.width, surfaceView.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    android.graphics.Bitmap.createBitmap(
+                        surfaceView.width,
+                        surfaceView.height,
+                        android.graphics.Bitmap.Config.ARGB_8888,
+                    )
                 try {
                     android.view.PixelCopy.request(surfaceView, bitmap, { result ->
                         if (result == android.view.PixelCopy.SUCCESS && continuation.isActive) {
@@ -410,7 +423,13 @@ class VitaBackendSession(
     ) {
         when (source) {
             GLRetroView.MOTION_SOURCE_ANALOG_LEFT -> sendNormalizedMotion(NormalizedMotionSource.LeftStick, x, y, port)
-            GLRetroView.MOTION_SOURCE_ANALOG_RIGHT -> sendNormalizedMotion(NormalizedMotionSource.RightStick, x, y, port)
+            GLRetroView.MOTION_SOURCE_ANALOG_RIGHT ->
+                sendNormalizedMotion(
+                    NormalizedMotionSource.RightStick,
+                    x,
+                    y,
+                    port,
+                )
             GLRetroView.MOTION_SOURCE_DPAD -> {
                 sendNormalizedKey(if (x < -0.5f) 0 else 1, NormalizedKey.DPAD_LEFT, port)
                 sendNormalizedKey(if (x > 0.5f) 0 else 1, NormalizedKey.DPAD_RIGHT, port)

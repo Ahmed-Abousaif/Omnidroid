@@ -1,3 +1,6 @@
+// Retain the established switch_emu package for existing imports.
+@file:Suppress("ktlint:standard:package-name")
+
 package com.omnidroid.app.shared.switch_emu
 
 import androidx.annotation.Keep
@@ -17,7 +20,11 @@ internal object SwitchHostCallbacks {
     @Volatile var onFirstFrame: (() -> Unit)? = null
 
     val events =
-        NativeHostEvents("Eden", "switch", dialogs) { port, large, small -> EdenRumble.onHostRumble(port, large, small) }
+        NativeHostEvents(
+            "Eden",
+            "switch",
+            dialogs,
+        ) { port, large, small -> EdenRumble.onHostRumble(port, large, small) }
 
     @JvmStatic fun onLog(
         severity: Int,

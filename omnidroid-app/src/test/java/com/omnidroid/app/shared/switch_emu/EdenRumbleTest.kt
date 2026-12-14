@@ -1,3 +1,6 @@
+// Retain the established switch_emu package for existing imports.
+@file:Suppress("ktlint:standard:package-name")
+
 package com.omnidroid.app.shared.switch_emu
 
 import com.omnidroid.libretrodroid.RumbleEvent

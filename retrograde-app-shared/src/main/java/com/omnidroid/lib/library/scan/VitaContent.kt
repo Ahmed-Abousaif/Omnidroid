@@ -44,8 +44,14 @@ data class VitaContent(
         fun fromArchiveReader(reader: ArchiveReader): VitaContent? {
             val entries = reader.entries().filterNot { it.isDirectory }
             val prefix = descriptorPrefix(entries.map { it.name }) ?: return null
-            fun bytes(name: String, limit: Int): ByteArray? {
-                val entry = entries.firstOrNull { it.name.replace('\\', '/').equals(prefix + name, ignoreCase = true) } ?: return null
+
+            fun bytes(
+                name: String,
+                limit: Int,
+            ): ByteArray? {
+                val entry =
+                    entries.firstOrNull { it.name.replace('\\', '/').equals(prefix + name, ignoreCase = true) }
+                        ?: return null
                 if (entry.size !in 1..limit.toLong()) return null
                 return reader.openEntryHeader(entry.index, entry.size)?.use { it.read(0, entry.size.toInt()) }
             }
@@ -69,7 +75,9 @@ data class VitaContent(
                     val prefix = name.substring(0, marker)
                     // Root, GAME/ or app/GAME/ (NoNpDrm dumps keep the ux0 layout).
                     if (prefix.count { it == '/' } > 2) continue
-                    if (lower.endsWith("sce_sys/param.sfo") && (sfoPrefix == null || prefix.length < sfoPrefix!!.length)) {
+                    if (lower.endsWith("sce_sys/param.sfo") &&
+                        (sfoPrefix == null || prefix.length < sfoPrefix!!.length)
+                    ) {
                         sfo = readBounded(zip, SFO_LIMIT)
                         sfoPrefix = prefix
                     }
@@ -113,9 +121,17 @@ data class VitaContent(
                         .fromFileName(name)
                         ?.takeIf { it.isNative }
                 if (name.endsWith(".sfo", ignoreCase = true)) {
-                    context.contentResolver.openInputStream(uri)?.use { parse(readBounded(it, SFO_LIMIT) ?: return@use null) }
+                    context.contentResolver.openInputStream(uri)?.use {
+                        parse(
+                            readBounded(it, SFO_LIMIT) ?: return@use null,
+                        )
+                    }
                 } else if (nativeFormat != null) {
-                    val opener = requireNotNull(com.omnidroid.lib.storage.local.ArchiveBackends.opener(nativeFormat))
+                    val opener =
+                        requireNotNull(
+                            com.omnidroid.lib.storage.local.ArchiveBackends
+                                .opener(nativeFormat),
+                        )
                     com.omnidroid.lib.storage.local.NativeArchiveImages
                         .open(context, uri, opener)
                         ?.use(::fromArchiveReader)
@@ -133,7 +149,11 @@ data class VitaContent(
         ): String? =
             runCatching {
                 if (uri.scheme == "file") {
-                    java.io.File(requireNotNull(uri.path)).takeIf { it.isFile }?.let { "${it.length()}:${it.lastModified()}" }
+                    java.io
+                        .File(
+                            requireNotNull(uri.path),
+                        ).takeIf { it.isFile }
+                        ?.let { "${it.length()}:${it.lastModified()}" }
                 } else {
                     val columns =
                         arrayOf(
@@ -170,7 +190,13 @@ data class VitaContent(
             val stamp = preferences.getString(cacheKey(uri) + ":stamp", null)
             if (stamp != null && stamp != fingerprint(context, uri)) return null
             val fields = preferences.getString(cacheKey(uri), null)?.split('\n', limit = 3) ?: return null
-            return if (fields.size == 3 && fields[0].matches(TITLE_ID)) VitaContent(fields[0], fields[2], fields[1]) else null
+            return if (fields.size == 3 &&
+                fields[0].matches(TITLE_ID)
+            ) {
+                VitaContent(fields[0], fields[2], fields[1])
+            } else {
+                null
+            }
         }
 
         private const val PREFERENCES = "psvita-metadata"

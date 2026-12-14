@@ -22,11 +22,22 @@ class VitaContentTest {
         val keyStart = 20 + fields.size * 16
         val dataStart = keyStart + keys.size
         val bytes = ByteBuffer.allocate(dataStart + data.size).order(ByteOrder.LITTLE_ENDIAN)
-        bytes.put(byteArrayOf(0, 0x50, 0x53, 0x46)).putInt(0x101).putInt(keyStart).putInt(dataStart).putInt(fields.size)
+        bytes
+            .put(byteArrayOf(0, 0x50, 0x53, 0x46))
+            .putInt(0x101)
+            .putInt(keyStart)
+            .putInt(dataStart)
+            .putInt(fields.size)
         var keyOffset = 0
         var dataOffset = 0
         fields.forEach { (key, value) ->
-            bytes.putShort(keyOffset.toShort()).putShort(0x204).putInt(value.length + 1).putInt(value.length + 1).putInt(dataOffset)
+            bytes
+                .putShort(
+                    keyOffset.toShort(),
+                ).putShort(0x204)
+                .putInt(value.length + 1)
+                .putInt(value.length + 1)
+                .putInt(dataOffset)
             keyOffset += key.length + 1
             dataOffset += value.length + 1
         }
@@ -74,7 +85,11 @@ class VitaContentTest {
     }
 
     @Test fun readsNoNpDrmLayout() {
-        val archive = zip("app/PCSE00277/sce_sys/package/work.bin" to byteArrayOf(0), "app/PCSE00277/sce_sys/param.sfo" to sfo("PCSE00277"))
+        val archive =
+            zip(
+                "app/PCSE00277/sce_sys/package/work.bin" to byteArrayOf(0),
+                "app/PCSE00277/sce_sys/param.sfo" to sfo("PCSE00277"),
+            )
         assertEquals("PCSE00277", VitaContent.fromArchive(archive.inputStream())!!.titleId)
     }
 

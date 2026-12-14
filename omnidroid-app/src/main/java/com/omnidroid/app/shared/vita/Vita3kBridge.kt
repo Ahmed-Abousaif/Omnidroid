@@ -43,7 +43,9 @@ object Vita3kBridge {
     private fun acquireDataLock(context: Context): Pair<RandomAccessFile, FileLock> {
         val file = RandomAccessFile(File(baseDir(context), "session.lock"), "rw")
         try {
-            val lock = file.channel.tryLock() ?: error("PS Vita data is in use. Finish the running game or installation first.")
+            val lock =
+                file.channel.tryLock()
+                    ?: error("PS Vita data is in use. Finish the running game or installation first.")
             return file to lock
         } catch (failure: Exception) {
             file.close()
@@ -131,24 +133,30 @@ object Vita3kBridge {
         uri: Uri,
         progress: (String) -> Unit,
     ): String {
-            val info =
-                VitaContent.read(context, uri)
-                    ?: error("Could not read this PS Vita game. Check that it is a .VPK, a .ZIP dump or a dumped folder.")
-            if (installedApps().any { it.titleId == info.titleId }) return info.titleId
-            Timber.i("Installing PS Vita title %s before its first launch", info.titleId)
-            val nativeFormat =
-                com.omnidroid.common.kotlin.ArchiveFormat
-                    .fromFileName(uri.lastPathSegment)
-                    ?.takeIf { it.isNative }
-            if (VitaContent.isDescriptorPath(uri.path) || uri.lastPathSegment?.endsWith(".sfo", true) == true) {
-                installFolder(context, info, progress) { staging -> copyDumpedFolder(context, uri, staging, progress) }
-            } else if (nativeFormat != null) {
-                installFolder(context, info, progress) { staging -> extractNativeArchive(context, uri, nativeFormat, staging, progress) }
-            } else {
-                runInstall(context, INSTALL_ARCHIVE, uri, "", progress)
-            }
-            check(installedApps().any { it.titleId == info.titleId }) { "${info.title} could not be installed." }
-            return info.titleId
+        val info =
+            VitaContent.read(context, uri)
+                ?: error(
+                    "Could not read this PS Vita game. Check that it is a .VPK, a .ZIP dump or a dumped folder.",
+                )
+        if (installedApps().any { it.titleId == info.titleId }) return info.titleId
+        Timber.i("Installing PS Vita title %s before its first launch", info.titleId)
+        val nativeFormat =
+            com.omnidroid.common.kotlin.ArchiveFormat
+                .fromFileName(uri.lastPathSegment)
+                ?.takeIf { it.isNative }
+        if (VitaContent.isDescriptorPath(uri.path) || uri.lastPathSegment?.endsWith(".sfo", true) == true) {
+            installFolder(context, info, progress) { staging -> copyDumpedFolder(context, uri, staging, progress) }
+        } else if (nativeFormat != null) {
+            installFolder(
+                context,
+                info,
+                progress,
+            ) { staging -> extractNativeArchive(context, uri, nativeFormat, staging, progress) }
+        } else {
+            runInstall(context, INSTALL_ARCHIVE, uri, "", progress)
+        }
+        check(installedApps().any { it.titleId == info.titleId }) { "${info.title} could not be installed." }
+        return info.titleId
     }
 
     /**
@@ -200,7 +208,11 @@ object Vita3kBridge {
         staging: File,
         progress: (String) -> Unit,
     ) {
-        val opener = requireNotNull(com.omnidroid.lib.storage.local.ArchiveBackends.opener(format))
+        val opener =
+            requireNotNull(
+                com.omnidroid.lib.storage.local.ArchiveBackends
+                    .opener(format),
+            )
         val root = staging.canonicalFile.toPath()
         context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
             opener.open(descriptor).use { archive ->
@@ -223,7 +235,9 @@ object Vita3kBridge {
                                 android.os.ParcelFileDescriptor.MODE_TRUNCATE or
                                 android.os.ParcelFileDescriptor.MODE_WRITE_ONLY,
                         ).use { output ->
-                            archive.extract(entry.index, output)?.let { failure -> error("Could not unpack ${entry.name}: $failure") }
+                            archive.extract(entry.index, output)?.let { failure ->
+                                error("Could not unpack ${entry.name}: $failure")
+                            }
                         }
                     done += entry.size
                     progress("Unpacking game files: ${done * 100 / total}%")
@@ -249,6 +263,7 @@ object Vita3kBridge {
                 error("Add this game's folder to your library again so it can be installed.")
             }
         var copied = 0
+
         fun copy(
             id: String,
             target: File,
@@ -407,7 +422,11 @@ object Vita3kBridge {
         port: Int,
         pad: com.omnidroid.app.shared.nativehost.NativePad,
     ) {
-        if (initialized && gameActive) Vita3kNative.input(port, pad.buttons, pad.lx, pad.ly, pad.rx, pad.ry, pad.l2, pad.r2)
+        if (initialized &&
+            gameActive
+        ) {
+            Vita3kNative.input(port, pad.buttons, pad.lx, pad.ly, pad.rx, pad.ry, pad.l2, pad.r2)
+        }
     }
 
     fun touch(
