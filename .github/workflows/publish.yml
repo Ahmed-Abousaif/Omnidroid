@@ -51,10 +51,10 @@ jobs:
           OMNIDROID_KEY_ALIAS: ${{ secrets.OMNIDROID_KEY_ALIAS }}
         run: ./gradlew assembleFreeDynamic
 
-      - name: Verify PS3 frontend exclusion in APKs
+      - name: Verify engine frontend exclusion in APKs
         run: |
           find omnidroid-app/build/outputs/apk -name '*.apk' -print0 | while IFS= read -r -d '' apk; do
-            python3 modules/ps3/engine/verify_boundary.py --package "$apk"
+            python3 modules/host/tools/verify_boundary.py --package "$apk"
           done
 
       - name: Upload Artifact

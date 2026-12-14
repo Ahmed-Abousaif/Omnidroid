@@ -1,4 +1,4 @@
-"""Tests for the Vita engine's staging, asset packing and boundary policy."""
+"""Tests for the Vita engine's staging and asset packing (the boundary audit is tested in modules/host/tests)."""
 from __future__ import annotations
 
 import importlib.util
@@ -23,7 +23,6 @@ def load(name: str):
 
 stage_project = load("stage_project")
 pack_assets = load("pack_assets")
-verify_boundary = load("verify_boundary")
 
 
 class PatchSeriesTest(unittest.TestCase):
@@ -84,26 +83,6 @@ class AssetsTest(unittest.TestCase):
             self.assertIn(".incbin", text)
             self.assertIn(first, text)
             self.assertIn(".hidden omnidroid_vita_assets", text)
-
-
-class BoundaryTest(unittest.TestCase):
-    def test_policy_lists_every_adapter_export(self):
-        policy = verify_boundary.load_policy()
-        adapter = (ENGINE.parents[1] / "host/common/jni_adapter.h").read_text()
-        for name in policy["exports"]:
-            self.assertIn(f"OMNI_HOST_JNI_CONCAT(PREFIX, {name})", adapter)
-
-    def test_frontend_sources_are_rejected(self):
-        policy = verify_boundary.load_policy()
-        with tempfile.TemporaryDirectory() as temporary:
-            commands = Path(temporary) / "compile_commands.json"
-            entries = [{"file": "/s/vita3k/omnidroid-engine/api.cpp", "command": "c++ CMakeFiles/omnidroid-vita-engine.dir/api.cpp.o"}]
-            commands.write_text(json.dumps(entries))
-            verify_boundary.verify_sources(commands, policy)
-            entries.append({"file": "/s/vita3k/android/jni/main_android.cpp", "command": "c++"})
-            commands.write_text(json.dumps(entries))
-            with self.assertRaises(ValueError):
-                verify_boundary.verify_sources(commands, policy)
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ jobs:
       - name: Test host contract, staging and boundary policy
         run: |
           python3 -m unittest discover -s modules/vita/engine/tests -p 'test_*.py'
+          python3 -m unittest discover -s modules/host/tests -p 'test_*.py'
           g++ -std=c++20 -pthread -Imodules/host/include -Imodules/host/common modules/host/tests/host_contract_test.cpp -o /tmp/host-contract
           /tmp/host-contract
       - name: Restore vcpkg packages
