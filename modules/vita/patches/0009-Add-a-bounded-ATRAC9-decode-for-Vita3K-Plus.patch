@@ -1,0 +1,52 @@
+diff --git a/external/LibAtrac9/C/src/libatrac9.c b/external/LibAtrac9/C/src/libatrac9.c
+index 6434cb5..92422fc 100644
+--- a/external/LibAtrac9/C/src/libatrac9.c
++++ b/external/LibAtrac9/C/src/libatrac9.c
+@@ -1,3 +1,4 @@
++#define MAX_SUPERFRAME_BYTES_BOUND 8192
+ #include "decinit.h"
+ #include "decoder.h"
+ #include "libatrac9.h"
+@@ -25,6 +26,28 @@ int Atrac9Decode(void* handle, const unsigned char *pAtrac9Buffer, short *pPcmBu
+ 	return Decode(handle, pAtrac9Buffer, (unsigned char*)pPcmBuffer, pNBytesUsed);
+ }
+ 
++/* Omnidroid (OMNIDROID_ENGINE): Vita3K-Plus calls a bounded decode that the pinned
++ * LibAtrac9 lacks. availableBytes is what is left of the superframe; the frame is
++ * decoded from a zero-padded copy so the bit reader never reads past it. */
++int Atrac9DecodeBounded(void* handle, const unsigned char *pAtrac9Buffer, int availableBytes, short *pPcmBuffer, int *pNBytesUsed)
++{
++	unsigned char frame[MAX_SUPERFRAME_BYTES_BOUND + 8];
++	if (!handle || !pAtrac9Buffer || !pPcmBuffer || !pNBytesUsed) return ERR_BAD_CONFIG_DATA;
++	*pNBytesUsed = 0;
++	if (availableBytes <= 0 || availableBytes > MAX_SUPERFRAME_BYTES_BOUND) return ERR_BAD_CONFIG_DATA;
++	memset(frame, 0, sizeof(frame));
++	memcpy(frame, pAtrac9Buffer, (size_t)availableBytes);
++	{
++		const int status = Decode(handle, frame, (unsigned char*)pPcmBuffer, pNBytesUsed);
++		if (status != ERR_SUCCESS) return status;
++	}
++	if (*pNBytesUsed <= 0 || *pNBytesUsed > availableBytes) {
++		*pNBytesUsed = 0;
++		return ERR_BAD_CONFIG_DATA;
++	}
++	return ERR_SUCCESS;
++}
++
+ int Atrac9GetCodecInfo(void* handle, Atrac9CodecInfo * pCodecInfo)
+ {
+ 	return GetCodecInfo(handle, (CodecInfo*)pCodecInfo);
+diff --git a/external/LibAtrac9/C/src/libatrac9.h b/external/LibAtrac9/C/src/libatrac9.h
+index 9ec323a..a508e38 100644
+--- a/external/LibAtrac9/C/src/libatrac9.h
++++ b/external/LibAtrac9/C/src/libatrac9.h
+@@ -22,6 +22,9 @@ void Atrac9ReleaseHandle(void* handle);
+ int Atrac9InitDecoder(void* handle, unsigned char *pConfigData);
+ int Atrac9Decode(void* handle, const unsigned char *pAtrac9Buffer, short *pPcmBuffer, int *pNBytesUsed);
+ 
++/* Omnidroid (OMNIDROID_ENGINE): decode one frame from at most availableBytes. */
++int Atrac9DecodeBounded(void* handle, const unsigned char *pAtrac9Buffer, int availableBytes, short *pPcmBuffer, int *pNBytesUsed);
++
+ int Atrac9GetCodecInfo(void* handle, Atrac9CodecInfo *pCodecInfo);
+ 
+ #ifdef __cplusplus

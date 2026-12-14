@@ -90,6 +90,7 @@ object DetectionRules {
             "nsz" to SystemID.SWITCH,
             "nso" to SystemID.SWITCH,
             "nca" to SystemID.SWITCH,
+            "vpk" to SystemID.PSVITA,
         )
 
     fun identify(
@@ -129,7 +130,7 @@ object DetectionRules {
             "rvz", "wia" -> nintendo(input) { NintendoDisc.fromRvz(it) }
             "ciso" -> nintendo(input) { NintendoDisc.fromCiso(it) }
             "iso" -> iso(input)
-            "sfo" -> ps3Folder(input)
+            "sfo" -> if (VitaContent.isDescriptorPath(input.path)) vitaFolder(input) else ps3Folder(input)
             "bin" -> bin(input)
             "cue" -> cue(input)
             "chd" -> chd(input)
@@ -207,6 +208,16 @@ object DetectionRules {
             identifyFlat(bytes, input.name, 0)?.let { return it }
         }
         return folderOrReject(input, ".iso was not a recognised disc")
+    }
+
+    /** A dumped PS Vita app folder, identified by its sce_sys/param.sfo. */
+    private fun vitaFolder(input: ScanInput): Detection {
+        val info =
+            input.open()?.use { VitaContent.parse(it.read(0, minOf(input.size, 1024 * 1024L).toInt())) }
+                ?: return Detection.Rejected("Invalid PS Vita app descriptor")
+        if (!info.playable) return Detection.Rejected("PS Vita patch or add-on content")
+        // Artwork comes from the online catalog by title, as for other consoles.
+        return Detection.Ready(SystemID.PSVITA, MetadataKey(MetadataKeyType.SERIAL, info.titleId), title = info.title)
     }
 
     private fun ps3Folder(input: ScanInput): Detection {
@@ -464,6 +475,10 @@ object DetectionRules {
         val source = input.open() ?: return Detection.Rejected("Could not open ${input.name}")
         source.use { bytes ->
             val entries = ZipDirectory.read(bytes) ?: return Detection.Rejected("${input.name} is not a zip archive")
+            // A zipped PS Vita dump: metadata is read from the archive when the game is saved.
+            if (VitaContent.descriptorPrefix(entries.map { it.name }) != null) {
+                return Detection.Ready(SystemID.PSVITA, romBase(input.name))
+            }
             val game =
                 chooseArchiveCandidate(
                     entries = entries,
@@ -498,6 +513,14 @@ object DetectionRules {
             val entries = archive.entries()
             if (entries.isEmpty()) {
                 return@use Detection.Rejected("${input.name} is not a valid or supported $label archive")
+            }
+            if (VitaContent.descriptorPrefix(entries.map { it.name }) != null) {
+                val info = VitaContent.fromArchiveReader(archive)
+                return@use Detection.Ready(
+                    SystemID.PSVITA,
+                    info?.let { MetadataKey(MetadataKeyType.SERIAL, it.titleId) } ?: romBase(input.name),
+                    title = info?.title,
+                )
             }
             val game =
                 chooseArchiveCandidate(

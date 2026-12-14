@@ -170,6 +170,13 @@ object RaCoreCatalog {
                     libraryName = "ARMSX3",
                     disabledReason = "PS3 backend does not use libretro RA",
                 ),
+            "vita3k" to
+                BuiltinCoreEntry(
+                    supported = false,
+                    defaultConsoleId = 0,
+                    libraryName = "Vita3K",
+                    disabledReason = "RetroAchievements does not support PS Vita",
+                ),
         )
 
     fun resolveConsoleId(systemDbName: String?): Int =

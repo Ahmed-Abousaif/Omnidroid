@@ -55,7 +55,12 @@ object StorageFilesMerger {
         val roots =
             descriptors.map { file ->
                 val parent = path(file).substringBeforeLast('/')
-                if (parent.endsWith("/PS3_GAME", true)) parent.substringBeforeLast('/') else parent
+                // PS3: GAME/PS3_GAME/PARAM.SFO. PS Vita: APP/sce_sys/param.sfo.
+                if (parent.endsWith("/PS3_GAME", true) || parent.endsWith("/sce_sys", true)) {
+                    parent.substringBeforeLast('/')
+                } else {
+                    parent
+                }
             }
         return files.filter { file ->
             !file.name.equals("ICON0.PNG", true) &&

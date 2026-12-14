@@ -73,7 +73,7 @@ object ShaderChooser {
             SystemID.GAMECUBE -> ShaderConfig.Default
             SystemID.WII -> ShaderConfig.Default
             SystemID.DREAMCAST -> ShaderConfig.Default
-            SystemID.WII_U, SystemID.SWITCH, SystemID.PS3 -> ShaderConfig.Default
+            SystemID.WII_U, SystemID.SWITCH, SystemID.PS3, SystemID.PSVITA -> ShaderConfig.Default
         }
 
     private fun getHDShaderForSystem(
@@ -304,6 +304,6 @@ object ShaderChooser {
             SystemID.GAMECUBE -> modern
             SystemID.WII -> modern
             SystemID.DREAMCAST -> modern
-            SystemID.WII_U, SystemID.SWITCH, SystemID.PS3 -> modern
+            SystemID.WII_U, SystemID.SWITCH, SystemID.PS3, SystemID.PSVITA -> modern
         }
 }

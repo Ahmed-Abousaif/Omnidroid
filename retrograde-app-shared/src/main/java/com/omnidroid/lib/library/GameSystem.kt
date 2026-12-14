@@ -43,7 +43,7 @@ data class GameSystem(
             when (id) {
                 SystemID.GB, SystemID.GBC, SystemID.GG -> 10f / 9f
                 SystemID.GBA -> 3f / 2f
-                SystemID.PSP, SystemID.WII_U, SystemID.SWITCH, SystemID.PS3 -> 16f / 9f
+                SystemID.PSP, SystemID.WII_U, SystemID.SWITCH, SystemID.PS3, SystemID.PSVITA -> 16f / 9f
                 SystemID.NDS, SystemID.NINTENDO_3DS -> 4f / 6f
                 SystemID.WS, SystemID.WSC -> 14f / 9f
                 SystemID.NGP -> 20f / 19f
@@ -2493,6 +2493,33 @@ data class GameSystem(
                     ),
                     uniqueExtensions = emptyList(),
                     supportedExtensions = listOf("iso", "sfo"),
+                    fastForwardSupport = false,
+                ),
+                GameSystem(
+                    SystemID.PSVITA,
+                    "Sony - PlayStation Vita",
+                    R.string.game_system_title_psvita,
+                    R.string.game_system_abbr_psvita,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.VITA3K,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.PSVITA),
+                                ),
+                            statesSupported = false,
+                            autoSaveSupported = false,
+                            rumbleSupported = false,
+                            supportedOnlyArchitectures = setOf("arm64-v8a"),
+                            defaultSettings = com.omnidroid.lib.backend.vita.VitaOptions.defaults,
+                            exposedSettings = com.omnidroid.lib.backend.vita.VitaOptions.settings,
+                            exposedAdvancedSettings = com.omnidroid.lib.backend.vita.VitaOptions.advancedSettings,
+                        ),
+                    ),
+                    uniqueExtensions = listOf("vpk"),
+                    // .zip/.7z/.rar dumps are recognised by their sce_sys/param.sfo during scanning.
+                    supportedExtensions = listOf("vpk", "sfo", "zip", "7z", "rar"),
+                    hasTouchScreen = true,
                     fastForwardSupport = false,
                 ),
                 GameSystem(

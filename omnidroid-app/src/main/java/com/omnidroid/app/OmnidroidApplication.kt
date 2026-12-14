@@ -86,6 +86,10 @@ class OmnidroidApplication :
             com.omnidroid.lib.backend.ps3
                 .Ps3BackendDescriptor(),
         )
+        ConsoleBackendRegistry.registerDescriptor(
+            com.omnidroid.lib.backend.vita
+                .VitaBackendDescriptor(),
+        )
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.SWITCH) {
             com.omnidroid.app.shared.game.backend.switch_backend
                 .SwitchBackendRuntime { retrogradeDb }
@@ -93,6 +97,10 @@ class OmnidroidApplication :
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.PS3) {
             com.omnidroid.app.shared.game.backend.ps3
                 .Ps3BackendRuntime()
+        }
+        ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.VITA) {
+            com.omnidroid.app.shared.game.backend.vita
+                .VitaBackendRuntime()
         }
 
         if (isMainProcess()) {

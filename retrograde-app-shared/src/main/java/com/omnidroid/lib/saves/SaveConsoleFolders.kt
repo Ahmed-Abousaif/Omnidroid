@@ -39,6 +39,7 @@ object SaveConsoleFolders {
             SystemID.PSX to "PSX",
             SystemID.PS2 to "PS2",
             SystemID.PS3 to "PS3",
+            SystemID.PSVITA to "PSVita",
             SystemID.PSP to "PSP",
             SystemID.FBNEO to "FBNeo",
             SystemID.MAME2003PLUS to "MAME2003",
@@ -65,6 +66,7 @@ object SaveConsoleFolders {
         SYSTEM_TO_FOLDER.entries.associate { (systemId, folder) -> systemId.dbname to folder }
 
     private val PS3_ARCHIVE_REGEX = Regex("""ps3-[A-Z]{4}[0-9]{5}\.srm""", RegexOption.IGNORE_CASE)
+    private val VITA_ARCHIVE_REGEX = Regex("""vita-[A-Z]{4}[0-9]{5}\.srm""", RegexOption.IGNORE_CASE)
     private val SLOT_FILE_REGEX = Regex("""^(.+)\.slot[1-9][0-9]*$""")
     private val PREVIEW_FILE_REGEX = Regex("""^(.+)\.slot[1-9][0-9]*\.jpg$""")
 
@@ -194,6 +196,9 @@ object SaveConsoleFolders {
     ): String? {
         if (PS3_ARCHIVE_REGEX.matches(fileName)) {
             return forSystem(SystemID.PS3)
+        }
+        if (VITA_ARCHIVE_REGEX.matches(fileName)) {
+            return forSystem(SystemID.PSVITA)
         }
         val stem = fileName.substringBeforeLast('.')
         val matchingSystems = gamesByStem[stem].orEmpty()

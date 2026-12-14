@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:17:57 +0200
+Subject: [PATCH] Add Omnidroid engine-only build hooks
+
+OMNIDROID_ENGINE builds the emulator libraries with Omnidroid's Android
+host (vita3k/omnidroid-engine) in place of the SDL activity frontend.
+util/omnidroid_platform.h declares the host services the core needs.
+---
+ vita3k/CMakeLists.txt                         | 10 ++++++++++
+ vita3k/util/include/util/omnidroid_platform.h | 15 +++++++++++++++
+ 2 files changed, 25 insertions(+)
+ create mode 100644 vita3k/util/include/util/omnidroid_platform.h
+
+diff --git a/vita3k/CMakeLists.txt b/vita3k/CMakeLists.txt
+index eb490f58..9eae6c5b 100644
+--- a/vita3k/CMakeLists.txt
++++ b/vita3k/CMakeLists.txt
+@@ -111,6 +111,11 @@ if(NOT ANDROID)
+ 	include(${CMAKE_SOURCE_DIR}/cmake/qt6.cmake)
+ endif()
+ 
++if(OMNIDROID_ENGINE)
++	# Omnidroid builds the engine with its own Android host; see vita3k/omnidroid-engine.
++	add_compile_definitions(OMNIDROID_ENGINE)
++endif()
++
+ add_subdirectory(app)
+ add_subdirectory(audio)
+ add_subdirectory(camera)
+@@ -157,6 +162,11 @@ add_subdirectory(gdbstub)
+ add_subdirectory(packages)
+ add_subdirectory(vkutil)
+ 
++if(OMNIDROID_ENGINE)
++	add_subdirectory(omnidroid-engine)
++	return()
++endif()
++
+ if(ANDROID)
+ 	add_library(vita3k SHARED
+ 		android/jni/android_state.cpp
+diff --git a/vita3k/util/include/util/omnidroid_platform.h b/vita3k/util/include/util/omnidroid_platform.h
+new file mode 100644
+index 00000000..aa973eb5
+--- /dev/null
++++ b/vita3k/util/include/util/omnidroid_platform.h
+@@ -0,0 +1,15 @@
++// Omnidroid engine-only build hooks. Implemented by Omnidroid's Android host
++// (vita3k/omnidroid-engine), which replaces the SDL activity frontend.
++
++#pragma once
++
++#ifdef OMNIDROID_ENGINE
++#include <SDL3/SDL_power.h>
++
++namespace omnidroid_platform {
++// Battery state reported by the Android host. seconds and percent may be null.
++SDL_PowerState power_info(int *seconds, int *percent);
++// JNIEnv for the calling thread, attached to the app's JavaVM on demand.
++void *jni_env();
++} // namespace omnidroid_platform
++#endif
