@@ -742,7 +742,28 @@ class CustomSaveStorage(
             readAtLocation(uriString, relativePath)
         }
 
-    private fun readAtLocation(
+    internal fun listFilesAtLocation(
+        location: String?,
+        relativeDirectory: String,
+    ): List<String> {
+        val directory =
+            if (location == null) {
+                getInternalFile(relativeDirectory)
+            } else {
+                val uri = Uri.parse(location)
+                if (isContentUri(uri)) return safFolder(uri).listAll(relativeDirectory)
+                getFile(uri, location, relativeDirectory)
+            }
+        if (!directory.exists()) return emptyList()
+        return directory
+            .walkTopDown()
+            .onFail { _, error -> throw error }
+            .filter(File::isFile)
+            .map { file -> "$relativeDirectory/${file.relativeTo(directory).invariantSeparatorsPath}" }
+            .toList()
+    }
+
+    internal fun readAtLocation(
         uriString: String?,
         relativePath: String,
     ): ByteArray? =
@@ -760,7 +781,7 @@ class CustomSaveStorage(
 
     private fun readMigrationFile(file: File): ByteArray? = if (file.exists()) file.readBytes() else null
 
-    private fun writeToLocation(
+    internal fun writeToLocation(
         uriString: String?,
         relativePath: String,
         data: ByteArray,
@@ -771,7 +792,7 @@ class CustomSaveStorage(
             writeToTarget(Uri.parse(uriString), uriString, relativePath, data)
         }
 
-    private fun deleteAtLocation(
+    internal fun deleteAtLocation(
         uriString: String?,
         relativePath: String,
     ): Boolean =

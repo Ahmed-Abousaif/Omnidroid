@@ -52,6 +52,22 @@ data class GameSystem(
             }
 
     companion object {
+        private val gambatteSmoothSound =
+            ExposedSetting(
+                "omnidroid_gambatte_smooth_sound",
+                R.string.setting_smooth_sound,
+                arrayListOf(
+                    ExposedSetting.Value("on", R.string.value_smooth_sound_on),
+                    ExposedSetting.Value("off", R.string.value_smooth_sound_off),
+                ),
+            )
+
+        private val gambatteAudioDefaults =
+            listOf(
+                CoreVariable("gambatte_audio_resampler", "sinc"),
+                CoreVariable(gambatteSmoothSound.key, "on"),
+            )
+
         private fun gearsystemConfig(
             handheld: Boolean = false,
             sg1000: Boolean = false,
@@ -674,6 +690,7 @@ data class GameSystem(
                             CoreID.GAMBATTE,
                             exposedSettings =
                                 listOf(
+                                    gambatteSmoothSound,
                                     ExposedSetting(
                                         "gambatte_gb_colorization",
                                         R.string.setting_gambatte_gb_colorization,
@@ -713,7 +730,7 @@ data class GameSystem(
                                 listOf(
                                     CoreVariable("gambatte_gb_colorization", "internal"),
                                     CoreVariable("gambatte_gb_internal_palette", "GB - Pocket"),
-                                ),
+                                ) + gambatteAudioDefaults,
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GB),
@@ -732,6 +749,7 @@ data class GameSystem(
                             CoreID.GAMBATTE,
                             exposedSettings =
                                 listOf(
+                                    gambatteSmoothSound,
                                     ExposedSetting(
                                         "gambatte_mix_frames",
                                         R.string.setting_gambatte_mix_frames,
@@ -777,7 +795,7 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("gambatte_gbc_color_correction", "disabled"),
-                                ),
+                                ) + gambatteAudioDefaults,
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GB),
@@ -796,6 +814,7 @@ data class GameSystem(
                             CoreID.MGBA,
                             exposedSettings =
                                 listOf(
+                                    ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
                                     ExposedSetting(
                                         "mgba_solar_sensor_level",
                                         R.string.setting_mgba_solar_sensor_level,
@@ -847,6 +866,11 @@ data class GameSystem(
                                             ),
                                         ),
                                     ),
+                                ),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
                                 ),
                             rumbleSupported = true,
                             controllerConfigs =
@@ -1444,17 +1468,18 @@ data class GameSystem(
                     "NEC - PC Engine - TurboGrafx 16",
                     R.string.game_system_title_pce,
                     R.string.game_system_abbr_pce,
-                    listOf(
-                        SystemCoreConfig(
-                            CoreID.MEDNAFEN_PCE_FAST,
-                            controllerConfigs =
-                                hashMapOf(
-                                    0 to arrayListOf(ControllerConfigs.PCE),
-                                ),
-                        ),
-                    ),
+                    listOf(pceConfig(CoreID.MEDNAFEN_PCE_FAST), pceConfig(CoreID.GEARGRAFX)),
                     uniqueExtensions = listOf("pce"),
                     supportedExtensions = listOf("pce", "bin"),
+                ),
+                GameSystem(
+                    SystemID.PC_ENGINE_CD,
+                    "NEC - PC Engine CD - TurboGrafx-CD",
+                    R.string.game_system_title_pcecd,
+                    R.string.game_system_abbr_pcecd,
+                    listOf(pceConfig(CoreID.GEARGRAFX, cd = true), pceConfig(CoreID.MEDNAFEN_PCE_FAST, cd = true)),
+                    uniqueExtensions = emptyList(),
+                    supportedExtensions = listOf("cue", "chd"),
                 ),
                 GameSystem(
                     SystemID.NGP,
@@ -2459,6 +2484,7 @@ data class GameSystem(
                                 ),
                             statesSupported = true,
                             autoSaveSupported = false,
+                            rumbleSupported = true,
                             supportedOnlyArchitectures = setOf("arm64-v8a"),
                             defaultSettings = com.omnidroid.lib.backend.ps3.Ps3GraphicsOptions.defaults,
                             exposedSettings = com.omnidroid.lib.backend.ps3.Ps3GraphicsOptions.settings,
@@ -2568,8 +2594,8 @@ data class GameSystem(
                             forceStandardAudioBuffer = true,
                         ),
                     ),
-                    uniqueExtensions = listOf("xci", "nsp", "nso", "nca"),
-                    supportedExtensions = listOf("xci", "nsp", "nso", "nca"),
+                    uniqueExtensions = listOf("xci", "nsp", "nsz", "nso", "nca"),
+                    supportedExtensions = listOf("xci", "nsp", "nsz", "nso", "nca"),
                     hasMultiDiskSupport = false,
                     hasTouchScreen = true,
                 ),
@@ -2587,6 +2613,15 @@ data class GameSystem(
         }
 
         fun findById(id: String): GameSystem = byIdCache.getValue(id)
+
+        private fun pceConfig(
+            core: CoreID,
+            cd: Boolean = false,
+        ) = SystemCoreConfig(
+            core,
+            requiredBIOSFiles = if (cd) listOf("syscard3.pce") else emptyList(),
+            controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.PCE)),
+        )
 
         fun all() = SYSTEMS
 

@@ -19,6 +19,7 @@
 
 package com.omnidroid.lib.library.db.dao
 
+import com.omnidroid.lib.library.db.entity.GameSession
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
@@ -90,36 +91,45 @@ interface GameDao {
 
     @Query(
         """
-        SELECT * FROM games WHERE lastPlayedAt IS NOT NULL AND isFavorite = 0 ORDER BY lastPlayedAt DESC LIMIT :limit
+        SELECT * FROM games WHERE lastPlayedAt IS NOT NULL AND isFavorite = 0 AND isHidden = 0 ORDER BY lastPlayedAt DESC LIMIT :limit
         """,
     )
     fun selectFirstUnfavoriteRecents(limit: Int): Flow<List<Game>>
 
-    @Query("SELECT * FROM games WHERE isFavorite = 1 ORDER BY lastPlayedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM games WHERE isFavorite = 1 AND isHidden = 0 ORDER BY lastPlayedAt DESC LIMIT :limit")
     fun selectFirstFavoritesRecents(limit: Int): Flow<List<Game>>
 
-    @Query("SELECT * FROM games WHERE lastPlayedAt IS NOT NULL ORDER BY lastPlayedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM games WHERE lastPlayedAt IS NOT NULL AND isHidden = 0 ORDER BY lastPlayedAt DESC LIMIT :limit")
     suspend fun asyncSelectFirstRecents(limit: Int): List<Game>
 
-    @Query("SELECT * FROM games WHERE isFavorite = 1 ORDER BY lastPlayedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM games WHERE isFavorite = 1 AND isHidden = 0 ORDER BY lastPlayedAt DESC LIMIT :limit")
     fun selectFirstFavorites(limit: Int): Flow<List<Game>>
 
-    @Query("SELECT * FROM games WHERE lastPlayedAt IS NULL LIMIT :limit")
+    @Query("SELECT * FROM games WHERE lastPlayedAt IS NULL AND isHidden = 0 LIMIT :limit")
     fun selectFirstNotPlayed(limit: Int): Flow<List<Game>>
 
-    @Query("SELECT * FROM games WHERE lastPlayedAt IS NOT NULL ORDER BY lastPlayedAt DESC LIMIT 1")
+    @Query("SELECT * FROM games WHERE lastPlayedAt IS NOT NULL AND isHidden = 0 ORDER BY lastPlayedAt DESC LIMIT 1")
     fun selectLastPlayed(): Flow<List<Game>>
 
-    @RawQuery(observedEntities = [Game::class])
+    @Query("SELECT * FROM games WHERE isHidden = 1 ORDER BY title ASC")
+    fun observeHidden(): Flow<List<Game>>
+
+    @Query("UPDATE games SET isHidden = :hidden WHERE id = :id")
+    suspend fun setHidden(
+        id: Int,
+        hidden: Boolean,
+    )
+
+    @RawQuery(observedEntities = [Game::class, GameSession::class])
     fun selectPagedRaw(query: SupportSQLiteQuery): PagingSource<Int, Game>
 
-    @Query("SELECT * FROM games ORDER BY RANDOM() LIMIT 1")
+    @Query("SELECT * FROM games WHERE isAvailable = 1 AND isHidden = 0 ORDER BY RANDOM() LIMIT 1")
     suspend fun selectRandom(): Game?
 
-    @Query("SELECT * FROM games WHERE isFavorite = 1 ORDER BY RANDOM() LIMIT 1")
+    @Query("SELECT * FROM games WHERE isFavorite = 1 AND isAvailable = 1 AND isHidden = 0 ORDER BY RANDOM() LIMIT 1")
     suspend fun selectRandomFavorite(): Game?
 
-    @Query("SELECT * FROM games WHERE systemId IN (:systemIds) ORDER BY RANDOM() LIMIT 1")
+    @Query("SELECT * FROM games WHERE systemId IN (:systemIds) AND isAvailable = 1 AND isHidden = 0 ORDER BY RANDOM() LIMIT 1")
     suspend fun selectRandomBySystems(systemIds: List<String>): Game?
 
     @Query("SELECT DISTINCT systemId FROM games ORDER BY systemId ASC")
@@ -128,7 +138,7 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE systemId = :systemId AND customCoverPath IS NULL")
     suspend fun selectBySystemMissingCustomCover(systemId: String): List<Game>
 
-    @Query("SELECT count(*) count, systemId systemId FROM games GROUP BY systemId")
+    @Query("SELECT count(*) count, systemId systemId FROM games WHERE isHidden = 0 GROUP BY systemId")
     fun selectSystemsWithCount(): Flow<List<SystemCount>>
 
     @Query("SELECT * FROM games WHERE systemId IN (:systemIds)")
@@ -148,6 +158,12 @@ interface GameDao {
 
     @Update
     suspend fun update(game: Game)
+
+    @Query("UPDATE games SET lastPlayedAt = :lastPlayedAt WHERE id = :id")
+    suspend fun updateLastPlayedAt(
+        id: Int,
+        lastPlayedAt: Long,
+    )
 
     @Update
     fun update(games: List<Game>)
@@ -185,6 +201,7 @@ interface GameDao {
                     customCoverPath = current.customCoverPath,
                     customCoverOrigin = current.customCoverOrigin,
                     isFavorite = current.isFavorite,
+                    isHidden = current.isHidden,
                     lastPlayedAt = current.lastPlayedAt,
                 ),
             ),
@@ -204,6 +221,12 @@ enum class GameOrder(
     RECENTLY_PLAYED("lastPlayedAt IS NULL, lastPlayedAt DESC, title ASC, id DESC"),
     FAVORITES_FIRST("isFavorite DESC, title ASC, id DESC"),
     CONSOLE("systemId ASC, title ASC, id DESC"),
+
+    /** IDs grow as games are added. */
+    RECENTLY_ADDED("id DESC"),
+    MOST_PLAYED(
+        "(SELECT COALESCE(SUM(durationMs), 0) FROM game_sessions WHERE gameId = games.id) DESC, title ASC, id DESC",
+    ),
 }
 
 /**
@@ -217,7 +240,7 @@ fun GameDao.selectPaged(
     order: GameOrder = GameOrder.TITLE,
     systemOrder: List<String> = emptyList(),
 ): PagingSource<Int, Game> {
-    val conditions = mutableListOf<String>()
+    val conditions = mutableListOf("isHidden = 0")
     val args = mutableListOf<Any>()
     if (favoritesOnly) conditions += "isFavorite = 1"
     if (systemIds != null) {
@@ -229,7 +252,7 @@ fun GameDao.selectPaged(
         args += query
         args += query
     }
-    val where = if (conditions.isEmpty()) "" else " WHERE " + conditions.joinToString(" AND ")
+    val where = " WHERE " + conditions.joinToString(" AND ")
     val orderBy =
         if (order == GameOrder.CONSOLE && systemOrder.isNotEmpty()) {
             args.addAll(systemOrder)

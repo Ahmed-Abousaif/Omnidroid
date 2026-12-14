@@ -12,6 +12,12 @@ interface GameSessionDao {
     @Insert
     suspend fun insert(session: GameSession): Long
 
+    @Query("SELECT * FROM game_sessions")
+    suspend fun selectAll(): List<GameSession>
+
+    @Query("SELECT playedAt FROM game_sessions WHERE gameId = :gameId")
+    suspend fun selectEndTimes(gameId: Int): List<Long>
+
     /** All sessions, newest first. */
     @Query("SELECT * FROM game_sessions ORDER BY playedAt DESC")
     fun observeAll(): Flow<List<GameSession>>

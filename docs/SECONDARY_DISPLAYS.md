@@ -32,6 +32,17 @@ The Displays dialog remains ready on a single-screen device, and changing its au
 
 The automatic-output setting uses the app's existing Harmony preferences, allowing either process to read it without a service connection. The previous main-process preference file is read as a fallback until the setting is changed, preserving existing choices. Per-display hide choices and failures are scoped to the current service/connection session. Numeric display IDs are never persisted; removing a display drops those choices. Explicit Show/Retry or a capability change can retry rejected output.
 
+## Dual-screen games
+
+For Nintendo DS, 3DS and Wii U, the second display can show the touch screen. The core still renders its stacked dual-screen frame (`ConsoleScreenLayout.forCore`), and the renderer splits it:
+
+- The main surface shows only `mainRegion` (top screen, or the Wii U TV). The quad covers the whole frame and a scissor clips it, so multi-pass shaders still see the full frame (`VideoLayout::updateSourceCrop`, `VulkanRenderer::updateSourceCrop`).
+- The second display's `Surface` goes to the renderer through `LibretroDroid.setDualScreenOutputs`. Each frame, it draws `touchRegion` onto that surface: OpenGL uses a second EGL window surface on the same context, with swap interval 0. Vulkan uses a second swapchain drawn in the same submission, and skips the second screen for a frame rather than wait for its image.
+- Touch on the second display goes to the core with `LibretroDroid.onSecondaryTouchEvent`, mapped into `touchRegion`.
+- While split, the main display reports the main screen's aspect ratio, takes no stylus input, and uses the single-screen pad layout.
+
+`SecondaryDisplayGame.ConsoleSplit` hands the surface to the current game view and follows view recreation. Switching the second display to Metrics, or entering desktop mode, removes the split and restores the user's own screen layout.
+
 ## UI and connection limits
 
 The library's Displays control reports actual output state and offers an automatic switch, per-display Show/Hide/Retry, and Connection settings. Hiding output does not disconnect a system route. Connection settings are handled by Android; Omnidroid does not silently disconnect TVs.

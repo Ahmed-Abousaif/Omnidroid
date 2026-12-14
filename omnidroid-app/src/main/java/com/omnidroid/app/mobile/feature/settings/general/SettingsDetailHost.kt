@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
+import com.omnidroid.lib.library.OmnidroidLibrary
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
@@ -37,11 +38,11 @@ import retrofit2.Retrofit
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SettingsSubscreenEntryPoint {
-    fun coverSearcher(): com.omnidroid.metadata.libretrodb.CoverSearcher
-
     fun retrogradeDb(): RetrogradeDatabase
 
     fun biosManager(): BiosManager
+
+    fun omnidroidLibrary(): OmnidroidLibrary
 
     fun directoriesManager(): DirectoriesManager
 
@@ -87,7 +88,6 @@ internal fun SettingsSubscreenContent(
                         ),
                     key = key,
                 ),
-                entryPoint.coverSearcher(),
                 modifier,
             )
         }
@@ -95,7 +95,7 @@ internal fun SettingsSubscreenContent(
             val vm: UnrecognizedFilesViewModel =
                 viewModel(
                     key = key,
-                    factory = UnrecognizedFilesViewModel.Factory(entryPoint.retrogradeDb()),
+                    factory = UnrecognizedFilesViewModel.Factory(context, entryPoint.retrogradeDb(), entryPoint.omnidroidLibrary()),
                 )
             UnrecognizedFilesScreen(modifier = modifier, viewModel = vm)
         }

@@ -21,6 +21,21 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
+    fun quitPromptPausesTheGameUntilItIsAnswered() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+
+        playback.onQuitPromptOpened()
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onBackground()
+        assertFalse("The prompt is already waiting when the player returns", playback.menuRequired)
+
+        playback.onQuitPromptClosed()
+        assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
+    }
+
+    @Test
     fun returningFromAnotherAppStaysPausedUntilMenuIsDismissed() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)
@@ -59,6 +74,32 @@ class GamePlaybackLifecycleTest {
         playback.onMenuClosed()
         assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
         host.registry.currentState = Lifecycle.State.RESUMED
+        assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
+    }
+
+    @Test
+    fun settingsEditorKeepsPlaybackPausedUntilTheReopenedMenuCloses() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+        playback.onMenuOpened()
+        playback.onSettingsEditorOpened()
+        playback.onMenuClosed()
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+
+        playback.onBackground()
+        host.registry.currentState = Lifecycle.State.STARTED
+        host.registry.currentState = Lifecycle.State.RESUMED
+        assertFalse(playback.menuRequired)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+
+        playback.onSettingsEditorClosed()
+        assertTrue(playback.menuRequired)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onMenuOpened()
+        assertFalse(playback.menuRequired)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        playback.onMenuClosed()
         assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
     }
 

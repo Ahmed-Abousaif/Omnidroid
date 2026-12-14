@@ -45,6 +45,8 @@ class InputDevicesSettingsViewModel(
     data class State(
         val devices: List<DeviceView> = emptyList(),
         val bindings: Map<InputDevice, BindingsView> = emptyMap(),
+        /** Enabled controllers in player order, which [bindings] can't tell: maps in another order are equal. */
+        val players: List<InputDevice> = emptyList(),
     )
 
     val uiState =
@@ -57,6 +59,12 @@ class InputDevicesSettingsViewModel(
         }
     }
 
+    fun setPlayerOne(device: InputDevice) {
+        viewModelScope.launch {
+            inputDeviceManager.setPlayerOne(device)
+        }
+    }
+
     fun resetBindings(device: InputDevice) {
         viewModelScope.launch {
             inputDeviceManager.resetBindings(device)
@@ -66,7 +74,9 @@ class InputDevicesSettingsViewModel(
     private fun initializeState(context: Context): Flow<State> {
         val devicesViews = getEnabledDevicesViews(context)
         val bindingsViews = getDevicesBindingViews()
-        return combine(devicesViews, bindingsViews, ::State)
+        return combine(devicesViews, bindingsViews) { devices, bindings ->
+            State(devices, bindings, bindings.keys.toList())
+        }
     }
 
     private fun getEnabledDevicesViews(context: Context): Flow<List<DeviceView>> {

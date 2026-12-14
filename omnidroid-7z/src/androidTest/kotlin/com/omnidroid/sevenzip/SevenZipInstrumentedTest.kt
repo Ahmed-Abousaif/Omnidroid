@@ -3,6 +3,9 @@ package com.omnidroid.sevenzip
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.omnidroid.archive.ArchiveError
+import com.omnidroid.archive.ArchiveException
+import com.omnidroid.archive.ArchiveExtractor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -76,6 +79,7 @@ class SevenZipInstrumentedTest {
         runBlocking {
             val progressSnapshots = mutableListOf<Long>()
             ArchiveExtractor.extractEntryToFile(
+                opener = SevenZipArchive,
                 openSourceFd = { ParcelFileDescriptor.open(solidFile, ParcelFileDescriptor.MODE_READ_ONLY) },
                 entryName = "04_target_日本語.bin",
                 destFile = dest,
@@ -91,6 +95,7 @@ class SevenZipInstrumentedTest {
         val lzma1Dest = File(tempFolder.root, "lzma1_out.bin")
         runBlocking {
             ArchiveExtractor.extractEntryToFile(
+                opener = SevenZipArchive,
                 openSourceFd = { ParcelFileDescriptor.open(lzma1File, ParcelFileDescriptor.MODE_READ_ONLY) },
                 entryName = "lzma1.bin",
                 destFile = lzma1Dest,
@@ -113,13 +118,13 @@ class SevenZipInstrumentedTest {
 
         try {
             pipe[0].use { readEnd ->
-                var thrown: SevenZipError? = null
+                var thrown: ArchiveError? = null
                 try {
                     SevenZipArchive.open(readEnd).close()
-                } catch (e: SevenZipException) {
+                } catch (e: ArchiveException) {
                     thrown = e.error
                 }
-                assertEquals(SevenZipError.NotSeekable, thrown)
+                assertEquals(ArchiveError.NotSeekable, thrown)
             }
         } finally {
             writer.join(2000)
@@ -132,6 +137,7 @@ class SevenZipInstrumentedTest {
             val err =
                 runCatching {
                     ArchiveExtractor.extractEntryToFile(
+                        opener = SevenZipArchive,
                         openSourceFd = { pipe2[0] },
                         entryName = "hello.txt",
                         destFile = dest,
@@ -157,21 +163,21 @@ class SevenZipInstrumentedTest {
         ArchiveExtractor.sweepStaleTempFiles(tempFolder.root)
         assertFalse(stale.exists())
 
-        assertExtractError("bcj_lzma2.7z", "hello.txt", 64L * 1024 * 1024, SevenZipError.UnsupportedCoder)
-        assertExtractError("encrypted_data.7z", "hello.txt", 64L * 1024 * 1024, SevenZipError.Encrypted)
-        assertExtractError("bad_crc.7z", "hello.txt", 64L * 1024 * 1024, SevenZipError.CrcMismatch)
-        assertExtractError("big_dict.7z", "big_dict.bin", 1024L * 1024, SevenZipError.MemoryLimitExceeded)
+        assertExtractError("bcj_lzma2.7z", "hello.txt", 64L * 1024 * 1024, ArchiveError.UnsupportedCoder)
+        assertExtractError("encrypted_data.7z", "hello.txt", 64L * 1024 * 1024, ArchiveError.Encrypted)
+        assertExtractError("bad_crc.7z", "hello.txt", 64L * 1024 * 1024, ArchiveError.CrcMismatch)
+        assertExtractError("big_dict.7z", "big_dict.bin", 1024L * 1024, ArchiveError.MemoryLimitExceeded)
 
         val encHeader = copyAsset("encrypted_header.7z")
-        var openErr: SevenZipError? = null
+        var openErr: ArchiveError? = null
         try {
             ParcelFileDescriptor.open(encHeader, ParcelFileDescriptor.MODE_READ_ONLY).use {
                 SevenZipArchive.open(it).close()
             }
-        } catch (e: SevenZipException) {
+        } catch (e: ArchiveException) {
             openErr = e.error
         }
-        assertEquals(SevenZipError.Encrypted, openErr)
+        assertEquals(ArchiveError.Encrypted, openErr)
     }
 
     @Test
@@ -203,7 +209,7 @@ class SevenZipInstrumentedTest {
         archive.close()
         worker.join(5000)
         outPfd.close()
-        assertTrue(extractResult.get() == 0 || extractResult.get() == SevenZipError.Cancelled.code)
+        assertTrue(extractResult.get() == 0 || extractResult.get() == ArchiveError.Cancelled.code)
 
         // Coroutine cancellation removes temp files cleanly
         val dest = File(tempFolder.root, "cancelled_dest.bin")
@@ -212,6 +218,7 @@ class SevenZipInstrumentedTest {
                 launch(Dispatchers.IO) {
                     try {
                         ArchiveExtractor.extractEntryToFile(
+                            opener = SevenZipArchive,
                             openSourceFd = {
                                 ParcelFileDescriptor.open(archiveFile, ParcelFileDescriptor.MODE_READ_ONLY)
                             },
@@ -238,19 +245,20 @@ class SevenZipInstrumentedTest {
         assetName: String,
         entryName: String,
         maxMem: Long,
-        expected: SevenZipError,
+        expected: ArchiveError,
     ) {
         val file = copyAsset(assetName)
         val dest = File(tempFolder.root, "err_$assetName.out")
-        var caught: SevenZipError? = null
+        var caught: ArchiveError? = null
         try {
             ArchiveExtractor.extractEntryToFileBlocking(
+                opener = SevenZipArchive,
                 openSourceFd = { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) },
                 entryName = entryName,
                 destFile = dest,
                 maxMemoryBytes = maxMem,
             )
-        } catch (e: SevenZipException) {
+        } catch (e: ArchiveException) {
             caught = e.error
         }
         assertEquals(expected, caught)

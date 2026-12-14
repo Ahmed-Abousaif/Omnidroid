@@ -3,8 +3,6 @@ package com.omnidroid.touchinput.radial.layouts.shared
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -189,29 +187,6 @@ fun SecondaryButtonCloseLid(positionDegrees: Float = -60f) {
     )
 }
 
-/** What the pads' rewind button announces; null while rewind isn't available. */
-@Immutable
-data class RewindButtonState(
-    val description: String,
-)
-
-val LocalRewindButtonState = compositionLocalOf<RewindButtonState?> { null }
-
-/** Hold to rewind, placed by each layout between L and Select (or next to them when that's taken). */
-context(PadKitScope, LayoutRadialSecondaryDialsScope)
-@Composable
-fun SecondaryButtonRewind(positionDegrees: Float = 90f) {
-    val state = LocalRewindButtonState.current ?: return
-    OmnidroidControlButton(
-        modifier =
-            Modifier
-                .radialPosition(positionDegrees)
-                .semantics { contentDescription = state.description },
-        id = Id.Key(ComposeTouchLayouts.HOST_KEY_REWIND),
-        icon = R.drawable.button_rewind,
-    )
-}
-
 object ComposeTouchLayouts {
     const val MOTION_SOURCE_DPAD = 0
     const val MOTION_SOURCE_LEFT_STICK = 1
@@ -227,7 +202,4 @@ object ComposeTouchLayouts {
 
     /** Host-only: close/open DS lid across different core mappings. */
     const val HOST_KEY_CLOSE_LID = KeyEvent.KEYCODE_BUTTON_3
-
-    /** Host-only: rewind while held (not sent to core). */
-    const val HOST_KEY_REWIND = KeyEvent.KEYCODE_BUTTON_5
 }

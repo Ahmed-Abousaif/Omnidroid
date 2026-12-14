@@ -45,9 +45,9 @@ android {
             "\"${metadataBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
 
-        versionCode = 355
+        versionCode = 400
 
-        versionName = "3.5.5" // Keep in sync with OmnidroidCores when you cut version tags
+        versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags
 
         applicationId = "com.omnidroid"
 
@@ -123,6 +123,7 @@ android {
                 ":omnidroid_core_mame2003_plus",
                 ":omnidroid_core_mednafen_ngp",
                 ":omnidroid_core_mednafen_pce_fast",
+                ":omnidroid_core_geargrafx",
                 ":omnidroid_core_mednafen_wswan",
                 ":omnidroid_core_melondsds",
                 ":omnidroid_core_mgba",

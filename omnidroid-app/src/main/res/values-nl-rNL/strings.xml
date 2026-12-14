@@ -9,7 +9,6 @@
     <string name="rescan">Herscannen</string>
     <string name="stop">Stop</string>
     <string name="none">Geen</string>
-    <string name="directory">Map</string>
     <string name="display_filter">Schermfilter</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -76,7 +75,6 @@
     <string name="game_menu_change_disk_button">Schijf wisselen</string>
     <string name="game_menu_edit_touch_controls">Bediening bewerken</string>
     <string name="game_menu_mute_audio">Dempen</string>
-    <string name="game_menu_fast_forward">Vooruitspoelen</string>
     <string name="game_menu_change_disk_disk">Schijf %1$s</string>
     <string name="game_menu_tilt_sensor">Kantelen Sensor</string>
     <string name="game_loading_preparing_game">Spel voorbereiden…</string>
@@ -95,18 +93,6 @@
     <string name="save_sync_notification_message">Dit kan een paar minuten duren</string>
     <string name="game_running_notification_title_alternative">Game is actief</string>
     <string name="game_running_notification_message">Zorg ervoor dat je je voortgang opslaat</string>
-    <string name="game_loader_error_gl_incompatible">Deze Core heeft een OpenGL ES versie nodig die je apparaat niet ondersteund.</string>
-    <string name="game_loader_error_load_game">Er is iets misgegaan tijdens het laden van je spel. Zorg ervoor dat de ROM wordt ondersteund door Omnidroid en rescan je games.</string>
-    <string name="game_loader_error_save">Er is iets misgegaan met je opslagbestand. Als het probleem zich blijft voordoen, probeer dan auto-save uit te schakelen.</string>
-    <string name="game_loader_error_unsupported_architecture">Deze core wordt niet ondersteund door uw apparaat.</string>
-    <string name="game_loader_error_generic">Er is iets misgegaan. Probeer het volgende:\n
-        \n\u2022 Schakel automatisch opslaan uit en herstart het spel
-        \n\u2022 Ga naar Android instellingen en wis de app cache
-        \n\u2022 Ga naar Omnidroid instellingen en voer een reset uit
-        \n\nals geen van de bovenstaande werkt kan het zijn dat dit Spel/Core niet wordt ondersteund door dit apparaat.
-    </string>
-    <string name="game_loader_error_missing_bios">Het lijkt erop dat u de vereiste BIOS mist, plaats deze in uw ROM-map en herscan. Vereiste bestanden: %1$s</string>
-    <string name="dialog_saf_not_found">Dit apparaat ondersteunt de StorageAccessFramework bestandskiezer niet. Kopieer handmatig ongecomprimeerde ROM bestanden in %1$s en druk op Rescan.</string>
     <string name="tv_folder_picker_title">Selecteer ROM-map</string>
     <string name="tv_folder_picker_action_choose">Selecteer</string>
     <string name="tv_folder_picker_action_cancel">Annuleren</string>
@@ -119,19 +105,7 @@
     <string name="shortcut_binding_update_description">Druk op de eerste, dan de tweede knop om een combinatie te koppelen aan je \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Gamepads zijn vereist om te spelen. Gelieve er een te verbinden.</string>
     <string name="game_interactory_busy">Wacht tot de lopende opdrachten zijn voltooid</string>
-    <string name="game_interactor_notification_permission_required">Schakel meldingen van Start in om door te gaan</string>
     <string name="game_process_another_game_running">Sluit het huidige spel voor je een andere begint</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Hoe gebruik ik Omnidroid?</b><br/>
-        Kopieer al je ROM-bestanden in een map op je apparaat en selecteer ze in Omnidroid. Deze map kan submappen hebben. Nadat de scan voltooid is zou je je spellen moeten zien.<br/><br/>
-        <b>&#8226;Waarom zijn mijn spellen niet gedetecteerd?</b><br/>
-        Als je spellen zijn gecomprimeerd, probeer ze te decomprimeren. Als dit niet werkt, probeer dan ROMs in aparte mappen te plaatsen, één voor elk systeem met de volgende namen: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Er is iets misgegaan. Probeer het volgende:\n
-        \n\u2022 Schakel automatisch opslaan uit en herstart het spel
-        \n\u2022 Ga naar Android instellingen en wis de app cache
-        \n\u2022 Ga naar Omnidroid instellingen en voer een reset uit
-        \n\nals geen van de bovenstaande werkt kan het zijn dat dit Spel/Core niet wordt ondersteund door dit apparaat.
-    </string>
     <string name="error_message_incompatible_state">Deze save state is niet compatibel met de huidige core-versie. Laad de laatste versie van het spel of gebruik een eerdere versie van Omnidroid.</string>
     <string name="shader_filter_names_auto">Automatisch</string>
     <string name="shader_filter_names_sharp">Scherp</string>

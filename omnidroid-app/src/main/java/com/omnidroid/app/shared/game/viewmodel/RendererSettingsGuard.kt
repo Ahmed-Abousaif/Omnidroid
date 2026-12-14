@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.core.CoreVariable
 
 /** A running view/core keeps its launch backend. Preferences take effect on the next launch. */
@@ -41,6 +42,16 @@ internal class RendererSettingsGuard(launchOptions: List<CoreVariable>) {
             "armsx2_renderer",
             "cemu_graphics_api",
         )
+
+        /** The setting and value that switch [config] to OpenGL, or null when its emulator only draws with Vulkan. */
+        fun openGlOption(config: SystemCoreConfig): CoreVariable? =
+            (config.exposedSettings + config.exposedAdvancedSettings)
+                .filter { it.key in RENDERER_KEYS }
+                .firstNotNullOfOrNull { setting ->
+                    setting.values
+                        .firstOrNull { it.key.equals("opengl", ignoreCase = true) }
+                        ?.let { CoreVariable(setting.key, it.key) }
+                }
 
         fun requestsVulkan(options: List<CoreVariable>): Boolean =
             options.any { it.key in RENDERER_KEYS && it.value.equals("vulkan", ignoreCase = true) }

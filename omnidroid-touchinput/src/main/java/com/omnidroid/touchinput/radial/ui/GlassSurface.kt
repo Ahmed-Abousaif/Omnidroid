@@ -1,6 +1,7 @@
 package com.omnidroid.touchinput.radial.ui
 
 import android.graphics.BlurMaskFilter
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
@@ -20,46 +22,128 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
+private data class ShadowKey(
+    val width: Int,
+    val height: Int,
+    val cornerRadius: Float,
+    val color: Int,
+    val blurRadius: Float,
+    val padding: Int,
+)
+
+/**
+ * Blurred shadows are expensive to render, so identical ones are shared. The cache is bounded:
+ * editor sliders produce a new size on every drag step, and an unbounded map kept each bitmap.
+ */
 private object ShadowCache {
-    private val bitmapCache = mutableMapOf<String, ImageBitmap>()
+    private const val MAX_ENTRIES = 48
+    private val bitmaps = BoundedLruCache<ShadowKey, ImageBitmap>(MAX_ENTRIES)
 
-    fun getOrCreate(
-        width: Int,
-        height: Int,
-        cornerRadius: Float,
-        shadowColor: Color,
-        blurRadius: Float,
-        padding: Int,
-    ): ImageBitmap {
-        val key = "$width-$height-$cornerRadius-${shadowColor.toArgb()}-$blurRadius-$padding"
-        return bitmapCache.getOrPut(key) {
-            val bitmapWidth = width + padding * 2
-            val bitmapHeight = height + padding * 2
-            val bitmap = ImageBitmap(bitmapWidth, bitmapHeight)
-            val canvas = Canvas(bitmap)
+    fun getOrCreate(key: ShadowKey): ImageBitmap = bitmaps.getOrPut(key) { render(key) }
 
-            val frameworkPaint =
-                android.graphics.Paint().apply {
-                    isAntiAlias = true
-                    color = shadowColor.toArgb()
-                    maskFilter = BlurMaskFilter(blurRadius, BlurMaskFilter.Blur.NORMAL)
-                }
-
-            canvas.nativeCanvas.drawRoundRect(
-                padding.toFloat(),
-                padding.toFloat(),
-                padding.toFloat() + width.toFloat(),
-                padding.toFloat() + height.toFloat(),
-                cornerRadius,
-                cornerRadius,
-                frameworkPaint,
-            )
-
-            bitmap
-        }
+    private fun render(key: ShadowKey): ImageBitmap {
+        val bitmap = ImageBitmap(key.width + key.padding * 2, key.height + key.padding * 2)
+        val paint =
+            android.graphics.Paint().apply {
+                isAntiAlias = true
+                color = key.color
+                maskFilter = BlurMaskFilter(key.blurRadius, BlurMaskFilter.Blur.NORMAL)
+            }
+        val inset = key.padding.toFloat()
+        Canvas(bitmap).nativeCanvas.drawRoundRect(
+            inset,
+            inset,
+            inset + key.width,
+            inset + key.height,
+            key.cornerRadius,
+            key.cornerRadius,
+            paint,
+        )
+        return bitmap
     }
 }
 
+/**
+ * Draws the glass fill, border and shadow. [fill] and [border] are read while drawing, so a
+ * colour that follows pressed state only redraws: no recomposition and no cache rebuild.
+ */
+internal fun Modifier.glassSurface(
+    cornerRadius: Dp,
+    fill: ColorProducer,
+    border: ColorProducer,
+    borderWidth: Dp,
+    shadowColor: Color,
+    shadowWidth: Dp,
+): Modifier =
+    drawWithCache {
+        if (size.width <= 0f || size.height <= 0f) {
+            return@drawWithCache onDrawWithContent { drawContent() }
+        }
+
+        val blurRadiusPx = shadowWidth.toPx()
+        val cornerRadiusPx = minOf(cornerRadius.toPx(), size.minDimension / 2f)
+        val corner = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+
+        val shouldDrawShadow = shadowColor.alpha > 0f && blurRadiusPx > 0f
+        val shadowPadding = if (shouldDrawShadow) ceil(blurRadiusPx).toInt().coerceAtLeast(0) else 0
+        val shadowBitmap =
+            if (shouldDrawShadow) {
+                ShadowCache.getOrCreate(
+                    ShadowKey(
+                        width = size.width.toInt().coerceAtLeast(1),
+                        height = size.height.toInt().coerceAtLeast(1),
+                        cornerRadius = cornerRadiusPx,
+                        color = shadowColor.toArgb(),
+                        blurRadius = blurRadiusPx,
+                        padding = shadowPadding,
+                    ),
+                )
+            } else {
+                null
+            }
+        val shadowOffset = Offset(-shadowPadding.toFloat(), -shadowPadding.toFloat())
+
+        val strokeWidthPx = if (borderWidth > 0.dp) borderWidth.toPx() else 0f
+        val halfStroke = strokeWidthPx / 2f
+        val borderTopLeft = Offset(halfStroke, halfStroke)
+        val borderSize =
+            Size(
+                (size.width - strokeWidthPx).coerceAtLeast(0f),
+                (size.height - strokeWidthPx).coerceAtLeast(0f),
+            )
+        val borderCorner =
+            CornerRadius(
+                (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
+                (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
+            )
+        val stroke = if (strokeWidthPx > 0f) Stroke(width = strokeWidthPx) else null
+
+        onDrawWithContent {
+            if (shadowBitmap != null) drawImage(shadowBitmap, topLeft = shadowOffset)
+
+            val fillColor = fill()
+            if (fillColor.alpha > 0f) {
+                drawRoundRect(color = fillColor, size = size, cornerRadius = corner)
+            }
+
+            if (stroke != null) {
+                val borderColor = border()
+                if (borderColor.alpha > 0f) {
+                    drawRoundRect(
+                        color = borderColor,
+                        topLeft = borderTopLeft,
+                        size = borderSize,
+                        cornerRadius = borderCorner,
+                        style = stroke,
+                    )
+                }
+            }
+
+            drawContent()
+        }
+    }
+
+/** A glass surface whose content needs its constraints, such as icons and labels sized to it. */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
@@ -71,81 +155,47 @@ fun GlassSurface(
     shadowWidth: Dp = 1.dp,
     content: @Composable BoxWithConstraintsScope.() -> Unit = { },
 ) {
-    BoxWithConstraints(
-        contentAlignment = Alignment.Center,
-        modifier =
-            modifier.drawWithCache {
-                val blurRadiusPx = shadowWidth.toPx()
-
-                val expandedWidth = size.width
-                val expandedHeight = size.height
-
-                if (expandedWidth <= 0f || expandedHeight <= 0f) {
-                    return@drawWithCache onDrawWithContent {
-                        drawContent()
-                    }
-                }
-
-                val expandedSize = Size(expandedWidth, expandedHeight)
-
-                val cornerRadiusPx = minOf(cornerRadius.toPx(), expandedSize.minDimension / 2f)
-
-                val shouldDrawShadow = shadowColor.alpha > 0f && blurRadiusPx > 0f
-                val shadowPaddingPx = if (shouldDrawShadow) blurRadiusPx else 0f
-                val shadowPadding = ceil(shadowPaddingPx).toInt().coerceAtLeast(0)
-
-                val shadowBitmap =
-                    if (shouldDrawShadow) {
-                        ShadowCache.getOrCreate(
-                            width = expandedSize.width.toInt().coerceAtLeast(1),
-                            height = expandedSize.height.toInt().coerceAtLeast(1),
-                            cornerRadius = cornerRadiusPx,
-                            shadowColor = shadowColor,
-                            blurRadius = blurRadiusPx,
-                            padding = shadowPadding,
-                        )
-                    } else {
-                        null
-                    }
-
-                onDrawWithContent {
-                    if (shadowBitmap != null) {
-                        val shadowOffset = -Offset(shadowPadding.toFloat(), shadowPadding.toFloat())
-                        drawImage(shadowBitmap, topLeft = shadowOffset)
-                    }
-
-                    if (fillColor.alpha > 0f) {
-                        drawRoundRect(
-                            color = fillColor,
-                            topLeft = Offset(0f, 0f),
-                            size = expandedSize,
-                            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-                        )
-                    }
-
-                    if (borderColor.alpha > 0f && borderWidth > 0.dp) {
-                        val strokeWidthPx = borderWidth.toPx()
-                        val halfStroke = strokeWidthPx / 2f
-                        drawRoundRect(
-                            color = borderColor,
-                            topLeft = Offset(halfStroke, halfStroke),
-                            size =
-                                Size(
-                                    (expandedSize.width - strokeWidthPx).coerceAtLeast(0f),
-                                    (expandedSize.height - strokeWidthPx).coerceAtLeast(0f),
-                                ),
-                            cornerRadius =
-                                CornerRadius(
-                                    (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
-                                    (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
-                                ),
-                            style = Stroke(width = strokeWidthPx),
-                        )
-                    }
-
-                    drawContent()
-                }
-            },
+    GlassSurface(
+        modifier = modifier,
+        cornerRadius = cornerRadius,
+        fill = { fillColor },
+        border = { borderColor },
+        borderWidth = borderWidth,
+        shadowColor = shadowColor,
+        shadowWidth = shadowWidth,
         content = content,
     )
+}
+
+/** [GlassSurface] with draw-time colours, for surfaces that follow pressed state. */
+@Composable
+fun GlassSurface(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = Dp.Infinity,
+    fill: ColorProducer,
+    border: ColorProducer,
+    borderWidth: Dp = 0.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.3f),
+    shadowWidth: Dp = 1.dp,
+    content: @Composable BoxWithConstraintsScope.() -> Unit,
+) {
+    BoxWithConstraints(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth),
+        content = content,
+    )
+}
+
+/** A glass surface with no content: skips the subcomposition that [GlassSurface] needs. */
+@Composable
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = Dp.Infinity,
+    fill: ColorProducer,
+    border: ColorProducer,
+    borderWidth: Dp = 0.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.3f),
+    shadowWidth: Dp = 1.dp,
+) {
+    Box(modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth))
 }

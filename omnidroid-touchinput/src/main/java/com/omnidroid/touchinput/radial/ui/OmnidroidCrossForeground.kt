@@ -7,12 +7,12 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import gg.padkit.ui.DefaultCrossForeground
 
@@ -52,11 +52,12 @@ private fun OmnidroidCrossButton(
         pressed = pressedState,
         label = { },
         icon = {
-            Icon(
+            val theme = LocalOmnidroidPadTheme.current
+            TintedIcon(
                 modifier = Modifier.size(maxWidth * 0.5f, maxHeight * 0.5f),
-                imageVector = imageVector,
+                painter = rememberVectorPainter(imageVector),
                 contentDescription = "",
-                tint = LocalOmnidroidPadTheme.current.icons(pressedState.value),
+                tint = { theme.icons(pressedState.value) },
             )
         },
     )

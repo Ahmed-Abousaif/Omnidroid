@@ -63,7 +63,6 @@ import com.omnidroid.lib.ra.RaCoreCatalog
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.saves.StatesPreviewManager
 import com.omnidroid.lib.savesync.SaveSyncManager
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import dagger.hilt.android.AndroidEntryPoint
 import java.security.InvalidParameterException
 import javax.inject.Inject
@@ -106,10 +105,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         val extras = intent.extras
         val legacyFastForwardEnabled = extras?.getBoolean(GameMenuContract.EXTRA_FAST_FORWARD, false) ?: false
         val frameSpeed =
-            extras?.getInt(
+            extras?.getFloat(
                 GameMenuContract.EXTRA_FRAME_SPEED,
-                if (legacyFastForwardEnabled) 2 else 1,
-            ) ?: 1
+                if (legacyFastForwardEnabled) 2f else 1f,
+            ) ?: 1f
 
         val gameMenuRequest =
             GameMenuRequest(
@@ -138,17 +137,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     extras?.getInt(GameMenuContract.EXTRA_DISKS, 0) ?: 0,
                 currentDisk =
                     extras?.getInt(GameMenuContract.EXTRA_CURRENT_DISK, 0) ?: 0,
-                currentTiltConfiguration =
-                    intent.serializable<TiltConfiguration>(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG)
-                        ?: TiltConfiguration.Disabled,
-                allTiltConfigurations =
-                    intent
-                        .serializable<Array<TiltConfiguration>>(GameMenuContract.EXTRA_TILT_ALL_CONFIGS)
-                        ?.toList()
-                        ?: emptyList(),
                 rewindSupported = extras?.getBoolean(GameMenuContract.EXTRA_REWIND_SUPPORTED, false) ?: false,
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
+                tiltSensorSupported = extras?.getBoolean(GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED, false) ?: false,
+                quitLosesProgress = extras?.getBoolean(GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS, false) ?: false,
             )
 
         setContent {
@@ -181,6 +174,12 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     .collectAsState(emptyList())
                     .value
                     .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+            val enabledGamepads =
+                remember { inputDeviceManager.getEnabledInputsObservable() }
+                    .collectAsState(emptyList())
+                    .value
+                    .filter { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+                    .distinctBy { it.descriptor }
             val raSessionState by hardcorePolicy.sessionState.collectAsState()
             val raActiveGame by raCoordinator.engine.activeGame.collectAsState()
             val raSummary by raCoordinator.engine.activeSummary.collectAsState()
@@ -249,7 +248,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                             raResolution?.supported == true,
                                     hardcoreActive = hardcoreActive,
                                     raSummarySubtitle = raSummaryText,
+                                    gamepads = enabledGamepads,
                                 )
+                            }
+                            composable(GameMenuRoute.ON_SCREEN_SHORTCUTS) {
+                                GameMenuShortcutsScreen(gameMenuRequest)
                             }
                             composable(GameMenuRoute.CHEATS) {
                                 com.omnidroid.app.mobile.feature.gamemenu.cheats.GameMenuCheatsScreen(

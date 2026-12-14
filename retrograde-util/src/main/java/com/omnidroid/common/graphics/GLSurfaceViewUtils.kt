@@ -14,17 +14,22 @@ import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.roundToInt
 
+/** @param smooth copies at twice the size and scales down, which hides shader artifacts in small pictures. */
 suspend fun SurfaceView.takeScreenshot(
     maxResolution: Int,
     retries: Int = 1,
+    smooth: Boolean = true,
 ): Bitmap? =
     withContext(Dispatchers.Main) {
         runCatchingWithRetry(retries) {
-            takeScreenshotInternal(maxResolution)
+            takeScreenshotInternal(maxResolution, smooth)
         }.getOrNull()
     }
 
-private suspend fun SurfaceView.takeScreenshotInternal(maxResolution: Int): Bitmap? =
+private suspend fun SurfaceView.takeScreenshotInternal(
+    maxResolution: Int,
+    smooth: Boolean,
+): Bitmap? =
     suspendCoroutine { cont ->
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             cont.resume(null)
@@ -35,7 +40,7 @@ private suspend fun SurfaceView.takeScreenshotInternal(maxResolution: Int): Bitm
             val w = width.coerceAtLeast(1)
             val h = height.coerceAtLeast(1)
             val outputScaling = maxResolution / maxOf(w, h).toFloat()
-            val inputScaling = outputScaling * 2
+            val inputScaling = if (smooth) outputScaling * 2 else outputScaling
 
             val inputBitmap =
                 Bitmap.createBitmap(
@@ -45,7 +50,9 @@ private suspend fun SurfaceView.takeScreenshotInternal(maxResolution: Int): Bitm
                 )
 
             val onCompleted = PixelCopy.OnPixelCopyFinishedListener { result: Int ->
-                if (result == PixelCopy.SUCCESS) {
+                if (result == PixelCopy.SUCCESS && !smooth) {
+                    cont.resume(inputBitmap)
+                } else if (result == PixelCopy.SUCCESS) {
                     // This rescaling limits the artifacts introduced by shaders.
                     val outputBitmap =
                         Bitmap.createScaledBitmap(
@@ -54,6 +61,7 @@ private suspend fun SurfaceView.takeScreenshotInternal(maxResolution: Int): Bitm
                             (h * outputScaling).roundToInt().coerceAtLeast(1),
                             true,
                         )
+                    if (outputBitmap !== inputBitmap) inputBitmap.recycle()
 
                     cont.resume(outputBitmap)
                 } else {

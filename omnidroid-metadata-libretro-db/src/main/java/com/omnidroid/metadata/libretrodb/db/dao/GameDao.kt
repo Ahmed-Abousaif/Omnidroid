@@ -100,7 +100,7 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName, thumbnailPath FROM games
+        SELECT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE :token || '%'
         ORDER BY normalizedName ASC
         LIMIT :limit
@@ -114,7 +114,7 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName, thumbnailPath FROM games
+        SELECT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE '% ' || :token || '%'
         ORDER BY normalizedName ASC
         LIMIT :limit
@@ -136,49 +136,5 @@ interface GameDao {
         }
         val wordMatches = findCandidatesByTokenWord(system, token, 50 - prefixMatches.size)
         return (prefixMatches + wordMatches).distinctBy { it.name ?: it.rawName }
-    }
-
-    @Query(
-        """
-        SELECT name, system, romHash, normalizedName, rawName, thumbnailPath FROM games
-        WHERE system = :system AND normalizedName LIKE :query || '%'
-        ORDER BY normalizedName ASC
-        LIMIT :limit
-        """,
-    )
-    suspend fun searchGamesByPrefix(
-        system: String,
-        query: String,
-        limit: Int = 40,
-    ): List<CandidateRom>
-
-    @Query(
-        """
-        SELECT name, system, romHash, normalizedName, rawName, thumbnailPath FROM games
-        WHERE system = :system AND (
-            normalizedName LIKE '% ' || :query || '%' OR
-            name LIKE '%' || :query || '%'
-        )
-        ORDER BY normalizedName ASC
-        LIMIT :limit
-        """,
-    )
-    suspend fun searchGamesBySubstring(
-        system: String,
-        query: String,
-        limit: Int = 40,
-    ): List<CandidateRom>
-
-    suspend fun searchGamesByQuery(
-        system: String,
-        query: String,
-    ): List<CandidateRom> {
-        val prefixMatches = searchGamesByPrefix(system, query, 40)
-        if (prefixMatches.size >= 40) {
-            return prefixMatches
-        }
-        val remaining = 40 - prefixMatches.size
-        val substringMatches = searchGamesBySubstring(system, query, remaining)
-        return (prefixMatches + substringMatches).distinctBy { it.name ?: it.rawName }
     }
 }

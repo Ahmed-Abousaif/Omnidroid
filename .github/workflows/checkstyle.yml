@@ -58,6 +58,12 @@ jobs:
         cmake --build build-7z-host
         ctest --test-dir build-7z-host --output-on-failure
 
+    - name: Test Native RAR Core
+      run: |
+        cmake -S omnidroid-rar/src/main/cpp -B build-rar-host
+        cmake --build build-rar-host
+        ctest --test-dir build-rar-host --output-on-failure
+
     - name: Check Kotlin formatting
       run: ./gradlew ktlintCheck --no-daemon
 

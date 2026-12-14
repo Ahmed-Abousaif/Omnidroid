@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.library.gamemenu
 
+import androidx.compose.material.icons.outlined.AddToHomeScreen
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -85,7 +87,6 @@ import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 import com.omnidroid.lib.savesync.GameFrameSpeedPreferences
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import kotlinx.coroutines.launch
 
 private val rootPage = SideMenuDestination("game", R.string.game_settings)
@@ -98,7 +99,6 @@ fun LibraryGameMenu(
     retrogradeDb: RetrogradeDatabase,
     saveSyncSupported: Boolean,
     gamepadConnected: Boolean,
-    coverSearcher: CoverSearcher?,
     actions: LibraryGameMenuActions,
 ) {
     var retained by remember { mutableStateOf<Game?>(null) }
@@ -174,7 +174,7 @@ fun LibraryGameMenu(
                         }
                         composable(appearancePage.route) {
                             GameAppearancePage(
-                                game, latestActions, coverSearcher != null,
+                                game, latestActions, true,
                                 onSearch = { searchCover = true },
                                 onPick = { pendingCoverId = game.id; coverPicker.launch("image/*") },
                                 onName = { nameDraft = game.customName ?: game.title },
@@ -187,9 +187,9 @@ fun LibraryGameMenu(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 )
             }
-            if (searchCover && coverSearcher != null) {
+            if (searchCover) {
                 CoverSearchDialog(
-                    game, coverSearcher, onDismiss = { searchCover = false },
+                    game, onDismiss = { searchCover = false },
                     onUpdateCoverOnly = { latestActions.setCoverUrl(game, it) },
                     onFixFullMatch = { latestActions.fixMatch(game, it) },
                 )
@@ -243,7 +243,17 @@ private fun LibraryGameMenuRoot(
                 ) { actions.syncNow(game) }
             }
         }
-        MenuSection("appearance") { MenuLink("appearance", appearancePage, onNavigate) }
+        MenuSection("appearance") {
+            MenuLink("appearance", appearancePage, onNavigate)
+            actions.addShortcut?.let { add ->
+                MenuAction("add-shortcut", titleRes = R.string.game_add_shortcut,
+                    icon = { Icon(Icons.Outlined.AddToHomeScreen, contentDescription = null) },
+                ) { add(game) }
+            }
+            MenuAction("hide", titleRes = R.string.game_hide,
+                icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+            ) { actions.hide(game) }
+        }
     }
 }
 

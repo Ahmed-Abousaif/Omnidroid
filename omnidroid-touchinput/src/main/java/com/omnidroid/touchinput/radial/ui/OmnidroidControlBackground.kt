@@ -8,10 +8,10 @@ import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 @Composable
 fun OmnidroidControlBackground(modifier: Modifier = Modifier) {
     val theme = LocalOmnidroidPadTheme.current
-    GlassSurface(
+    GlassPanel(
         modifier = modifier.fillMaxSize(),
-        fillColor = theme.level1Fill,
-        borderColor = theme.level1Border,
+        fill = { theme.level1Fill },
+        border = { theme.level1Border },
         borderWidth = theme.level1BorderWidth,
         shadowColor = theme.level1Shadow,
         shadowWidth = theme.level1ShadowWidth,

@@ -1,4 +1,4 @@
-# Permanent metadata catalog and artwork cascade
+# Permanent metadata catalog and artwork
 
 ## Resolution policy
 
@@ -7,24 +7,22 @@ CRC, serial, product-code and arcade evidence is recorded in `game_identities`.
 The enrichment worker does not guess a console, change emulator selection, or
 replace a user-pinned match.
 
-Automatic artwork order is:
+Libretro thumbnails are no longer used (their servers are permanently offline). Automatic
+artwork order is:
 
 1. Preserve user-selected covers and manual matches.
-2. Resolve installed local game metadata and attempt its libretro thumbnail.
-3. Reuse a permanent device catalog association.
-4. Consult the shared Omnidroid catalog.
-5. Search registered remote providers only for unknown catalog identities.
+2. Reuse a permanent device catalog association (including bundled slice seeds and
+   reviewed corrections).
+3. Consult the shared Omnidroid catalog, which searches registered providers (IGDB) only
+   for identities it has never resolved.
 
-Generated libretro URLs are not proof of availability. An actual image GET is
-reused for display; HTTP 404/410 permits fallback. Offline errors, 429 and 5xx
-defer work instead of causing a library-wide provider cascade. Indexed thumbnail
-paths are retained. Embedded Switch icons have separate provenance from user art.
-When the thumbnail host misses or fails for a libretro thumbnail, its exact path in
-the official `libretro-thumbnails` GitHub repository is always attempted before IGDB.
-IGDB fallback still proceeds only after a definitive 404/410 miss rather than offline,
-429, or 5xx failures. This does not search or guess a different filename. Only libretro
-image paths under that GitHub organization are permitted by the image policy.
-Existing covers are conservatively treated as user artwork during upgrade.
+An actual image GET is reused for display; HTTP 404/410 marks the cover missing and permits
+an artwork refresh. Offline errors, 429 and 5xx defer work instead of causing a library-wide
+cascade. Embedded Switch/PS3 icons have separate provenance from user art. Scans no longer
+write online cover URLs: existing artwork stays until enrichment replaces it. Room migration
+21→22 removed the libretro identity columns, cleared automatic libretro cover URLs and
+`libretro` artwork records (manual matches and user covers are kept) and added the
+`catalog_reported` queue described below.
 
 `ArtworkEnrichmentWork` is independent connected WorkManager work. It pages the
 library, resumes after its time budget, retries temporary failures, and defaults
@@ -41,7 +39,7 @@ retry date; request failures and ambiguous/no-match searches have bounded retry
 periods. Correction history is append-only. `GET /api/metadata/changes` propagates
 admin-reviewed corrections without expiring all device associations.
 
-Local schema 19 adds `game_identities`, `catalog_lookups`, `game_artwork` and
+Local schema 19 added `game_identities`, `catalog_lookups`, `game_artwork` and
 `artwork_attempts`, plus `games.customCoverOrigin`. The 18→19 migration is additive.
 User selections, names, favorites and play history are preserved. Artwork writes
 are transactional and check the identity fingerprint, file facts and latest user
@@ -70,7 +68,7 @@ The default origin is `https://omnidroid.site`. The equivalent override is
 `-Pomnidroid.metadataBaseUrl=https://...`.
 Only the public service address enters `BuildConfig`; provider secrets/tokens do
 not. An unset origin keeps remote resolution disabled while offline scanning,
-local metadata, libretro downloads and existing covers remain usable.
+local metadata and existing covers remain usable.
 
 `CoverCacheStore` coordinates downloads by source URL. Coil, viewport prefetch,
 worker and detail tier share its fetcher. Original validated image bytes are
@@ -116,23 +114,35 @@ read cannot repeat a search that another request has just completed.
 
 ## API and administration
 
-`POST /api/metadata/resolve` accepts `{"identities":[...]}` with at most ten
-identities. Each identity includes `key`, `system`, `title`, optional
-`alternateTitle`, `region`, `details`, and `refreshAssets`. Keys are opaque client
-correlation values, not authority to write shared associations. The response has
-`schemaVersion: 1` and `results`; result states are `matched`, `not_found`,
-`ambiguous`, `unsupported`, or `retry`. Retry times are Unix milliseconds.
-`match` contains catalog/provider IDs, artwork candidates and field provenance.
-The endpoint validates bounded JSON and does not expose raw APICalypse or URL
-proxying. IGDB searches use a narrow expanded field set and platform filters.
-The first necessary search also retrieves reusable text and image references,
-so a later details view can use that permanent record without another API call.
-Games fully served by local artwork only request IGDB metadata when details are opened.
+Current app versions use the compact **v2** API:
 
-- `POST /api/metadata/search`: explicit discovery, `{"identity":{...}}`; user
-  selections are not submitted globally.
-- `GET /api/metadata/changes?after=0`: paginated reviewed corrections. No provider
-  calls; clients keep a revision cursor.
+- `POST /api/v2/metadata/resolve`: `{"items":[{"s":"snes","t":"Super Mario World","f":"Super Mario World (USA).sfc","r":"na","n":1}]}`,
+  at most 50 items. `f` is a filename (paths are rejected), `r` is `na|eu|jp|ww`, and `n`
+  marks the first time this install submits the game. The server derives the alternate title
+  and region from `t`/`f`, so no lookup key or duplicate titles are sent. Results are in item
+  order: `{"r":[{"id":"<catalog UUID>","g":"1070","c":"co1abc","d":"Nintendo"},{"st":"nf","w":1209600}]}`.
+  `c` is the region-preferred IGDB cover image ID (the app builds the `t_cover_big_2x` URL);
+  states are matched (no `st`), `nf`, `a` (ambiguous), `u` (unsupported) and `r` (retry), with
+  `w` seconds until a retry. A library entry is about 80 bytes instead of the full record.
+- `GET /api/v2/metadata/game/{catalogId}[?refresh=1]`: full details by catalog ID only, with
+  `Cache-Control`/ETag for complete records. Used for game details and artwork refresh.
+- `POST /api/v2/metadata/search`: `{"item":{"s":"snes","t":"query"}}`, explicit discovery that
+  returns full candidates. User selections are not submitted globally or counted.
+- `POST /api/v2/metadata/seen`: `{"ids":[...]}` (≤500), the anonymous unique-install counter.
+- `GET /api/v2/metadata/changes?after=0`: compact reviewed corrections.
+
+**Unique-install counting.** After matching, a game's catalog ID is queued in the local
+`catalog_reported` table; `ArtworkEnrichmentWork` sends pending IDs once and marks them
+reported only when the server accepts them. The request carries no account, device or install
+identifier, so the server's `catalog_unique_counts`/`catalog_unique_daily` hold only totals.
+Rescans, duplicate ROMs and repeat requests never add to a count; reinstalling the app or
+clearing its data reports again. Alias names count once per install through the `n` flag.
+
+The v1 endpoints (`/api/metadata/resolve|search|changes|catalog`) keep their shapes for older
+app versions; they still save new aliases but never change counts. Older versions still try
+libretro first and only reach the catalog after a definitive 404/410, so they may show no new
+covers while libretro hosts time out.
+
 - `GET /api/metadata/catalog?system=snes&offset=0`: paginated public catalog export
   for offline metadata-slice tools. No provider calls.
 - `GET /api/admin/catalog?system=snes&offset=0`: authenticated records/metrics.
@@ -212,7 +222,7 @@ only clears the isolated test catalog tables; never point this at production.
 
 `MetadataEndToEndTest` is an opt-in Android instrumentation test. It scans
 generated synthetic `.sfc` files, uses CRC fixtures in the real local metadata
-SQLite database, downloads libretro and IGDB artwork, calls the actual local
+SQLite database, downloads IGDB artwork through the v2 API, calls the actual local
 HTTP endpoints, decodes the cover through Coil, reopens Room and verifies
 offline reuse plus manual-match preservation. It does not include ROM payloads.
 After building/installing the debug and Android-test APKs on an emulator:

@@ -16,7 +16,6 @@ import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonL
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonScreenLayout
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
@@ -49,7 +48,6 @@ fun PadKitScope.MelonDSLeft(
             Box(
                 modifier = Modifier.radialPosition(-90f),
             )
-            SecondaryButtonRewind()
         },
     )
 }

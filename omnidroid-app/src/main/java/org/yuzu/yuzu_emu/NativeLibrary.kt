@@ -173,6 +173,8 @@ object NativeLibrary {
 
     external fun gameRequiresFirmware(programId: String): Boolean
 
+    external fun getDefaultProfileSaveDataRoot(future: Boolean): String
+
     external fun run(path: String?, programIndex: Int, frontendInitiated: Boolean)
 
     external fun surfaceChanged(surf: Surface?)
@@ -189,5 +191,20 @@ object NativeLibrary {
 
     external fun isPaused(): Boolean
 
+    external fun submitInlineKeyboardText(text: String)
+
+    external fun submitInlineKeyboardInput(keyCode: Int)
+
     external fun applySettings()
+
+    /** Registers an NSP/XCI's contents (base, update or DLC) with Eden's manual content provider. */
+    external fun addFileToFilesystemProvider(path: String)
+
+    external fun clearFilesystemProvider()
+
+    /** Lists the updates, DLC and mods Eden will apply to [programId] (a decimal string). */
+    external fun getPatchesForFile(
+        path: String,
+        programId: String,
+    ): Array<org.yuzu.yuzu_emu.model.Patch>?
 }

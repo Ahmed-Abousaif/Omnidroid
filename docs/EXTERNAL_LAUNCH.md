@@ -97,6 +97,7 @@ When using multi-system file formats (such as `.chd`, `.iso`, `.bin`, `.zip`, `.
 | **Arcade / FinalBurn Neo** | `fbneo` | `fbneo`, `arcade` | Default for `.zip` |
 | **Arcade / MAME** | `mame2003plus`| `mame`, `mame2003plus` | — |
 | **PC Engine / TurboGrafx-16** | `pc_engine`| `pce`, `pc_engine`, `turbografx` | — |
+| **PC Engine CD / TurboGrafx-CD** | `pc_engine_cd` | `pcecd`, `pc_engine_cd`, `turbografx_cd` | — |
 | **Atari 2600** | `atari2600` | `atari2600` | — |
 | **Atari 7800** | `atari7800` | `atari7800` | — |
 | **Atari Lynx** | `lynx` | `lynx` | — |

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,15 +22,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.shared.savesync.SaveBackupManager
+import com.omnidroid.app.shared.savesync.SaveBackupStatus
 import com.omnidroid.app.shared.savesync.SaveBackupWork
 import com.omnidroid.app.shared.savesync.SaveSyncWork
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
@@ -52,12 +60,18 @@ fun SaveSyncSettingsScreen(
     val context = LocalContext.current
     val saveSyncState = viewModel.uiState.collectAsState().value
     val isSyncInProgress = viewModel.saveSyncInProgress.collectAsState(true).value
+    val backupStatus = viewModel.backupStatus.collectAsState().value
+    val canStartBackup = !isSyncInProgress && backupStatus !is SaveBackupStatus.Running
     var signOutProvider by remember { mutableStateOf<CloudSaveProviderInfo?>(null) }
     var showingConflicts by remember { mutableStateOf(showConflicts) }
     var showMigrateConfirmDialog by remember { mutableStateOf(false) }
     var showMigrationGuideDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    // Also runs on the way back from a cloud provider's sign-in page.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.refresh() }
+    }
 
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
@@ -119,8 +133,11 @@ fun SaveSyncSettingsScreen(
 
             OmnidroidSettingsGroup(titleRes = R.string.settings_title_save_sync) {
                 val configured = saveSyncState.isConfigured
+                val syncSaves = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false)
+                val statesKey = stringResource(R.string.pref_key_save_sync_cores)
+                val syncStates = stringsSetPreferenceState(statesKey, emptySet())
                 OmnidroidSettingsSwitch(
-                    state = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false),
+                    state = syncSaves,
                     titleRes = R.string.settings_save_sync_include_saves,
                     subtitle = {
                         Text(
@@ -134,11 +151,7 @@ fun SaveSyncSettingsScreen(
                     enabled = configured && !isSyncInProgress,
                 )
                 OmnidroidSettingsListMultiSelect(
-                    state =
-                        stringsSetPreferenceState(
-                            stringResource(R.string.pref_key_save_sync_cores),
-                            emptySet(),
-                        ),
+                    state = syncStates,
                     titleRes = R.string.settings_save_sync_include_states,
                     subtitleRes = R.string.settings_save_sync_include_states_description,
                     entryValues = saveSyncState.coreNames,
@@ -178,11 +191,14 @@ fun SaveSyncSettingsScreen(
                     titleRes = R.string.settings_save_sync_refresh,
                     subtitle = {
                         Text(
-                            text =
+                            if (syncSaves.value || syncStates.value.isNotEmpty()) {
                                 stringResource(
                                     id = R.string.settings_save_sync_refresh_description,
                                     saveSyncState.lastSyncInfo,
-                                ),
+                                )
+                            } else {
+                                stringResource(R.string.settings_save_sync_nothing_selected)
+                            },
                         )
                     },
                     enabled = configured && !isSyncInProgress,
@@ -194,6 +210,14 @@ fun SaveSyncSettingsScreen(
 
         // Backup & Migration Section
         OmnidroidSettingsGroup(titleRes = R.string.settings_section_backup_and_migration) {
+            if (backupStatus is SaveBackupStatus.Running) {
+                OmnidroidSettingsMenuLink(
+                    title = { Text(stringResource(backupStatus.runningLabel())) },
+                    subtitle = { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp)) },
+                    enabled = false,
+                    onClick = {},
+                )
+            }
             // Direct Lemuroid 1-Tap Migration (shown if detected)
             val stats = saveSyncState.lemuroidStats
             if (stats != null && stats.totalCount > 0) {
@@ -208,7 +232,7 @@ fun SaveSyncSettingsScreen(
                             ),
                         )
                     },
-                    enabled = !isSyncInProgress,
+                    enabled = canStartBackup,
                     onClick = { showMigrateConfirmDialog = true },
                 )
             }
@@ -216,19 +240,19 @@ fun SaveSyncSettingsScreen(
             OmnidroidSettingsMenuLink(
                 title = { Text(stringResource(R.string.settings_save_sync_import_folder)) },
                 subtitle = { Text(stringResource(R.string.settings_save_sync_import_folder_description)) },
-                enabled = !isSyncInProgress,
+                enabled = canStartBackup,
                 onClick = { importFolderLauncher.launch(null) },
             )
             OmnidroidSettingsMenuLink(
                 title = { Text(stringResource(R.string.settings_save_sync_import)) },
                 subtitle = { Text(stringResource(R.string.settings_save_sync_import_description)) },
-                enabled = !isSyncInProgress,
+                enabled = canStartBackup,
                 onClick = { importLauncher.launch(arrayOf("application/zip", "*/*")) },
             )
             OmnidroidSettingsMenuLink(
                 title = { Text(stringResource(R.string.settings_save_sync_export)) },
                 subtitle = { Text(stringResource(R.string.settings_save_sync_export_description)) },
-                enabled = !isSyncInProgress,
+                enabled = canStartBackup,
                 onClick = { exportLauncher.launch(SaveBackupManager.suggestedFileName()) },
             )
             OmnidroidSettingsMenuLink(
@@ -252,6 +276,17 @@ fun SaveSyncSettingsScreen(
                 onClick = { showingConflicts = true },
             )
         }
+    }
+
+    val backupMessage = backupStatus?.resultMessage()
+    if (backupMessage != null) {
+        OmnidroidDialog(
+            onDismissRequest = viewModel::dismissBackupResult,
+            text = { Text(backupMessage) },
+            confirmButton = {
+                OmnidroidDialogButton(onClick = viewModel::dismissBackupResult) { Text(stringResource(R.string.ok)) }
+            },
+        )
     }
 
     // Lemuroid 1-Tap Migration Confirmation Dialog
@@ -368,5 +403,30 @@ fun SaveSyncSettingsScreen(
                 OmnidroidDialogButton(onClick = { showingConflicts = false }) { Text(stringResource(R.string.ok)) }
             },
         )
+    }
+}
+
+private fun SaveBackupStatus.Running.runningLabel(): Int =
+    if (action == SaveBackupWork.ACTION_EXPORT) R.string.save_backup_exporting else R.string.save_backup_importing
+
+/** What to tell the player once a backup job ends; null while it runs. */
+@Composable
+private fun SaveBackupStatus.resultMessage(): String? {
+    val exporting = action == SaveBackupWork.ACTION_EXPORT
+    return when (this) {
+        is SaveBackupStatus.Running -> null
+        is SaveBackupStatus.Failed ->
+            stringResource(if (exporting) R.string.save_backup_export_failed else R.string.save_backup_import_failed)
+        is SaveBackupStatus.Finished ->
+            when {
+                fileCount > 0 ->
+                    pluralStringResource(
+                        if (exporting) R.plurals.save_backup_exported else R.plurals.save_backup_imported,
+                        fileCount,
+                        fileCount,
+                    )
+                exporting -> stringResource(R.string.save_backup_export_empty)
+                else -> stringResource(R.string.save_backup_import_empty)
+            }
     }
 }

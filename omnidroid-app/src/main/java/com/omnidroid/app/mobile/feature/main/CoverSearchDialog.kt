@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,15 +54,12 @@ import com.omnidroid.app.shared.covers.ManagedCover
 import com.omnidroid.app.shared.metadata.MetadataRepository
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.metadata.libretrodb.CoverSearchResult
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun CoverSearchDialog(
     game: Game,
-    coverSearcher: CoverSearcher,
     onDismiss: () -> Unit,
     onUpdateCoverOnly: (CoverSearchResult) -> Unit,
     onFixFullMatch: (CoverSearchResult) -> Unit,
@@ -73,7 +69,7 @@ fun CoverSearchDialog(
     var onlineSearch by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf(game.displayName) }
     var results by remember { mutableStateOf<List<CoverSearchResult>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(false) }
     var searchFailed by remember { mutableStateOf(false) }
     var selectedCandidate by remember { mutableStateOf<CoverSearchResult?>(null) }
     val gridState = rememberLazyGridState()
@@ -108,30 +104,6 @@ fun CoverSearchDialog(
             null
         }
 
-    LaunchedEffect(game.id, query) {
-        onlineSearch = false
-        val trimmed = query.trim()
-        if (trimmed.length < 2) {
-            results = emptyList()
-            isLoading = false
-            return@LaunchedEffect
-        }
-        isLoading = true
-        searchFailed = false
-        delay(350)
-        try {
-            results = coverSearcher.search(game.systemId, trimmed)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // Usually no connection; say so instead of "no matching covers".
-            results = emptyList()
-            searchFailed = true
-        } finally {
-            isLoading = false
-        }
-    }
-
     OmnidroidDialog(
         width = DialogWidth.Wide,
         bodyScrollInfo = gridScrollInfo,
@@ -151,7 +123,7 @@ fun CoverSearchDialog(
                 )
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // Online IGDB results are placed at the top of the list when requested.
+                    // Searches run only when asked, never while typing.
                     OmnidroidDialogButton(
                         onClick = {
                             if (!isLoading && query.isNotBlank()) {
@@ -163,7 +135,7 @@ fun CoverSearchDialog(
                                     try {
                                         val online = MetadataRepository.get(context).search(game, searched)
                                         if (query == searched) {
-                                            results = mergeOnlineCoverResults(results, online)
+                                            results = online
                                             if (online.isNotEmpty()) gridState.scrollToItem(0)
                                         }
                                     } catch (
@@ -224,6 +196,8 @@ fun CoverSearchDialog(
                                     stringResource(
                                         if (searchFailed) {
                                             R.string.game_search_cover_failed
+                                        } else if (!onlineSearch) {
+                                            R.string.cover_search_prompt
                                         } else {
                                             R.string.game_search_cover_no_results
                                         },
@@ -375,8 +349,3 @@ private fun CoverCandidateCard(
         }
     }
 }
-
-internal fun mergeOnlineCoverResults(
-    existing: List<CoverSearchResult>,
-    online: List<CoverSearchResult>,
-): List<CoverSearchResult> = (online + existing).distinctBy { it.coverUrl }

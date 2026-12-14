@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.switch_emu
 
 import android.content.Context
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.Surface
 import org.yuzu.yuzu_emu.NativeLibrary
@@ -13,6 +14,7 @@ import org.yuzu.yuzu_emu.utils.NativeConfig
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.library.CoreID
+import com.omnidroid.lib.saves.SwitchSaveStorage
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -22,7 +24,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 object EdenBridge {
 
     private val isInitialized = AtomicBoolean(false)
+
+    @Volatile
     private var emulationThread: Thread? = null
+
     @Volatile
     private var cachedSwitchDir: File? = null
     @Volatile
@@ -124,32 +129,6 @@ object EdenBridge {
         }
     }
 
-    fun areKeysPresent(context: Context): Boolean {
-        val keysDir = getKeysDir(context)
-        val prodKeys = File(keysDir, "prod.keys")
-        if (prodKeys.exists() && prodKeys.length() > 0) {
-            return true
-        }
-        return false
-    }
-
-    fun importProdKeys(context: Context, inputStream: InputStream): Boolean {
-        return try {
-            val prodKeys = File(getKeysDir(context), "prod.keys")
-            FileOutputStream(prodKeys).use { out ->
-                inputStream.copyTo(out)
-            }
-            if (NativeLibrary.isLoaded) {
-                NativeLibrary.reloadKeys()
-            }
-            Timber.i("Successfully imported prod.keys (${prodKeys.length()} bytes)")
-            true
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to import prod.keys")
-            false
-        }
-    }
-
     fun initialize(context: Context, customCoreFile: File? = null) {
         if (isInitialized.compareAndSet(false, true)) {
             FileUtil.init(context)
@@ -209,6 +188,24 @@ object EdenBridge {
 
             NativeLibrary.reloadKeys()
         }
+    }
+
+    fun synchronizeSaves(
+        context: Context,
+        restore: Boolean,
+        canReadNand: () -> Boolean = { true },
+    ) {
+        // The NAND account ID differs between installations. Keep its public path stable.
+        val defaultProfileRoots =
+            try {
+                val legacyRoot = NativeLibrary.getDefaultProfileSaveDataRoot(false).removePrefix("/user/save/")
+                val accountRoot = NativeLibrary.getDefaultProfileSaveDataRoot(true).removePrefix("/user/save/")
+                mapOf(legacyRoot to "0000000000000000/default", accountRoot to "account/default")
+            } catch (failure: UnsatisfiedLinkError) {
+                Timber.w(failure, "Eden does not expose its default save profile")
+                emptyMap()
+            }
+        SwitchSaveStorage.synchronize(context, getNandDir(context), restore, defaultProfileRoots, canReadNand)
     }
 
     fun ensureGpuDriver(context: Context) {
@@ -305,6 +302,7 @@ object EdenBridge {
                 NativeInput.connectControllers(0, true)
                 activePort = NativeInput.ConsoleDevice
             }
+            NativeInput.registerController(EdenRumble)
             Timber.i(
                 "EdenBridge.configureControllers: docked=%b, style=%s, isConnected0=%b, activePort=%d",
                 docked,
@@ -457,6 +455,47 @@ object EdenBridge {
         }
     }
 
+    /** Eden opens plain paths and SAF content URIs, not file:// URIs. */
+    fun launchPath(fileUri: String): String =
+        if (fileUri.startsWith("file://", ignoreCase = true)) {
+            android.net.Uri
+                .parse(fileUri)
+                .path ?: fileUri
+        } else {
+            fileUri
+        }
+
+    /**
+     * Replaces Eden's manual content with [gamePath] and its [addonPaths], so the next [startEmulation]
+     * applies those updates and DLC. Later updates for the same title override earlier ones, so
+     * [addonPaths] should list older versions first.
+     */
+    fun registerContent(
+        gamePath: String,
+        programId: String?,
+        addonPaths: List<String>,
+    ) {
+        if (!NativeLibrary.isLoaded) return
+        try {
+            NativeLibrary.clearFilesystemProvider()
+            (listOf(gamePath) + addonPaths).forEach { path ->
+                runCatching { NativeLibrary.addFileToFilesystemProvider(path) }
+                    .onFailure { Timber.w(it, "Eden could not register Switch content $path") }
+            }
+            if (programId != null) {
+                val patches = runCatching { NativeLibrary.getPatchesForFile(gamePath, programId) }.getOrNull()
+                Timber.i(
+                    "Switch add-ons for %s: %d registered, Eden applies [%s]",
+                    programId,
+                    addonPaths.size,
+                    patches.orEmpty().joinToString { "${it.name} ${it.version}${if (it.enabled) "" else " (off)"}" },
+                )
+            }
+        } catch (e: UnsatisfiedLinkError) {
+            Timber.w(e, "This Eden build cannot register Switch updates and DLC")
+        }
+    }
+
     fun startEmulation(
         gamePath: String,
         surface: Surface,
@@ -527,22 +566,22 @@ object EdenBridge {
     }
 
     fun stop() {
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeLibrary.stopEmulation()
-            } catch (e: Throwable) {
-                Timber.e(e, "Error stopping Eden emulation")
-            }
-            val threadToJoin = emulationThread
-            emulationThread = null
-            Thread({
-                try {
-                    threadToJoin?.join(2000)
-                } catch (e: InterruptedException) {
-                    Timber.w(e, "Interrupted while waiting for Eden emulation thread")
-                }
-            }, "EdenThreadReaper").start()
+        if (isEmulationThreadActive()) {
+            runCatching { NativeLibrary.stopEmulation() }.onFailure { Timber.e(it, "Error stopping Eden emulation") }
         }
+    }
+
+    fun isEmulationThreadActive(): Boolean = emulationThread?.isAlive == true
+
+    fun awaitStop(): Boolean {
+        val thread = emulationThread ?: return true
+        val deadline = SystemClock.elapsedRealtime() + 10_000L
+        while (thread.isAlive && thread === emulationThread && SystemClock.elapsedRealtime() < deadline) {
+            // A request made while Eden is still loading can precede its running flag.
+            stop()
+            thread.join(100L)
+        }
+        return !thread.isAlive
     }
 
     fun onSurfaceChanged(surface: Surface) {

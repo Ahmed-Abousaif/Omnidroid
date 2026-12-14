@@ -19,9 +19,11 @@
 
 package com.omnidroid.ext.feature.core
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreLibraryLocator
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.core.MetadataSliceInstaller
@@ -43,22 +45,30 @@ class CoreUpdaterImpl(
     override suspend fun downloadCores(
         context: Context,
         coreIDs: List<CoreID>,
+        onProgress: (CoreDownloadProgress) -> Unit,
     ) {
         val progress = SyncProgressTracker.session()
         try {
             // Rotation/resume checks must not announce downloads for current cached binaries.
             val missing = coreIDs.distinct().filter { CoreLibraryLocator.findCurrent(context, it) == null }
-            val total = missing.size
-            missing.forEachIndexed { index, coreID ->
-                progress.update(
-                    stepText = "Downloading core: ${coreID.coreDisplayName}",
-                    current = index + 1,
-                    total = total,
-                    isIndeterminate = false,
-                )
-                retrieveFile(context, coreID)
+            val totals = CoreDownloadTotals.of(context, missing)
+            var failure: Exception? = null
+            missing.forEach { coreID ->
+                progress.update(stepText = totals.describe(context, coreID))
+                try {
+                    retrieveFile(context, coreID) {
+                        if (totals.add(it)) progress.update(stepText = totals.describe(context, coreID))
+                        onProgress(it)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.e(error, "Could not install ${coreID.coreDisplayName}")
+                    failure = failure ?: error
+                }
             }
             CoreAssets.install(context, coreIDs, api, directoriesManager)
+            failure?.let { throw it }
             try {
                 sliceInstaller.ensureSlices(context, coreIDs)
             } catch (cancelled: CancellationException) {
@@ -106,9 +116,12 @@ class CoreUpdaterImpl(
     private suspend fun retrieveFile(
         context: Context,
         coreID: CoreID,
+        onProgress: (CoreDownloadProgress) -> Unit,
     ) {
         // Only skip the downloader for APK-bundled cores. Walking filesDir here would
         // permanently pin a stale downloaded .so and never pick up core fixes.
-        CoreLibraryLocator.findBundled(context, coreID) ?: githubCoreDownloader.retrieve(coreID)
+        CoreLibraryLocator.findBundled(context, coreID) ?: githubCoreDownloader.retrieve(coreID) { downloaded, total ->
+                onProgress(CoreDownloadProgress(coreID, downloaded, total))
+            }
     }
 }

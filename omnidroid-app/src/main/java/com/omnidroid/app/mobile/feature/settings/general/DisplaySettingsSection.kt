@@ -3,7 +3,6 @@ package com.omnidroid.app.mobile.feature.settings.general
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +23,6 @@ import com.omnidroid.app.mobile.feature.settings.uiscale.UiScaleHelper
 import com.omnidroid.app.mobile.shared.compose.ui.AccentPreset
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAppDarkTheme
 import com.omnidroid.app.shared.settings.HDModeQuality
-import com.omnidroid.app.shared.settings.rememberHdModeAllowed
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsColorChoice
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsList
@@ -165,13 +163,6 @@ private fun StartupScreenSettings(availableConsoles: List<MetaSystemID>) {
 private fun GameVisualSettings() {
     val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
     val immersiveMode = booleanPreferenceState(R.string.pref_key_enable_immersive_mode, false)
-    val hdModeAllowed = rememberHdModeAllowed()
-
-    LaunchedEffect(hdModeAllowed) {
-        if (!hdModeAllowed && hdMode.value) {
-            hdMode.value = false
-        }
-    }
 
     OmnidroidSettingsGroup(titleRes = R.string.settings_section_game_visuals) {
         OmnidroidSettingsSwitch(
@@ -180,29 +171,12 @@ private fun GameVisualSettings() {
             subtitleRes = R.string.settings_description_immersive_mode,
         )
         OmnidroidSettingsSwitch(
-            enabled = hdModeAllowed,
             state = hdMode,
             titleRes = R.string.settings_title_hd_mode,
-            subtitle = {
-                Text(
-                    text =
-                        stringResource(
-                            if (hdModeAllowed) {
-                                R.string.settings_description_hd_mode
-                            } else {
-                                R.string.settings_description_hd_mode_battery
-                            },
-                        ),
-                )
-            },
-            onCheckedChange = { enabled ->
-                if (!hdModeAllowed && enabled) {
-                    hdMode.value = false
-                }
-            },
+            subtitleRes = R.string.settings_description_hd_mode,
         )
         OmnidroidSettingsSlider(
-            enabled = hdMode.value && hdModeAllowed,
+            enabled = hdMode.value,
             state =
                 intPreferenceState(
                     key = stringResource(id = R.string.pref_key_hd_mode_quality),

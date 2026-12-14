@@ -13,7 +13,11 @@ add_custom_target(omnidroid_ps3_codegen_identity
     COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/android/spu_codegen_identity.py"
         "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}" "${identity_dir}/spu_codegen_identity_android.h"
     BYPRODUCTS "${identity_dir}/spu_codegen_identity_android.h" VERBATIM)
-add_dependencies(omnidroid_ps3_codegen_identity intrinsics_gen)
+foreach(llvm_headers intrinsics_gen vt_gen analysis_gen target_parser_gen omp_gen acc_gen)
+    if(TARGET ${llvm_headers})
+        add_dependencies(omnidroid_ps3_codegen_identity ${llvm_headers})
+    endif()
+endforeach()
 add_dependencies(rpcs3_emu omnidroid_ps3_codegen_identity)
 set_property(SOURCE "${CMAKE_SOURCE_DIR}/rpcs3/Emu/Cell/SPUCommonRecompiler.cpp"
     TARGET_DIRECTORY rpcs3_emu APPEND PROPERTY INCLUDE_DIRECTORIES "${identity_dir}")
@@ -21,15 +25,18 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/pre
     "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/platform"
     COMMAND_ERROR_IS_FATAL ANY)
 
+# The renderer always calls the frame generation adapter. Without ARMSX3_HAS_ZEROFG every
+# entry point does nothing, so the frame generation library itself is not needed.
+set(zerofg "${CMAKE_SOURCE_DIR}/rpcs3/Emu/RSX/VK/ZeroFG")
+target_sources(rpcs3_emu PRIVATE "${zerofg}/VKZeroFG.cpp" "${zerofg}/VKZeroFGLog.cpp")
+set_source_files_properties("${zerofg}/VKZeroFG.cpp" DIRECTORY "${CMAKE_SOURCE_DIR}/rpcs3/Emu"
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
 # The upstream Android application target is not part of this project.
 get_target_property(engine_sources rpcs3_emu SOURCES)
 list(FILTER engine_sources EXCLUDE REGEX "RSX/Overlays/(HomeMenu|BigPicture)/")
 list(FILTER engine_sources EXCLUDE REGEX "RSX/RSXThread.cpp$")
 list(FILTER engine_sources EXCLUDE REGEX "^System.cpp$")
-list(FILTER engine_sources EXCLUDE REGEX "CPU/CPUThread.cpp$")
-list(APPEND engine_sources "${CMAKE_CURRENT_BINARY_DIR}/platform/CPUThread.cpp")
-set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/platform/CPUThread.cpp"
-    TARGET_DIRECTORY rpcs3_emu PROPERTY INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/rpcs3/Emu/CPU")
 list(FILTER engine_sources EXCLUDE REGEX "RSX/(VK/VKPresent|GL/GLPresent).cpp$")
 list(FILTER engine_sources EXCLUDE REGEX "RSX/Core/RSXDisplayEngine.cpp$")
 list(APPEND engine_sources "${CMAKE_CURRENT_BINARY_DIR}/platform/RSXDisplayEngine.cpp")

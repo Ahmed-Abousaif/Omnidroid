@@ -21,9 +21,8 @@ import java.io.File
 @Config(sdk = [28], manifest = Config.NONE)
 class OpenCdiDownloadTest {
     @Test
-    fun openCdiUsesItsPublishedRevisionAndKeepsOtherCoreCaches() =
+    fun openCdiDownloadsOnceAndKeepsOtherCoreCaches() =
         runBlocking {
-            assertTrue(GithubCoreDownloader.versionFor(CoreID.OPENCDI) != GithubCoreDownloader.CORES_VERSION)
             val context: Context = RuntimeEnvironment.getApplication()
             val directories = DirectoriesManager(context)
             val root = directories.getCoresDirectory()
@@ -47,7 +46,7 @@ class OpenCdiDownloadTest {
                         error("Unexpected archive download")
                 }
             try {
-                val downloader = GithubCoreDownloader(directories, api)
+                val downloader = GithubCoreDownloader(directories, api) { null }
                 val downloaded = downloader.retrieve(CoreID.OPENCDI)
                 assertTrue(downloaded.isFile)
                 assertEquals(GithubCoreDownloader.versionFor(CoreID.OPENCDI), downloaded.parentFile!!.name)

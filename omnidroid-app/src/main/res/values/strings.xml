@@ -36,7 +36,6 @@
     <string name="stop">Stop</string>
     <string name="none">None</string>
     <string name="shortcut_not_set">Not set</string>
-    <string name="directory">Directory</string>
     <string name="display_filter">Display filter</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -60,22 +59,21 @@
     <string name="consoles_attention">Needs attention</string>
     <string name="consoles_emulator_ready">Emulator ready</string>
     <string name="consoles_available">No games added</string>
-    <string name="consoles_db_unavailable">No database available</string>
+    <string name="consoles_database_not_needed">Not needed. Game details are read from the games themselves.</string>
     <string name="consoles_emulator_section">Emulator</string>
     <string name="consoles_emulator_unavailable">No emulator available for this system.</string>
     <string name="consoles_install_console">Install</string>
     <string name="library_pick_games_folder">Pick a games folder</string>
     <string name="library_empty_no_folder_title">Choose where your games are</string>
-    <string name="library_empty_no_folder_body">Pick the folder that holds your ROMs. Subfolders are scanned too.</string>
+    <string name="library_empty_no_folder_body">Pick the folder that holds your games. Subfolders are scanned too, and you can add more folders later.</string>
     <string name="library_empty_no_games_title">No games found</string>
     <string name="library_empty_no_console_games_title">No %1$s games found</string>
-    <string name="library_empty_no_games_body">Make sure your games are in the chosen folder. Compressed or unrecognized files may need to be unzipped or sorted into one subfolder per console.</string>
+    <string name="library_empty_no_games_body">Make sure your games are in the chosen folder. If some are still missing, put them in one subfolder per console. ZIP, 7z, and RAR files work without unpacking.</string>
     <string name="library_empty_no_favorites_title">No favorites yet</string>
     <string name="library_empty_no_favorites_body">Long-press a game, or use its heart button, to add it here.</string>
     <string name="library_empty_no_results_title">Nothing matches “%1$s”</string>
     <string name="library_empty_no_results_body">Search only looks in the console or list you have selected.</string>
     <string name="library_empty_rescan">Rescan</string>
-    <string name="library_empty_change_folder">Change folder</string>
     <string name="library_empty_folder_help">How to organize games</string>
     <string name="library_empty_clear_search">Clear search</string>
     <string name="consoles_emulator_auto">Add games from the library to set this up automatically.</string>
@@ -137,6 +135,12 @@
     <string name="game_sessions">Sessions</string>
     <string name="game_achievements">Achievements</string>
     <string name="game_info">Info</string>
+    <string name="game_switch_addons">DLC &amp; Updates</string>
+    <string name="switch_addon_update">Update</string>
+    <string name="switch_addon_dlc">DLC</string>
+    <string name="switch_addons_hint">Enabled updates and DLC are applied when the game starts. With several updates enabled, the newest one is used.</string>
+    <string name="switch_addons_empty">No updates or DLC for this game were found in your library folders.</string>
+    <string name="switch_addons_title_unknown">This game file doesn\'t name its title ID. Start the game once, then its updates and DLC will show here.</string>
     <string name="game_retro_achievements_wip">RetroAchievements are WIP</string>
     <string name="game_never_played">Never</string>
     <string name="game_play_time_hours">%1$d h %2$d min</string>
@@ -216,6 +220,7 @@
     <string name="app_update_action_skip">Skip this version</string>
     <string name="app_update_action_restart">Restart to finish update</string>
     <string name="app_update_downloading">Downloading update…</string>
+    <string name="app_update_installing">Installing update…</string>
     <string name="app_update_ready_title">Update downloaded. Restart to finish.</string>
     <string name="app_update_error_title">Update check failed</string>
     <string name="app_update_error_generic">Could not check for updates. Try again later.</string>
@@ -229,7 +234,7 @@
     <string name="settings_title_enable_autosave">Autosave state</string>
     <string name="settings_description_enable_autosave">Save state when exiting or backgrounding a game, and resume it on launch</string>
     <string name="settings_title_confirm_game_menu_actions">Confirm before losing progress</string>
-    <string name="settings_description_confirm_game_menu_actions">Ask before restarting, loading a state or overwriting a save from the in-game menu</string>
+    <string name="settings_description_confirm_game_menu_actions">Ask before restarting, loading a state, overwriting a save, or quitting a game that can’t resume where you left off</string>
     <string name="settings_title_custom_save_directory">Custom save directory</string>
     <string name="settings_description_custom_save_directory">Store in-game saves in any local or network folder</string>
     <string name="settings_save_directory_default">Default (app storage)</string>
@@ -251,7 +256,6 @@
 
     <string name="settings_title_hd_mode">HD mode</string>
     <string name="settings_description_hd_mode">Apply post-processing upscaling filter</string>
-    <string name="settings_description_hd_mode_battery">HD mode is unavailable below 15% battery</string>
     <string name="settings_description_hd_quality">Adjust the quality of HD mode</string>
     <string name="settings_hd_quality_low">Low</string>
     <string name="settings_hd_quality_medium">Medium</string>
@@ -299,6 +303,10 @@
     <string name="settings_gamepad_reset_device_message">\"%1$s\" goes back to its default buttons and shortcuts.</string>
     <string name="settings_gamepad_none_title">No controller connected</string>
     <string name="settings_gamepad_none_description">Connect a controller to set its buttons and shortcuts</string>
+    <string name="settings_gamepad_title_match_labels">Match button labels</string>
+    <string name="settings_gamepad_description_match_labels">On Nintendo systems, the button printed A presses A. Off: buttons follow their position, as on a Nintendo controller</string>
+    <string name="game_menu_match_button_labels">Match controller button labels</string>
+    <string name="game_menu_match_button_labels_device">Match button labels: %1$s</string>
 
     <string name="settings_title_open_cores_selection">Change Cores</string>
     <string name="settings_description_open_cores_selection">Select which core is associated to a system</string>
@@ -328,7 +336,11 @@
     <string name="settings_switch_keys_missing">Missing prod.keys - Tap to select file</string>
     <string name="settings_switch_keys_import_success">prod.keys imported successfully</string>
     <string name="settings_switch_keys_import_failed">Failed to import prod.keys</string>
+    <string name="settings_switch_keys_invalid">This isn’t a prod.keys file. Choose the prod.keys file dumped from your Switch.</string>
+    <string name="settings_switch_keys_title_keys">This is a title.keys file. Choose prod.keys instead.</string>
     <string name="switch_keys_import_action">Import prod.keys</string>
+    <string name="ps3_firmware_import_action">Choose firmware (.PUP)</string>
+    <string name="requirement_import_action">Choose file</string>
     <string name="settings_switch_firmware_import_success">Switch firmware installed successfully</string>
     <string name="settings_switch_firmware_import_failed">Failed to install firmware. Make sure the archive contains .nca files</string>
 
@@ -342,11 +354,10 @@
 
 
     <string name="settings_title_device_profile">Device profile</string>
-    <string name="settings_description_device_profile">CPU, GPU, and performance benchmarks</string>
+    <string name="settings_description_device_profile">Processor, graphics, and memory details</string>
     <string name="settings_device_profile_loading">Collecting device information…</string>
     <string name="settings_device_profile_category_cpu">CPU</string>
     <string name="settings_device_profile_category_gpu">GPU</string>
-    <string name="settings_device_profile_category_benchmark">Benchmarks</string>
     <string name="settings_device_profile_cpu_name">Processor</string>
     <string name="settings_device_profile_cpu_hardware">CPU hardware</string>
     <string name="settings_device_profile_cpu_cores">Cores</string>
@@ -361,20 +372,7 @@
     <string name="settings_device_profile_supported">Supported</string>
     <string name="settings_device_profile_not_supported">Not supported</string>
     <string name="settings_device_profile_vulkan_compute_level">Vulkan compute level</string>
-    <string name="settings_device_profile_quick_benchmark">Quick baseline</string>
-    <string name="settings_device_profile_extended_benchmark">30-second benchmark</string>
-    <string name="settings_device_profile_benchmark_not_run">Not run yet</string>
-    <string name="settings_device_profile_score_unit">ops/s</string>
-    <string name="settings_device_profile_run_extended">Run 30-second benchmark</string>
-    <string name="settings_device_profile_run_extended_description">Measures CPU throughput to help tune emulator performance</string>
-    <string name="settings_device_profile_benchmark_running_title">Running benchmark</string>
-    <string name="settings_device_profile_benchmark_running_message">Please keep the app open. This takes about 30 seconds.</string>
-    <string name="settings_device_profile_benchmark_progress">%1$d%%</string>
 
-    <string name="device_profile_welcome_title">Welcome to Omnidroid</string>
-    <string name="device_profile_welcome_message">A quick 30-second check helps us tune games for your device. You can always run it later in Settings.</string>
-    <string name="device_profile_welcome_agree">Sounds good</string>
-    <string name="device_profile_welcome_decline">Not now</string>
 
     <string name="settings_title_low_latency_audio">Prefer low-latency audio</string>
     <string name="settings_description_low_latency_audio">Reduce audio latency on supported devices. Might increase audio glitches.</string>
@@ -438,9 +436,24 @@
     <string name="settings_save_sync_conflict_use_cloud">Use cloud</string>
     <string name="settings_save_sync_conflict_keep_both">Keep both</string>
     <string name="settings_save_sync_export">Export backup</string>
-    <string name="settings_save_sync_export_description">Save a zip of local saves and states</string>
+    <string name="settings_save_sync_export_description">Save a zip with your saves, favorites, names, covers, play time, and settings. Logins are left out.</string>
     <string name="settings_save_sync_import">Import backup</string>
     <string name="settings_save_sync_import_description">Merge a Omnidroid backup zip into this device</string>
+    <string name="settings_save_sync_nothing_selected">Nothing is selected to sync. Turn on Sync in-game saves first.</string>
+    <string name="save_backup_exporting">Saving backup…</string>
+    <string name="save_backup_importing">Importing saves…</string>
+    <plurals name="save_backup_exported">
+        <item quantity="one">Backup saved. It contains %1$d file.</item>
+        <item quantity="other">Backup saved. It contains %1$d files.</item>
+    </plurals>
+    <plurals name="save_backup_imported">
+        <item quantity="one">Imported %1$d file.</item>
+        <item quantity="other">Imported %1$d files.</item>
+    </plurals>
+    <string name="save_backup_export_empty">There are no saves to back up yet, so the backup is empty.</string>
+    <string name="save_backup_import_empty">No saves were found there. Choose a backup .zip or a folder that contains your saves.</string>
+    <string name="save_backup_export_failed">The backup could not be saved. Check that there is enough free space and that your save folder is available, then try again.</string>
+    <string name="save_backup_import_failed">The saves could not be imported. Check that the file or folder is still available, then try again.</string>
     <string name="settings_save_sync_import_folder">Import from folder</string>
     <string name="settings_save_sync_import_folder_description">Import saves and states from an uncompressed folder (SD card, USB, or Downloads). Battery saves as .sav (PizzaBoy, My Boy!, etc.) are converted to .srm automatically</string>
     <string name="settings_save_sync_migrate_lemuroid">Migrate from Lemuroid</string>
@@ -491,7 +504,7 @@
     <string name="game_context_menu_search_cover">Fix match / Search box art</string>
     <string name="game_card_options_label">Game options</string>
     <string name="game_search_cover_title">Fix Match / Search Box Art</string>
-    <string name="game_search_cover_hint">Search Libretro database...</string>
+    <string name="game_search_cover_hint">Game title</string>
     <string name="game_search_cover_no_results">No matching covers found</string>
     <string name="game_search_cover_failed">Couldn\'t search for covers. Check your connection and try again.</string>
     <string name="game_match_dialog_title">Apply Game Match</string>
@@ -519,6 +532,7 @@
     <string name="game_menu_overwrite">Overwrite</string>
     <string name="game_menu_confirm_progress_loss">Progress since your last save will be lost.</string>
     <string name="game_menu_restart_confirm_title">Restart game?</string>
+    <string name="game_menu_quit_confirm_title">Quit game?</string>
     <string name="game_menu_load_confirm_title">Load %1$s?</string>
     <string name="game_menu_save_overwrite_title">Overwrite %1$s?</string>
     <string name="game_menu_save_overwrite_message">The save from %1$s will be replaced.</string>
@@ -527,17 +541,23 @@
     <string name="game_menu_change_disk_button">Change Disk</string>
     <string name="game_menu_edit_touch_controls">Edit Controls</string>
     <string name="game_menu_mute_audio">Mute</string>
-    <string name="game_menu_fast_forward">Fast-Forward</string>
+    <string name="game_menu_game_speed">Game Speed</string>
     <string name="game_menu_fast_forward_note">Some speeds may be limited depending on the core.</string>
     <string name="game_menu_change_disk_disk">Disk %1$s</string>
     <string name="game_menu_tilt_sensor">Tilt Sensor</string>
 
     <string name="game_loading_preparing_game">Preparing game…</string>
+    <string name="game_loading_preparing_game_percent">Preparing game… %1$d%%</string>
+    <string name="game_loading_download_core_size">Downloading %1$s… %2$s</string>
+    <string name="game_loading_download_core_progress">Downloading %1$s… %2$s of %3$s</string>
     <string name="game_loading_console">%1$s Loading…</string>
 
+    <string name="game_toast_hold_menu">Hold the ☰ button to open the game menu</string>
+    <string name="game_toast_keep_holding_menu">Keep holding to open the game menu</string>
     <string name="game_toast_settings_button_using_gamepad">Gamepad detected. Access settings menu with %1$s.</string>
     <string name="game_toast_renderer_change_deferred">Graphics backend changes apply the next time you start this game.</string>
     <string name="game_toast_load_state_failed">Cannot load this state</string>
+    <string name="game_toast_states_unsupported">This console does not support save states</string>
     <string name="game_toast_quick_save_loaded">Quick loaded</string>
     <string name="game_toast_quick_save_saved">Quick saved</string>
 
@@ -565,22 +585,18 @@
     <string name="game_running_notification_action_quit">Save &amp; Quit</string>
     <string name="game_running_notification_expanded_text">Active session in progress. Tap to return to your game or use the quick controls below.</string>
 
-    <string name="game_loader_error_gl_incompatible">This Core requires an OpenGL ES version which is not supported by your device.</string>
-    <string name="game_loader_error_load_game">Something bad happened while loading your game. Make sure the ROM is supported by Omnidroid and rescan your games.</string>
-    <string name="game_loader_error_save">Something bad happened with your save file. If the issue persists, try disabling auto-save.</string>
-    <string name="game_loader_error_unsupported_architecture">This Core is not supported by your device.</string>
+    <string name="game_loader_error_gl_incompatible">This emulator needs a newer version of OpenGL ES than your device has.</string>
+    <string name="game_loader_error_load_game">The emulator couldn’t open this game. The file may be damaged, or in a format this console doesn’t support.</string>
+    <string name="game_loader_error_not_enough_space">There isn’t enough free space to start this game. Free up about %1$s and try again.</string>
+    <string name="game_loader_error_save">Your save couldn’t be loaded. Start without the autosave to keep playing.</string>
+    <string name="game_loader_error_unsupported_architecture">This emulator doesn’t support your device’s processor.</string>
 
-    <string name="game_loader_error_generic">Something bad happened. Try the following:\n
-        \n\u2022 Disable auto-save and re-run the game
-        \n\u2022 Go into Android settings and clear the app cache
-        \n\u2022 Go into Omnidroid settings and perform a Factory Reset
-        \n\nIf none of the above works, it might be possible that this Game/Core is not supported by this device.
-    </string>
+    <string name="game_loader_error_generic">Something went wrong while starting this game. Try again, and if it keeps happening, check that the file isn’t damaged.</string>
 
-    <string name="game_loader_error_missing_bios">It looks like you\'re missing the required BIOS, put them in your ROMs directory and rescan. Required files: %1$s</string>
+    <string name="game_loader_error_missing_bios">%1$s needs a BIOS file copied from a real console. Add %2$s, or a ZIP that contains it.</string>
 
 
-    <string name="dialog_saf_not_found">This device does not support the StorageAccessFramework file picker. Please manually copy uncompressed ROM files into %1$s and hit Rescan.</string>
+    <string name="dialog_saf_not_found">This device has no file picker. Copy your games into %1$s, then choose Rescan.</string>
 
 
     <string name="tv_folder_picker_title">Select ROMs Directory</string>
@@ -606,23 +622,15 @@
 
 
     <string name="game_interactory_busy">Wait for the pending operations to complete</string>
-    <string name="game_interactor_notification_permission_required">Please enable notifications to continue</string>
 
     <string name="game_process_another_game_running">Please close the current game before starting another</string>
 
     <string name="omnidroid_help_content"><![CDATA[
-        <b>&#8226;How do I use Omnidroid?</b><br/>
-        Copy all your ROMs files into a directory on your device and select it within Omnidroid. This directory is allowed to have subdirectories. After the scan completes you should see your games.<br/><br/>
-        <b>&#8226;Why aren\'t my games detected?</b><br/>
-        If your games are compressed, try uncompressing them. If this doesn\'t work try putting ROMs into separate directories, one for each system with the following names: $SYSTEMS.
+        <b>&#8226;How do I add games?</b><br/>
+        Put your games in a folder on your device, then choose that folder in Omnidroid. Subfolders are fine, and ZIP, 7z, and RAR files work without unpacking. Your games appear when the scan finishes.<br/><br/>
+        <b>&#8226;Why are some games missing?</b><br/>
+        Some file types are used by more than one console. Put those games in a subfolder named after their console, then rescan: $SYSTEMS.
     ]]></string>
-
-    <string name="omnidroid_crash_disclamer">It looks like the Libretro core has experienced an unexpected issue. If it\'s persistent please try the following:\n
-        \n\u2022 Disable auto-save and re-run the game
-        \n\u2022 Go into Android settings and clear the app cache
-        \n\u2022 Go into Omnidroid settings and perform a Factory Reset
-        \n\n If none of the above works, it might be possible that this Game/Core is not supported by this device.
-    </string>
 
     <string name="error_message_incompatible_state">This save state is not compatible with the current core version. Please load the latest in-game save or use a previous Omnidroid version.</string>
 
@@ -666,9 +674,8 @@
 
     <string name="game_menu_appearance">Appearance</string>
     <string name="dialog_more_below">More below</string>
-    <string name="pref_key_artwork_wifi_only" translatable="false">artwork_background_wifi_only</string>
-    <string name="settings_title_artwork_wifi_only">Background artwork on unmetered networks</string>
-    <string name="settings_description_artwork_wifi_only">Download missing artwork in the background only on Wi-Fi or another unmetered connection.</string>
+    <string name="settings_title_background_wifi_only">Download on Wi-Fi only</string>
+    <string name="settings_description_background_wifi_only">Wait for Wi-Fi or another unmetered connection before downloading artwork and emulators, including one a game needs to start.</string>
     <string name="game_search_online_covers">Search online covers</string>
     <string name="metadata_attribution">Additional game information and artwork provided by IGDB.com.</string>
     <string name="settings_title_metadata_sources">Game information sources</string>
@@ -769,4 +776,79 @@
     <string name="ra_unlocked_label">Unlocked</string>
     <string name="ra_locked_label">Locked</string>
     <string name="ra_rarity_label">Rarity: %1$.1f%%</string>
+    
+    <string name="game_failure_title_start">%1$s didn’t start</string>
+    <string name="game_failure_title_stopped">%1$s stopped</string>
+    <string name="game_failure_title_unknown">The game stopped</string>
+    <string name="game_failure_crashed">The emulator closed unexpectedly, so progress since your last save may be lost.</string>
+    <string name="game_failure_frozen">The emulator stopped responding and was closed.</string>
+    <string name="game_failure_out_of_memory">Your device ran out of memory. Close other apps, then try again.</string>
+    <string name="game_failure_retry">Try again</string>
+    <string name="game_failure_retry_without_autosave">Start without autosave</string>
+    <string name="game_failure_back_to_library">Back to library</string>
+    
+    <string name="unrecognized_files_help">Choose a file to tell Omnidroid which console it belongs to.</string>
+    <string name="unrecognized_files_choose_console">Which console is this for?</string>
+    <string name="unrecognized_files_added">Added to %1$s</string>
+    <string name="unrecognized_files_add_failed">This file doesn’t contain a game for that console</string>
+    <string name="game_failure_autosave_hint">If it happens again, start without the autosave.</string>
+    <string name="game_failure_native_exit">The emulator stopped with error %1$d.</string>
+    <string name="bios_import">Add BIOS files</string>
+    <string name="bios_import_description">Choose one or more BIOS files, or a ZIP that contains them</string>
+    <string name="bios_import_success">Added %1$s</string>
+    <string name="bios_import_unknown">Omnidroid doesn’t recognize this file as a BIOS</string>
+    <string name="file_picker_missing">This device has no file picker. Put the file in your games folder, then rescan.</string>
+    <string name="game_vulkan_fallback">Vulkan didn’t start, so %1$s games now use OpenGL</string>
+    <string name="game_loader_error_vulkan">This emulator needs Vulkan, which didn’t start on this device. A system update may include a newer graphics driver.</string>
+    <string name="game_microphone_title">Use the microphone?</string>
+    <string name="game_microphone_message">Some Nintendo DS games ask you to speak or blow into the microphone. Only the game hears it, and you can change this later in Android settings.</string>
+    <string name="game_microphone_allow">Continue</string>
+    <string name="game_microphone_decline">Not now</string>
+    <string name="settings_games_folder_add">Add a games folder</string>
+    <string name="settings_games_folder_add_hint">You can use several, such as one on an SD card</string>
+    <string name="settings_games_folder_remove_hint">Tap to remove</string>
+    <string name="settings_games_folder_remove">Remove</string>
+    <string name="settings_games_folder_remove_title">Stop using this folder?</string>
+    <string name="settings_games_folder_remove_message">Omnidroid will no longer look for games in %1$s. Nothing is deleted from your device. Its games stay grayed out in the library, with their play time and favorites, until you choose Clear missing games.</string>
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_external">SD card</string>
+    <string name="save_folder_offer_title">Keep your saves safe?</string>
+    <string name="save_folder_offer_message">If you uninstall Omnidroid, Android deletes your saves with it. Choose a folder to keep them in, for example a new one next to your games. You can change this later under Settings &gt; Saves.</string>
+    <string name="save_folder_offer_choose">Choose a folder</string>
+    <string name="save_folder_offer_skip">Not now</string>
+    <string name="library_sort_most_played">Most played</string>
+    <string name="library_sort_recently_added">Recently added</string>
+    <string name="game_hide">Hide from library</string>
+    <string name="game_hidden">Hidden. You can bring it back under Settings &gt; Library &gt; Hidden games.</string>
+    <string name="settings_hidden_games">Hidden games</string>
+    <string name="settings_hidden_games_none">None. Open a game’s menu to hide it from the library.</string>
+    <string name="settings_hidden_games_description">Choose games to bring back</string>
+    <string name="settings_hidden_games_show">Tap to show it again</string>
+    <string name="game_menu_delete_state">Delete a save</string>
+    <string name="game_menu_delete_state_description">Choose the save to delete, or tap here to cancel</string>
+    <string name="game_menu_delete_state_title">Delete %1$s?</string>
+    <string name="game_menu_delete_state_message">The save from %1$s can’t be recovered.</string>
+    <string name="game_menu_delete">Delete</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_settings_description">Tell the developer what went wrong</string>
+    <string name="report_note_label">What happened?</string>
+    <string name="report_what_is_sent">Your device model, Android and app version, the game, and the app’s recent log are sent with it. Saves, files, and accounts are not. Reports are private and deleted after 90 days.</string>
+    <string name="report_show_details">Show exactly what is sent</string>
+    <string name="report_hide_details">Hide details</string>
+    <string name="report_send">Send</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_failed">The report could not be sent. Check your connection and try again.</string>
+    <string name="report_sent_title">Thank you</string>
+    <string name="report_sent_message">Your report was sent. If you ask about it on Discord, mention the code %1$s.</string>
+    <string name="game_menu_screenshot">Take a screenshot</string>
+    <string name="game_screenshot_saved">Saved in Pictures/Omnidroid</string>
+    <string name="game_screenshot_failed">The screenshot could not be saved</string>
+    <string name="game_add_shortcut">Add to home screen</string>
+    <string name="game_shortcut_failed">Your home screen doesn’t accept shortcuts</string>
+    <string name="game_shortcut_missing">This game is no longer in your library. Scan your games folder again, then add a new shortcut.</string>
+    <string name="settings_gamepad_player_one">Player 1</string>
+    <string name="consoles_download_size">%1$s download</string>
+    <string name="core_download_notification_title">Downloading emulators</string>
+    <string name="game_loader_error_wifi_only_size">This game needs its emulator, a %1$s download, and downloads are set to Wi-Fi only. Connect to Wi-Fi and try again, or turn off Download on Wi-Fi only under Settings &gt; Library.</string>
+    <string name="game_loader_error_wifi_only">This game needs its emulator, and downloads are set to Wi-Fi only. Connect to Wi-Fi and try again, or turn off Download on Wi-Fi only under Settings &gt; Library.</string>
 </resources>

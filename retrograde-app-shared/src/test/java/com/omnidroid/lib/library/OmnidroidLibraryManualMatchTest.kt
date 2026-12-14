@@ -1,5 +1,6 @@
 package com.omnidroid.lib.library
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.net.Uri
 import androidx.room.Room
@@ -61,6 +62,48 @@ class OmnidroidLibraryManualMatchTest {
     }
 
     @Test
+    fun incrementalScanKeepsCdiFirmwareFromSkippedFolders() =
+        runBlocking {
+            val names = listOf("cdi220b.rom", "cdi200.rom", "vmpega.rom")
+            val files =
+                names.map { name ->
+                    storageFile().copy(name = name, uri = Uri.parse("content://storage/cdi/$name"))
+                }
+            val bios = BiosManager(DirectoriesManager(context))
+            val systemDirectory = DirectoriesManager(context).getSystemDirectory()
+            val imports = names.map { systemDirectory.resolve(it) }
+            val firmware = "test firmware".toByteArray()
+
+            suspend fun detected() =
+                bios
+                    .getBiosInfoAsync()
+                    .detected
+                    .map { it.libretroFileName }
+                    .intersect(names.toSet())
+
+            scan(files, forceDeep = true, sourceContents = firmware)
+            assertEquals(names.toSet(), detected())
+            imports.forEach { assertTrue(it.setLastModified(1_000L)) }
+
+            scan(emptyList(), skippedDocumentIds = setOf("primary:Games/cdi"))
+            assertEquals(names.toSet(), detected())
+
+            scan(emptyList(), forceDeep = true, listingHadErrors = true)
+            assertEquals(names.toSet(), detected())
+
+            scan(files, forceDeep = true)
+            assertEquals(names.toSet(), detected())
+
+            assertTrue(imports.first().delete())
+            scan(files, forceDeep = true, sourceContents = firmware)
+            assertEquals(names.toSet(), detected())
+
+            imports.forEach { assertTrue(it.setLastModified(1_000L)) }
+            scan(emptyList(), forceDeep = true)
+            assertTrue(detected().isEmpty())
+        }
+
+    @Test
     fun manualMatchIsNotOverriddenWhenSliceStampChanges() =
         runBlocking {
             // Given existing games: one manually matched and one automatically matched
@@ -107,7 +150,6 @@ class OmnidroidLibraryManualMatchTest {
                     system = "dos",
                     romName = null,
                     developer = "Newly Detected Dev",
-                    thumbnail = "https://example.com/new_cover.png",
                 )
 
             val files =
@@ -154,9 +196,10 @@ class OmnidroidLibraryManualMatchTest {
             assertEquals("https://example.com/custom_cover.png", updatedManual.coverFrontUrl)
             assertTrue(updatedManual.isManualMatch)
 
-            // Auto match should be updated by the new database
+            // Auto match takes the new title; scans no longer supply online covers, so the
+            // existing artwork stays until enrichment replaces it.
             assertEquals("Newly Detected Title", updatedAuto.title)
-            assertEquals("https://example.com/new_cover.png", updatedAuto.coverFrontUrl)
+            assertEquals("https://example.com/old_cover.png", updatedAuto.coverFrontUrl)
             assertFalse(updatedAuto.isManualMatch)
         }
 
@@ -224,6 +267,94 @@ class OmnidroidLibraryManualMatchTest {
         }
 
     @Test
+    fun discsOfAGameAreJoinedAndStoredOnce() =
+        runBlocking {
+            val discs =
+                listOf(1, 2).map {
+                    storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+                }
+            val games =
+                discs.mapIndexed { index, disc ->
+                    manualGame().copy(
+                        id = index + 1,
+                        fileName = disc.name,
+                        fileUri = disc.uri.toString(),
+                        systemId = SystemID.PSX.dbname,
+                        isManualMatch = false,
+                    )
+                }
+            database.gameDao().insert(games)
+
+            repeat(3) { scan(discs, forceDeep = true) }
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertEquals(listOf("Game (Disc 2).iso"), database.dataFileDao().selectDataFilesForGame(game.id).map { it.fileName })
+        }
+
+    @Test
+    fun laterDiscsThatWerePlayedStayInTheLibrary() =
+        runBlocking {
+            val discs =
+                listOf(1, 2).map {
+                    storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+                }
+            database.gameDao().insert(
+                discs.mapIndexed { index, disc ->
+                    manualGame().copy(
+                        id = index + 1,
+                        fileName = disc.name,
+                        fileUri = disc.uri.toString(),
+                        systemId = SystemID.PSX.dbname,
+                        lastPlayedAt = 5L,
+                    )
+                },
+            )
+            scan(discs, forceDeep = true)
+            assertEquals(2, database.gameDao().selectAll().size)
+        }
+
+    @Test
+    fun unrecognizedFileStaysOnTheConsoleTheUserChose() =
+        runBlocking {
+            val disc = storageFile().copy(name = "Disc.iso", uri = Uri.parse("content://storage/Disc.iso"))
+            val contents = ByteArray(1000)
+            scan(listOf(disc), sourceContents = contents)
+            val file = database.unrecognizedFileDao().observeAll().first().single()
+
+            assertTrue(library(listOf(disc), sourceContents = contents).assignSystem(file, SystemID.PSP))
+            assertTrue(database.unrecognizedFileDao().observeAll().first().isEmpty())
+
+            scan(listOf(disc), forceDeep = true, sourceContents = contents)
+            val game = database.gameDao().selectAll().single()
+            assertEquals(SystemID.PSP.dbname, game.systemId)
+            assertEquals("Disc.iso", game.fileName)
+            assertTrue(database.unrecognizedFileDao().observeAll().first().isEmpty())
+        }
+
+    @Test
+    fun unrecognizedFileCannotJoinAConsoleThatDoesNotOpenIt() =
+        runBlocking {
+            val disc = storageFile().copy(name = "Disc.iso", uri = Uri.parse("content://storage/Disc.iso"))
+            scan(listOf(disc), sourceContents = ByteArray(1000))
+            val file = database.unrecognizedFileDao().observeAll().first().single()
+
+            assertFalse(library(listOf(disc), sourceContents = ByteArray(1000)).assignSystem(file, SystemID.GBA))
+            assertEquals(1, database.unrecognizedFileDao().observeAll().first().size)
+        }
+
+    @Test
+    fun quickScanKeepsUnrecognizedFilesFromSkippedFolders() =
+        runBlocking {
+            val disc = storageFile().copy(name = "Disc.iso", uri = Uri.parse("content://storage/Disc.iso"))
+            scan(listOf(disc), sourceContents = ByteArray(1000))
+            scan(emptyList(), skippedDocumentIds = setOf("storage"))
+            assertEquals(1, database.unrecognizedFileDao().observeAll().first().size)
+            scan(emptyList(), forceDeep = true)
+            assertTrue(database.unrecognizedFileDao().observeAll().first().isEmpty())
+        }
+
+    @Test
     fun staleScanTouchPreservesLatestUserFields() {
         val snapshot = manualGame().copy(isManualMatch = false)
         database.gameDao().insert(listOf(snapshot))
@@ -261,7 +392,7 @@ class OmnidroidLibraryManualMatchTest {
                                 ),
                                 "",
                             ).replace(
-                                Regex(",\\s*`isManualMatch`\\s+INTEGER\\s+NOT NULL(?:\\s+DEFAULT\\s+(?:\\(0\\)|0))?"),
+                                Regex(",\\s*`(?:isManualMatch|isHidden)`\\s+INTEGER\\s+NOT NULL(?:\\s+DEFAULT\\s+(?:\\(0\\)|0))?"),
                                 "",
                             )
                 }
@@ -299,8 +430,14 @@ class OmnidroidLibraryManualMatchTest {
         val upgraded =
             Room
                 .databaseBuilder(context, RetrogradeDatabase::class.java, name)
-                .addMigrations(Migrations.VERSION_17_18, Migrations.VERSION_18_19, Migrations.VERSION_19_20)
-                .allowMainThreadQueries()
+                .addMigrations(
+                    Migrations.VERSION_17_18,
+                    Migrations.VERSION_18_19,
+                    Migrations.VERSION_19_20,
+                    Migrations.VERSION_20_21,
+                    Migrations.VERSION_21_22,
+                    Migrations.VERSION_22_23,
+                ).allowMainThreadQueries()
                 .build()
         try {
             val legacy = upgraded.gameDao().selectByIdBlocking(1)!!
@@ -343,9 +480,22 @@ class OmnidroidLibraryManualMatchTest {
     private suspend fun scan(
         files: List<BaseStorageFile>,
         forceDeep: Boolean = false,
+        skippedDocumentIds: Set<String> = emptySet(),
+        sourceContents: ByteArray? = null,
+        listingHadErrors: Boolean = false,
         onDescribe: () -> Unit = {},
     ) {
-        val provider = FakeStorageProvider(files)
+        library(files, skippedDocumentIds, sourceContents, listingHadErrors, onDescribe).indexLibrary(forceDeep)
+    }
+
+    private fun library(
+        files: List<BaseStorageFile>,
+        skippedDocumentIds: Set<String> = emptySet(),
+        sourceContents: ByteArray? = null,
+        listingHadErrors: Boolean = false,
+        onDescribe: () -> Unit = {},
+    ): OmnidroidLibrary {
+        val provider = FakeStorageProvider(files, skippedDocumentIds, sourceContents, listingHadErrors)
         val registry = StorageProviderRegistry(context, setOf(provider))
         val directories = DirectoriesManager(context)
         val metadata =
@@ -356,16 +506,17 @@ class OmnidroidLibraryManualMatchTest {
                     system = "dos",
                     romName = null,
                     developer = "Auto developer",
-                    thumbnail = "https://example.com/auto.png",
                 ),
                 onDescribe,
             )
-        OmnidroidLibrary(database, { registry }, { metadata }, BiosManager(directories), sliceStamps, directories)
-            .indexLibrary(forceDeep)
+        return OmnidroidLibrary(database, { registry }, { metadata }, BiosManager(directories), sliceStamps, directories)
     }
 
     private class FakeStorageProvider(
         private val files: List<BaseStorageFile>,
+        private val skippedDocumentIds: Set<String> = emptySet(),
+        private val sourceContents: ByteArray? = null,
+        private val listingHadErrors: Boolean = false,
     ) : StorageProvider {
         override val id = "fake"
         override val name = "Fake"
@@ -375,7 +526,11 @@ class OmnidroidLibraryManualMatchTest {
 
         override fun listBaseStorageFiles(options: StorageListOptions): Flow<List<BaseStorageFile>> = flowOf(files)
 
-        override fun getInputStream(uri: Uri): InputStream? = null
+        override fun lastSkippedDocumentIds(): Set<String> = skippedDocumentIds
+
+        override fun lastListingHadErrors(): Boolean = listingHadErrors
+
+        override fun getInputStream(uri: Uri): InputStream? = sourceContents?.inputStream()
 
         override fun openRandomAccess(uri: Uri): com.omnidroid.lib.library.scan.RandomAccessBytes? = null
 

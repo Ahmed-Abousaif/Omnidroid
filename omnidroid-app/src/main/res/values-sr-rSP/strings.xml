@@ -9,7 +9,6 @@
     <string name="rescan">Поново скенирај</string>
     <string name="stop">Заустави</string>
     <string name="none">Ништа</string>
-    <string name="directory">Директоријум</string>
     <string name="display_filter">Филтер приказа</string>
     <string name="roms">ROM-ови</string>
     <string name="ok">У реду</string>
@@ -76,7 +75,6 @@
     <string name="game_menu_change_disk_button">Промените диск</string>
     <string name="game_menu_edit_touch_controls">Измените контроле</string>
     <string name="game_menu_mute_audio">Нечујно</string>
-    <string name="game_menu_fast_forward">Убрзано</string>
     <string name="game_menu_change_disk_disk">Диск %1$s</string>
     <string name="game_menu_tilt_sensor">Сензор нагиба</string>
     <string name="game_loading_preparing_game">Припрема игре…</string>
@@ -95,18 +93,6 @@
     <string name="save_sync_notification_message">Ово може потрајати до неколико минута</string>
     <string name="game_running_notification_title_alternative">Игра је у току</string>
     <string name="game_running_notification_message">Обавезно сачувајте свој напредак</string>
-    <string name="game_loader_error_gl_incompatible">Ово језгро захтева OpenGL ES верзију која није подржана на Вашем уређају.</string>
-    <string name="game_loader_error_load_game">Нешто се лоше догодило за време учитавања игре. Проверите да ли је ROM подржан од стране Omnidroid-а и поново скенирајте Ваше игре.</string>
-    <string name="game_loader_error_save">Нешто лоше се догодило са Вашом датотеком чувања. Ако се овај проблем понaвља, покушајте да онемогућите аутоматско чување.</string>
-    <string name="game_loader_error_unsupported_architecture">Ово језгро није подржано од стране Вашег уређаја.</string>
-    <string name="game_loader_error_generic">Нешто лоше се догодило. Покушајте следеће:\n
-        \n\u2022 Онемогућите аутоматско чување и поново покрените игру
-        \n\u2022 Идите у Android подешавања и очистите кеш меморију апликације
-        \n\u2022 Идите у Omnidroid подешавања и извршите фабричко ресетовањe
-        \n\nАко ништа од овога не проради, постоји могућност да ова игра/језгро није подржана од стране овог уређаја.
-    </string>
-    <string name="game_loader_error_missing_bios">Делује као да Вам недостаје неопходни BIOS; ставите их у ваш ROM директоријум и поново скенирајте. Потребне датотеке: %1$s</string>
-    <string name="dialog_saf_not_found">Овај уређај не подржава StorageAccessFramework бирач датотека. Молимо Вас да ручно копирате некомпримоване ROM датотеке у %1$s и притиснете Поново скенирај.</string>
     <string name="tv_folder_picker_title">Изаберите директоријум са ROM-овима</string>
     <string name="tv_folder_picker_action_choose">Изаберите</string>
     <string name="tv_folder_picker_action_cancel">Откажи</string>
@@ -119,17 +105,6 @@
     <string name="shortcut_binding_update_description">Притисните први па онда други тастер да повежете комбо на Вашем \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Гејмпадови су неопходни за игру. Молимо Вас да их повежете.</string>
     <string name="game_interactory_busy">Сачекајте за текуће операције да се заврше</string>
-    <string name="omnidroid_help_content"><![CDATA[<b>&#8226;Како да користим Omnidroid?</b><br/>
-        Копирајте све Ваше ROM датотеке у директоријум на Вашем уређају и изаберите га унутар Omnidroid-а. Овај директоријум може имати поддиректоријуме. Када се скенирање заврши треба да видите Ваше игре.<br/><br/>
-        <b>&#8226;Зашто моје игре нису детектоване?</b><br/>
-        Ако су ваше игре компримоване, покушајте да их декомпримујете. Ако ово не проради покушајте да ставите ROM-ове у одвојене директоријуме, по једну за сваки систем са следећим именима: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Делује као да је Libretro језгро наишло на неочекивани проблем. Ако се ово понавља покушајте следеће:\n
-        \n\u2022 Онемогућите аутоматско чување и поново покрените игру
-        \n\u2022 Идите у Android подешавања и очистите кеш меморију апликације
-        \n\u2022 Идите у Omnidroid подешавања и извршите фабричко ресетовање
-        \n\nАко ништа од овога не проради, постоји могућност да ова игра/језгро није подржана од стране овог уређаја.
-    </string>
     <string name="error_message_incompatible_state">Ово стање чувања није компатибилно са тренутном верзијом језгра. Молимо Вас да учитате последње чување унутар игре или да користите старију Omnidroid верзију.</string>
     <string name="shader_filter_names_auto">Аутоматско</string>
     <string name="shader_filter_names_sharp">Оштро</string>

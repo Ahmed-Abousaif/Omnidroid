@@ -12,7 +12,6 @@ import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonCoin
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidCentralButton
@@ -42,7 +41,6 @@ fun PadKitScope.Arcade6Left(
             SecondaryButtonCoin()
             SecondaryButtonStart(position = 1)
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind(positionDegrees = 60f)
         },
     )
 }

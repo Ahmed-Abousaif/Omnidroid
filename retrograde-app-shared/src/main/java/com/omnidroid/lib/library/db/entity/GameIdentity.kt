@@ -30,8 +30,6 @@ data class GameIdentity(
     val keyType: String?,
     val keyValue: String?,
     val matchMethod: String,
-    val libretroUrl: String?,
-    val thumbnailIndexed: Boolean,
     val updatedAt: Long,
     val fileSize: Long? = null,
     val fileLastModified: Long? = null,
@@ -66,6 +64,16 @@ data class GameArtwork(
     val identityKey: String,
     val source: String,
     val sourceUrl: String,
+)
+
+/**
+ * Catalog games this install has matched. Each is reported once, anonymously, to the shared
+ * catalog's unique-install counter; [reportedAt] is 0 until the server accepts the report.
+ */
+@Entity(tableName = "catalog_reported")
+data class CatalogReported(
+    @PrimaryKey val catalogId: String,
+    val reportedAt: Long = 0,
 )
 
 @Entity(tableName = "artwork_attempts")

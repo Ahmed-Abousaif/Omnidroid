@@ -1,14 +1,18 @@
 package com.omnidroid.lib.library
 
+import com.omnidroid.lib.library.scan.DiscSets
 import android.content.SharedPreferences
 import android.net.Uri
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.db.entity.SwitchContentFile
 import com.omnidroid.lib.library.db.entity.UnrecognizedFile
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.LibretroTitles
+import com.omnidroid.lib.library.scan.ArchiveOpener
 import com.omnidroid.lib.library.scan.ChdOpener
 import com.omnidroid.lib.library.scan.Detection
 import com.omnidroid.lib.library.scan.DetectionRules
@@ -19,8 +23,8 @@ import com.omnidroid.lib.library.scan.MetadataKey
 import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.lib.library.scan.PartialContentHasher
 import com.omnidroid.lib.library.scan.ScanInput
-import com.omnidroid.lib.library.scan.SevenZipOpener
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
+import com.omnidroid.lib.library.scan.SwitchContent
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.saves.SaveFileRenamer
 import com.omnidroid.lib.storage.BaseStorageFile
@@ -32,8 +36,12 @@ import com.omnidroid.lib.storage.StorageListOptions
 import com.omnidroid.lib.storage.StorageProvider
 import com.omnidroid.lib.storage.StorageProviderRegistry
 import dagger.Lazy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 
 class OmnidroidLibrary(
     private val retrogradedb: RetrogradeDatabase,
@@ -43,7 +51,12 @@ class OmnidroidLibrary(
     private val sliceStamps: SliceStampStore,
     private val directoriesManager: DirectoriesManager,
 ) {
-    suspend fun indexLibrary(forceDeep: Boolean = false): LibraryIndexResult {
+    private val indexLock = Mutex()
+
+    suspend fun indexLibrary(forceDeep: Boolean = false): LibraryIndexResult =
+        indexLock.withLock { indexLibraryLocked(forceDeep) }
+
+    private suspend fun indexLibraryLocked(forceDeep: Boolean): LibraryIndexResult {
         val startedAtMs = System.currentTimeMillis()
         val metadata = gameMetadataProvider.get()
         val currentStamps = metadata.sliceStamps()
@@ -51,7 +64,7 @@ class OmnidroidLibrary(
         var aggregate = LibraryIndexResult.EMPTY
         var completed = true
         try {
-            val providers = storageProviderRegistry.get().enabledProviders
+            val providers = storageProviderRegistry.get().enabledProviders.toList()
             for (provider in providers) {
                 try {
                     val result =
@@ -67,6 +80,8 @@ class OmnidroidLibrary(
                     if (!result.folderReadable) {
                         completed = false
                     }
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Throwable) {
                     completed = false
                     Timber.e(error, "Library indexing stopped for a storage provider")
@@ -75,10 +90,18 @@ class OmnidroidLibrary(
                 }
             }
             if (completed) {
-                kotlin.runCatching { biosManager.deleteBiosBefore(startedAtMs) }
-                kotlin.runCatching { retrogradedb.unrecognizedFileDao().deleteOlderThan(startedAtMs) }
+                // A skipped or unreadable source cannot tell us whether its BIOS still exists.
+                if (providers.isNotEmpty() && aggregate.biosScanComplete) {
+                    kotlin.runCatching { biosManager.deleteBiosBefore(startedAtMs) }
+                }
+                // Quick scans skip unchanged folders, so they can't tell that a file there is gone either.
+                if (aggregate.biosScanComplete) {
+                    kotlin.runCatching { retrogradedb.unrecognizedFileDao().deleteOlderThan(startedAtMs) }
+                }
                 sliceStamps.set(currentStamps)
             }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Throwable) {
             Timber.e(error, "Library indexing stopped due to exception")
         }
@@ -101,6 +124,41 @@ class OmnidroidLibrary(
         return missing.size
     }
 
+    /**
+     * Adds a file the scanner could not place to the console the user chose. Later scans keep it there.
+     * Returns false when the file can't be a game for [system], such as an archive without one.
+     */
+    suspend fun assignSystem(
+        file: UnrecognizedFile,
+        system: SystemID,
+    ): Boolean =
+        indexLock.withLock {
+            val uri = Uri.parse(file.fileUri)
+            val provider = storageProviderRegistry.get().getProvider(uri)
+            val primary = provider.describe(BaseStorageFile(name = file.fileName, size = 0L, uri = uri))
+            val group = GroupedStorageFiles(primary, emptyList())
+            val detection =
+                DetectionRules.identify(
+                    scanInput(provider, group).copy(path = FolderHints.pathIn(system, primary.name)),
+                )
+            val ready = (detection as? Detection.Ready)?.takeIf { it.system == system }
+            val opensAsIs = primary.extension in GameSystem.findById(system.dbname).supportedExtensions
+            if (ready == null && !opensAsIs) return@withLock false
+            saveGame(
+                group,
+                existing = null,
+                insertedId = null,
+                system = system,
+                key = ready?.key ?: (detection as? Detection.HashedBin)?.let { MetadataKey(MetadataKeyType.CRC, it.crc) },
+                startedAtMs = System.currentTimeMillis(),
+                metadata = gameMetadataProvider.get(),
+                archiveEntry = ready?.archiveEntry ?: (detection as? Detection.HashedBin)?.archiveEntry,
+                nativeTitle = ready?.title,
+                nativeCover = ready?.cover,
+            )
+            true
+        }
+
     private suspend fun indexProvider(
         provider: StorageProvider,
         startedAtMs: Long,
@@ -119,7 +177,7 @@ class OmnidroidLibrary(
         provider.listBaseStorageFiles(StorageListOptions(forceDeep = forceDeep)).collect { files ->
             allFiles += files
         }
-        val skippedIds = provider.lastSkippedDocumentIds().ifEmpty { SkippedSubtreeTracker.lastSkipped }
+        val skippedIds = provider.lastSkippedDocumentIds()
         val skipTracker =
             SkippedSubtreeTracker().also { tracker ->
                 skippedIds.forEach { tracker.add(it) }
@@ -128,7 +186,15 @@ class OmnidroidLibrary(
             Timber.i("SAF skip-cache left ${skippedIds.size} directories unscanned")
         }
 
-        val grouped = StorageFilesMerger.mergeDataFiles(provider, allFiles)
+        val gameFiles =
+            separateSwitchContent(
+                provider,
+                allFiles,
+                skipTracker,
+                startedAtMs,
+                listingComplete = !provider.lastListingHadErrors(),
+            )
+        val grouped = mergeDiscSets(provider, StorageFilesMerger.mergeDataFiles(provider, gameFiles))
         var existing = gamesForProvider(provider)
         // Prefetch hashes for games that share size+mtime with another game (rename disambiguation).
         ensurePartialHashesForAmbiguous(provider, existing)
@@ -155,6 +221,7 @@ class OmnidroidLibrary(
         var unchanged = 0
         val newSystems = mutableSetOf<String>()
 
+        var biosScanComplete = skippedIds.isEmpty() && !provider.lastListingHadErrors()
         for (entry in entries) {
             try {
                 when (entry) {
@@ -208,7 +275,10 @@ class OmnidroidLibrary(
                         applyRename(provider, entry.game, entry.group, startedAtMs)
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Throwable) {
+                biosScanComplete = false
                 Timber.e(error, "Failed to apply library diff for ${entryLabel(entry)}")
             }
         }
@@ -221,6 +291,7 @@ class OmnidroidLibrary(
             unchanged = unchanged,
             folderReadable = true,
             newSystemIds = newSystems,
+            biosScanComplete = biosScanComplete,
         )
     }
 
@@ -314,13 +385,137 @@ class OmnidroidLibrary(
                 partialHash = hash,
             )
         retrogradedb.gameDao().updateFromScan(updated)
-        // Replace data files for this game from the new group.
-        val oldData = retrogradedb.dataFileDao().selectDataFilesForGame(game.id)
-        if (oldData.isNotEmpty()) {
-            retrogradedb.dataFileDao().delete(oldData)
-        }
         updateDataFiles(group, game.id, startedAtMs)
         retrogradedb.unrecognizedFileDao().deleteByUri(primary.uri.toString())
+    }
+
+    /**
+     * Records every Switch NSP/XCI with its content type and returns [files] without the updates
+     * and DLC, so they attach to their base game instead of showing as games of their own.
+     */
+    private fun separateSwitchContent(
+        provider: StorageProvider,
+        files: List<BaseStorageFile>,
+        skipTracker: SkippedSubtreeTracker,
+        startedAtMs: Long,
+        listingComplete: Boolean,
+    ): List<BaseStorageFile> {
+        val dao = retrogradedb.switchContentDao()
+        val schemes = provider.uriSchemes.toSet()
+        val known =
+            dao
+                .selectAll()
+                .filter { Uri.parse(it.fileUri).scheme in schemes }
+                .associateBy { it.fileUri }
+        val providerGames = gamesForProvider(provider)
+        // Folders skipped by the SAF cache are not listed; their Switch games still need sorting.
+        val unlisted =
+            providerGames
+                .filter { game ->
+                    game.systemId == SystemID.SWITCH.dbname &&
+                        SwitchContent.isCandidate(game.fileName) &&
+                        skipTracker.isUnderSkipped(game.fileUri)
+                }.map { game ->
+                    BaseStorageFile(
+                        name = game.fileName,
+                        size = game.fileSize ?: 0L,
+                        uri = Uri.parse(game.fileUri),
+                        lastModified = game.fileLastModified ?: 0L,
+                    )
+                }
+        val candidates =
+            (files.filter { SwitchContent.isCandidate(it.name) } + unlisted).distinctBy { it.uri.toString() }
+        if (candidates.isEmpty() && known.isEmpty()) return files
+
+        val unchanged = mutableListOf<String>()
+        val changed = mutableListOf<SwitchContentFile>()
+        val addonUris = mutableSetOf<String>()
+        for (file in candidates) {
+            val uri = file.uri.toString()
+            val cached = known[uri]
+            val row =
+                if (cached != null && cached.fileSize == file.size && cached.fileLastModified == file.lastModified) {
+                    unchanged += uri
+                    cached
+                } else {
+                    val info = SwitchContent.classify(file.name) { provider.openRandomAccess(file.uri) }
+                    // Keep a title ID learned at launch when the file itself does not name one.
+                    val previous = cached?.takeIf { it.contentType == info.kind.code }
+                    SwitchContentFile(
+                        fileUri = uri,
+                        fileName = file.name,
+                        contentType = info.kind.code,
+                        titleId = info.titleId ?: previous?.titleId,
+                        baseTitleId = info.baseTitleId ?: previous?.baseTitleId,
+                        version = info.version,
+                        fileSize = file.size,
+                        fileLastModified = file.lastModified,
+                        isEnabled = cached?.isEnabled ?: true,
+                        lastIndexedAt = startedAtMs,
+                    ).also { changed += it }
+                }
+            if (row.isAddon) addonUris += uri
+        }
+        unchanged.chunked(500).forEach { dao.touch(it, startedAtMs) }
+        if (changed.isNotEmpty()) dao.upsert(changed)
+
+        if (listingComplete) {
+            val listed = candidates.mapTo(mutableSetOf()) { it.uri.toString() }
+            val gone =
+                known.keys.filter { uri -> uri !in listed && !skipTracker.isUnderSkipped(uri) }
+            gone.chunked(500).forEach(dao::delete)
+        }
+
+        // Earlier versions listed updates and DLC as games of their own.
+        val addonGames = providerGames.filter { it.fileUri in addonUris }
+        if (addonGames.isNotEmpty()) {
+            addonGames.forEach { game ->
+                game.customCoverPath?.let { path -> runCatching { File(path.substringBefore('?')).delete() } }
+            }
+            retrogradedb.gameDao().delete(addonGames)
+            Timber.i("Moved ${addonGames.size} Switch updates and DLC out of the game list")
+        }
+        return files.filterNot { it.uri.toString() in addonUris }
+    }
+
+    /**
+     * Joins the discs of a game into one entry that starts with disc 1. Only for consoles whose emulator
+     * can change discs, since the others would have no way to reach the second one.
+     */
+    private fun mergeDiscSets(
+        provider: StorageProvider,
+        groups: List<GroupedStorageFiles>,
+    ): List<GroupedStorageFiles> {
+        val sets = DiscSets.find(groups)
+        if (sets.isEmpty()) return groups
+
+        val games = gamesForProvider(provider).associateBy { it.fileUri }
+        val replacements = mutableMapOf<GroupedStorageFiles, GroupedStorageFiles>()
+        val joined = mutableSetOf<GroupedStorageFiles>()
+        val obsolete = mutableListOf<Game>()
+        for (discs in sets) {
+            val first = discs.first()
+            val others = discs.drop(1)
+            val system =
+                games[first.primaryFile.uri.toString()]?.systemId
+                    ?: (DetectionRules.identify(scanInput(provider, first)) as? Detection.Ready)?.system?.dbname
+                    ?: continue
+            val supported = GameSystem.findById(system)
+            if (!supported.hasMultiDiskSupport || "m3u" !in supported.supportedExtensions) continue
+
+            val entries = others.mapNotNull { games[it.primaryFile.uri.toString()] }
+            // A later disc that was played has saves of its own, so leave that game as the player knows it.
+            if (entries.any { it.lastPlayedAt != null }) continue
+
+            replacements[first] = first.copy(dataFiles = first.dataFiles + others.flatMap { it.allFiles() })
+            joined += others
+            obsolete += entries
+        }
+        if (obsolete.isNotEmpty()) {
+            retrogradedb.gameDao().delete(obsolete)
+            Timber.i("Joined ${obsolete.size} discs with the first disc of their games")
+        }
+        return groups.filterNot { it in joined }.map { replacements[it] ?: it }
     }
 
     private fun ensurePartialHashesForAmbiguous(
@@ -402,8 +597,7 @@ class OmnidroidLibrary(
             existing != null &&
                 currentStamps[existing.systemId] != null &&
                 (
-                    existing.coverFrontUrl.isNullOrBlank() ||
-                        '_' in existing.title ||
+                    '_' in existing.title ||
                         existing.title == existing.fileName.substringBeforeLast('.') ||
                         LibretroTitles.isArticleSorted(existing.title)
                 )
@@ -498,7 +692,11 @@ class OmnidroidLibrary(
                 ?.substringAfterLast('\\')
                 ?.substringBeforeLast('.')
                 ?.takeIf { it.isNotBlank() }
-                ?: primary.extensionlessName
+                ?: if (group.dataFiles.any { DiscSets.parse(it.name) != null }) {
+                    DiscSets.titleWithoutDisc(primary.name)
+                } else {
+                    primary.extensionlessName
+                }
         val described =
             metadata.describe(
                 system.dbname,
@@ -530,7 +728,7 @@ class OmnidroidLibrary(
                 system,
                 described.name ?: fallbackTitle,
                 described.developer,
-                nativeCoverPath ?: described.thumbnail,
+                nativeCoverPath,
                 startedAtMs,
                 archiveEntry,
             )
@@ -555,8 +753,6 @@ class OmnidroidLibrary(
                 keyType = key?.type?.name,
                 keyValue = key?.value,
                 matchMethod = described.matchMethod,
-                libretroUrl = described.thumbnail,
-                thumbnailIndexed = described.thumbnailIndexed,
                 updatedAt = startedAtMs,
                 fileSize = primary.size,
                 fileLastModified = primary.lastModified,
@@ -577,7 +773,8 @@ class OmnidroidLibrary(
     ) {
         val primary = group.primaryFile
         if (biosManager.matchesBiosCrc(crc)) {
-            provider.getInputStream(primary.uri)?.use { stream ->
+            val source = provider.getInputStream(primary.uri) ?: throw IOException("Cannot open BIOS ${primary.name}")
+            source.use { stream ->
                 biosManager.tryAddBiosAfter(
                     StorageFile(primary.name, primary.size, crc, null, primary.uri, primary.path, null),
                     stream,
@@ -741,7 +938,8 @@ class OmnidroidLibrary(
                     current.systemId == system.dbname &&
                     current.fileSize == primary.size &&
                     current.fileLastModified == primary.lastModified
-            val finalCover = if (current.isManualMatch || keepSelected) current.coverFrontUrl else cover
+            // Scans only supply embedded covers; online artwork is kept until enrichment replaces it.
+            val finalCover = if (current.isManualMatch || keepSelected) current.coverFrontUrl else cover ?: current.coverFrontUrl
             val fileName = archiveEntry ?: current.fileName
             val changed =
                 current.title != finalTitle ||
@@ -815,8 +1013,9 @@ class OmnidroidLibrary(
                     path = file.path,
                 )
             }
-        if (dataFiles.isNotEmpty()) {
-            retrogradedb.dataFileDao().insert(dataFiles)
+        val stored = retrogradedb.dataFileDao().selectDataFilesForGame(gameId).map { it.fileUri to it.fileName }
+        if (stored != dataFiles.map { it.fileUri to it.fileName }) {
+            retrogradedb.dataFileDao().replaceForGame(gameId, dataFiles)
         }
     }
 
@@ -826,7 +1025,7 @@ class OmnidroidLibrary(
         startedAtMs: Long,
     ): Boolean {
         if (!BiosManager.isKnownBiosName(primary.name)) return false
-        val stream = provider.getInputStream(primary.uri) ?: return false
+        val stream = provider.getInputStream(primary.uri) ?: throw IOException("Cannot open BIOS ${primary.name}")
         return stream.use {
             biosManager.tryAddBiosAfter(
                 StorageFile(primary.name, primary.size, null, null, primary.uri, primary.path, null),
@@ -861,12 +1060,11 @@ class OmnidroidLibrary(
                     ChdOpener { provider.openChd(file.uri) }
                 }
             },
-            openSevenZip =
-                if (primary.extension == "7z") {
-                    SevenZipOpener { provider.openSevenZip(primary.uri) }
-                } else {
-                    null
-                },
+            openArchive =
+                ArchiveFormat
+                    .fromExtension(primary.extension)
+                    ?.takeIf { it.isNative }
+                    ?.let { format -> ArchiveOpener { provider.openArchive(primary.uri, format) } },
         )
     }
 
@@ -907,6 +1105,7 @@ class OmnidroidLibrary(
             unchanged = unchanged + other.unchanged,
             folderReadable = folderReadable && other.folderReadable,
             newSystemIds = newSystemIds + other.newSystemIds,
+            biosScanComplete = biosScanComplete && other.biosScanComplete,
         )
 }
 

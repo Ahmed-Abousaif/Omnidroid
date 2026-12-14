@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,26 +27,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeveloperBoard
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -55,13 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnidroid.R
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
-import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
-import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
-import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
-import com.omnidroid.app.shared.deviceprofile.BenchmarkResult
 import com.omnidroid.app.shared.deviceprofile.CpuInfo
 import com.omnidroid.app.shared.deviceprofile.DeviceInfo
 import com.omnidroid.app.shared.deviceprofile.DeviceProfile
@@ -81,8 +68,7 @@ fun DeviceProfileScreen(
     modifier: Modifier = Modifier,
     viewModel: DeviceProfileViewModel,
 ) {
-    val state by viewModel.uiState.collectAsState()
-    val profile = state.profile
+    val profile = viewModel.profile.collectAsState().value
     val context = LocalContext.current
 
     Box(
@@ -109,14 +95,8 @@ fun DeviceProfileScreen(
             DeviceProfileContent(
                 profile = profile,
                 context = context,
-                running = state.runningExtended,
-                onRunExtended = { viewModel.runExtendedBenchmark() },
             )
         }
-    }
-
-    if (state.runningExtended) {
-        ExtendedBenchmarkProgressDialog(progress = state.extendedProgress)
     }
 }
 
@@ -124,8 +104,6 @@ fun DeviceProfileScreen(
 private fun DeviceProfileContent(
     profile: DeviceProfile,
     context: android.content.Context,
-    running: Boolean,
-    onRunExtended: () -> Unit,
 ) {
     val device = profile.device
     val ramLabel =
@@ -169,13 +147,6 @@ private fun DeviceProfileContent(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-
-        BenchmarkPanel(
-            quick = profile.quickBenchmark,
-            extended = profile.extendedBenchmark,
-            running = running,
-            onRunExtended = onRunExtended,
-        )
     }
 }
 
@@ -358,130 +329,6 @@ private fun GpuPanel(
 }
 
 @Composable
-private fun BenchmarkPanel(
-    quick: BenchmarkResult?,
-    extended: BenchmarkResult?,
-    running: Boolean,
-    onRunExtended: () -> Unit,
-) {
-    val scoreUnit = stringResource(R.string.settings_device_profile_score_unit)
-    val notRun = stringResource(R.string.settings_device_profile_benchmark_not_run)
-
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.Speed,
-                contentDescription = null,
-                tint = libraryAccentColor,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.settings_device_profile_category_benchmark),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = chromeColors.content,
-            )
-        }
-
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ScoreTile(
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.settings_device_profile_quick_benchmark),
-                score = formatScore(quick),
-                detail = formatDetail(quick, scoreUnit, notRun),
-            )
-            ScoreTile(
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.settings_device_profile_extended_benchmark),
-                score = formatScore(extended),
-                detail = formatDetail(extended, scoreUnit, notRun),
-            )
-        }
-
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.settings_device_profile_run_extended_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MutedText,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp),
-            )
-            Button(
-                onClick = onRunExtended,
-                enabled = !running,
-                modifier = Modifier.controllerFocusGlow(RoundedCornerShape(8.dp)),
-                shape = RoundedCornerShape(8.dp),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = libraryAccentColor,
-                        contentColor = onLibraryAccentColor,
-                        disabledContainerColor = libraryAccentColor.copy(alpha = 0.35f),
-                        disabledContentColor = onLibraryAccentColor.copy(alpha = 0.5f),
-                    ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_device_profile_run_extended),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScoreTile(
-    label: String,
-    score: String,
-    detail: String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = chromeColors.content.copy(alpha = 0.04f),
-        border = BorderStroke(1.dp, PanelBorder),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MutedText,
-            )
-            Text(
-                text = score,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (score == "-") MutedText else chromeColors.content,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MutedText,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-    }
-}
-
-@Composable
 private fun SpecPanel(
     title: String,
     icon: ImageVector,
@@ -615,82 +462,6 @@ private fun Panel(
             content()
         }
     }
-}
-
-@Composable
-fun ExtendedBenchmarkProgressDialog(progress: Float) {
-    OmnidroidDialog(
-        dismissOnBackPress = false,
-        dismissOnClickOutside = false,
-        onDismissRequest = { },
-        title = { Text(text = stringResource(R.string.settings_device_profile_benchmark_running_title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(text = stringResource(R.string.settings_device_profile_benchmark_running_message))
-                LinearProgressIndicator(
-                    progress = progress,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    color = libraryAccentColor,
-                    trackColor = chromeColors.content.copy(alpha = 0.12f),
-                )
-                Text(
-                    text =
-                        stringResource(
-                            R.string.settings_device_profile_benchmark_progress,
-                            (progress * 100).toInt(),
-                        ),
-                )
-            }
-        },
-        confirmButton = { },
-    )
-}
-
-@Composable
-fun WelcomeBenchmarkDialog(
-    onAgree: () -> Unit,
-    onDecline: () -> Unit,
-) {
-    OmnidroidDialog(
-        onDismissRequest = onDecline,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_profile_robot),
-                contentDescription = null,
-                tint = libraryAccentColor,
-                modifier = Modifier.size(40.dp),
-            )
-        },
-        title = { Text(text = stringResource(R.string.device_profile_welcome_title)) },
-        text = { Text(text = stringResource(R.string.device_profile_welcome_message)) },
-        confirmButton = {
-            OmnidroidDialogButton(onClick = onAgree) {
-                Text(text = stringResource(R.string.device_profile_welcome_agree))
-            }
-        },
-        dismissButton = {
-            OmnidroidDialogButton(onClick = onDecline) {
-                Text(text = stringResource(R.string.device_profile_welcome_decline))
-            }
-        },
-    )
-}
-
-private fun formatScore(result: BenchmarkResult?): String {
-    if (result == null) return "-"
-    return String.format(Locale.US, "%.1fM", result.scoreOpsPerSec / 1_000_000.0)
-}
-
-private fun formatDetail(
-    result: BenchmarkResult?,
-    scoreUnit: String,
-    notRun: String,
-): String {
-    if (result == null) return notRun
-    return "$scoreUnit · ${result.durationMs} ms"
 }
 
 private fun shortenGlVersion(version: String): String {

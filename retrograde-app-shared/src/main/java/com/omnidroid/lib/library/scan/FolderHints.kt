@@ -53,6 +53,10 @@ object FolderHints {
             "fbneo" to SystemID.FBNEO,
             "mame2003plus" to SystemID.MAME2003PLUS,
             "mame" to SystemID.MAME2003PLUS,
+            "pcecd" to SystemID.PC_ENGINE_CD,
+            "pcenginecd" to SystemID.PC_ENGINE_CD,
+            "turbografxcd" to SystemID.PC_ENGINE_CD,
+            "tgcd" to SystemID.PC_ENGINE_CD,
             "pce" to SystemID.PC_ENGINE,
             "pcengine" to SystemID.PC_ENGINE,
             "turbografx" to SystemID.PC_ENGINE,
@@ -127,6 +131,12 @@ object FolderHints {
             ALIASES[normalise(segment)]
         }
     }
+
+    /** A path that [system] reads back as [target], for a file whose console the user chose. */
+    fun pathIn(
+        target: SystemID,
+        fileName: String,
+    ): String? = ALIASES.entries.firstOrNull { it.value == target }?.let { "/${it.key}/$fileName" }
 
     fun systemAmong(
         path: String?,

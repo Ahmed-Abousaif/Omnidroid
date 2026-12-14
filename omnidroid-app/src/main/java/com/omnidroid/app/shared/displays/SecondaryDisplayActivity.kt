@@ -21,6 +21,7 @@ class SecondaryDisplayActivity : Activity() {
     private var remote: Messenger? = null
     private var bound = false
     private var validated = false
+    private lateinit var content: SecondaryDisplayContent
     private val data get() =
         Bundle().apply {
             putInt(DisplayProtocol.ID, intent.getIntExtra(DisplayProtocol.ID, -1))
@@ -29,7 +30,10 @@ class SecondaryDisplayActivity : Activity() {
     private val endpoint =
         Messenger(
             Handler(Looper.getMainLooper()) { message ->
-                if (message.what == DisplayProtocol.CLOSE_OUTPUT) finishAndRemoveTask()
+                when (message.what) {
+                    DisplayProtocol.CLOSE_OUTPUT -> finishAndRemoveTask()
+                    DisplayProtocol.OUTPUT_CONTENT -> content.render(DisplayProtocol.decodeContent(message.data))
+                }
                 true
             },
         )
@@ -53,14 +57,32 @@ class SecondaryDisplayActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.configurePlaceholderWindow()
+        window.configureSecondaryDisplayWindow()
         if (intent.getStringExtra(DisplayProtocol.TOKEN) == null ||
             intent.getIntExtra(DisplayProtocol.ID, -1) != currentDisplayId()
         ) {
             finishAndRemoveTask()
             return
         }
-        setContentView(SecondaryDisplayContent(this))
+        content =
+            SecondaryDisplayContent(
+                this,
+                { send(DisplayProtocol.TOGGLE_CONTENT) },
+                { surface ->
+                    send(DisplayProtocol.OUTPUT_SURFACE, data.apply { putParcelable(DisplayProtocol.SURFACE, surface) })
+                },
+                { action, x, y ->
+                    send(
+                        DisplayProtocol.OUTPUT_TOUCH,
+                        data.apply {
+                            putInt(DisplayProtocol.ACTION, action)
+                            putFloat(DisplayProtocol.X, x)
+                            putFloat(DisplayProtocol.Y, y)
+                        },
+                    )
+                },
+            )
+        setContentView(content)
         try {
             bound = bindService(Intent(this, DisplaySessionService::class.java), connection, Context.BIND_AUTO_CREATE)
         } catch (_: RuntimeException) {
@@ -76,11 +98,14 @@ class SecondaryDisplayActivity : Activity() {
         send(DisplayProtocol.OUTPUT_READY)
     }
 
-    private fun send(what: Int) {
+    private fun send(
+        what: Int,
+        payload: Bundle = data,
+    ) {
         try {
             remote?.send(
                 Message.obtain(null, what).also {
-                    it.data = data
+                    it.data = payload
                     it.replyTo = endpoint
                 },
             )
@@ -102,8 +127,6 @@ class SecondaryDisplayActivity : Activity() {
         if (currentDisplayId() != intent.getIntExtra(DisplayProtocol.ID, -1)) {
             send(DisplayProtocol.OUTPUT_FAILED)
             finishAndRemoveTask()
-        } else {
-            setContentView(SecondaryDisplayContent(this))
         }
     }
 

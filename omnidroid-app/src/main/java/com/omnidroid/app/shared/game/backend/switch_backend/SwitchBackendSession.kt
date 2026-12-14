@@ -1,20 +1,25 @@
 package com.omnidroid.app.shared.game.backend.switch_backend
 
+import com.omnidroid.app.shared.switch_emu.EdenRumble
+import com.omnidroid.lib.backend.switch_backend.SwitchKeys
 import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.ui.geometry.Rect
+import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.view.GameSurfaceViewport
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendSession
+import com.omnidroid.lib.backend.NativeSaveSession
 import com.omnidroid.lib.backend.NormalizedKey
 import com.omnidroid.lib.backend.NormalizedMotionSource
 import com.omnidroid.lib.core.CoreVariablesManager
@@ -24,13 +29,17 @@ import com.omnidroid.libretrodroid.GLRetroView
 import com.omnidroid.libretrodroid.RumbleEvent
 import com.omnidroid.libretrodroid.ShaderConfig
 import com.omnidroid.libretrodroid.Variable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.NativeLibrary
+import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard
 import org.yuzu.yuzu_emu.features.input.model.NativeAnalog
 import org.yuzu.yuzu_emu.features.input.model.NativeButton
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Backend session implementation hosting Eden Nintendo Switch emulation inside a SurfaceView.
@@ -43,8 +52,11 @@ class SwitchBackendSession(
     private val sharedPreferences: SharedPreferences,
     override val capabilities: BackendCapabilities,
     private val onEmulationExit: (resultCode: Int) -> Unit = {},
-) : BackendSession, SurfaceHolder.Callback, NativeLibrary.EmulationCallback, IRetroGameView {
-
+) : BackendSession,
+    NativeSaveSession,
+    SurfaceHolder.Callback,
+    NativeLibrary.EmulationCallback,
+    IRetroGameView {
     init {
         runCatching {
             EdenBridge.initialize(activity.applicationContext)
@@ -73,7 +85,14 @@ class SwitchBackendSession(
 
     private val glRetroEvents = MutableSharedFlow<GLRetroView.GLRetroEvents>(replay = 1)
     private var isSurfaceCreated = false
+
+    @Volatile
     private var isEmulating = false
+
+    @Volatile
+    private var closed = false
+
+    private val playbackGeneration = AtomicLong()
     private var isDocked = false
     private var isAudioMuted = false
     private var dpadLeftPressed = false
@@ -81,22 +100,7 @@ class SwitchBackendSession(
     private var dpadUpPressed = false
     private var dpadDownPressed = false
 
-    init {
-        // Start at 1×1 so Eden cannot create a fullscreen swapchain before Compose
-        // measures the letterboxed viewport (that race squished landscape on first boot).
-        container.addView(
-            surfaceView,
-            FrameLayout.LayoutParams(1, 1),
-        )
-        // Parent size is often 0 when viewport is first assigned; re-apply after layout.
-        // Skip while viewport is still null so we don't expand to fullscreen before Compose
-        // measures the letterbox (that would recreate the landscape squish race).
-        container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (viewport != null) {
-                applyViewportLayout(viewport)
-            }
-        }
-    }
+    private val gameSurfaceViewport = GameSurfaceViewport(container, surfaceView, ::startEmulationIfReady)
 
     override var audioEnabled: Boolean
         get() = !isAudioMuted
@@ -104,13 +108,15 @@ class SwitchBackendSession(
             setAudioMuted(!value)
         }
 
-    override var frameSpeed: Int = 1
+    override var frameSpeed: Float = 1f
     override var shader: ShaderConfig? = null
-    override var viewport: RectF? = null
-        set(value) {
-            field = value
-            applyViewportLayout(value)
-        }
+
+    override fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    ) = gameSurfaceViewport.apply(viewport, onApplied)
+
+    override fun previewSurface(): SurfaceView = surfaceView
 
     override fun asView(): View = container
     override val view: View
@@ -128,15 +134,40 @@ class SwitchBackendSession(
 
     override fun resume() {
         if (isEmulating) {
+            playbackGeneration.incrementAndGet()
             EdenBridge.resume()
             applyLiveSettings()
         }
     }
 
     override fun stop() {
-        if (isEmulating) {
-            EdenBridge.stop()
-            isEmulating = false
+        closed = true
+        stopEmulation()
+    }
+
+    private fun stopEmulation() {
+        if (!isEmulating) return
+        isEmulating = false
+        SoftwareKeyboard.detach(activity)
+        EdenBridge.stop()
+    }
+
+    override suspend fun persistNativeSaves(stop: Boolean) {
+        if (stop) withContext(Dispatchers.Main) { this@SwitchBackendSession.stop() }
+        withContext(Dispatchers.IO) {
+            if (stop) {
+                check(EdenBridge.awaitStop()) { "Switch emulation did not stop before saving" }
+            } else if (closed || (EdenBridge.isEmulationThreadActive() && !NativeLibrary.isPaused())) {
+                return@withContext
+            }
+            val context = activity.applicationContext
+            val generation = playbackGeneration.get()
+            EdenBridge.synchronizeSaves(context, restore = false) {
+                stop ||
+                    !closed &&
+                    playbackGeneration.get() == generation &&
+                    (!EdenBridge.isEmulationThreadActive() || NativeLibrary.isPaused())
+            }
         }
     }
 
@@ -193,8 +224,9 @@ class SwitchBackendSession(
         val fingerId = event.getPointerId(pointerIndex)
         // GameTouchInput maps into [container] space (asView); Eden expects
         // coordinates relative to the SurfaceView swapchain.
-        val x = event.getX(pointerIndex) - surfaceView.left
-        val y = event.getY(pointerIndex) - surfaceView.top
+        val buffer = surfaceView.holder.surfaceFrame
+        val x = (event.getX(pointerIndex) - surfaceView.left) * buffer.width() / surfaceView.width.coerceAtLeast(1)
+        val y = (event.getY(pointerIndex) - surfaceView.top) * buffer.height() / surfaceView.height.coerceAtLeast(1)
         EdenBridge.sendTouch(fingerId, x, y, actionMasked)
         return true
     }
@@ -206,11 +238,10 @@ class SwitchBackendSession(
 
     override fun reset(useEmulationThread: Boolean) {
         if (isEmulating) {
-            EdenBridge.stop()
-            isEmulating = false
-            surfaceView.postDelayed({
-                startEmulationIfReady()
-            }, 200)
+            stopEmulation()
+            Thread({
+                if (EdenBridge.awaitStop()) surfaceView.post { startEmulationIfReady() }
+            }, "EdenReset").start()
         }
     }
 
@@ -256,7 +287,7 @@ class SwitchBackendSession(
 
     override fun getGLRetroEvents(): Flow<GLRetroView.GLRetroEvents> = glRetroEvents
     override fun getGLRetroErrors(): Flow<Int> = emptyFlow()
-    override fun getRumbleEvents(): Flow<RumbleEvent> = emptyFlow()
+    override fun getRumbleEvents(): Flow<RumbleEvent> = EdenRumble.events
 
     override fun disableTouchEvents() {
         // Match libretro: keep raw View touches from competing with Compose pads /
@@ -267,79 +298,6 @@ class SwitchBackendSession(
     }
 
     override fun refreshAspectRatio() {}
-
-    /**
-     * Lays out [surfaceView] inside [container] to the normalized viewport rect that
-     * MobileGameScreen derives from aspect fit + screen-position bias. Eden has no
-     * GPU-viewport API, so the Surface size itself is the letterbox.
-     */
-    private fun applyViewportLayout(viewport: RectF?) {
-        val apply =
-            Runnable {
-                val parentW = container.width
-                val parentH = container.height
-                if (parentW <= 0 || parentH <= 0) return@Runnable
-
-                val lp =
-                    (surfaceView.layoutParams as? FrameLayout.LayoutParams)
-                        ?: FrameLayout.LayoutParams(0, 0)
-
-                val frame = viewportPixelFrame(viewport, parentW, parentH)
-
-                if (lp.width == frame.width &&
-                    lp.height == frame.height &&
-                    lp.leftMargin == frame.left &&
-                    lp.topMargin == frame.top
-                ) {
-                    // Layout already correct; surfaceChanged may not re-fire.
-                    startEmulationIfReady()
-                    return@Runnable
-                }
-
-                lp.width = frame.width
-                lp.height = frame.height
-                lp.leftMargin = frame.left
-                lp.topMargin = frame.top
-                lp.rightMargin = 0
-                lp.bottomMargin = 0
-                surfaceView.layoutParams = lp
-            }
-        if (container.isInLayout) {
-            container.post(apply)
-        } else {
-            apply.run()
-        }
-    }
-
-    private fun viewportPixelFrame(
-        viewport: RectF?,
-        parentW: Int,
-        parentH: Int,
-    ): ViewportFrame {
-        if (viewport == null) {
-            return ViewportFrame(parentW, parentH, 0, 0)
-        }
-        // Derive size from width()/height() so independent edge rounding cannot change aspect.
-        val left = (viewport.left * parentW).toInt()
-        val top = (viewport.top * parentH).toInt()
-        val width = (viewport.width() * parentW).toInt().coerceAtLeast(1)
-        val height = (viewport.height() * parentH).toInt().coerceAtLeast(1)
-        return ViewportFrame(width, height, left, top)
-    }
-
-    private fun isSurfaceLaidOutToViewport(): Boolean {
-        val vp = viewport ?: return false
-        val parentW = container.width
-        val parentH = container.height
-        if (parentW <= 0 || parentH <= 0) return false
-        val expected = viewportPixelFrame(vp, parentW, parentH)
-        return surfaceView.width == expected.width &&
-            surfaceView.height == expected.height &&
-            surfaceView.left == expected.left &&
-            surfaceView.top == expected.top
-    }
-
-    private data class ViewportFrame(val width: Int, val height: Int, val left: Int, val top: Int)
 
     // --- BackendSession Normalized Input ---
 
@@ -438,13 +396,13 @@ class SwitchBackendSession(
     }
 
     private fun startEmulationIfReady() {
-        if (!isSurfaceCreated || isEmulating) return
+        if (closed || !isSurfaceCreated || isEmulating || EdenBridge.isEmulationThreadActive()) return
         // Wait until the SurfaceView has been laid out to the Compose viewport. Starting
         // against the pre-letterbox size makes Eden lock a stretched swapchain until the
         // next surface recreation (e.g. orientation change).
-        if (!isSurfaceLaidOutToViewport()) return
+        if (!gameSurfaceViewport.isReady()) return
 
-        if (!EdenBridge.areKeysPresent(activity)) {
+        if (!SwitchKeys.isInstalled(activity)) {
             Timber.w("Switch keys missing when attempting to start emulation")
             return
         }
@@ -462,6 +420,7 @@ class SwitchBackendSession(
         }
 
         isEmulating = true
+        playbackGeneration.incrementAndGet()
         EdenBridge.ensureGpuDriver(activity)
 
         val systemId = game.systemId
@@ -479,12 +438,9 @@ class SwitchBackendSession(
             sharedPreferences.getBoolean(asyncPrefKey, true)
         }
 
-        val targetPath = if (game.fileUri.startsWith("file://", ignoreCase = true)) {
-            android.net.Uri.parse(game.fileUri).path ?: game.fileUri
-        } else {
-            game.fileUri
-        }
+        val targetPath = EdenBridge.launchPath(game.fileUri)
 
+        SoftwareKeyboard.attach(activity)
         EdenBridge.startEmulation(
             targetPath,
             surfaceView.holder.surface,

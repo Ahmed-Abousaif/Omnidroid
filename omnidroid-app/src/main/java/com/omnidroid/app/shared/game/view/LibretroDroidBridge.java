@@ -1,6 +1,8 @@
 package com.omnidroid.app.shared.game.view;
 
 import android.os.ParcelFileDescriptor;
+import android.view.View;
+import androidx.lifecycle.Lifecycle;
 import com.omnidroid.libretrodroid.DetachedVirtualFile;
 import com.omnidroid.libretrodroid.GLRetroShader;
 import com.omnidroid.libretrodroid.ImmersiveMode;
@@ -77,6 +79,12 @@ public final class LibretroDroidBridge {
 
     public static void setCacheDirectory(String cacheDir) {
         LibretroDroid.setCacheDirectory(cacheDir);
+    }
+
+    public static void enableMotionSensors(View view, Lifecycle lifecycle) throws ReflectiveOperationException {
+        // Source-less builds can still use an older bundled runtime.
+        LibretroDroid.class.getMethod("enableMotionSensors", View.class, Lifecycle.class)
+                .invoke(null, view, lifecycle);
     }
 
     public static void onTrimMemory(int level) {

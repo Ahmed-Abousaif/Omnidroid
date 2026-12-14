@@ -37,6 +37,7 @@ data class LibretroRom(
     val normalizedName: String? = null,
     @ColumnInfo(name = "rawName")
     val rawName: String? = null,
+    // Legacy slice column; libretro thumbnails are no longer used and the value is never read.
     @ColumnInfo(name = "thumbnailPath")
     val thumbnailPath: String? = null,
 )

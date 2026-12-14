@@ -9,7 +9,6 @@
     <string name="rescan">Quét lại</string>
     <string name="stop">Dừng</string>
     <string name="none">Không có</string>
-    <string name="directory">Thư mục</string>
     <string name="display_filter">Bộ lọc hiển thị</string>
     <string name="roms">ROM</string>
     <string name="ok">OK</string>
@@ -74,7 +73,6 @@
     <string name="game_menu_change_disk_button">Đổi ổ đĩa</string>
     <string name="game_menu_edit_touch_controls">Chỉnh sửa điều khiển</string>
     <string name="game_menu_mute_audio">Tắt tiếng</string>
-    <string name="game_menu_fast_forward">Tua nhanh</string>
     <string name="game_menu_change_disk_disk">Ổ đĩa %1$s</string>
     <string name="game_loading_preparing_game">Đang chuẩn bị trò chơi…</string>
     <string name="game_toast_settings_button_using_gamepad">Đã phát hiện gamepad. Hãy truy cập menu cài đặt bằng %1$s.</string>
@@ -90,18 +88,6 @@
     <string name="save_sync_notification_message">Việc này có thể mất tối đa vài phút</string>
     <string name="game_running_notification_title_alternative">Trò chơi đang chạy</string>
     <string name="game_running_notification_message">Hãy bảo đảm rằng bạn lưu tiến trình của bạn</string>
-    <string name="game_loader_error_gl_incompatible">Lõi này yêu cầu một phiên bản OpenGL ES không được thiết bị của bạn hỗ trợ.</string>
-    <string name="game_loader_error_load_game">Có gì đó tệ đã xảy ra khi đang tải trò chơi của bạn. Hãy đảm bảo rằng ROM này được Omnidroid hỗ trợ và quét lại các trò chơi của bạn.</string>
-    <string name="game_loader_error_save">Có gì đó tệ đã xảy ra với tệp lưu của bạn. Nếu vấn đề này vẫn tiếp diễn, hãy thử tắt tự động lưu.</string>
-    <string name="game_loader_error_unsupported_architecture">Thiết bị của bạn không hỗ trợ lõi này.</string>
-    <string name="game_loader_error_generic">Có gì đó tệ đã xảy ra. Hãy thử những điều sau:\n
-        \n\u2022 Tắt tự động lưu và chạy lại trò chơi
-        \n\u2022 Đi đến cài đặt của Android và xoá bộ nhớ đệm của ứng dụng
-        \n\u2022 Đi đến cài đặt của Omnidroid và thực hiện đặt lại dữ liệu gốc
-        \n\nNếu tất cả những điều trên không được, thì có thể là Trò chơi/Lõi này không được thiết bị hỗ trợ.
-    </string>
-    <string name="game_loader_error_missing_bios">Có vẻ như bạn thiếu BIOS được yêu cầu, hãy đặt chúng trong thư mục chứa các ROM của bạn và quét lại. Các tệp được yêu cầu: %1$s</string>
-    <string name="dialog_saf_not_found">Thiết bị này không hỗ trợ trình chọn tệp StorageAccessFramework. Vui lòng sao chép các tệp ROM đã giải nén vào %1$s theo cách thủ công và nhấn Quét lại.</string>
     <string name="tv_folder_picker_title">Chọn thư mục chứa ROM</string>
     <string name="tv_folder_picker_action_choose">Chọn</string>
     <string name="tv_folder_picker_action_cancel">Hủy</string>
@@ -111,17 +97,6 @@
     <string name="gamepad_binding_update_description">Nhấn một nút trên \"%1$s\" của bạn</string>
     <string name="tv_game_message_missing_gamepad">Yêu cầu có gamepad để chơi. Vui lòng kết nối một cái.</string>
     <string name="game_interactory_busy">Hãy đợi các hoạt động đang chờ được hoàn tất</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Tôi sử dụng Omnidroid như thế nào?</b><br/>
-        Sao chép tất cả tệp ROM vào một thư mục trên thiết bị và chọn nó từ trong Omnidroid. Thư mục này có thể có các thư mục con. Sau khi việc quét hoàn tất thì bạn sẽ thấy các trò chơi của bạn.<br/><br/>
-        <b>&#8226;Tại sao các trò chơi của tôi không được phát hiện?</b><br/>
-        Nếu các trò chơi của bạn đã được nén, hãy thử giải nén chúng. Nếu việc này không được thì hãy thử đặt các ROM vào các thư mục riêng, mỗi thư mục cho một hệ thống với các tên như sau: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Có vẻ như lõi Libretro đã gặp một vấn đề không mong đợi. Nếu vấn đề vẫn tiếp diễn thì vui lòng thử những điều sau:\n
-        \n\u2022 Tắt tự động lưu và chạy lại trò chơi
-        \n\u2022 Đi đến cài đặt của Android và xoá bộ nhớ đệm của ứng dụng
-        \n\u2022 Đi đến cài đặt của Omnidroid và thực hiện đặt lại dữ liệu gốc
-        \n\nNếu tất cả những điều trên không được, thì có thể là Trò chơi/Lõi này không được thiết bị hỗ trợ.
-    </string>
     <string name="error_message_incompatible_state">Trạng thái lưu này không tương thích với phiên bản lõi hiện tại. Vui lòng tải bản lưu trong trò chơi mới nhất hoặc sử dụng phiên bản Omnidroid trước đó.</string>
     <string name="shader_filter_names_auto">Tự động</string>
     <string name="shader_filter_names_sharp">Sắc nét</string>

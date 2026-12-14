@@ -12,7 +12,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryAnalogLeft
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import gg.padkit.PadKitScope
@@ -42,7 +41,6 @@ fun PadKitScope.CdiLeft(
                 label = stringResource(R.string.cdi_pad_speed),
             )
             SecondaryAnalogLeft()
-            SecondaryButtonRewind(positionDegrees = 120f)
         },
     )
 }

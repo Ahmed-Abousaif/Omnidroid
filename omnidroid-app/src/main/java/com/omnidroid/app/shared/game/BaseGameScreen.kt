@@ -21,10 +21,12 @@ fun BaseGameScreen(
     if (isGameReady) {
         gameScreen(viewModel)
     } else {
+        val loading = gameState as? GameViewModelRetroGameView.GameState.Loading
         GameLoadingScreen(
             game = viewModel.game,
             system = viewModel.system,
-            loadingMessage = (gameState as? GameViewModelRetroGameView.GameState.Loading)?.message,
+            loadingMessage = loading?.message,
+            progress = loading?.progress,
         )
     }
 }

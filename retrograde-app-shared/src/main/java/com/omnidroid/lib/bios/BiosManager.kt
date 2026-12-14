@@ -1,5 +1,8 @@
 package com.omnidroid.lib.bios
 
+import java.util.zip.ZipInputStream
+import java.util.Locale
+import java.security.MessageDigest
 import com.omnidroid.common.files.safeDelete
 import com.omnidroid.common.kotlin.associateByNotNull
 import com.omnidroid.common.kotlin.writeToFile
@@ -25,7 +28,7 @@ class BiosManager(
         SUPPORTED_BIOS
             .flatMap { bios ->
                 listOfNotNull(bios.libretroFileName.substringAfterLast('/'), bios.externalName).map {
-                    it.lowercase(java.util.Locale.US) to
+                    it.lowercase(Locale.US) to
                         bios
                 }
             }.toMap()
@@ -81,12 +84,87 @@ class BiosManager(
             .filter { it.isNotBlank() }
             .toSet()
 
+    /**
+     * Installs the BIOS files in a document the user picked, which can be one file or a ZIP of several.
+     * Files are recognized by their contents, then by name. Returns what was installed.
+     */
+    fun importBios(
+        name: String,
+        input: InputStream,
+    ): List<Bios> {
+        if (!name.endsWith(".zip", ignoreCase = true)) return listOfNotNull(importBiosFile(name, input))
+        val installed = mutableListOf<Bios>()
+        ZipInputStream(input.buffered()).use { zip ->
+            generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
+                importBiosFile(entry.name.substringAfterLast('/'), zip)?.let { installed += it }
+            }
+        }
+        return installed
+    }
+
+    private fun importBiosFile(
+        name: String,
+        input: InputStream,
+    ): Bios? {
+        val systemDir = directoriesManager.getSystemDirectory()
+        val partial = File(systemDir, "import.part")
+        try {
+            val md5 = MessageDigest.getInstance("MD5")
+            val crc = CRC32()
+            partial.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var size = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    size += read
+                    if (size > MAX_IMPORT_BYTES) return null
+                    output.write(buffer, 0, read)
+                    md5.update(buffer, 0, read)
+                    crc.update(buffer, 0, read)
+                }
+                if (size == 0L) return null
+            }
+            val md5Hex = md5.digest().joinToString("") { "%02x".format(it) }
+            val bios =
+                crcLookup["%08X".format(crc.value)]
+                    ?: SUPPORTED_BIOS.firstOrNull { it.md5.equals(md5Hex, ignoreCase = true) }
+                    ?: nameLookup[name.lowercase(Locale.US)]
+                    ?: return null
+            val target = File(systemDir, bios.libretroFileName)
+            target.parentFile?.mkdirs()
+            if (!partial.renameTo(target)) {
+                partial.copyTo(target, overwrite = true)
+            }
+            rememberImport(systemDir, bios)
+            if (bios.systemID == SystemID.PS2) adoptPs2File(systemDir, target)
+            Timber.i("Imported ${bios.libretroFileName} from $name")
+            return bios
+        } finally {
+            partial.delete()
+        }
+    }
+
+    private fun importedFiles(systemDir: File): Set<String> =
+        File(systemDir, IMPORTED_FILE).takeIf { it.isFile }?.readLines()?.toSet().orEmpty()
+
+    /** Imported files are not in the games folder, so scans must not remove them as missing. */
+    private fun rememberImport(
+        systemDir: File,
+        bios: Bios,
+    ) {
+        File(systemDir, IMPORTED_FILE)
+            .writeText((importedFiles(systemDir) + bios.libretroFileName).joinToString("\n"))
+    }
+
     fun deleteBiosBefore(timestampMs: Long) {
         Timber.i("Pruning old bios files")
         val systemDir = directoriesManager.getSystemDirectory()
         // Only prune scan-imported copies in the system root. Asset-managed copies under
         // pcsx2/bios/ must survive rescans or PS2 loses its downloaded BIOS every index.
+        val imported = importedFiles(systemDir)
         SUPPORTED_BIOS
+            .filterNot { it.libretroFileName in imported }
             .map { File(systemDir, it.libretroFileName) }
             .filter { it.exists() && it.lastModified() < normalizeTimestamp(timestampMs) }
             .filterNot {
@@ -208,7 +286,7 @@ class BiosManager(
     private fun findByCRC(storageFile: StorageFile): Bios? = crcLookup[storageFile.crc]
 
     private fun findByName(storageFile: StorageFile): Bios? =
-        nameLookup[storageFile.name.lowercase(java.util.Locale.US)]
+        nameLookup[storageFile.name.lowercase(Locale.US)]
 
     fun matchesBiosCrc(crc: String?): Boolean = crc != null && crcLookup.containsKey(crc)
 
@@ -224,6 +302,10 @@ class BiosManager(
         const val MAX_BIOS_CANDIDATE_BYTES = 4L * 1024 * 1024
         private const val PS2_LIBRARY = "ps2-bios"
         private const val SELECTION_FILE = "selection"
+        private const val IMPORTED_FILE = "imported-bios"
+
+        /** Larger than every supported BIOS, so a game picked by mistake is not copied in full. */
+        private const val MAX_IMPORT_BYTES = 16L * 1024 * 1024
 
         fun ps2Library(systemDir: File): File = File(systemDir, PS2_LIBRARY)
 
@@ -617,6 +699,13 @@ class BiosManager(
                     "Lynx Boot Image",
                     SystemID.LYNX,
                     "0D973C9D",
+                ),
+                Bios(
+                    "syscard3.pce",
+                    "38179DF8F4AC870017DB21EBCBF53114",
+                    "Super CD-ROM² System Card 3.0",
+                    SystemID.PC_ENGINE_CD,
+                    "6D9A73EF",
                 ),
                 Bios(
                     "bios_CD_E.bin",

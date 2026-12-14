@@ -9,16 +9,24 @@ import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.CoverUtils
 import com.omnidroid.app.shared.metadata.MetadataRepository
 import com.omnidroid.common.coroutines.combine
+import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.library.db.entity.SwitchContentFile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -48,6 +56,50 @@ class GameDetailsViewModel(
         val playingTrailer: Boolean = false,
         val raCache: RaGameCache? = null,
     )
+
+    /** Updates and DLC found next to a Switch game; null for other systems. */
+    data class SwitchAddonsState(
+        /** False until the base game's title ID is known, from its file or its first launch. */
+        val titleKnown: Boolean = false,
+        val addons: List<SwitchContentFile> = emptyList(),
+    )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val switchAddons: StateFlow<SwitchAddonsState?> =
+        retrogradeDb
+            .gameDao()
+            .observeById(gameId)
+            .filterNotNull()
+            .map { it.fileUri.takeIf { _ -> it.systemId == SystemID.SWITCH.dbname } }
+            .distinctUntilChanged()
+            .flatMapLatest { fileUri ->
+                if (fileUri == null) return@flatMapLatest flowOf(null)
+                val dao = retrogradeDb.switchContentDao()
+                dao
+                    .observeByUri(fileUri)
+                    .map { it?.baseTitleId }
+                    .distinctUntilChanged()
+                    .flatMapLatest { baseTitleId ->
+                        if (baseTitleId == null) {
+                            flowOf(SwitchAddonsState())
+                        } else {
+                            dao.observeAddons(baseTitleId).map { SwitchAddonsState(titleKnown = true, addons = it) }
+                        }
+                    }
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                if (initialGame?.systemId == SystemID.SWITCH.dbname) SwitchAddonsState() else null,
+            )
+
+    fun setAddonEnabled(
+        addon: SwitchContentFile,
+        enabled: Boolean,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            retrogradeDb.switchContentDao().setEnabled(addon.fileUri, enabled)
+        }
+    }
 
     private val playTimeStore = PlayTimeStore(appContext)
     private val metadataFlow = MutableStateFlow(GameRemoteMetadata())
@@ -124,7 +176,7 @@ class GameDetailsViewModel(
                 val url = game?.coverFrontUrl ?: return@collect
                 if (url.isBlank()) return@collect
                 runCatching {
-                    CoverUtils.ensureWithMirror(
+                    CoverUtils.ensureCover(
                         CoverUtils.coverCache(appContext),
                         game.id,
                         url,

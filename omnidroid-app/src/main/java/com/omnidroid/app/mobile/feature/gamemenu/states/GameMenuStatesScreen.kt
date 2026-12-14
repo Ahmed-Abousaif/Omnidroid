@@ -1,5 +1,8 @@
 package com.omnidroid.app.mobile.feature.gamemenu.states
 
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -49,11 +52,25 @@ fun GameMenuStatesScreen(
 ) {
     val state = viewModel.uiStates.collectAsState()
     var pending by remember { mutableStateOf<PendingSlot?>(null) }
+    var deleting by remember { mutableStateOf(false) }
     val autoSaveTitle = stringResource(R.string.game_menu_autosave)
     val askToConfirm = confirmGameMenuActionsEnabled()
     val loadBlocked = mode == StatesMenuMode.LOAD && hardcoreActive
 
-    pending?.let { target ->
+    pending?.takeIf { deleting }?.let { target ->
+        ConfirmProgressLossDialog(
+            title = stringResource(R.string.game_menu_delete_state_title, target.title),
+            confirmLabel = stringResource(R.string.game_menu_delete),
+            message = stringResource(R.string.game_menu_delete_state_message, target.description),
+            onDismiss = { pending = null },
+        ) {
+            pending = null
+            deleting = false
+            viewModel.delete(target.slot)
+        }
+    }
+
+    pending?.takeUnless { deleting }?.let { target ->
         val isLoad = mode == StatesMenuMode.LOAD
         ConfirmProgressLossDialog(
             title =
@@ -105,9 +122,9 @@ fun GameMenuStatesScreen(
                     "autosave",
                     titleRes = R.string.game_menu_autosave,
                     subtitle = { Text(autoSave.description) },
-                    enabled = autoSave.enabled && !loadBlocked,
+                    enabled = autoSave.enabled && (deleting || !loadBlocked),
                 ) {
-                    if (askToConfirm) {
+                    if (askToConfirm || deleting) {
                         pending = PendingSlot(null, autoSaveTitle, autoSave.description)
                     } else {
                         onAutoSaveClicked()
@@ -121,7 +138,7 @@ fun GameMenuStatesScreen(
                     id = "slot-${entry.slot}",
                     title = { Text(entry.title) },
                     subtitle = { Text(entry.description) },
-                    enabled = entry.enabled && !loadBlocked,
+                    enabled = entry.enabled && (deleting || !loadBlocked),
                     icon = {
                         val preview = entry.preview
                         if (preview != null) {
@@ -137,7 +154,7 @@ fun GameMenuStatesScreen(
                         }
                     },
                 ) {
-                    val needsConfirm = askToConfirm && (mode == StatesMenuMode.LOAD || entry.exists)
+                    val needsConfirm = deleting || (askToConfirm && (mode == StatesMenuMode.LOAD || entry.exists))
                     if (needsConfirm) {
                         pending = PendingSlot(entry.slot, entry.title, entry.description)
                     } else {
@@ -145,6 +162,20 @@ fun GameMenuStatesScreen(
                     }
                 }
             }
+        }
+        val hasStates = state.value.entries.any { it.exists } || state.value.autoSave?.enabled == true
+        MenuSection("delete", visible = viewModel.canDelete && hasStates) {
+            MenuAction(
+                "delete-state",
+                titleRes = R.string.game_menu_delete_state,
+                subtitle =
+                    if (deleting) {
+                        { Text(stringResource(R.string.game_menu_delete_state_description)) }
+                    } else {
+                        null
+                    },
+                icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+            ) { deleting = !deleting }
         }
         MenuSection("new-slot", visible = state.value.canAddSlot) {
             MenuAction(

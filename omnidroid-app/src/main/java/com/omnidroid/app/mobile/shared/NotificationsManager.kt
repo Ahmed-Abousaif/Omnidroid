@@ -188,6 +188,31 @@ class NotificationsManager(private val applicationContext: Context) {
         return builder.build()
     }
 
+    /** [percent] is null while the size is unknown. */
+    fun downloadingCoresNotification(
+        text: String,
+        percent: Long?,
+    ): Notification {
+        createDefaultNotificationChannel()
+        val cancel =
+            PendingIntent.getBroadcast(
+                applicationContext,
+                0,
+                Intent(applicationContext, CoreUpdateBroadcastReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        return NotificationCompat
+            .Builder(applicationContext, DEFAULT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_omnidroid_tiny)
+            .setContentTitle(applicationContext.getString(R.string.core_download_notification_title))
+            .setContentText(text)
+            .setProgress(100, percent?.toInt() ?: 0, percent == null)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(NotificationCompat.Action(null, applicationContext.getString(R.string.cancel), cancel))
+            .build()
+    }
+
     fun switchIconExtractionNotification(): Notification {
         createDefaultNotificationChannel()
 

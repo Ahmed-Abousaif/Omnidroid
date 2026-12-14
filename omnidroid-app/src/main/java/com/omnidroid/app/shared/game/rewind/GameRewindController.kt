@@ -37,6 +37,8 @@ class GameRewindController(
     private var capture: Job? = null
     private var playback: Job? = null
     private val holdEpoch = java.util.concurrent.atomic.AtomicLong()
+    private var touchHeld = false
+    private var gamepadHeld = false
 
     @Volatile private var held = false
 
@@ -56,7 +58,7 @@ class GameRewindController(
                 }
                 awaitReady()
                 while (isActive && resumed) {
-                    delay(500)
+                    delay(SNAPSHOT_INTERVAL_MS)
                     sessionLock.withLock {
                         if (policy.canEnableRewind() is HardcoreDecision.Blocked) {
                             clearLocked()
@@ -91,7 +93,7 @@ class GameRewindController(
 
     override fun onPause(owner: LifecycleOwner) {
         resumed = false
-        hold(false)
+        cancelHold()
         capture?.cancel()
     }
 
@@ -101,6 +103,27 @@ class GameRewindController(
     }
 
     fun hold(pressed: Boolean) {
+        if (touchHeld == pressed) return
+        touchHeld = pressed
+        if (!gamepadHeld) updateHold(pressed)
+    }
+
+    fun holdFromGamepad(pressed: Boolean) {
+        if (gamepadHeld == pressed) return
+        gamepadHeld = pressed
+        if (!touchHeld) updateHold(pressed)
+    }
+
+    fun acceptsGamepadHold(): Boolean =
+        supported && resumed && state.value.enabled && policy.canEnableRewind() !is HardcoreDecision.Blocked
+
+    fun cancelHold() {
+        touchHeld = false
+        gamepadHeld = false
+        updateHold(false)
+    }
+
+    private fun updateHold(pressed: Boolean) {
         val epoch = holdEpoch.incrementAndGet()
         held = pressed && resumed && state.value.enabled && state.value.snapshots > 0
         playback?.cancel()
@@ -113,7 +136,7 @@ class GameRewindController(
                 try {
                     while (isActive && held && resumed && holdEpoch.get() == epoch) {
                         if (!rewind(1)) break
-                        delay(120)
+                        delay(PLAYBACK_INTERVAL_MS)
                     }
                 } finally {
                     if (holdEpoch.get() == epoch) {
@@ -124,7 +147,7 @@ class GameRewindController(
             }
     }
 
-    /** Steps are 500 ms apart; menu rewind uses ten samples (up to five seconds). */
+    /** Steps are [SNAPSHOT_INTERVAL_MS] apart. */
     suspend fun rewind(steps: Int): Boolean =
         withContext(Dispatchers.IO) {
             sessionLock.withLock {
@@ -170,6 +193,10 @@ class GameRewindController(
     }
 
     companion object {
+        /** Long enough that each jump is easy to follow, and half the work and memory of shorter ones. */
+        private const val SNAPSHOT_INTERVAL_MS = 1_000L
+        private const val PLAYBACK_INTERVAL_MS = 200L
+
         val SYSTEMS =
             setOf(
                 SystemID.NES,
@@ -182,6 +209,7 @@ class GameRewindController(
                 SystemID.SG1000,
                 SystemID.GG,
                 SystemID.PC_ENGINE,
+                SystemID.PC_ENGINE_CD,
                 SystemID.ATARI2600,
                 SystemID.ATARI7800,
                 SystemID.LYNX,

@@ -1,7 +1,10 @@
 package com.omnidroid.app.testing
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.app.shared.ps3.Armsx3Bridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -349,7 +352,9 @@ class Ps3NativeSmokeTest {
                     org.junit.Assert.assertTrue(requireNotNull(variable.description).contains(';'))
                 }
                 activity.setContentView(session.view)
-                session.viewport = android.graphics.RectF(0f, 0f, 1f, 1f)
+                session.applyGameViewport(
+                    GameViewport(Rect(0f, 0f, 1f, 1f), stretch = false, nativeBufferSize = IntSize.Zero),
+                ) {}
                 session.start()
             }
 

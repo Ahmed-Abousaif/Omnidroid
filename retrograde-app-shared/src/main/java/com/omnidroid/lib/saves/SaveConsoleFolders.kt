@@ -43,6 +43,7 @@ object SaveConsoleFolders {
             SystemID.FBNEO to "FBNeo",
             SystemID.MAME2003PLUS to "MAME2003",
             SystemID.PC_ENGINE to "PCE",
+            SystemID.PC_ENGINE_CD to "PCECD",
             SystemID.NGP to "NGP",
             SystemID.NGC to "NGC",
             SystemID.WS to "WS",
@@ -142,6 +143,7 @@ object SaveConsoleFolders {
 
     fun toInternalPath(relativePath: String): String {
         val clean = relativePath.trimStart('/')
+        if (clean.startsWith("saves/${forSystem(SystemID.SWITCH)}/")) return clean
         val parts = clean.split('/')
         return when {
             parts.size >= 3 && parts[0] == "saves" && parts[1] in ALL_FOLDERS ->

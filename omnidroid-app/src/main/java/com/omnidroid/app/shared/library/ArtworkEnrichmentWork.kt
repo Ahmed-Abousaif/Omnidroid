@@ -32,14 +32,17 @@ class ArtworkEnrichmentWork
             val started = android.os.SystemClock.elapsedRealtime()
             var retry = false
             while (!isStopped && android.os.SystemClock.elapsedRealtime() - started < 180_000) {
-                val games = database.catalogDao().automaticGames(30, settings.cursor)
+                // Two full v2 batches per page.
+                val games = database.catalogDao().automaticGames(MetadataRepository.BATCH_SIZE * 2, settings.cursor)
                 if (games.isEmpty()) {
                     settings.cursor = 0
+                    repository.reportSeen()
                     return if (retry) Result.retry() else Result.success()
                 }
                 retry = repository.enrich(games) || retry
                 settings.cursor = games.last().id
             }
+            repository.reportSeen()
             return Result.retry()
         }
 

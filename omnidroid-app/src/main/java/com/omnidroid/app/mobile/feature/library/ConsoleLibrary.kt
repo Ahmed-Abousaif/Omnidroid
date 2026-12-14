@@ -298,7 +298,8 @@ internal fun ConsoleLibrary(
     // Down moves from the carousel to its Start / favourite / settings buttons, and Up back.
     val actionFocus = remember(focusRequester) { ConsoleActionFocus(carousel = focusRequester) }
     val focusActions: () -> Boolean = {
-        carouselStyle == ConsoleCarouselStyle.SCROLL && runCatching { actionFocus.actions.requestFocus() }.isSuccess
+        (portrait || carouselStyle == ConsoleCarouselStyle.SCROLL) &&
+            runCatching { actionFocus.actions.requestFocus() }.isSuccess
     }
 
     Box(
@@ -322,8 +323,12 @@ internal fun ConsoleLibrary(
                     selectedIndex = selectedIndex,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
+                    portrait = portrait,
+                    showControllerGlyph = showControllerGlyph,
                     onCardClick = onCardClick,
                     onGameLongClick = onGameLongClick,
+                    onFavoriteToggle = onFavoriteToggle,
+                    onPlay = playSelected,
                 )
             } else {
                 ConsoleScrollCarousel(
@@ -406,7 +411,7 @@ private fun ConsoleCarouselState.settledAmount(): Float {
     return 1f - (abs(p - p.roundToInt()) * 2.5f).coerceIn(0f, 1f)
 }
 
-/** Height the compact info panel needs: one title line, the details row and the action buttons. */
+/** Height the compact info panel needs: one title line, the stats row and the action buttons. */
 internal val ScrollInfoMinHeight = 96.dp
 
 internal class ScrollCarouselMetrics(
@@ -508,7 +513,7 @@ private fun ConsoleScrollCarousel(
                         )
                     }
                 }
-                ScrollInfoPanel(
+                ConsoleGameInfoPanel(
                     game = items.gameAt(selectedIndex),
                     continueAction = items.isFeatured(selectedIndex),
                     compact = metrics.compactInfo,
@@ -680,7 +685,7 @@ private fun ConsoleRotatingTitle(
 }
 
 @Composable
-private fun ScrollInfoPanel(
+private fun ConsoleGameInfoPanel(
     game: Game?,
     continueAction: Boolean,
     compact: Boolean,
@@ -702,12 +707,15 @@ private fun ScrollInfoPanel(
             text = game.displayName,
             style =
                 (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
-                    .copy(fontWeight = FontWeight.Bold),
-            maxLines = if (compact) 1 else 2,
+                    .copy(
+                        fontWeight = FontWeight.Bold,
+                        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                    ),
+            maxLines = if (compact && !centered) 1 else 2,
             active = true,
             modifier = Modifier.weight(1f, fill = false),
         )
-        LibraryGameSubtext(game = game)
+        ConsoleGameStats(game = game, tint = chromeColors.muted, horizontalArrangement = Arrangement.spacedBy(8.dp))
         Spacer(modifier = Modifier.height(if (compact) 6.dp else 10.dp))
         ConsoleActions(
             label = stringResource(consoleActionLabel(continued = continueAction)),
@@ -720,15 +728,19 @@ private fun ScrollInfoPanel(
     }
 }
 
-private class FlipCarouselMetrics(
+internal class FlipCarouselMetrics(
     maxWidth: Dp,
     maxHeight: Dp,
+    portrait: Boolean,
 ) {
+    val actionHeight = if (portrait) ConsoleActionHeight else 0.dp
+    val actionGap = if (portrait) 20.dp else 0.dp
     private val fullCardWidth =
-        min(maxWidth * 0.68f, (maxHeight - 24.dp) * LibraryGameCardAspectRatio).coerceAtLeast(80.dp)
-    val cardWidth = (maxWidth * 0.23f).coerceIn(maxOf(80.dp, fullCardWidth * 0.85f), fullCardWidth)
+        min(maxWidth * 0.68f, (maxHeight - 24.dp - actionHeight - actionGap) * LibraryGameCardAspectRatio)
+            .coerceAtLeast(80.dp)
+    val cardWidth =
+        if (portrait) fullCardWidth else (maxWidth * 0.23f).coerceIn(maxOf(80.dp, fullCardWidth * 0.85f), fullCardWidth)
     val cardHeight = cardWidth / LibraryGameCardAspectRatio
-    val top = ((maxHeight - cardHeight) / 2).coerceAtLeast(0.dp)
     // Leave room at the viewport edges for the scaled, tilted covers as they spread out.
     val nearSpacing = (maxWidth / 2 - cardWidth * 0.4f).coerceIn(cardWidth * 0.74f, cardWidth * 0.88f)
     val farSpacing = (maxWidth / 2 - nearSpacing - cardWidth * 0.36f).coerceIn(cardWidth * 0.34f, cardWidth * 0.74f)
@@ -742,14 +754,18 @@ private fun ConsoleFlipCarousel(
     selectedIndex: Int,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
+    portrait: Boolean,
+    showControllerGlyph: Boolean,
     onCardClick: (Int, Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
+    onFavoriteToggle: (Game, Boolean) -> Unit,
+    onPlay: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     // Glow sits outside sharedBounds, so hide it while the cover flies to/from details.
     val coverTransitioning = sharedTransitionScope.isTransitionActive
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val metrics = remember(maxWidth, maxHeight) { FlipCarouselMetrics(maxWidth, maxHeight) }
+        val metrics = remember(maxWidth, maxHeight, portrait) { FlipCarouselMetrics(maxWidth, maxHeight, portrait) }
         val first = (selectedIndex - 4).coerceAtLeast(0)
         val last = (selectedIndex + 4).coerceAtMost(items.count - 1)
         val stepPx = with(LocalDensity.current) { metrics.nearSpacing.toPx() }
@@ -783,17 +799,41 @@ private fun ConsoleFlipCarousel(
                         )
                     }
                 }
+                if (portrait) {
+                    val game = items.gameAt(selectedIndex)
+                    Box {
+                        if (game != null) {
+                            ConsoleActions(
+                                label = stringResource(consoleActionLabel(continued = items.isFeatured(selectedIndex))),
+                                showControllerGlyph = showControllerGlyph,
+                                modifier = Modifier.consoleActionFade(settledAmount = { state.settledAmount() }),
+                                game = game,
+                                onPlay = onPlay,
+                                onFavoriteToggle = onFavoriteToggle,
+                                onSettings = { onGameLongClick(game) },
+                            )
+                        }
+                    }
+                }
             },
         ) { measurables, constraints ->
             val p = state.position
             val cardW = metrics.cardWidth.roundToPx()
             val cardH = metrics.cardHeight.roundToPx()
             val left = (constraints.maxWidth - cardW) / 2
-            val top = metrics.top.roundToPx()
             val near = metrics.nearSpacing.toPx()
             val far = metrics.farSpacing.toPx()
             val camera = 10f * density
-            val cards = measurables.map { it.measure(Constraints.fixed(cardW, cardH)) }
+            val coverMeasurables = if (portrait) measurables.dropLast(1) else measurables
+            val cards = coverMeasurables.map { it.measure(Constraints.fixed(cardW, cardH)) }
+            val actions =
+                if (portrait) {
+                    measurables.last().measure(Constraints(maxWidth = constraints.maxWidth))
+                } else {
+                    null
+                }
+            val actionGap = if (actions != null && actions.height > 0) metrics.actionGap.roundToPx() else 0
+            val top = ((constraints.maxHeight - cardH - actionGap - (actions?.height ?: 0)) / 2).coerceAtLeast(0)
             layout(constraints.maxWidth, constraints.maxHeight) {
                 cards.forEachIndexed { offset, placeable ->
                     val distance = first + offset - p
@@ -811,6 +851,7 @@ private fun ConsoleFlipCarousel(
                         alpha = (3.7f - magnitude).coerceIn(0f, 1f)
                     }
                 }
+                actions?.place((constraints.maxWidth - actions.width) / 2, top + cardH + actionGap)
             }
         }
     }
@@ -827,8 +868,6 @@ private fun ConsoleFlipCard(
     onLongClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(PortraitCardCorner)
-    val currentFocus by rememberUpdatedState(focus)
-    val centered by remember { derivedStateOf { currentFocus() > 0.95f } }
     Box(
         modifier =
             Modifier
@@ -847,7 +886,7 @@ private fun ConsoleFlipCard(
         if (game != null) {
             OmnidroidGameImage(
                 modifier = Modifier.fillMaxSize(),
-                // The card's caption shows the title.
+                // The card's caption supplies the accessible game title.
                 contentDescription = null,
                 game = game,
                 aspectRatio = null,
@@ -861,34 +900,7 @@ private fun ConsoleFlipCard(
                     Modifier
                         .align(Alignment.TopStart),
             )
-            Column(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.35f to Color.Black.copy(alpha = 0.7f),
-                                1f to Color.Black.copy(alpha = 0.96f),
-                            ),
-                        ).padding(start = 14.dp, end = 14.dp, top = 56.dp, bottom = 16.dp),
-            ) {
-                ConsoleRotatingTitle(
-                    text = game.displayName.uppercase(),
-                    style =
-                        MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            shadow = Shadow(color = Color.Black, offset = Offset(0f, 2f), blurRadius = 8f),
-                        ),
-                    maxLines = 1,
-                    active = centered,
-                    // Overlay sits on a dark gradient over the cover, so stay light in both themes.
-                    color = Color.White,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                ConsolePortraitGameStats(game = game)
-            }
+            ConsoleFlipCaption(game, focus, Modifier.align(Alignment.BottomCenter))
         }
         Box(
             modifier =
@@ -897,6 +909,38 @@ private fun ConsoleFlipCard(
                     .graphicsLayer { alpha = (1f - focus()) * 0.16f }
                     .background(Color.Black),
         )
+    }
+}
+
+@Composable
+private fun ConsoleFlipCaption(game: Game, focus: () -> Float, modifier: Modifier) {
+    val currentFocus by rememberUpdatedState(focus)
+    val centered by remember { derivedStateOf { currentFocus() > 0.95f } }
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.35f to Color.Black.copy(alpha = 0.7f),
+                        1f to Color.Black.copy(alpha = 0.96f),
+                    ),
+                ).padding(start = 14.dp, end = 14.dp, top = 56.dp, bottom = 16.dp),
+    ) {
+        ConsoleRotatingTitle(
+            text = game.displayName.uppercase(),
+            style =
+                MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    shadow = Shadow(color = Color.Black, offset = Offset(0f, 2f), blurRadius = 8f),
+                ),
+            maxLines = 1,
+            active = centered,
+            color = Color.White,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        ConsolePortraitGameStats(game = game)
     }
 }
 

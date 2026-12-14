@@ -64,6 +64,25 @@ class StatesManager(
             }
         }
 
+    /** The quick save uses slot file 0, which the numbered slot list never shows. */
+    suspend fun getQuickSave(
+        game: Game,
+        coreID: CoreID,
+    ): SaveState? =
+        withContext(Dispatchers.IO) {
+            writes.withLock { getSaveState(game, getQuickSaveFileName(game), coreID.coreName) }
+        }
+
+    suspend fun setQuickSave(
+        game: Game,
+        coreID: CoreID,
+        saveState: SaveState,
+    ) = withContext(Dispatchers.IO) {
+        writes.withLock {
+            setSaveState(game, getQuickSaveFileName(game), coreID.coreName, saveState)
+        }
+    }
+
     suspend fun getAutoSaveInfo(
         game: Game,
         coreID: CoreID,
@@ -110,6 +129,35 @@ class StatesManager(
                 allSlotIndices(saved.keys).map { index ->
                     SlotInfo(index, saved[index] ?: SaveInfo(false, 0L))
                 }
+            }
+        }
+
+    /** Deletes the state in [index] wherever it is stored. Returns false when a copy could not be deleted. */
+    suspend fun deleteSlotSave(
+        game: Game,
+        coreID: CoreID,
+        index: Int,
+    ): Boolean = deleteState(game, coreID, getSlotSaveFileName(game, index))
+
+    suspend fun deleteAutoSave(
+        game: Game,
+        coreID: CoreID,
+    ): Boolean = deleteState(game, coreID, getAutoSaveFileName(game))
+
+    private suspend fun deleteState(
+        game: Game,
+        coreID: CoreID,
+        fileName: String,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            writes.withLock {
+                // Older versions stored states elsewhere, and one left behind would take this one's place.
+                val paths = stateSearchPaths(game, coreID.coreName, fileName).flatMap { listOf(it, "$it.metadata") }
+                for (path in paths) {
+                    if (customSaveStorage.getSaveInfo(path)?.exists == true) customSaveStorage.deleteSave(path)
+                }
+                // Some paths are the same file, so what is left says more than each delete's result.
+                paths.none { customSaveStorage.getSaveInfo(it)?.exists == true }
             }
         }
 
@@ -297,6 +345,8 @@ class StatesManager(
     }
 
     private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"
+
+    private fun getQuickSaveFileName(game: Game) = "${game.fileName}.slot0"
 
     private fun getSlotSaveFileName(
         game: Game,

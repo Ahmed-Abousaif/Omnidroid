@@ -1,9 +1,12 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.lib.game.GameLoaderError
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -18,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import com.omnidroid.R
+import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.feature.game.GameActivity
 import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.main.MainActivity
@@ -26,10 +30,14 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogAction
 import com.omnidroid.app.mobile.shared.compose.dialog.showOmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
+import com.omnidroid.app.mobile.shared.controller.ControllerInputBridge
+import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.shared.GameMenuContract
 import com.omnidroid.app.shared.ImmersiveActivity
 import com.omnidroid.app.shared.coreoptions.CoreOption
 import com.omnidroid.app.shared.coreoptions.OmnidroidCoreOption
+import com.omnidroid.app.shared.displays.SamsungDex
+import com.omnidroid.app.shared.displays.SecondaryDisplayGame
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.omnidroid.app.shared.input.InputDeviceManager
@@ -41,7 +49,6 @@ import com.omnidroid.common.coroutines.launchOnState
 import com.omnidroid.common.coroutines.safeCollect
 import com.omnidroid.common.displayToast
 import com.omnidroid.common.dump
-import com.omnidroid.common.kotlin.serializable
 import com.omnidroid.lib.backend.BackendID
 import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.core.CoreVariable
@@ -49,21 +56,19 @@ import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.game.GameLoader
 import com.omnidroid.lib.library.ExposedSetting
 import com.omnidroid.lib.library.GameSystem
-import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.saves.StatesPreviewManager
-import com.omnidroid.lib.savesync.GameFrameSpeedPreferences
-import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import dagger.Lazy
-import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 import timber.log.Timber
 
 abstract class BaseGameActivity : ImmersiveActivity() {
@@ -123,13 +128,20 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private lateinit var baseGameScreenViewModel: BaseGameScreenViewModel
 
+    private val microphoneAccess = MicrophoneAccess(this)
+
     private val startGameTime = System.currentTimeMillis()
 
     private var finishTriggered = false
 
+    private var backgroundedAt: Long? = null
+
     private var isExternalLaunch = false
 
     lateinit var playbackLifecycle: GamePlaybackLifecycle
+        private set
+
+    internal var secondaryDisplayGame: SecondaryDisplayGame? = null
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,6 +171,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         systemCoreConfig = intent.getSerializableExtra(EXTRA_SYSTEM_CORE_CONFIG) as SystemCoreConfig
 
         system = GameSystem.findById(game.systemId)
+
+        GameSessionMarker.write(this, game, intent.getBooleanExtra(EXTRA_LOAD_SAVE, false), startGameTime)
 
         val viewModel by viewModels<BaseGameScreenViewModel> {
 
@@ -195,6 +209,19 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         }
 
         baseGameScreenViewModel = viewModel
+        val displays = (application as OmnidroidApplication).displays
+        secondaryDisplayGame =
+            SecondaryDisplayGame(
+                game.title,
+                systemCoreConfig.coreID,
+                viewModel,
+                playbackLifecycle.lifecycle,
+                displays::reportGameMetrics,
+            )
+        updateDesktopMode(resources.configuration)
+        if (viewModel.gameScreenEditorOpen.value || viewModel.touchControlsEditorOpen.value) {
+            playbackLifecycle.onSettingsEditorOpened()
+        }
 
         lifecycle.addObserver(baseGameScreenViewModel)
 
@@ -234,6 +261,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             lifecycleScope.launch {
 
+                microphoneAccess.askOnce(systemCoreConfig)
+
                 baseGameScreenViewModel.loadGame(
 
                     applicationContext,
@@ -259,9 +288,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             object : OnBackPressedCallback(true) {
 
                 override fun handleOnBackPressed() {
-
-                    baseGameScreenViewModel.requestFinish()
-
+                    if (playbackLifecycle.settingsEditorOpen) {
+                        closeSettingsEditor()
+                    } else {
+                        quitFromBack()
+                    }
                 }
 
             },
@@ -288,6 +319,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             reportPlatformGameState()
 
+        }
+
+        launchOnState(Lifecycle.State.RESUMED) {
+            baseGameScreenViewModel.showMenuHint()
         }
 
         if (TVHelper.isTV(this)) {
@@ -398,15 +433,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    private fun displayOptionsDialog(
-
-        currentTiltConfiguration: TiltConfiguration,
-
-        tiltConfigurations: List<TiltConfiguration>,
-
-    ) {
-
-        if (baseGameScreenViewModel.loadingState.value || playbackLifecycle.menuOpen || isFinishing || isDestroyed ||
+    private suspend fun displayOptionsDialog() {
+        if (baseGameScreenViewModel.loadingState.value ||
+            playbackLifecycle.menuOpen ||
+            playbackLifecycle.settingsEditorOpen ||
+            isFinishing ||
+            isDestroyed ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         ) {
 
@@ -452,6 +484,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             }
 
+        val canEditTouchControls = baseGameScreenViewModel.isTouchControllerVisible().first()
         val intent =
 
             Intent(this, getDialogClass()).apply {
@@ -488,10 +521,19 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 )
 
-                val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1
+                val currentFrameSpeed = baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1f
 
+                this.putExtra(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, canEditTouchControls)
+                this.putExtra(
+                    GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED,
+                    baseGameScreenViewModel.isTiltSensorSupported(),
+                )
                 this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
+                this.putExtra(
+                    GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS,
+                    baseGameScreenViewModel.quitLosesProgress(),
+                )
 
                 this.putExtra(GameMenuContract.EXTRA_FRAME_SPEED, currentFrameSpeed)
 
@@ -499,15 +541,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     GameMenuContract.EXTRA_FAST_FORWARD,
 
-                    currentFrameSpeed > 1,
+                    currentFrameSpeed > 1f,
 
                 )
-
-                this.putExtra(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG, currentTiltConfiguration)
-
-                // TODO PADS... Make sure to avoid passing this if a physical pad is connected.
-
-                this.putExtra(GameMenuContract.EXTRA_TILT_ALL_CONFIGS, tiltConfigurations.toTypedArray())
 
             }
 
@@ -548,22 +584,22 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 when (it) {
 
-                    is GameViewModelSideEffects.UiEffect.ShowMenu -> {
+                    GameViewModelSideEffects.UiEffect.ShowMenu -> {
                         if (playbackLifecycle.menuRequired || baseGameScreenViewModel.canOpenMenu()) {
-                            displayOptionsDialog(
-                                it.currentTiltConfiguration,
-                                it.tiltConfigurations,
-                            )
+                            displayOptionsDialog()
                         }
                     }
 
                     is GameViewModelSideEffects.UiEffect.ShowToast -> displayToast(it.message)
 
+                    is GameViewModelSideEffects.UiEffect.Share -> startActivity(it.intent)
+
                     is GameViewModelSideEffects.UiEffect.SuccessfulFinish -> performSuccessfulActivityFinish()
 
                     is GameViewModelSideEffects.UiEffect.SaveFailedOnQuit -> displaySaveFailureDialog()
 
-                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message)
+                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message, it.error)
+                    is GameViewModelSideEffects.UiEffect.Relaunch -> sessionCoordinator.performRelaunch(it.message)
                     is GameViewModelSideEffects.UiEffect.ConsoleSetupRequired -> displayConsoleSetupDialog(it.message)
 
                     is GameViewModelSideEffects.UiEffect.SaveQuickSave -> performSaveQuickSave()
@@ -578,6 +614,36 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             }
 
+    }
+
+    /** Back saves and quits. When nothing would bring the game back to this point, it asks first. */
+    private fun quitFromBack() {
+        if (playbackLifecycle.quitPromptOpen) return
+        lifecycleScope.launch {
+            if (!baseGameScreenViewModel.shouldConfirmQuit()) {
+                baseGameScreenViewModel.requestFinish()
+            } else if (!playbackLifecycle.quitPromptOpen && baseGameScreenViewModel.canOpenMenu()) {
+                displayQuitDialog()
+            }
+        }
+    }
+
+    private fun displayQuitDialog() {
+        if (isFinishing || isDestroyed) return
+        playbackLifecycle.onQuitPromptOpened()
+        showOmnidroidDialog(
+            activity = this,
+            title = getString(R.string.game_menu_quit_confirm_title),
+            message = getString(R.string.game_menu_confirm_progress_loss),
+            forceDark = true,
+            onDismiss = { playbackLifecycle.onQuitPromptClosed() },
+            actions = listOf(
+                OmnidroidDialogAction(getString(R.string.cancel), DialogActionRole.Cancel),
+                OmnidroidDialogAction(getString(R.string.game_menu_quit), DialogActionRole.Destructive) {
+                    baseGameScreenViewModel.requestFinish()
+                },
+            ),
+        )
     }
 
     private fun displaySaveFailureDialog() {
@@ -628,11 +694,45 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun performToggleFastForward() {
 
-        baseGameScreenViewModel.toggleFastForward()
+        baseGameScreenViewModel.cycleFrameSpeed()
 
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && ::baseGameScreenViewModel.isInitialized) {
+            baseGameScreenViewModel.resetGamepadShortcuts()
+        }
+    }
+
+    private val settingsEditorController =
+        ControllerInputBridge().apply {
+            navigation = ControllerNavigationState().apply { onBack = ::closeSettingsEditor }
+        }
+
+    private val settingsEditorStickDispatch by lazy {
+        settingsEditorController.keyed(this) { super.dispatchKeyEvent(it) }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (isSettingsEditorOpen()) {
+            settingsEditorController.dispatchKey(event) { super.dispatchKeyEvent(it) }
+        } else {
+            super.dispatchKeyEvent(event)
+        }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSettingsEditorOpen() && settingsEditorController.dispatchMotion(event, settingsEditorStickDispatch)) {
+            return true
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun isSettingsEditorOpen(): Boolean =
+        ::playbackLifecycle.isInitialized && playbackLifecycle.settingsEditorOpen
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSettingsEditorOpen()) return super.onGenericMotionEvent(event)
 
         val handled = baseGameScreenViewModel.sendMotionEvent(event)
 
@@ -653,7 +753,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         event: KeyEvent,
 
     ): Boolean {
-
+        if (isSettingsEditorOpen()) return super.onKeyDown(keyCode, event)
         val handled = baseGameScreenViewModel.sendKeyEvent(keyCode, event)
 
         if (handled) {
@@ -673,7 +773,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         event: KeyEvent,
 
     ): Boolean {
-
+        if (isSettingsEditorOpen()) {
+            if (keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+                closeSettingsEditor()
+                return true
+            }
+            return super.onKeyUp(keyCode, event)
+        }
         val handled = baseGameScreenViewModel.sendKeyEvent(keyCode, event)
 
         if (handled) {
@@ -718,9 +824,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    private fun performErrorFinish(message: String) {
+    private fun performErrorFinish(message: String, error: GameLoaderError?) {
 
-        sessionCoordinator.performErrorFinish(message)
+        sessionCoordinator.performErrorFinish(message, error)
 
     }
 
@@ -755,6 +861,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onPause() {
+        backgroundedAt = System.currentTimeMillis()
         if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
             playbackLifecycle.onBackground()
         }
@@ -763,14 +870,35 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!playbackLifecycle.menuRequired) return
+        updateDesktopMode(resources.configuration)
+        backgroundedAt = null
+        openRequiredGameMenu()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateDesktopMode(newConfig)
+    }
+
+    private fun updateDesktopMode(configuration: Configuration) {
+        if (secondaryDisplayGame?.updateDesktopMode(SamsungDex.isActive(this, configuration)) == true) {
+            (application as OmnidroidApplication).displays.updateHost()
+        }
+    }
+
+    private fun openRequiredGameMenu() {
+        if (!playbackLifecycle.menuRequired || playbackLifecycle.settingsEditorOpen) return
         lifecycleScope.launch {
             // Loading can finish while the app is in the background. Wait for the view
             // before building the menu, without resuming its emulation lifecycle.
             baseGameScreenViewModel.retroGameView.retroGameViewFlow()
             baseGameScreenViewModel.loadingState.first { !it }
             lifecycle.withResumed {
-                if (playbackLifecycle.menuRequired && !finishTriggered && !isFinishing) {
+                if (playbackLifecycle.menuRequired &&
+                    !playbackLifecycle.settingsEditorOpen &&
+                    !finishTriggered &&
+                    !isFinishing
+                ) {
                     baseGameScreenViewModel.requestMenu()
                 }
             }
@@ -778,12 +906,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean(STATE_MENU_REQUIRED, playbackLifecycle.menuRequired)
+        outState.putBoolean(STATE_MENU_REQUIRED, playbackLifecycle.menuRequired || playbackLifecycle.settingsEditorOpen)
         outState.putBoolean(STATE_MENU_OPEN, playbackLifecycle.menuOpen)
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
+        secondaryDisplayGame?.configure(null, false)
+        secondaryDisplayGame?.updateDesktopMode(false)
 
         if (GameService.activeGameActivity == this) {
 
@@ -791,7 +921,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         }
 
-        if (!isChangingConfigurations) {
+        // A normal finish records the session and terminates the process itself. Anything else,
+        // e.g. being swiped away from recents, never sends the library a result, so record the
+        // session here before the game process exits.
+        if (!isChangingConfigurations && !finishTriggered) {
+
+            if (::game.isInitialized) {
+                sessionCoordinator.recordInterruptedSession(backgroundedAt)
+            }
 
             GameService.requestTermination()
 
@@ -848,7 +985,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == DIALOG_REQUEST) {
-
+            val editGameScreen = data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_GAME_SCREEN, false) == true
+            val editTouchControls = data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true
+            if (editGameScreen || editTouchControls) {
+                playbackLifecycle.onSettingsEditorOpened()
+                baseGameScreenViewModel.gameScreenEditorOpen.value = editGameScreen
+                baseGameScreenViewModel.touchControlsEditorOpen.value = editTouchControls
+            }
             playbackLifecycle.onMenuClosed()
 
             Timber.i("Game menu dialog response: ${data?.extras.dump()}")
@@ -887,6 +1030,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_SAVE_NEW, false) == true) {
                 lifecycleScope.launch { baseGameScreenViewModel.saveNewSlot() }
+            }
+
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_SCREENSHOT, false) == true) {
+                baseGameScreenViewModel.requestScreenshot()
             }
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_LOAD_AUTOSAVE, false) == true) {
@@ -933,11 +1080,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                 val frameSpeed =
 
-                    frameSpeedResult.getIntExtra(
+                    frameSpeedResult.getFloatExtra(
 
                         GameMenuContract.RESULT_SET_FRAME_SPEED,
 
-                        1,
+                        1f,
 
                     )
 
@@ -957,21 +1104,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     )
 
-                baseGameScreenViewModel.applyFrameSpeed(if (fastForwardEnabled) 2 else 1)
-
-            }
-
-            if (data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true) {
-
-                baseGameScreenViewModel.showEditControls(true)
-
-            }
-
-            if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_TILT_CONFIG) == true) {
-
-                val tiltConfig = data.serializable<TiltConfiguration>(GameMenuContract.RESULT_CHANGE_TILT_CONFIG)
-
-                baseGameScreenViewModel.changeTiltConfiguration(tiltConfig!!)
+                baseGameScreenViewModel.applyFrameSpeed(if (fastForwardEnabled) 2f else 1f)
 
             }
 
@@ -982,6 +1115,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             }
         }
 
+    }
+
+    internal fun closeSettingsEditor() {
+        if (!playbackLifecycle.settingsEditorOpen) return
+        baseGameScreenViewModel.gameScreenEditorOpen.value = false
+        baseGameScreenViewModel.touchControlsEditorOpen.value = false
+        playbackLifecycle.onSettingsEditorClosed()
+        openRequiredGameMenu()
     }
 
     companion object {
@@ -1007,13 +1148,16 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         const val PLAY_GAME_RESULT_LEANBACK = "PLAY_GAME_RESULT_LEANBACK"
 
-        const val PLAY_GAME_RESULT_ERROR = "PLAY_GAME_RESULT_ERROR"
+        const val PLAY_GAME_RESULT_FAILURE = "PLAY_GAME_RESULT_FAILURE"
 
         const val EXTRA_EXTERNAL_LAUNCH = "EXTRA_EXTERNAL_LAUNCH"
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
 
-        const val RESULT_UNEXPECTED_ERROR = Activity.RESULT_FIRST_USER + 3
+        /** Play the same game again; [PLAY_GAME_RESULT_MESSAGE] says why. */
+        const val RESULT_RELAUNCH = Activity.RESULT_FIRST_USER + 4
+
+        const val PLAY_GAME_RESULT_MESSAGE = "PLAY_GAME_RESULT_MESSAGE"
 
         fun launchGame(
 
@@ -1041,27 +1185,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             if (!unfulfilled.isNullOrEmpty()) {
 
-                if (!activity.isFinishing && !activity.isDestroyed) {
-
-                    val reqDesc = descriptor.requirementsFor(systemCoreConfig)!!
-
-                    val item = unfulfilled.first()
-
-                    showOmnidroidDialog(
-                        activity = activity,
-                        title = reqDesc.title,
-                        message = item.description,
-                        actions = listOf(
-                            OmnidroidDialogAction(activity.getString(android.R.string.cancel), DialogActionRole.Cancel),
-                            OmnidroidDialogAction(activity.getString(R.string.switch_keys_import_action)) {
-                                item.action?.let { action ->
-                                    com.omnidroid.app.shared.game.backend.RequirementPickerLauncherActivity.launch(activity, action)
-                                }
-                            },
-                        ),
-                    )
-
-                }
+                showMissingRequirementsDialog(
+                    activity,
+                    descriptor.requirementsFor(systemCoreConfig)!!,
+                    unfulfilled,
+                )
 
                 return
 

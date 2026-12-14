@@ -1,5 +1,6 @@
 package com.omnidroid.lib.library.scan
 
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.library.SystemID
 
 data class ScanInput(
@@ -10,7 +11,7 @@ data class ScanInput(
     val openNamed: (String) -> RandomAccessBytes? = { null },
     val openChd: ChdOpener? = null,
     val openNamedChd: (String) -> ChdOpener? = { null },
-    val openSevenZip: SevenZipOpener? = null,
+    val openArchive: ArchiveOpener? = null,
 )
 
 sealed class Detection {
@@ -86,6 +87,7 @@ object DetectionRules {
             "irx" to SystemID.PS2,
             "xci" to SystemID.SWITCH,
             "nsp" to SystemID.SWITCH,
+            "nsz" to SystemID.SWITCH,
             "nso" to SystemID.SWITCH,
             "nca" to SystemID.SWITCH,
         )
@@ -139,7 +141,7 @@ object DetectionRules {
             "elf" -> elf(input)
             "dol" -> folderOnly(input, setOf(SystemID.GAMECUBE, SystemID.WII), ".dol can be GameCube or Wii")
             "zip" -> zip(input, beforeExpensiveHash)
-            "7z" -> sevenZip(input, beforeExpensiveHash)
+            in ArchiveFormat.nativeExtensions -> nativeArchive(input, extension, beforeExpensiveHash)
             else -> Detection.Rejected("Unsupported file")
         }
     }
@@ -294,11 +296,15 @@ object DetectionRules {
         val sheet =
             input.open()?.use { it.read(0, minOf(it.size, 256 * 1024).toInt()).toString(Charsets.UTF_8) }
                 ?: return Detection.Rejected("Could not read cue sheet")
-        val track =
-            cueDataTrack(sheet)?.substringAfterLast('/')?.substringAfterLast('\\')
-                ?: return Detection.Rejected("Cue sheet has no data track")
-        val bin = input.openNamed(track) ?: return Detection.Rejected("Cue data track $track is missing")
-        bin.use { identifyFlat(it, input.name, 0)?.let { return it } }
+        val track = cueDataTrack(sheet) ?: return Detection.Rejected("Cue sheet has no data track")
+        val bin = input.openNamed(track.name) ?: return Detection.Rejected("Cue data track ${track.name} is missing")
+        bin.use {
+            identifyFlat(it, input.name, track.offset)?.let { return it }
+            if (track.offset != 0L) identifyFlat(it, input.name, 0)?.let { result -> return result }
+        }
+        if (FolderHints.system(input.path) == SystemID.PC_ENGINE_CD) {
+            return Detection.Ready(SystemID.PC_ENGINE_CD, romBase(input.name))
+        }
         return Detection.Rejected("Cue data track was not a recognised disc")
     }
 
@@ -317,7 +323,21 @@ object DetectionRules {
                             override fun readUserSector(lba: Int): ByteArray? = sectors.readUserSector(lba + 150)
                         },
                     )
-            return hit?.toDetection(input.name) ?: Detection.Rejected("CHD was not a recognised disc")
+            hit?.let { return it.toDetection(input.name) }
+            val dataOffset = sectors.firstDataTrackOffset
+            if (dataOffset > 0 && dataOffset != 150) {
+                val dataTrack =
+                    DiscIdentifier.identify(
+                        object : UserSectors {
+                            override fun readUserSector(lba: Int): ByteArray? = sectors.readUserSector(lba + dataOffset)
+                        },
+                    )
+                dataTrack?.let { return it.toDetection(input.name) }
+            }
+            if (FolderHints.system(input.path) == SystemID.PC_ENGINE_CD) {
+                return Detection.Ready(SystemID.PC_ENGINE_CD, romBase(input.name))
+            }
+            return Detection.Rejected("CHD was not a recognised disc")
         }
     }
 
@@ -358,6 +378,7 @@ object DetectionRules {
         val layout = DiscImages.layout(source, offset)
         val sectors = DiscImages.userSectors(source, layout)
         val hit = DiscIdentifier.identify(sectors) ?: return null
+        if (hit.system == SystemID.PC_ENGINE_CD && ScanKeys.extension(fileName) != "cue") return null
         return hit.toDetection(fileName)
     }
 
@@ -466,15 +487,17 @@ object DetectionRules {
         }
     }
 
-    private fun sevenZip(
+    /** Archives decoded by a native backend; [label] is the archive extension, used in messages. */
+    private fun nativeArchive(
         input: ScanInput,
+        label: String,
         beforeExpensiveHash: (SystemID) -> Unit,
     ): Detection {
-        val reader = input.openSevenZip?.open() ?: return Detection.Rejected("Could not open ${input.name}")
-        return reader.use { sz ->
-            val entries = sz.entries()
+        val reader = input.openArchive?.open() ?: return Detection.Rejected("Could not open ${input.name}")
+        return reader.use { archive ->
+            val entries = archive.entries()
             if (entries.isEmpty()) {
-                return@use Detection.Rejected("${input.name} is not a valid or supported 7z archive")
+                return@use Detection.Rejected("${input.name} is not a valid or supported $label archive")
             }
             val game =
                 chooseArchiveCandidate(
@@ -493,10 +516,10 @@ object DetectionRules {
                 return@use Detection.Rejected("${input.name} is encrypted")
             }
             if (!game.isSupportedCoder) {
-                return@use Detection.Rejected("${input.name} uses an unsupported 7z compression method")
+                return@use Detection.Rejected("${input.name} uses an unsupported $label compression method")
             }
 
-            identifySevenZipEntry(input, sz, game, beforeExpensiveHash)
+            identifyNativeArchiveEntry(input, archive, game, beforeExpensiveHash)
         }
     }
 
@@ -511,7 +534,7 @@ object DetectionRules {
     ): T? {
         val files =
             entries.filter {
-                !isDir(it) && sizeOf(it) > 0 && extensionOf(it) !in setOf("zip", "7z")
+                !isDir(it) && sizeOf(it) > 0 && extensionOf(it) !in ArchiveFormat.extensions
             }
         val games =
             files.filter {
@@ -538,10 +561,10 @@ object DetectionRules {
         return null
     }
 
-    private fun identifySevenZipEntry(
+    private fun identifyNativeArchiveEntry(
         input: ScanInput,
-        reader: SevenZipReader,
-        entry: SevenZipScanEntry,
+        reader: ArchiveReader,
+        entry: ArchiveScanEntry,
         beforeExpensiveHash: (SystemID) -> Unit,
     ): Detection {
         val nestedName = entry.name.replace('\\', '/').substringAfterLast('/')
@@ -654,43 +677,41 @@ object DetectionRules {
 
     private fun isCode(value: String): Boolean = value.length == 4 && value.all { it.isLetterOrDigit() }
 
-    private fun cueDataTrack(sheet: String): String? {
+    private data class CueTrack(
+        val name: String,
+        val offset: Long,
+    )
+
+    private fun cueDataTrack(sheet: String): CueTrack? {
         val lines = sheet.lines()
         val highDensity = lines.indexOfFirst { it.contains("HIGH-DENSITY AREA", ignoreCase = true) }
-        val region = if (highDensity >= 0) lines.drop(highDensity + 1) else lines
-        val file = Regex("FILE\\s+\"([^\"]+)\"", RegexOption.IGNORE_CASE)
-        if (highDensity >= 0) {
-            return region.firstNotNullOfOrNull {
-                file
-                    .find(it)
-                    ?.groupValues
-                    ?.get(1)
-                    ?.substringAfterLast('/')
-                    ?.substringAfterLast('\\')
+        val region = lines.drop(highDensity + 1)
+        val file = Regex("^\\s*FILE\\s+(?:\"([^\"]+)\"|(\\S+))\\s+", RegexOption.IGNORE_CASE)
+        val track = Regex("^\\s*TRACK\\s+\\d+\\s+MODE[12]/(\\d+)", RegexOption.IGNORE_CASE)
+        val dataLine = if (highDensity < 0) region.indexOfFirst { track.containsMatchIn(it) } else -1
+        val fileLine =
+            if (dataLine < 0) {
+                region.indexOfFirst { file.containsMatchIn(it) }
+            } else {
+                (dataLine downTo 0).firstOrNull { file.containsMatchIn(region[it]) } ?: -1
             }
+        if (fileLine < 0) return null
+        val match = file.find(region[fileLine]) ?: return null
+        val rawName = match.groupValues[1].ifEmpty { match.groupValues[2] }
+        val name = rawName.substringAfterLast('/').substringAfterLast('\\')
+        if (dataLine < 0) return CueTrack(name, 0)
+
+        val mode = track.find(region[dataLine]) ?: return CueTrack(name, 0)
+        val sectorSize = mode.groupValues[1].toLongOrNull() ?: return CueTrack(name, 0)
+        val index = Regex("^\\s*INDEX\\s+01\\s+(\\d+):(\\d+):(\\d+)", RegexOption.IGNORE_CASE)
+        for (line in region.drop(dataLine + 1)) {
+            val entry = line.trimStart()
+            if (entry.startsWith("TRACK", ignoreCase = true) || file.containsMatchIn(line)) break
+            val time = index.find(line) ?: continue
+            val (minutes, seconds, frames) = time.destructured
+            return CueTrack(name, ((minutes.toLong() * 60 + seconds.toLong()) * 75 + frames.toLong()) * sectorSize)
         }
-        val dataLine =
-            region.indexOfFirst {
-                it.contains("MODE1", ignoreCase = true) || it.contains("MODE2", ignoreCase = true)
-            }
-        if (dataLine >= 0) {
-            for (index in dataLine downTo 0) {
-                file
-                    .find(
-                        region[index],
-                    )?.groupValues
-                    ?.get(1)
-                    ?.let { return it.substringAfterLast('/').substringAfterLast('\\') }
-            }
-        }
-        return region.firstNotNullOfOrNull {
-            file
-                .find(it)
-                ?.groupValues
-                ?.get(1)
-                ?.substringAfterLast('/')
-                ?.substringAfterLast('\\')
-        }
+        return CueTrack(name, 0)
     }
 }
 
@@ -703,6 +724,7 @@ private fun DiscHit.toDetection(fileName: String): Detection {
                     SystemID.DREAMCAST,
                     SystemID.SATURN,
                     SystemID.THREE_DO,
+                    SystemID.PC_ENGINE_CD,
                 )
             -> MetadataKey(MetadataKeyType.ROM_BASE, ScanKeys.romBase(fileName))
             else -> null

@@ -71,4 +71,10 @@ internal object Ps3HostCallbacks {
     ) {
         Ps3GuestDialogs.deliver(token, kind, json)
     }
+
+    @JvmStatic fun onRumble(
+        port: Int,
+        large: Int,
+        small: Int,
+    ) = Ps3Rumble.current.set(port, large, small)
 }

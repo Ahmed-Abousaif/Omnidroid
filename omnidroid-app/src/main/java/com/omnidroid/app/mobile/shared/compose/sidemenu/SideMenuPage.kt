@@ -93,9 +93,10 @@ fun SideMenuPageScope.MenuAction(
     icon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) = MenuItem(id, enabled, modifier) {
-    OmnidroidSettingsMenuLink(title = title, subtitle = subtitle, icon = icon, enabled = enabled, onClick = onClick)
+    OmnidroidSettingsMenuLink(title = title, subtitle = subtitle, icon = icon, enabled = enabled, action = action, onClick = onClick)
 }
 
 data class MenuOption<T>(val value: T, val label: String)

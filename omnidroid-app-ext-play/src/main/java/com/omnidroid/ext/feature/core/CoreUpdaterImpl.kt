@@ -1,5 +1,6 @@
 package com.omnidroid.ext.feature.core
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -14,6 +15,7 @@ import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.omnidroid.common.coroutines.retry
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreLibraryLocator
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.core.MetadataSliceInstaller
@@ -42,12 +44,14 @@ class CoreUpdaterImpl(
     override suspend fun downloadCores(
         context: Context,
         coreIDs: List<CoreID>,
+        onProgress: (CoreDownloadProgress) -> Unit,
     ) {
         val progress = SyncProgressTracker.session()
         try {
             // Rotation/resume checks must not announce downloads for current cached binaries.
             val missing = coreIDs.distinct().filter { CoreLibraryLocator.findCurrent(context, it) == null }
             val total = missing.size
+            var failure: Exception? = null
 
             if (missing.isNotEmpty() && isInstalledFromPlayStore(context)) {
                 missing.forEachIndexed { index, coreID ->
@@ -68,18 +72,27 @@ class CoreUpdaterImpl(
                 }
             }
 
-            missing.filter { CoreLibraryLocator.findCurrent(context, it) == null }.forEachIndexed { index, coreID ->
-                progress.update(
-                    stepText = "Downloading core: ${coreID.coreDisplayName}",
-                    current = index + 1,
-                    total = total,
-                    isIndeterminate = false,
-                )
+            val fallback = missing.filter { CoreLibraryLocator.findCurrent(context, it) == null }
+            val totals = CoreDownloadTotals.of(context, fallback)
+            fallback.forEach { coreID ->
+                progress.update(stepText = totals.describe(context, coreID))
                 log("Falling back to GitHub download for ${coreID.coreName}")
-                githubCoreDownloader.retrieve(coreID)
+                try {
+                    githubCoreDownloader.retrieve(coreID) { downloaded, size ->
+                        val report = CoreDownloadProgress(coreID, downloaded, size)
+                        if (totals.add(report)) progress.update(stepText = totals.describe(context, coreID))
+                        onProgress(report)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    log("Could not install ${coreID.coreName}: ${error.message}")
+                    failure = failure ?: error
+                }
             }
 
             CoreAssets.install(context, coreIDs, api, directoriesManager)
+            failure?.let { throw it }
 
             try {
                 sliceInstaller.ensureSlices(context, coreIDs)

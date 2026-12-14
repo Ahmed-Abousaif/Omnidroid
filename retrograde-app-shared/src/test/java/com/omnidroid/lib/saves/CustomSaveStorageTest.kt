@@ -152,6 +152,86 @@ class CustomSaveStorageTest {
     }
 
     @Test
+    @Config(sdk = [25])
+    fun switchSavesRoundTripThroughPickedFolderWithANewProfile() {
+        setCustomFolderPref(registerSaveProvider().toString())
+        val oldNand = temporary.newFolder("old-nand")
+        val oldProfile = "0000000000000000/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        val sharedProfile = "0000000000000000/default"
+        val title = "0100000011D90000"
+        val oldSave = File(oldNand, "user/save/$oldProfile/$title/main")
+        oldSave.parentFile!!.mkdirs()
+        oldSave.writeText("existing progress")
+        File(oldSave.parentFile, "empty").createNewFile()
+
+        val oldProfileRoots = mapOf(oldProfile to sharedProfile)
+        SwitchSaveStorage.synchronize(context, oldNand, restore = true, profileRoots = oldProfileRoots)
+        val sharedSave = File(customFolder, "saves/Switch/$sharedProfile/$title/main")
+        assertEquals("existing progress", sharedSave.readText())
+        assertTrue(File(sharedSave.parentFile, "empty").isFile)
+
+        val newNand = temporary.newFolder("new-install", "nand")
+        val newProfile = "0000000000000000/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        val profileRoots = mapOf(newProfile to sharedProfile)
+        SwitchSaveStorage.synchronize(context, newNand, restore = true, profileRoots = profileRoots)
+        val newSave = File(newNand, "user/save/$newProfile/$title/main")
+        assertEquals("existing progress", newSave.readText())
+        newSave.writeText("new progress")
+        SwitchSaveStorage.synchronize(context, newNand, restore = false, profileRoots = profileRoots)
+        assertEquals("new progress", sharedSave.readText())
+        assertEquals("existing progress", oldSave.readText())
+    }
+
+    @Test
+    @Config(sdk = [25])
+    fun switchSavesKeepTheirFolderWhenResettingCustomStorage() =
+        runBlocking {
+            val nand = temporary.newFolder("switch", "nand")
+            val relativePath = "account/default/0100000011D90000/0/main"
+            val native = File(nand, "user/save/$relativePath")
+            native.parentFile!!.mkdirs()
+            native.writeText("save in NAND")
+            SwitchSaveStorage.synchronize(context, nand, restore = true)
+            val defaultSave = File(directories.getSavesDirectory(), "Switch/$relativePath")
+            assertEquals("save in NAND", defaultSave.readText())
+
+            val tree = registerSaveProvider().toString()
+            assertEquals(CustomSaveStorage.MigrationResult.Success, customStorage.migrateStorage(null, tree))
+            val sharedSave = File(customFolder, "saves/Switch/$relativePath")
+            assertEquals("save in NAND", sharedSave.readText())
+            sharedSave.writeText("updated outside Omnidroid")
+            assertEquals(CustomSaveStorage.MigrationResult.Success, customStorage.migrateStorage(tree, null))
+            SwitchSaveStorage.synchronize(context, nand, restore = true)
+            assertEquals("updated outside Omnidroid", defaultSave.readText())
+            assertEquals("updated outside Omnidroid", native.readText())
+        }
+
+    @Test
+    fun switchSavesPublishOfflineProgressAfterTheFolderReturns() {
+        val pickedFolder = temporary.newFolder("offline-share")
+        setCustomFolderPref(pickedFolder.absolutePath)
+        val nand = temporary.newFolder("switch", "nand")
+        val path = "device/0100000011D90000/0/main"
+        val native = File(nand, "user/save/$path")
+        native.parentFile!!.mkdirs()
+        native.writeText("first save")
+        SwitchSaveStorage.synchronize(context, nand, restore = true)
+
+        val offlineFolder = File(pickedFolder.parentFile, "offline")
+        assertTrue(pickedFolder.renameTo(offlineFolder))
+        native.writeText("saved while offline")
+        SwitchSaveStorage.synchronize(context, nand, restore = false)
+        File(offlineFolder, "saves/Switch/$path").writeText("edited in the selected folder")
+        assertTrue(offlineFolder.renameTo(pickedFolder))
+
+        SwitchSaveStorage.synchronize(context, nand, restore = true)
+        assertEquals("saved while offline", File(pickedFolder, "saves/Switch/$path").readText())
+        assertEquals("saved while offline", native.readText())
+        val conflict = File(pickedFolder, "saves/Switch/Conflicts").walkTopDown().single(File::isFile)
+        assertEquals("edited in the selected folder", conflict.readText())
+    }
+
+    @Test
     fun readsAndWritesToCustomFolder() {
         setCustomFolderPref(customFolder.absolutePath)
         val data = byteArrayOf(1, 2, 3, 4, 5)

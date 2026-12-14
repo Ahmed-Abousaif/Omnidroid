@@ -1,14 +1,14 @@
 package com.omnidroid.app.shared
 
+import timber.log.Timber
+import android.widget.Toast
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.shared.covers.CustomCoverManager
@@ -17,11 +17,11 @@ import com.omnidroid.app.shared.main.BusyActivity
 import com.omnidroid.app.shared.metadata.MetadataRepository
 import com.omnidroid.app.shared.savesync.SaveSyncWork
 import com.omnidroid.app.tv.shared.TVHelper
-import com.omnidroid.common.displayDetailsSettingsScreen
 import com.omnidroid.common.displayToast
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metadata.catalog.CatalogGame
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.savesync.GameCloudSyncOverride
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 import com.omnidroid.lib.savesync.GameFrameSpeedPreferences
@@ -48,7 +48,7 @@ class GameInteractor(
             activity.activity().displayToast(R.string.game_unavailable)
             return
         }
-        withNotificationsPermission {
+        askForNotificationsThen {
             gameLauncher.launchGameAsync(activity.activity(), game, true, useLeanback, busy = activity)
         }
     }
@@ -58,7 +58,7 @@ class GameInteractor(
             activity.activity().displayToast(R.string.game_unavailable)
             return
         }
-        withNotificationsPermission {
+        askForNotificationsThen {
             gameLauncher.launchGameAsync(activity.activity(), game, false, useLeanback, busy = activity)
         }
     }
@@ -70,6 +70,23 @@ class GameInteractor(
         appScope.launch {
             val current = retrogradeDb.gameDao().selectById(game.id) ?: return@launch
             retrogradeDb.gameDao().update(current.copy(isFavorite = isFavorite))
+        }
+    }
+
+    /** The file stays where it is. Hidden games come back from Settings. */
+    fun onHide(game: Game) {
+        appScope.launch { retrogradeDb.gameDao().setHidden(game.id, true) }
+        activity.activity().displayToast(R.string.game_hidden, Toast.LENGTH_LONG)
+    }
+
+    fun onAddShortcut(game: Game) {
+        val context = activity.activity()
+        appScope.launch {
+            val added =
+                runCatching { GameShortcut.add(context, game) }
+                    .onFailure { Timber.w(it, "Cannot add the shortcut") }
+                    .getOrDefault(false)
+            if (!added) withContext(Dispatchers.Main) { context.displayToast(R.string.game_shortcut_failed) }
         }
     }
 
@@ -179,7 +196,7 @@ class GameInteractor(
 
     fun setFrameSpeed(
         game: Game,
-        speed: Int,
+        speed: Float,
     ) {
         frameSpeedPrefs.set(game.id, speed)
     }
@@ -197,37 +214,26 @@ class GameInteractor(
         SaveSyncWork.enqueueGameWork(activity.activity().applicationContext, game.fileName, game.systemId)
     }
 
-    private fun withNotificationsPermission(onGranted: () -> Unit) {
+    private fun askForNotificationsThen(onReady: () -> Unit) {
         val host = activity.activity()
         if (useLeanback || TVHelper.isTV(host) || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            onGranted()
+            onReady()
             return
         }
         if (hasNotificationsPermission(host)) {
-            onGranted()
+            onReady()
             return
         }
 
+        // The notification only adds quick controls, so playing never depends on the answer. Ask once.
+        val preferences = SharedPreferencesHelper.getSharedPreferences(host)
         val requester = requestNotificationsPermission
-        if (requester == null) {
-            host.displayToast(R.string.game_interactor_notification_permission_required)
+        if (requester == null || preferences.getBoolean(NOTIFICATIONS_ASKED_KEY, false)) {
+            onReady()
             return
         }
-
-        requester { granted ->
-            if (granted) {
-                onGranted()
-                return@requester
-            }
-
-            if (!ActivityCompat.shouldShowRequestPermissionRationale(
-                    host,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                )
-            ) {
-                openNotificationSettings(host)
-            }
-        }
+        preferences.edit { putBoolean(NOTIFICATIONS_ASKED_KEY, true) }
+        requester { onReady() }
     }
 
     private fun hasNotificationsPermission(context: Context): Boolean =
@@ -236,11 +242,7 @@ class GameInteractor(
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
 
-    private fun openNotificationSettings(context: Context) {
-        val intent =
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        runCatching { context.startActivity(intent) }
-            .onFailure { context.displayDetailsSettingsScreen() }
+    private companion object {
+        const val NOTIFICATIONS_ASKED_KEY = "notification_permission_asked"
     }
 }

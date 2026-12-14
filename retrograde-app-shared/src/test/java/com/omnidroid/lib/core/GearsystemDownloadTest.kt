@@ -21,9 +21,8 @@ import java.io.File
 @Config(sdk = [28], manifest = Config.NONE)
 class GearsystemDownloadTest {
     @Test
-    fun gearsystemUsesItsPublishedRevisionAndKeepsOtherCoreCaches() =
+    fun gearsystemDownloadsOnceAndKeepsOtherCoreCaches() =
         runBlocking {
-            assertTrue(GithubCoreDownloader.versionFor(CoreID.GEARSYSTEM) != GithubCoreDownloader.CORES_VERSION)
             val context: Context = RuntimeEnvironment.getApplication()
             val directories = DirectoriesManager(context)
             val root = directories.getCoresDirectory()
@@ -47,7 +46,7 @@ class GearsystemDownloadTest {
                         error("Unexpected archive download")
                 }
             try {
-                val downloader = GithubCoreDownloader(directories, api)
+                val downloader = GithubCoreDownloader(directories, api) { null }
                 val downloaded = downloader.retrieve(CoreID.GEARSYSTEM)
                 assertTrue(downloaded.isFile)
                 assertEquals(GithubCoreDownloader.versionFor(CoreID.GEARSYSTEM), downloaded.parentFile!!.name)

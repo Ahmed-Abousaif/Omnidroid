@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     id("com.android.library")
     id("kotlin-android")
@@ -5,10 +7,40 @@ plugins {
     id("kotlinx-serialization")
 }
 
+abstract class PackagePcEngineFirmware : DefaultTask() {
+    @get:InputFiles
+    abstract val archives: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun packageFirmware() {
+        fileSystem.sync {
+            from(archives)
+            into(outputDirectory)
+        }
+    }
+}
+
+val pcEngineFirmware =
+    tasks.register<PackagePcEngineFirmware>("packagePcEngineFirmware") {
+        archives.from(rootProject.file("omnidroid-cores/assets/pc-engine-cd.zip"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/assets/pcEngineFirmware"))
+    }
+
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(pcEngineFirmware, PackagePcEngineFirmware::outputDirectory)
+}
+
 dependencies {
     implementation(project(":retrograde-util"))
     implementation(project(":omnidroid-chd"))
     implementation(project(":omnidroid-7z"))
+    implementation(project(":omnidroid-rar"))
     implementation(project(":omnidroid-touchinput"))
 
     api(deps.libs.androidx.lifecycle.commonJava8)

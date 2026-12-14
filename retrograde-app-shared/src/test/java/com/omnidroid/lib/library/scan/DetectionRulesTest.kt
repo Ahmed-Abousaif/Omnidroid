@@ -346,6 +346,65 @@ class DetectionRulesTest {
     }
 
     @Test
+    fun pcEngineCdCueUsesDataTrackAfterAudioInTheSameFile() {
+        val sheet =
+            """
+            FILE "game.bin" BINARY
+              TRACK 01 AUDIO
+              INDEX 01 00:00:00
+              TRACK 02 MODE1/2352
+              INDEX 01 00:02:00
+            """.trimIndent().toByteArray()
+        val bin = ByteArray(152 * 2352)
+        for (frame in 150..151) {
+            bin.fill(0xff.toByte(), frame * 2352 + 1, frame * 2352 + 11)
+            bin[frame * 2352 + 15] = 1
+        }
+        "PC Engine CD-ROM SYSTEM".toByteArray().copyInto(bin, 151 * 2352 + 16 + 32)
+
+        val result =
+            DetectionRules.identify(
+                ScanInput(
+                    "game.cue",
+                    sheet.size.toLong(),
+                    null,
+                    { ByteArraySource(sheet) },
+                    openNamed = { name -> if (name == "game.bin") ByteArraySource(bin) else null },
+                ),
+            ) as Detection.Ready
+        assertEquals(SystemID.PC_ENGINE_CD, result.system)
+        assertEquals(MetadataKey(MetadataKeyType.ROM_BASE, "game"), result.key)
+    }
+
+    @Test
+    fun pcEngineCdChdUsesTheFirstDataTrack() {
+        val header = ByteArray(124)
+        "MComprHD".toByteArray().copyInto(header)
+        header[15] = 5
+        header[58] = 0x4c
+        header[59] = 0x80.toByte()
+        val sectors =
+            object : ChdSectors {
+                override val dreamcast = false
+                override val firstDataTrackOffset = 3420
+
+                override fun readUserSector(lba: Int) =
+                    ByteArray(2048).also {
+                        if (lba == firstDataTrackOffset + 1) {
+                            "PC Engine CD-ROM SYSTEM".toByteArray().copyInto(it, 32)
+                        }
+                    }
+
+                override fun close() = Unit
+            }
+        val result =
+            DetectionRules.identify(
+                ScanInput("game.chd", header.size.toLong(), null, { ByteArraySource(header) }, openChd = { sectors }),
+            ) as Detection.Ready
+        assertEquals(SystemID.PC_ENGINE_CD, result.system)
+    }
+
+    @Test
     fun cueWithDirectoryPathsAndBackslashesIsSanitized() {
         val sheet =
             """
@@ -568,6 +627,7 @@ class DetectionRulesTest {
         assertEquals(16f / 9f, switchSystem.aspectRatio)
         assertTrue(switchSystem.supportedExtensions.contains("xci"))
         assertTrue(switchSystem.supportedExtensions.contains("nsp"))
+        assertTrue(switchSystem.supportedExtensions.contains("nsz"))
 
         val coreConfig = switchSystem.systemCoreConfigs.first()
         assertEquals(com.omnidroid.lib.library.CoreID.SWITCH, coreConfig.coreID)
@@ -587,8 +647,8 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader(
+                    openArchive = {
+                        fakeArchiveReader(
                             "1986 - Pokemon Emerald (U)(TrashMan).gba" to "trash".toByteArray(),
                             "Pokemon - Emerald Version (U).gba" to gbaPayload,
                         )
@@ -608,14 +668,37 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader("nested/New Super Mario Bros. (USA).nds" to ndsRom)
+                    openArchive = {
+                        fakeArchiveReader("nested/New Super Mario Bros. (USA).nds" to ndsRom)
                     },
                 ),
             ) as Detection.Ready
         assertEquals(SystemID.NDS, ndsDetection.system)
         assertEquals("NTRJ", ndsDetection.key?.value)
         assertEquals("nested/New Super Mario Bros. (USA).nds", ndsDetection.archiveEntry)
+    }
+
+    @Test
+    fun rarIsAcceptedByFilterAndIdentifiesEntries() {
+        assertTrue(LibraryFileFilter.accept("Super Mario World.rar", 1024))
+        assertTrue(LibraryFileFilter.accept("Super Mario World.RAR", 1024))
+
+        val gbaPayload = "gba-rom".toByteArray()
+        val detection =
+            DetectionRules.identify(
+                ScanInput(
+                    name = "Pokemon - Emerald Version (U).rar",
+                    size = 512L,
+                    path = null,
+                    open = { null },
+                    openArchive = {
+                        fakeArchiveReader("Pokemon - Emerald Version (U).gba" to gbaPayload)
+                    },
+                ),
+            ) as Detection.Ready
+        assertEquals(SystemID.GBA, detection.system)
+        assertEquals(crc(gbaPayload), detection.key?.value)
+        assertEquals("Pokemon - Emerald Version (U).gba", detection.archiveEntry)
     }
 
     @Test
@@ -627,9 +710,9 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReaderWithFlags(
-                            SevenZipScanEntry(
+                    openArchive = {
+                        fakeArchiveReaderWithFlags(
+                            ArchiveScanEntry(
                                 index = 0,
                                 name = "Mario.nes",
                                 size = 1024L,
@@ -651,9 +734,9 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReaderWithFlags(
-                            SevenZipScanEntry(
+                    openArchive = {
+                        fakeArchiveReaderWithFlags(
+                            ArchiveScanEntry(
                                 index = 0,
                                 name = "Mario.nes",
                                 size = 1024L,
@@ -675,18 +758,18 @@ class DetectionRulesTest {
                     size = 512L,
                     path = null,
                     open = { null },
-                    openSevenZip = {
-                        fakeSevenZipReader("rom.1" to byteArrayOf(1, 2, 3), "rom.2" to byteArrayOf(4, 5, 6))
+                    openArchive = {
+                        fakeArchiveReader("rom.1" to byteArrayOf(1, 2, 3), "rom.2" to byteArrayOf(4, 5, 6))
                     },
                 ),
             )
         assertTrue(arcadeOnly is Detection.Rejected)
     }
 
-    private fun fakeSevenZipReader(vararg items: Pair<String, ByteArray>): SevenZipReader {
+    private fun fakeArchiveReader(vararg items: Pair<String, ByteArray>): ArchiveReader {
         val entries =
             items.mapIndexed { idx, (name, bytes) ->
-                SevenZipScanEntry(
+                ArchiveScanEntry(
                     index = idx,
                     name = name,
                     size = bytes.size.toLong(),
@@ -697,8 +780,8 @@ class DetectionRulesTest {
                 )
             }
         val payloads = items.map { it.second }
-        return object : SevenZipReader {
-            override fun entries(): List<SevenZipScanEntry> = entries
+        return object : ArchiveReader {
+            override fun entries(): List<ArchiveScanEntry> = entries
 
             override fun openEntryHeader(
                 index: Int,
@@ -717,9 +800,9 @@ class DetectionRulesTest {
         }
     }
 
-    private fun fakeSevenZipReaderWithFlags(vararg entries: SevenZipScanEntry): SevenZipReader =
-        object : SevenZipReader {
-            override fun entries(): List<SevenZipScanEntry> = entries.toList()
+    private fun fakeArchiveReaderWithFlags(vararg entries: ArchiveScanEntry): ArchiveReader =
+        object : ArchiveReader {
+            override fun entries(): List<ArchiveScanEntry> = entries.toList()
 
             override fun openEntryHeader(
                 index: Int,

@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.KeyEvent
@@ -50,19 +52,16 @@ class GameViewModelTouchControls(
     private val touchControllerSettingsManager: TouchControllerSettingsManager,
     private val retroGameView: GameViewModelRetroGameView,
     private val inputs: GameViewModelInput,
-    private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
     private val systemId: SystemID,
     private val systemCoreConfig: SystemCoreConfig,
     private val sharedPreferences: SharedPreferences,
     private val hasTouchScreen: Boolean,
-    private val onRewindHold: (Boolean) -> Unit,
 ) : DefaultLifecycleObserver {
     private val touchControlId = MutableStateFlow(TouchControllerID.GB)
     private val screenOrientation = MutableStateFlow(TouchControllerSettingsManager.Orientation.PORTRAIT)
     private val menuPressed = MutableStateFlow(false)
-    private val showEditControls = MutableStateFlow(false)
     private val hapticFeedbackMode = MutableStateFlow(HapticFeedbackMode.NONE)
     private val vibrationIntensity = MutableStateFlow(RumbleManager.DEFAULT_RUMBLE_STRENGTH)
     private val virtualPadOpacity = MutableStateFlow(DEFAULT_PAD_OPACITY)
@@ -78,6 +77,7 @@ class GameViewModelTouchControls(
     private val screenLayoutRevision = MutableStateFlow(0)
 
     private var loadingMenuJob: Job? = null
+    private var menuHintShown = false
     private var touchPreferencesJob: Job? = null
     private val touchPreferenceKeys =
         setOf(
@@ -146,30 +146,63 @@ class GameViewModelTouchControls(
         }
     }
 
-    fun resetTouchControls() {
-        scope.launch {
-            touchControllerSettingsManager.resetSettings(
-                touchControlId.value,
-                screenOrientation.value,
-            )
-        }
+    private val consoleLayout = MutableStateFlow<ConsoleScreenLayout?>(null)
+
+    /** The touch screen is on a second display and this one shows only [ConsoleScreenLayout.mainRegion]. */
+    private val splitConsoleScreens = MutableStateFlow(false)
+    private var secondaryConsoleLayout: ConsoleScreenLayout? = null
+    private var desktopConsoleMode = false
+
+    internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) {
+        secondaryConsoleLayout = layout
+        refreshConsoleLayout()
+    }
+
+    internal fun setDesktopConsoleMode(enabled: Boolean) {
+        desktopConsoleMode = enabled
+        refreshConsoleLayout()
+    }
+
+    private fun refreshConsoleLayout() {
+        val layout =
+            if (desktopConsoleMode) {
+                ConsoleScreenLayout.forDesktop(
+                    systemCoreConfig.coreID,
+                    screenOrientation.value == TouchControllerSettingsManager.Orientation.LANDSCAPE,
+                )
+            } else {
+                secondaryConsoleLayout
+            }
+        val split = !desktopConsoleMode && layout != null
+        if (consoleLayout.value == layout && splitConsoleScreens.value == split) return
+        retroGameView.setConsoleScreenLayout(layout)
+        consoleLayout.value = layout
+        splitConsoleScreens.value = split
+        refreshLayout()
     }
 
     fun getGameAspectRatio(): Flow<Float> =
-        combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
-            screenLayoutController.getAspectRatio(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+            when {
+                layout == null -> screenLayoutController.getAspectRatio(orientation)
+                split -> layout.mainScreenAspect
+                else -> layout.frameAspect
+            }
         }.distinctUntilChanged()
 
     /** DS/3DS single-screen layouts fill the display with pads overlaid, like PSP. */
     fun isSingleScreenLayout(): Flow<Boolean> =
-        screenLayoutRevision
-            .map { screenLayoutController.isSingleScreen() }
-            .distinctUntilChanged()
+        combine(screenLayoutRevision, consoleLayout, splitConsoleScreens) { _, layout, split ->
+            split || (layout == null && screenLayoutController.isSingleScreen())
+        }.distinctUntilChanged()
 
     fun getTouchScreenRegion(): Flow<TouchScreenRegion?> =
-        combine(screenOrientation, screenLayoutRevision) { orientation, _ ->
-            screenLayoutController.getTouchScreenRegion(orientation)
+        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+            // Split: the touch screen is on the second display; the main one shows no touch area.
+            if (split) null else layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
+
+    internal fun getScreenLayoutRevision() = screenLayoutRevision
 
     fun refreshLayout() {
         screenLayoutRevision.value++
@@ -180,6 +213,7 @@ class GameViewModelTouchControls(
      * bottom only. Wii U: TV <-> dual.
      */
     fun cycleScreenLayout() {
+        if (consoleLayout.value != null) return
         if (!screenLayoutController.supportsToggle()) return
         val variables = screenLayoutController.cycle(screenOrientation.value)
         screenLayoutRevision.value++
@@ -190,6 +224,7 @@ class GameViewModelTouchControls(
 
     fun updateScreenOrientation(orientation: TouchControllerSettingsManager.Orientation) {
         screenOrientation.value = orientation
+        if (desktopConsoleMode) refreshConsoleLayout()
         screenLayoutRevision.value++
         if (hasTouchScreen && screenLayoutController.supportsToggle()) {
             val variables = screenLayoutController.onOrientationChanged(orientation)
@@ -260,11 +295,6 @@ class GameViewModelTouchControls(
     }
 
     private fun handleHostButton(event: InputEvent.Button): Boolean {
-        if (event.id == ComposeTouchLayouts.HOST_KEY_REWIND) {
-            playTouchHapticForButton(event.pressed)
-            onRewindHold(event.pressed)
-            return true
-        }
         if (!hasTouchScreen) {
             return event.id == ComposeTouchLayouts.HOST_KEY_SCREEN_LAYOUT ||
                 event.id == ComposeTouchLayouts.HOST_KEY_HIDE_PADS ||
@@ -318,32 +348,37 @@ class GameViewModelTouchControls(
 
     private fun onMenuPressed(pressed: Boolean) {
         menuPressed.value = pressed
+        val openingMenu = loadingMenuJob?.isActive == true
+        loadingMenuJob?.cancel()
+        loadingMenuJob = null
 
         if (pressed) {
-            loadingMenuJob?.cancel()
             loadingMenuJob =
                 scope.launch {
                     delay(MENU_LOADING_ANIMATION_MILLIS.toLong())
-                    sideEffects.showMenu(tilt, inputs)
+                    if (!sharedPreferences.getBoolean(KEY_MENU_HOLD_LEARNED, false)) {
+                        sharedPreferences.edit { putBoolean(KEY_MENU_HOLD_LEARNED, true) }
+                    }
+                    sideEffects.showMenu()
                 }
-        } else {
-            loadingMenuJob?.cancel()
-            loadingMenuJob = null
+        } else if (openingMenu) {
+            // Let go before the menu opened: a tap does nothing, so say what does.
+            sideEffects.showToast(appContext.getString(R.string.game_toast_keep_holding_menu))
         }
+    }
+
+    /** Explains the on-screen menu button at the start of a game until it has been used once. */
+    suspend fun showMenuHint() {
+        if (menuHintShown || sharedPreferences.getBoolean(KEY_MENU_HOLD_LEARNED, false)) return
+        if (!isTouchControllerVisible().first()) return
+        menuHintShown = true
+        sideEffects.showToast(appContext.getString(R.string.game_toast_hold_menu))
     }
 
     fun isMenuPressed(): Flow<Boolean> = menuPressed
 
-    fun isEditControlsShown(): Flow<Boolean> = showEditControls
-
-    fun showEditControls(show: Boolean) {
-        showEditControls.value = show
-    }
-
     private fun handleVirtualInputButton(event: InputEvent.Button) {
-        if (systemId in setOf(SystemID.MSX, SystemID.MSX2) &&
-            event.pressed
-        ) {
+        if (event.pressed && systemId in MSX_SYSTEMS) {
             retroGameView.retroGameView?.setControllerType(0, 257)
         }
         val action = if (event.pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
@@ -397,6 +432,8 @@ class GameViewModelTouchControls(
 
     companion object {
         const val MENU_LOADING_ANIMATION_MILLIS = 500
+        private const val KEY_MENU_HOLD_LEARNED = "game_menu_hold_learned"
+        private val MSX_SYSTEMS = setOf(SystemID.MSX, SystemID.MSX2)
         private const val DEFAULT_PAD_OPACITY = 1f
     }
 }

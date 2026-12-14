@@ -9,7 +9,6 @@
     <string name="rescan">Verificar novamente</string>
     <string name="stop">Parar</string>
     <string name="none">Nenhuma</string>
-    <string name="directory">Diretório</string>
     <string name="display_filter">Filtro de exibição</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -76,7 +75,6 @@
     <string name="game_menu_change_disk_button">Alterar Disco</string>
     <string name="game_menu_edit_touch_controls">Editar Controles</string>
     <string name="game_menu_mute_audio">Silenciar</string>
-    <string name="game_menu_fast_forward">Acelerar</string>
     <string name="game_menu_change_disk_disk">Disco %1$s</string>
     <string name="game_menu_tilt_sensor">Inclinar sensor</string>
     <string name="game_loading_preparing_game">Preparando o jogo…</string>
@@ -95,18 +93,6 @@
     <string name="save_sync_notification_message">Isto pode levar alguns minutos</string>
     <string name="game_running_notification_title_alternative">O jogo está em execução</string>
     <string name="game_running_notification_message">Certifique-se de salvar o seu progresso</string>
-    <string name="game_loader_error_gl_incompatible">Este Núcleo requer uma versão OpenGL ES que não é suportada pelo seu dispositivo.</string>
-    <string name="game_loader_error_load_game">Algo ruim aconteceu durante o carregamento da sua partida. Certifique-se de que a ROM é suportada pelo Omnidroid e escaneie seus jogos.</string>
-    <string name="game_loader_error_save">Algo ruim aconteceu com o seu arquivo salvo. Se o problema persistir, tente desativar o salvamento automático.</string>
-    <string name="game_loader_error_unsupported_architecture">Este Núcleo não é suportado pelo seu dispositivo.</string>
-    <string name="game_loader_error_generic">Parece que o núcleo do Libretro teve um problema inesperado. Se for persistente, tente o seguinte:\n
-        \n\u2022 Desative o salvamento automático e execute o jogo novamente
-        \n\u2022 Vá nas configurações do Android e limpe o cache do Omnidroid
-        \n\u2022 Vá nas configurações do Omnidroid e execute a formatação de fábrica
-        \n\n Se nenhuma das opções acima funcionar, pode ser possível que este jogo/núcleo não seja compatível com este dispositivo.
-    </string>
-    <string name="game_loader_error_missing_bios">Parece que você está faltando a BIOS necessária, coloque-a no diretório das suas ROMs e tente novamente. Arquivos necessários: %1$s</string>
-    <string name="dialog_saf_not_found">Este dispositivo não suporta o selecionador de arquivo \"StorageAccessFramework\". Por favor, copie manualmente arquivos da ROM descomprimida para %1$s e aperte em verificar novamente.</string>
     <string name="tv_folder_picker_title">Selecionar diretório das ROMs</string>
     <string name="tv_folder_picker_action_choose">Selecionar</string>
     <string name="tv_folder_picker_action_cancel">Cancelar</string>
@@ -119,17 +105,6 @@
     <string name="shortcut_binding_update_description">Pressione o primeiro e depois o segundo botão para configurar um combo no seu \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Controles são necessários para jogar. Por favor, conecte um.</string>
     <string name="game_interactory_busy">Aguarde a conclusão das operações pendentes</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Como eu uso o Omnidroid?</b><br/>
-        Copie todas as suas ROMs para um diretório no seu dispositivo e selecione-o dentro do Omnidroid. Esse diretório pode ter subdiretórios. Após a conclusão da digitalização, você deve ver seus jogos.<br/><br/>
-        <b>&#8226;Por que meus jogos não são detectados?</b><br/>
-        Se seus jogos estiverem comprimidos, tente descompactá-los. Se isso não funcionar, tente colocar ROMs em diretórios separados, um para cada sistema com os seguintes nomes: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Parece que o núcleo do Libretro teve um problema inesperado. Se for persistente, tente o seguinte:\n
-        \n\u2022 Desative o salvamento automático e execute o jogo novamente
-        \n\u2022 Vá nas configurações do Android e limpe o cache do Omnidroid
-        \n\u2022 Vá nas configurações do Omnidroid e execute a formatação de fábrica
-        \n\n Se nenhuma das opções acima funcionar, pode ser possível que este jogo/núcleo não seja compatível com este dispositivo.
-    </string>
     <string name="error_message_incompatible_state">Este estado de salvamento não é compatível com a versão principal atual. Por favor, carregue o último salvamento no jogo ou use uma versão anterior do Omnidroid.</string>
     <string name="shader_filter_names_auto">Automático</string>
     <string name="shader_filter_names_sharp">Nítido</string>

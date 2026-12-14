@@ -77,6 +77,9 @@ class CoreDownloadProgressTest {
             object : ContextWrapper(app) {
                 override fun getFilesDir() = files
 
+                // The fixture core is not a published one, so leave out the list it would be checked against.
+                override fun getAssets() = error("No checksums in this test")
+
                 override fun getApplicationInfo() =
                     ApplicationInfo(super.getApplicationInfo()).apply {
                         nativeLibraryDir = native.absolutePath
@@ -154,7 +157,8 @@ class CoreDownloadProgressTest {
         assertNull(CoreLibraryLocator.findCurrent(context, core))
         checkCores()
         assertEquals(1, requests.get())
-        assertEquals("Downloading core: FCEUmm", downloadingAtRequest.single().stepText)
+        // No size list in this test, so the size is unknown until the server answers.
+        assertEquals("Downloading FCEUmm", downloadingAtRequest.single().stepText)
         assertEquals(cached(), CoreLibraryLocator.findCurrent(context, core))
         assertFalse(published.isEmpty())
         assertNull("A completed console install must not leave stale progress", SyncProgressTracker.progress.value)

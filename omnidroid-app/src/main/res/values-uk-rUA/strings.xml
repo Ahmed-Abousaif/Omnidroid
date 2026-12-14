@@ -9,7 +9,6 @@
     <string name="rescan">Сканувати знову</string>
     <string name="stop">Зупинити</string>
     <string name="none">Нiчого</string>
-    <string name="directory">Каталог</string>
     <string name="display_filter">Відобразити фільтр</string>
     <string name="roms">Прошивки</string>
     <string name="ok">ОК</string>
@@ -76,7 +75,6 @@
     <string name="game_menu_change_disk_button">Змінити Диск</string>
     <string name="game_menu_edit_touch_controls">Змінити елементи керування</string>
     <string name="game_menu_mute_audio">Вимкнути звук</string>
-    <string name="game_menu_fast_forward">Перемотати вперед</string>
     <string name="game_menu_change_disk_disk">Диск %1$s</string>
     <string name="game_menu_tilt_sensor">Датчик нахилу</string>
     <string name="game_loading_preparing_game">Підготовка гри…</string>
@@ -95,18 +93,6 @@
     <string name="save_sync_notification_message">Це може зайняти кілька хвилин</string>
     <string name="game_running_notification_title_alternative">Гра працює</string>
     <string name="game_running_notification_message">Переконайтеся, що ви зберегли свій прогрес</string>
-    <string name="game_loader_error_gl_incompatible">Це ядро потребує версію OpenGL ES яка не підтримується вашим пристроєм.</string>
-    <string name="game_loader_error_load_game">Трапилось щось погане під час завантаження вашої гри. Переконайтеся, що прошивка підтримується Omnidroid і перескануйте ваші ігри.</string>
-    <string name="game_loader_error_save">Щось пішло не так при збереженні файлу. Якщо проблема не зникне, спробуйте вимкнути автозбереження.</string>
-    <string name="game_loader_error_unsupported_architecture">Це ядро не підтримується вашим пристроєм.</string>
-    <string name="game_loader_error_generic">Щось погане трапилося. Спробуйте наступне:\n
-        \n\u2022 Вимкнути автозбереження і повторно запустити гру
-        \n\u2022 В налаштуваннях Android очистити кеш програми
-        \n\u2022 В налаштуваннях Omnidroid виконати Скидання до заводських налаштувань
-        \n\nЯкщо нічого з переліченого не допомогло, може бути що ця гра/ядро не підтримується на вашому приладі.
-    </string>
-    <string name="game_loader_error_missing_bios">Схоже, що у вас відсутній необхідний BIOS, помістіть його у папку з вашими ROM-ами і повторно проскануйте. Необхідні файли: %1$s</string>
-    <string name="dialog_saf_not_found">Цей пристрій не підтримує вікно вибору файлів StorageAccessFramework. Будь ласка, скопіюйте розпаковані файли ROM в %1$s і натисніть \"Повторити сканування\".</string>
     <string name="tv_folder_picker_title">Вибрати директорію з ROM</string>
     <string name="tv_folder_picker_action_choose">Обрати</string>
     <string name="tv_folder_picker_action_cancel">Відміна</string>
@@ -119,17 +105,6 @@
     <string name="shortcut_binding_update_description">Натисніть першою, а потім другу кнопку, щоб пов\'язати комбо на вашому \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Для гри потрібен ґеймпад. Будь ласка, під\'єднайте його.</string>
     <string name="game_interactory_busy">Дочекайтеся завершення операції</string>
-    <string name="game_interactor_notification_permission_required">Будь ласка, увімкніть сповіщення з Головної, щоб продовжити</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Як я використовую Omnidroid?</b><br/>
-        Скопіюйте всі файли ROM в каталог на вашому пристрої і виберіть його в Omnidroid. Цей каталог може містити підкаталоги. Після того, як сканування завершиться, ви повинні побачити свої ігри.<br/><br/>,        <b>&#8226;Чому не виявлено моїх ігор?</b><br/>
-        Якщо ваші ігри стиснуті, спробуйте розпакувати їх. Якщо це не спрацює, спробуйте покласти прошивки в окремі каталоги, одну для кожної системи з такими іменами: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Схоже що ядро Libretro отримала неочікувану помилку. Якщо помилка залишається, спробуйте зробити наступне:\n
-        \n\u2022 Вимкнути автозбереження і повторно запустити гру
-        \n\u2022 В налаштуваннях Android очистити кеш програми
-        \n\u2022 В налаштуваннях Omnidroid виконати Скидання до заводських налаштувань
-        \n\nЯкщо нічого з переліченого не допомогло, може бути що ця гра/ядро не підтримується на вашому приладі.
-    </string>
     <string name="error_message_incompatible_state">Цей стан збереження несумісний з поточною версією ядра. Будь ласка, завантажте останню версію в грі, або використовуйте попередню версію Omnidroid.</string>
     <string name="shader_filter_names_auto">Автоматично</string>
     <string name="shader_filter_names_sharp">Різко</string>

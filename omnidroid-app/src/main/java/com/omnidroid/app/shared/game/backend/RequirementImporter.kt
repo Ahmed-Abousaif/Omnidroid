@@ -1,5 +1,9 @@
 package com.omnidroid.app.shared.game.backend
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import com.omnidroid.lib.backend.switch_backend.SwitchKeys
+import com.omnidroid.R
 import android.content.Context
 import android.net.Uri
 import com.omnidroid.app.shared.switch_emu.EdenBridge
@@ -86,19 +90,13 @@ object RequirementImporter {
                 )
             }
 
+            if (action.destinationFileName == "prod.keys") return importSwitchKeys(context, uri)
+
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 val destDir = File(context.filesDir, action.destinationDir).apply { mkdirs() }
                 val destFile = File(destDir, action.destinationFileName ?: filename)
                 FileOutputStream(destFile).use { out ->
                     stream.copyTo(out)
-                }
-
-                if (destFile.name == "prod.keys") {
-                    runCatching {
-                        if (NativeLibrary.isLoaded) {
-                            NativeLibrary.reloadKeys()
-                        }
-                    }
                 }
                 ImportResult(true, destFile.name)
             } ?: ImportResult(false, "Cannot open stream")
@@ -106,6 +104,45 @@ object RequirementImporter {
             Timber.e(e, "Error importing requirement file")
             ImportResult(false, e.message)
         }
+    }
+
+    /** Keeps the installed keys when the chosen file turns out to be something else. */
+    private fun importSwitchKeys(
+        context: Context,
+        uri: Uri,
+    ): ImportResult {
+        val bytes =
+            context.contentResolver.openInputStream(uri)?.use { it.readAtMost(SwitchKeys.MAX_BYTES + 1) }
+                ?: return ImportResult(false, context.getString(R.string.settings_switch_keys_import_failed))
+        val check = if (bytes.size > SwitchKeys.MAX_BYTES) SwitchKeys.Check.NOT_KEYS else SwitchKeys.check(String(bytes))
+        when (check) {
+            SwitchKeys.Check.TITLE_KEYS ->
+                return ImportResult(false, context.getString(R.string.settings_switch_keys_title_keys))
+            SwitchKeys.Check.NOT_KEYS ->
+                return ImportResult(false, context.getString(R.string.settings_switch_keys_invalid))
+            SwitchKeys.Check.VALID -> Unit
+        }
+        val target = SwitchKeys.file(context)
+        target.parentFile?.mkdirs()
+        val partial = File(target.path + ".part")
+        partial.writeBytes(bytes)
+        if (!partial.renameTo(target)) {
+            partial.delete()
+            return ImportResult(false, context.getString(R.string.settings_switch_keys_import_failed))
+        }
+        runCatching { if (NativeLibrary.isLoaded) NativeLibrary.reloadKeys() }
+        return ImportResult(true, context.getString(R.string.settings_switch_keys_import_success))
+    }
+
+    private fun InputStream.readAtMost(limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (output.size() < limit) {
+            val read = read(buffer, 0, minOf(buffer.size, limit - output.size()))
+            if (read < 0) break
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
     }
 
     private fun importArchive(

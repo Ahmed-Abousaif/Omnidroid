@@ -1,5 +1,9 @@
 # Omnidroid: Vulkan Upscaling Architecture & Implementation Plan
 
+> **Status, December 2026:** HD mode and the screen filters work under Vulkan. They were ported from the OpenGL shaders
+> (see `vulkaneffects.cpp` and `src/main/cpp/shaders` in `omni-libretrodroid`) rather than built on FSR or CAS, so a game
+> looks the same with either API. The FSR and CAS parts of this plan remain an option for demanding 3D games.
+
 ## Executive Summary
 
 Omnidroid's native Vulkan rendering architecture (`omni-libretrodroid`) features an asynchronous, lock-free, zero-allocation presentation pipeline with dynamic rendering (`VK_KHR_dynamic_rendering`), push descriptors (`VK_KHR_push_descriptor`), and TBDR tile memory optimizations.

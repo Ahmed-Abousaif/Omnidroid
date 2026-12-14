@@ -96,6 +96,10 @@ internal object DiscIdentifier {
         ) {
             return DiscHit(SystemID.THREE_DO, null)
         }
+        // The PC Engine CD boot header is in the second sector of the data track.
+        if (sectors.readUserSector(1)?.asciiAt(32, 23) == "PC Engine CD-ROM SYSTEM") {
+            return DiscHit(SystemID.PC_ENGINE_CD, null)
+        }
         val pvd = sectors.readUserSector(16) ?: return null
         if (pvd.size >= 40 &&
             pvd[0] == 1.toByte() &&

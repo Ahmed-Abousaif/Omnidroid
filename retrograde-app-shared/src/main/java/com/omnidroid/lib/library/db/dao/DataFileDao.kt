@@ -1,5 +1,6 @@
 package com.omnidroid.lib.library.db.dao
 
+import androidx.room.Transaction
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -22,4 +23,17 @@ interface DataFileDao {
 
     @Delete
     fun delete(dataFiles: List<DataFile>)
+
+    @Query("DELETE FROM datafiles WHERE gameId = :gameId")
+    fun deleteForGame(gameId: Int)
+
+    /** Stores [dataFiles] as the only companions of the game. */
+    @Transaction
+    fun replaceForGame(
+        gameId: Int,
+        dataFiles: List<DataFile>,
+    ) {
+        deleteForGame(gameId)
+        if (dataFiles.isNotEmpty()) insert(dataFiles)
+    }
 }

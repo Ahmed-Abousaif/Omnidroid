@@ -1,22 +1,25 @@
 package com.omnidroid.sevenzip
 
-import android.os.Build
 import android.os.ParcelFileDescriptor
-import java.io.Closeable
+import com.omnidroid.archive.ArchiveEntry
+import com.omnidroid.archive.ArchiveError
+import com.omnidroid.archive.ArchiveException
+import com.omnidroid.archive.NativeArchive
+import com.omnidroid.archive.NativeArchiveOpener
 import java.util.concurrent.atomic.AtomicBoolean
 
 class SevenZipArchive private constructor(
     private val handle: Long,
-) : Closeable {
+) : NativeArchive {
     private val closed = AtomicBoolean(false)
 
-    fun entries(): List<SevenZipEntry> {
+    override fun entries(): List<ArchiveEntry> {
         checkOpen()
         val names = SevenZipNative.entryNames(handle)
         val info = SevenZipNative.entryInfo(handle)
         val count = minOf(names.size, info.size / 2)
         return List(count) { i ->
-            SevenZipEntry(
+            ArchiveEntry(
                 index = i,
                 name = names[i],
                 size = info[i * 2],
@@ -25,19 +28,19 @@ class SevenZipArchive private constructor(
         }
     }
 
-    fun extract(
+    override fun extract(
         index: Int,
         outFd: ParcelFileDescriptor,
-        maxMemoryBytes: Long = defaultMaxMemoryBytes(),
-    ): SevenZipError? {
-        if (closed.get()) return SevenZipError.Cancelled
+        maxMemoryBytes: Long,
+    ): ArchiveError? {
+        if (closed.get()) return ArchiveError.Cancelled
         val rc = SevenZipNative.extract(handle, index, outFd.fd, maxMemoryBytes)
-        return SevenZipError.fromCode(rc)
+        return ArchiveError.fromCode(rc)
     }
 
-    fun progress(): Long = if (closed.get()) 0L else SevenZipNative.progress(handle)
+    override fun progress(): Long = if (closed.get()) 0L else SevenZipNative.progress(handle)
 
-    fun cancel() {
+    override fun cancel() {
         if (!closed.get()) {
             SevenZipNative.cancel(handle)
         }
@@ -53,22 +56,12 @@ class SevenZipArchive private constructor(
         check(!closed.get()) { "SevenZipArchive is already closed" }
     }
 
-    companion object {
-        const val DEFAULT_MAX_MEMORY_BYTES_64: Long = 256L * 1024L * 1024L
-        const val DEFAULT_MAX_MEMORY_BYTES_32: Long = 128L * 1024L * 1024L
-
-        fun defaultMaxMemoryBytes(): Long =
-            if (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) {
-                DEFAULT_MAX_MEMORY_BYTES_64
-            } else {
-                DEFAULT_MAX_MEMORY_BYTES_32
-            }
-
-        fun open(archiveFd: ParcelFileDescriptor): SevenZipArchive {
+    companion object : NativeArchiveOpener {
+        override fun open(archiveFd: ParcelFileDescriptor): SevenZipArchive {
             val result = SevenZipNative.open(archiveFd.fd)
             if (result <= 0L) {
-                val err = SevenZipError.fromCode(result.toInt()) ?: SevenZipError.IoError
-                throw SevenZipException(err)
+                val err = ArchiveError.fromCode(result.toInt()) ?: ArchiveError.IoError
+                throw ArchiveException(err)
             }
             return SevenZipArchive(result)
         }

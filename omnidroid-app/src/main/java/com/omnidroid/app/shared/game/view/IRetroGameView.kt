@@ -1,10 +1,15 @@
 package com.omnidroid.app.shared.game.view
 
-import android.graphics.RectF
+import kotlinx.coroutines.flow.emptyFlow
+import com.omnidroid.libretrodroid.CoreMessage
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceView
 import android.view.View
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.DefaultLifecycleObserver
+import com.omnidroid.app.shared.game.GameViewport
 import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.libretrodroid.Controller
 import com.omnidroid.libretrodroid.GLRetroView
@@ -18,9 +23,32 @@ import kotlinx.coroutines.flow.Flow
  */
 interface IRetroGameView : DefaultLifecycleObserver {
     var audioEnabled: Boolean
-    var frameSpeed: Int
+    var frameSpeed: Float
     var shader: ShaderConfig?
-    var viewport: RectF?
+
+    /** Applied image bounds in normalized coordinates relative to [asView]. */
+    val presentationBounds: Rect? get() = null
+
+    fun applyGameViewport(
+        viewport: GameViewport,
+        onApplied: (Rect) -> Unit,
+    )
+
+    fun previewSurface(): SurfaceView? = asView() as? SurfaceView
+
+    /**
+     * Splits a combined dual-screen frame: this view shows [primaryCrop] and [secondary], when not
+     * null, shows [secondaryCrop], both drawn by the renderer each frame. Crops are fractions of
+     * the frame. Returns false when this renderer cannot split its picture.
+     */
+    fun setDualScreenOutputs(
+        primaryCrop: Rect,
+        secondary: Surface?,
+        secondaryCrop: Rect,
+    ): Boolean = false
+
+    /** Touch on the secondary output, as fractions of its picture. Null releases the stylus. */
+    fun sendSecondaryTouch(position: Offset?) = Unit
 
     fun asView(): View
 
@@ -96,6 +124,9 @@ interface IRetroGameView : DefaultLifecycleObserver {
     fun getGLRetroErrors(): Flow<Int>
 
     fun getRumbleEvents(): Flow<RumbleEvent>
+
+    /** Text the emulator wants the player to see. */
+    fun getCoreMessages(): Flow<CoreMessage> = emptyFlow()
 
     fun disableTouchEvents()
 

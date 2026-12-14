@@ -105,6 +105,23 @@ fun AppUpdateOverlay(
                 )
             }
         }
+        is UpdateState.Installing -> {
+            Column(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .padding(12.dp)
+                        .background(homeChromeCardColor, RoundedCornerShape(8.dp))
+                        .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_update_installing),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+        }
         is UpdateState.ReadyToInstall -> {
             Column(
                 modifier =

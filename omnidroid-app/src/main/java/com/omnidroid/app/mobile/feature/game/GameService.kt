@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.game
 
+import kotlinx.coroutines.withTimeoutOrNull
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -43,11 +45,15 @@ class GameService : Service() {
         super.onCreate()
         serviceScope.launch {
             awaitTermination()
-            withContext(Dispatchers.Main) {
-                ServiceCompat.stopForeground(this@GameService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf()
-                exitProcess(0)
+            GameSessionMarker.clear(this@GameService)
+            // The main thread is gone if the game ended with an exception there. Exit anyway.
+            withTimeoutOrNull(STOP_TIMEOUT_MS) {
+                withContext(Dispatchers.Main) {
+                    ServiceCompat.stopForeground(this@GameService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
             }
+            exitProcess(0)
         }
     }
 
@@ -156,6 +162,8 @@ class GameService : Service() {
         const val ACTION_QUIT_GAME = "com.omnidroid.app.ACTION_QUIT_GAME"
         const val EXTRA_GAME_ACTIVITY_INTENT = "EXTRA_GAME_ACTIVITY_INTENT"
         const val EXTRA_START_TIME = "EXTRA_START_TIME"
+
+        private const val STOP_TIMEOUT_MS = 1_000L
 
         @Volatile
         var activeGameActivity: BaseGameActivity? = null

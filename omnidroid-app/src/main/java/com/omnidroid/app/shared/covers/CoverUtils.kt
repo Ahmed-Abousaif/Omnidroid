@@ -13,7 +13,6 @@ import coil.size.Precision
 import coil.size.Size
 import com.omnidroid.common.graphics.ColorUtils
 import com.omnidroid.lib.library.db.entity.Game
-import com.omnidroid.metadata.libretrodb.CoverSearcher
 import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import java.io.File
@@ -30,33 +29,13 @@ object CoverUtils {
         }
     }
 
-    /**
-     * Ensures [url] (or its official GitHub libretro mirror if [url] fails for any reason) is
-     * downloaded and prepared for [tier], returning the source URL and cached file.
-     */
-    internal suspend fun ensureWithMirror(
+    /** Ensures [url] is downloaded and prepared for [tier], returning the source URL and cached file. */
+    internal suspend fun ensureCover(
         store: CoverCacheStore,
         gameId: Int,
         url: String,
         tier: CoverCacheStore.Tier,
-    ): Pair<String, File>? {
-        val sources = CoverSearcher.libretroSources(url)
-        val cachedSource =
-            sources.firstOrNull { source ->
-                when (tier) {
-                    CoverCacheStore.Tier.GRID -> store.gridFile(gameId, source) != null
-                    CoverCacheStore.Tier.DETAIL ->
-                        store.detailFile(gameId, source) != null || store.gridFile(gameId, source) != null
-                }
-            }
-        if (cachedSource != null) {
-            ensureTier(store, gameId, cachedSource, tier)?.let { return cachedSource to it }
-        }
-        for (source in sources) {
-            ensureTier(store, gameId, source, tier)?.let { return source to it }
-        }
-        return null
-    }
+    ): Pair<String, File>? = ensureTier(store, gameId, url, tier)?.let { url to it }
 
     private suspend fun ensureTier(
         store: CoverCacheStore,
@@ -71,7 +50,6 @@ object CoverUtils {
 
     private val ALLOWED_COVER_HOSTS =
         setOf(
-            "thumbnails.libretro.com",
             "images.igdb.com",
         )
 
@@ -86,18 +64,6 @@ object CoverUtils {
         val scheme = uri.scheme?.lowercase() ?: return false
         if (scheme != "http" && scheme != "https") return false
         val host = uri.host?.lowercase() ?: return false
-        if (host == "raw.githubusercontent.com") {
-            val parts = uri.pathSegments
-            return scheme == "https" &&
-                uri.query == null &&
-                parts.size in 5..6 &&
-                parts[0] == "libretro-thumbnails" &&
-                parts[1].matches(Regex("[A-Za-z0-9_-]+")) &&
-                parts[2] == "master" &&
-                parts[3] in setOf("Named_Boxarts", "Named_Titles", "Named_Snaps") &&
-                parts.none { it == "." || it == ".." } &&
-                parts.last().endsWith(".png", ignoreCase = true)
-        }
         return ALLOWED_COVER_HOSTS.any { host == it || host.endsWith(".$it") }
     }
 

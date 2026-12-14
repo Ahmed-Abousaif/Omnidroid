@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.addconsole
 
+import androidx.compose.ui.platform.LocalContext
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -136,6 +138,10 @@ internal fun ConsoleManagementDetail(
                                 },
                             ),
                         )
+                    }?.let { summary ->
+                        val size = console.downloadBytes ?: return@let summary
+                        val context = LocalContext.current
+                        "$summary · ${stringResource(R.string.consoles_download_size, Formatter.formatShortFileSize(context, size))}"
                     } ?: stringResource(R.string.consoles_emulator_unavailable),
                 actions = {
                     if (console.showInstall) {
@@ -200,9 +206,9 @@ internal fun ConsoleManagementDetail(
                 value =
                     stringResource(
                         when {
+                            !console.databaseAvailable -> R.string.consoles_database_not_needed
                             console.databaseInstalled -> R.string.consoles_database_titles
                             console.hasDatabase -> R.string.consoles_database_partial_titles
-                            !console.databaseAvailable -> R.string.consoles_db_unavailable
                             else -> R.string.consoles_database_missing_status
                         },
                         console.databaseGameCount,

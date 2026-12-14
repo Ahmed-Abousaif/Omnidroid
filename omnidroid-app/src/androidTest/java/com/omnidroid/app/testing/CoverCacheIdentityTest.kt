@@ -41,7 +41,7 @@ class CoverCacheIdentityTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val game = Game(id = -900003, title = "Processed cache test", fileName = "test.nes",
             fileUri = "benchmark://cover-cache/test", systemId = "nes", developer = null,
-            coverFrontUrl = "https://thumbnails.libretro.com/cover-cache-test.png", lastIndexedAt = 0)
+            coverFrontUrl = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cover-cache-test.jpg", lastIndexedAt = 0)
         val directory = File(context.filesDir, "${CoverCacheStore.COVER_CACHE_DIR}/${game.id}")
         assertFalse("The test must not overwrite existing files", directory.exists())
         var color = Color.RED
@@ -134,7 +134,7 @@ class CoverCacheIdentityTest {
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(200).message("OK").body(imageBytes(Color.GREEN).toResponseBody("image/png".toMediaType())).build()
         }.build()
-        val url = "https://thumbnails.libretro.com/cover-lru-test.png"
+        val url = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cover-lru-test.jpg"
         try {
             val store = CoverCacheStore(context, client)
             val first = checkNotNull(store.ensureGrid(1, url))

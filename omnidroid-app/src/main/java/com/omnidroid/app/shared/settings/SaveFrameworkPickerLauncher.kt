@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.settings
 
+import android.provider.DocumentsContract
+import com.omnidroid.lib.storage.GamesFolders
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -17,7 +19,6 @@ import com.omnidroid.app.tv.folderpicker.TVFolderPickerActivity
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.app.utils.android.displayErrorDialog
 import com.omnidroid.lib.android.RetrogradeActivity
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.storage.DirectoriesManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -79,6 +80,11 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
                 addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                 putExtra(Intent.EXTRA_LOCAL_ONLY, false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    GamesFolders(this@SaveFrameworkPickerLauncher).trees.firstOrNull()?.let { games ->
+                        putExtra(DocumentsContract.EXTRA_INITIAL_URI, parentOf(games))
+                    }
+                }
             }
         try {
             startActivityForResult(intent, REQUEST_CODE_PICK_FOLDER)
@@ -86,6 +92,14 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
             Timber.e(e, "Storage Access Framework picker not available")
             showStorageAccessFrameworkNotSupportedDialog()
         }
+    }
+
+    /** The folder that holds [tree], so a new saves folder lands next to the games rather than among them. */
+    private fun parentOf(tree: Uri): Uri {
+        val id = DocumentsContract.getTreeDocumentId(tree)
+        val path = id.substringAfter(':')
+        val parent = id.substringBefore(':') + ":" + path.substringBeforeLast('/', "")
+        return DocumentsContract.buildDocumentUri(tree.authority, if (':' in id) parent else id)
     }
 
     private fun launchTvPicker() {
@@ -223,13 +237,11 @@ class SaveFrameworkPickerLauncher : RetrogradeActivity() {
     }
 
     private fun releaseOldPersistedUris(newUri: Uri) {
-        val legacyPrefs = SharedPreferencesHelper.getLegacySharedPreferences(this)
-        val romsKey = getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-        val romsUriString = legacyPrefs.getString(romsKey, null)
+        val gamesFolders = GamesFolders(this).trees
 
         contentResolver.persistedUriPermissions
             .filter { it.isReadPermission || it.isWritePermission }
-            .filter { it.uri != newUri && it.uri.toString() != romsUriString }
+            .filter { it.uri != newUri && it.uri !in gamesFolders }
             .forEach {
                 runCatching {
                     contentResolver.releasePersistableUriPermission(

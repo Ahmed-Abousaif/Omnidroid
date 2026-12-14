@@ -22,6 +22,13 @@ def prepare(source: Path, output: Path) -> None:
     adapted = adapted.replace('#include "Emu/RSX/Overlays/HomeMenu/overlay_home_menu.h"\n', "")
     if "home_menu_dialog" in adapted:
         raise ValueError("Frontend menu dependency survived platform adaptation")
+    # The engine stores the motor values and expects its frontend to poll them. Report changes instead.
+    marker = "\tm_pads[pad]->m_vibrate_motors[0].value = large_motor;\n"
+    if adapted.count(marker) != 1:
+        raise ValueError("Pinned pad_thread rumble implementation changed")
+    adapted = "namespace omnidroid::ps3 { void rumble(unsigned port, unsigned char large, unsigned char small); }\n" + adapted.replace(marker,
+        "\tif (m_pads[pad]->m_vibrate_motors[0].value != large_motor || m_pads[pad]->m_vibrate_motors[1].value != small_motor)\n"
+        "\t\tomnidroid::ps3::rumble(pad, large_motor, small_motor);\n\n" + marker)
     output.mkdir(parents=True, exist_ok=True)
     write(output / "pad_thread.cpp", adapted)
     rsx = (source / "rpcs3/Emu/RSX/RSXThread.cpp").read_text(encoding="utf-8")
@@ -48,14 +55,6 @@ def prepare(source: Path, output: Path) -> None:
     system = "namespace omnidroid::ps3 { void snapshot_failed(); }\n" + system.replace(
         "replay_held_resume();", "replay_held_resume();\n\t\t\t\tomnidroid::ps3::snapshot_failed();")
     write(output / "System.cpp", system)
-    cpu = (source / "rpcs3/Emu/CPU/CPUThread.cpp").read_text(encoding="utf-8")
-    marker = "if (!savable_threads)"
-    if cpu.count(marker) != 1:
-        raise ValueError("Pinned SPU snapshot lock guard changed")
-    # Zero SPUs require no SPU locks. Still enter the existing suspend_all
-    # critical section, which checks for thread creation/deletion races.
-    cpu = cpu.replace(marker, "if (!savable_threads && !spu_list->empty())")
-    write(output / "CPUThread.cpp", cpu)
     display = (source / "rpcs3/Emu/RSX/Core/RSXDisplayEngine.cpp").read_text(encoding="utf-8")
     marker = "rpcs3::utils::report_frame_work_ns((wall - idle_delta) * 1000);"
     if display.count(marker) != 1:

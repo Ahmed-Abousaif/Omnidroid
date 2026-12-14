@@ -1,7 +1,8 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
+import androidx.compose.material.icons.outlined.PhotoCamera
+import android.view.InputDevice
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -15,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
-import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
+import com.omnidroid.app.mobile.feature.game.OnScreenShortcut
 import com.omnidroid.app.mobile.shared.compose.gamemenu.CloudSaveMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.FrameSpeedMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.MenuDrawableIcon
@@ -25,6 +26,9 @@ import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuOption
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuSection
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuToggle
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuPage
+import com.omnidroid.app.shared.input.InputDeviceManager
+import com.omnidroid.app.utils.android.settings.booleanPreferenceState
+import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 
 @Composable
@@ -36,10 +40,12 @@ fun GameMenuHomeScreen(
     raVisible: Boolean = false,
     hardcoreActive: Boolean = false,
     raSummarySubtitle: String? = null,
+    gamepads: List<InputDevice> = emptyList(),
 ) {
     val request = gameMenuRequest
     var audioEnabled by remember(request.audioEnabled) { mutableStateOf(request.audioEnabled) }
     var confirmRestart by remember { mutableStateOf(false) }
+    var confirmQuit by remember { mutableStateOf(false) }
     var confirmHardcoreValue by remember { mutableStateOf<Boolean?>(null) }
     val askToConfirm = confirmGameMenuActionsEnabled()
     if (confirmRestart) {
@@ -50,6 +56,16 @@ fun GameMenuHomeScreen(
         ) {
             confirmRestart = false
             onCommand(InGameMenuCommand.Restart)
+        }
+    }
+    if (confirmQuit) {
+        ConfirmProgressLossDialog(
+            title = stringResource(R.string.game_menu_quit_confirm_title),
+            confirmLabel = stringResource(R.string.game_menu_quit),
+            onDismiss = { confirmQuit = false },
+        ) {
+            confirmQuit = false
+            onCommand(InGameMenuCommand.Quit)
         }
     }
     confirmHardcoreValue?.let { targetHardcore ->
@@ -85,13 +101,9 @@ fun GameMenuHomeScreen(
             request.coreOptions.isNotEmpty() ||
             request.coreConfig.controllerConfigs.values
                 .any { it.size >= 2 }
-    val hasControls = request.editTouchControlsSupported || request.allTiltConfigurations.isNotEmpty()
+    val hasShortcuts = request.editTouchControlsSupported && request.supportedOnScreenShortcuts().isNotEmpty()
     SideMenuPage("game-home") {
-        MenuSection(
-            "saves",
-            visible = request.coreConfig.statesSupported || saveSyncSupported,
-            titleRes = R.string.settings_category_saves,
-        ) {
+        MenuSection("session", titleRes = R.string.game_menu_section_session) {
             if (request.coreConfig.statesSupported) {
                 MenuAction(
                     "save",
@@ -122,8 +134,11 @@ fun GameMenuHomeScreen(
                 val override by changes.collectAsState(prefs.getOverride(request.game.id))
                 CloudSaveMenuChoice(override) { prefs.setOverride(request.game.id, it) }
             }
-        }
-        MenuSection("session", titleRes = R.string.game_menu_section_session) {
+            MenuAction(
+                "screenshot",
+                titleRes = R.string.game_menu_screenshot,
+                icon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
+            ) { onCommand(InGameMenuCommand.Screenshot) }
             MenuAction(
                 "restart",
                 titleRes = R.string.game_menu_restart,
@@ -136,7 +151,7 @@ fun GameMenuHomeScreen(
                 titleRes = R.string.game_menu_quit,
                 icon = { MenuDrawableIcon(R.drawable.ic_menu_quit) },
             ) {
-                onCommand(InGameMenuCommand.Quit)
+                if (askToConfirm && request.quitLosesProgress) confirmQuit = true else onCommand(InGameMenuCommand.Quit)
             }
         }
         MenuSection("achievements", visible = raVisible, titleRes = R.string.settings_category_retroachievements) {
@@ -208,23 +223,48 @@ fun GameMenuHomeScreen(
                 ) { onCommand(InGameMenuCommand.Disc(it)) }
             }
         }
-        MenuSection("controls", visible = hasControls, titleRes = R.string.settings_category_controllers) {
-            if (request.editTouchControlsSupported) {
+        MenuSection("settings", titleRes = R.string.settings) {
+            if (request.editTouchControlsSupported || request.tiltSensorSupported) {
                 MenuAction(
                     "touch-controls",
                     titleRes = R.string.game_menu_edit_touch_controls,
                     icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
                 ) { onCommand(InGameMenuCommand.EditTouchControls) }
             }
-            if (request.allTiltConfigurations.isNotEmpty()) {
-                val entries = request.allTiltConfigurations.map { TiltConfigurationMenuEntry.fromTiltConfiguration(it) }
-                MenuChoice(
-                    id = "tilt",
-                    titleRes = R.string.game_menu_tilt_sensor,
-                    options = entries.map { MenuOption(it.configuration, stringResource(it.descriptionId)) },
-                    value = request.currentTiltConfiguration,
-                    icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
-                ) { onCommand(InGameMenuCommand.Tilt(it)) }
+            if (hasShortcuts) {
+                MenuAction(
+                    id = "on-screen-shortcuts",
+                    titleRes = R.string.game_menu_on_screen_shortcuts,
+                    icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                ) {
+                    navController.navigateToRoute(GameMenuRoute.ON_SCREEN_SHORTCUTS)
+                }
+            }
+            if (request.coreConfig.usesNintendoFaceButtons()) {
+                gamepads.forEach { device ->
+                    val matchLabels =
+                        booleanPreferenceState(
+                            key = InputDeviceManager.computeMatchButtonLabelsPreference(device),
+                            default = false,
+                        )
+                    MenuToggle(
+                        id = "match-labels-${device.descriptor}",
+                        title = {
+                            Text(
+                                if (gamepads.size == 1) {
+                                    stringResource(R.string.game_menu_match_button_labels)
+                                } else {
+                                    stringResource(R.string.game_menu_match_button_labels_device, device.name)
+                                },
+                            )
+                        },
+                        value = matchLabels.value,
+                        icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                    ) { matchLabels.value = it }
+                }
+            }
+            MenuAction("game-screen", titleRes = R.string.game_screen_title) {
+                onCommand(InGameMenuCommand.EditGameScreen)
             }
         }
         MenuSection("emulation", titleRes = R.string.settings_category_emulation) {
@@ -247,3 +287,32 @@ fun GameMenuHomeScreen(
         }
     }
 }
+
+@Composable
+internal fun GameMenuShortcutsScreen(request: GameMenuRequest) {
+    SideMenuPage("game-shortcuts") {
+        MenuSection("pins") {
+            request.supportedOnScreenShortcuts().forEach { shortcut ->
+                val pinned = shortcut.pinPreference()
+                MenuToggle(
+                    id = shortcut.name,
+                    titleRes =
+                        if (shortcut == OnScreenShortcut.QUICK_LOAD) {
+                            R.string.game_shortcut_quick_load_hold
+                        } else {
+                            shortcut.titleRes
+                        },
+                    value = pinned.value,
+                ) { pinned.value = it }
+            }
+        }
+    }
+}
+
+private fun SystemCoreConfig.usesNintendoFaceButtons(): Boolean =
+    controllerConfigs.values.any { configs -> configs.any { it.nintendoFaceButtons } }
+
+private fun GameMenuRequest.supportedOnScreenShortcuts(): List<OnScreenShortcut> =
+    OnScreenShortcut.entries.filter { shortcut ->
+        shortcut.isSupported(coreConfig.statesSupported, rewindSupported, fastForwardSupported)
+    }

@@ -36,6 +36,7 @@ class SystemDetectorTest {
         assertEquals(SystemID.NINTENDO_3DS, SystemDetector.detectSystem("3dsx")?.id)
         assertEquals(SystemID.NINTENDO_3DS, SystemDetector.detectSystem("cxi")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("nsp")?.id)
+        assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("nsz")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem(".NSP")?.id)
         assertEquals(SystemID.SWITCH, SystemDetector.detectSystem("xci")?.id)
         assertEquals(SystemID.WII_U, SystemDetector.detectSystem("wux")?.id)
@@ -51,6 +52,8 @@ class SystemDetectorTest {
         assertEquals(SystemID.PS2, SystemDetector.detectSystem("chd", "ps2")?.id)
         assertEquals(SystemID.DREAMCAST, SystemDetector.detectSystem("chd", "dreamcast")?.id)
         assertEquals(SystemID.SEGACD, SystemDetector.detectSystem("chd", "segacd")?.id)
+        assertEquals(SystemID.PC_ENGINE_CD, SystemDetector.detectSystem("chd", "pc_engine_cd")?.id)
+        assertEquals(SystemID.PC_ENGINE_CD, SystemDetector.detectSystem("cue", "turbografx_cd")?.id)
 
         // .iso can be PSX, PSP, GameCube, Wii
         assertEquals(SystemID.PSP, SystemDetector.detectSystem("iso", "psp")?.id)

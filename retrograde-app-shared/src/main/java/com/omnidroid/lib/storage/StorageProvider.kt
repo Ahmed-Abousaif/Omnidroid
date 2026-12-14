@@ -21,10 +21,11 @@ package com.omnidroid.lib.storage
 
 import android.net.Uri
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.scan.ArchiveReader
 import com.omnidroid.lib.library.scan.ChdSectors
-import com.omnidroid.lib.library.scan.SevenZipReader
 import kotlinx.coroutines.flow.Flow
 import java.io.InputStream
 
@@ -47,13 +48,22 @@ interface StorageProvider {
     /** Document IDs skipped via directory mtime cache during the last listing (SAF). */
     fun lastSkippedDocumentIds(): Set<String> = emptySet()
 
+    /** True when part of the last file listing could not be read. */
+    fun lastListingHadErrors(): Boolean = false
+
     fun getInputStream(uri: Uri): InputStream?
 
     fun openRandomAccess(uri: Uri): com.omnidroid.lib.library.scan.RandomAccessBytes?
 
     fun openChd(uri: Uri): ChdSectors? = null
 
-    fun openSevenZip(uri: Uri): SevenZipReader? = null
+    fun openArchive(
+        uri: Uri,
+        format: ArchiveFormat,
+    ): ArchiveReader? = null
+
+    /** Fills in the size and modification time of a file known only by its address. */
+    fun describe(file: BaseStorageFile): BaseStorageFile = file
 
     fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile?
 

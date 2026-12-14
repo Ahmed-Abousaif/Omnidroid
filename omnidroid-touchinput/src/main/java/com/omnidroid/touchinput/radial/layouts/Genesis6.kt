@@ -11,7 +11,6 @@ import com.omnidroid.touchinput.radial.controls.OmnidroidControlFaceButtons
 import com.omnidroid.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
-import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonRewind
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonSelect
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
@@ -36,7 +35,6 @@ fun PadKitScope.Genesis6Left(
             SecondaryButtonSelect(position = 0)
             SecondaryButtonStart(position = 1)
             SecondaryButtonMenuPlaceholder(settings)
-            SecondaryButtonRewind(positionDegrees = 60f)
         },
     )
 }

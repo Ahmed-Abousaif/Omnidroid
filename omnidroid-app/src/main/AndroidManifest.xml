@@ -93,10 +93,14 @@
                 <data android:pathSuffix=".ZIP" />
                 <data android:pathSuffix=".7z" />
                 <data android:pathSuffix=".7Z" />
+                <data android:pathSuffix=".rar" />
+                <data android:pathSuffix=".RAR" />
                 <data android:pathPattern=".*\\.zip" />
                 <data android:pathPattern=".*\\.ZIP" />
                 <data android:pathPattern=".*\\.7z" />
                 <data android:pathPattern=".*\\.7Z" />
+                <data android:pathPattern=".*\\.rar" />
+                <data android:pathPattern=".*\\.RAR" />
 
                 <!-- Nintendo Switch (.nsp, .xci) -->
                 <data android:pathSuffix=".nsp" />
@@ -325,6 +329,17 @@
 
         <receiver android:name=".app.shared.library.LibraryIndexBroadcastReceiver" />
         <receiver android:name=".app.shared.library.CoreUpdateBroadcastReceiver" />
+
+        <!-- Shares screenshots on Android 9 and older. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

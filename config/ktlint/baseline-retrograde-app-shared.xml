@@ -52,10 +52,6 @@
     <file name="src/main/java/com/omnidroid/lib/backend/ConsoleBackendRuntime.kt">
         <error line="26" column="1" source="standard:no-consecutive-blank-lines" />
     </file>
-    <file name="src/main/java/com/omnidroid/lib/backend/NormalizedInput.kt">
-        <error line="30" column="5" source="standard:blank-line-before-declaration" />
-        <error line="33" column="1" source="standard:no-consecutive-blank-lines" />
-    </file>
     <file name="src/main/java/com/omnidroid/lib/backend/Requirements.kt">
         <error line="26" column="24" source="standard:class-signature" />
         <error line="26" column="39" source="standard:class-signature" />
@@ -135,9 +131,6 @@
         <error line="245" column="13" source="standard:blank-line-before-declaration" />
         <error line="246" column="20" source="standard:chain-method-continuation" />
         <error line="277" column="52" source="standard:function-expression-body" />
-    </file>
-    <file name="src/main/java/com/omnidroid/lib/controller/ControllerConfig.kt">
-        <error line="23" column="62" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/core/ConsoleInstallPreferences.kt">
         <error line="12" column="33" source="standard:class-signature" />
@@ -471,9 +464,6 @@
         <error line="156" column="28" source="standard:if-else-bracing" />
         <error line="156" column="28" source="standard:if-else-wrapping" />
         <error line="156" column="28" source="standard:multiline-if-else" />
-    </file>
-    <file name="src/main/java/com/omnidroid/lib/library/ControllerConfigs.kt">
-        <error line="556" column="1" source="standard:no-consecutive-blank-lines" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/library/CoreID.kt">
         <error line="150" column="60" source="standard:function-expression-body" />
@@ -1224,5 +1214,12 @@
     </file>
     <file name="src/test/java/com/omnidroid/lib/saves/StatesManagerTest.kt">
         <error line="89" column="23" source="standard:chain-method-continuation" />
+    </file>
+    <file name="src/main/java/com/omnidroid/lib/backend/NormalizedInput.kt">
+        <error line="35" column="5" source="standard:blank-line-before-declaration" />
+        <error line="38" column="1" source="standard:no-consecutive-blank-lines" />
+    </file>
+    <file name="src/main/java/com/omnidroid/lib/controller/ControllerConfig.kt">
+        <error line="29" column="62" source="standard:function-expression-body" />
     </file>
 </baseline>

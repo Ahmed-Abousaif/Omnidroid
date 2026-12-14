@@ -101,6 +101,26 @@ class CoreVariablesManagerTest {
         assertEquals("0", options(SystemID.WII, config)["dolphin_call_back_audio_method"])
     }
 
+    @Test
+    fun gameBoySoundDefaultsAllowAStoredOffChoice() {
+        val smoothing = "omnidroid_gambatte_smooth_sound"
+        for (system in listOf(SystemID.GB, SystemID.GBC)) {
+            val gambatte = GameSystem.findById(system.dbname).systemCoreConfigs.first { it.coreID == CoreID.GAMBATTE }
+            val defaults = options(system, gambatte)
+            assertEquals("sinc", defaults["gambatte_audio_resampler"])
+            assertEquals("on", defaults[smoothing])
+            assertEquals("off", options(system, gambatte, mapOf(saved(system, smoothing, "off")))[smoothing])
+        }
+
+        val gba = SystemID.GBA
+        val mgba = GameSystem.findById(gba.dbname).systemCoreConfigs.first { it.coreID == CoreID.MGBA }
+        val lowPass = "mgba_audio_low_pass_filter"
+        val defaults = options(gba, mgba)
+        assertEquals("enabled", defaults[lowPass])
+        assertEquals("60", defaults["mgba_audio_low_pass_range"])
+        assertEquals("disabled", options(gba, mgba, mapOf(saved(gba, lowPass, false)))[lowPass])
+    }
+
     private val azahar =
         GameSystem.findById(SystemID.NINTENDO_3DS.dbname).systemCoreConfigs.first { it.coreID == CoreID.AZAHAR }
 

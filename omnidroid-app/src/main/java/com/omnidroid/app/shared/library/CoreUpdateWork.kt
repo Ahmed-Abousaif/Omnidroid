@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.library
 
+import com.omnidroid.lib.core.CoreDownloadTotals
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -7,10 +8,12 @@ import androidx.work.WorkerParameters
 import com.omnidroid.app.mobile.feature.library.RegisteredSystemsStore
 import com.omnidroid.app.mobile.shared.NotificationsManager
 import com.omnidroid.app.utils.android.createSyncForegroundInfo
+import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.core.ConsoleInstallPreferences
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoresSelection
+import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SyncProgressTracker
 import com.omnidroid.lib.library.CoreID
@@ -18,6 +21,7 @@ import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.MetaSystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.metaSystemID
+import com.omnidroid.lib.storage.DirectoriesManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -33,6 +37,7 @@ class CoreUpdateWork
         private val coreUpdater: CoreUpdater,
         private val coresSelection: CoresSelection,
         private val sliceInstaller: MetadataSliceInstaller,
+        private val directoriesManager: DirectoriesManager,
     ) : CoroutineWorker(context, workerParams) {
         override suspend fun doWork(): Result {
             val progress = SyncProgressTracker.session()
@@ -48,6 +53,15 @@ class CoreUpdateWork
                 Timber.i(
                     "Cores required=${requiredCores.map { it.coreName }}, missing=${missingCores.map { it.coreName }}",
                 )
+
+                if (missingCores.isNotEmpty() && !BackgroundDownloads.areAllowed(applicationContext)) {
+                    // Installed cores keep working meanwhile. A missing one waits for Wi-Fi too, also when a game needs it.
+                    Timber.i("Waiting for a network that allows background downloads")
+                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext)
+                    // Small, and needed to recognise the games that were just scanned.
+                    sliceInstaller.ensureSlices(applicationContext, requiredCores)
+                    return Result.success()
+                }
 
                 val needsDownload = missingCores.isNotEmpty()
                 val lastIndex = LastLibraryIndexResult.get()
@@ -70,8 +84,22 @@ class CoreUpdateWork
                     )
                 }
 
-                coreUpdater.downloadCores(applicationContext, requiredCores)
+                val totals = CoreDownloadTotals.of(applicationContext, missingCores)
+                coreUpdater.downloadCores(applicationContext, requiredCores) { download ->
+                    if (noisy && totals.add(download)) {
+                        setForegroundAsync(
+                            createSyncForegroundInfo(
+                                NotificationsManager.CORE_INSTALL_NOTIFICATION_ID,
+                                NotificationsManager(applicationContext).downloadingCoresNotification(
+                                    totals.describe(applicationContext, download.coreID),
+                                    totals.percent,
+                                ),
+                            ),
+                        )
+                    }
+                }
                 sliceInstaller.ensureSlices(applicationContext, requiredCores)
+                GithubCoreDownloader.deleteOutdatedReleases(directoriesManager.getCoresDirectory())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

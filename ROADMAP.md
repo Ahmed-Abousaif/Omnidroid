@@ -6,11 +6,92 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## Completed
 
+### v4.0.0 (not released yet)
+
+- Nintendo Switch updates and DLC now apply in game, and no longer appear as separate games in the library. A library scan sorts every NSP, NSZ, and XCI into a base game, update, or DLC by its title ID, read from the file's tickets, its `.cnmt.xml`, or a `[TitleID]` tag in the file name, so no keys are needed. When a game starts, its enabled updates and DLC are handed to Eden, which uses the newest update. Duplicate entries from earlier scans are removed on the next rescan. Cartridge dumps (`.xci`) whose file names don't include a title ID are matched after the game has been started once.
+- Cover art now comes from IGDB through the shared Omnidroid catalog, because libretro's thumbnail servers are permanently offline. Games are still identified offline from the local game databases. Existing automatic libretro covers are cleared on update and replaced with IGDB art in the background; covers you chose yourself are kept. The app uses a smaller, faster catalog API (up to 50 games per request, details fetched by catalog ID), and reports each matched game once per install, anonymously, so the catalog can count unique players without any identifier.
+- Rebuilt every bundled game catalog without libretro thumbnail paths. The catalog builder no longer matches games against libretro's thumbnail repositories, and the 44 catalogs keep the same games while the bundled set shrinks from 9.8 MB to 9.0 MB. Catalogs are refreshed automatically on update.
+- Added a **DLC & Updates** tab to Nintendo Switch game details. It lists each update and DLC found for the game, with its version and title ID, and a switch to turn it on or off.
+- Added `.nsz` (compressed NSP) support for Nintendo Switch. Eden plays block-compressed NSZ files; solid-compressed ones are listed but not loaded.
+- Updated Nintendo Switch emulation to Eden's latest `master` ([`80b718a`](https://git.eden-emu.dev/eden-emu/eden/commit/80b718a6daa453d76eae3590282cb074c53b824b), 10 December 2026), which includes 57 upstream changes since the previous update.
+- Fixed swapped Dreamcast face buttons on the on-screen pad. B, A, X, and Y now sit where they are on a real controller, and cores that change their frame rate or sample rate mid-game, such as in some cutscenes, now run at the new timing. ([#163](https://github.com/Ahmed-Abousaif/Omnidroid/issues/163), [#164](https://github.com/Ahmed-Abousaif/Omnidroid/pull/164), [@Reinschwert](https://github.com/Reinschwert))
+- Added **Match button labels**, a per-controller option in Settings > Input devices and the in-game menu. When it's on, the button labelled A presses A on Nintendo systems, which fixes swapped A/B and X/Y on 3DS with a physical controller. It's off by default; PlayStation and Sega systems always map by position. Controller input is also handled faster, buttons no longer stay stuck after a remap or when a controller disconnects, and battery or LED changes no longer restart the controller setup. ([#165](https://github.com/Ahmed-Abousaif/Omnidroid/pull/165))
+- Reduced on-screen pad overhead: pressing a button only redraws it, the pad's shadow cache no longer grows while editing touch controls, and touch and stylus routing no longer allocate on every event. ([#166](https://github.com/Ahmed-Abousaif/Omnidroid/pull/166))
+- Fixed periodic audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games on 60 Hz screens, where the audio played 0.9% too slowly and cut out every few seconds. The native frontend also reads input without locking, uploads software-rendered frames without converting them in place, and locks the shared Vulkan queue when presenting. ([#167](https://github.com/Ahmed-Abousaif/Omnidroid/pull/167))
+- Disc games open in place where Android allows it. Elsewhere, the last game played stays cached instead of being copied again on every launch, interrupted copies are replaced, and running out of space shows a clear message.
+- The loading screen shows real progress for emulator downloads, copying, and unpacking.
+- Emulators that didn't change in a release are kept instead of downloaded again, and the previous version keeps working until its replacement is installed, including offline. Background downloads wait for Wi-Fi by default. Every download is checked against a list shipped with the app, and the ten cores that came from libretro's nightly builds now come from the pinned OmnidroidCores release.
+- Games start even when notifications are declined, and the app asks only once.
+- Connecting a cloud account turns on save syncing, unless it was already switched off. Manual Sync says when nothing is selected.
+- Backup export and import report their result, and backups include saves kept in a custom save folder.
+- Quick Save is kept after the game closes.
+- Back and Quit ask for confirmation when progress would be lost, such as on consoles without save states.
+- Fixed the PlayStation 3 firmware prompt, whose button said "Import prod.keys", and the PlayStation 3 console page, which showed a missing database although none is needed.
+- Removed the 30-second benchmark and its welcome prompt, so the first screen asks for the games folder. Device profile collects its details only when opened, which also removes work from the first launch.
+- The on-screen menu button now explains itself. Games show "Hold the ☰ button to open the game menu" until you have used it once, and letting go too early shows a reminder.
+- Help text no longer tells you to unzip games. ZIP, 7z, and RAR files work as they are.
+- When a game fails, a new screen says what happened in plain words and offers **Try again**, **Start without autosave** (a damaged autosave can crash a game on every launch), and **Back to library**. It works with a controller, also appears for games started from another app, and no longer suggests a factory reset.
+- Emulator crashes, freezes, and running out of memory are now detected even when the whole game process dies. The crash screen opens instead of dropping you back in the library without a word, and the session still counts toward play time.
+- Files the scanner can’t place can now be added to the right console. Choose the file under **Settings > Library > Unrecognized files**, then its console; only consoles that can open it are listed, and later scans keep your choice. Quick scans also no longer empty this list.
+- Missing BIOS files can be added on the spot. The error screen has an **Add BIOS files** button that opens a file picker and then starts the game, and **Settings > Emulation > BIOS & system files** has the same button. Files are recognized by their contents, several can be added at once or in a ZIP, and library scans no longer remove them.
+- The README explains how to add BIOS files from the app instead of pointing to a private folder.
+- `prod.keys` is checked before it is imported. Choosing the wrong file, such as `title.keys`, explains the problem and keeps the keys already installed.
+- HD mode, the CRT, LCD, and Sharp filters, and Dynamic background now work in games that use Vulkan, including 3DS and Wii U, with the same look as in OpenGL.
+- OpenGL games now ask the screen for a refresh rate that fits them, as Vulkan games already did, so motion is even on 90 Hz screens. Both follow the screen when its rate changes during a game.
+- When Vulkan fails to start, the game restarts with OpenGL by itself and that console keeps using it. Consoles that only support Vulkan explain the problem instead of showing a black screen.
+- Messages from emulators, such as a missing file, now appear on screen.
+- Rumble works in games that use Vulkan and in Nintendo Switch games. Turn it on under **Settings > Controls > Rumble**. It is also no longer started for consoles without rumble support.
+- Starting a game no longer flashes the launcher colors.
+- HD mode no longer turns itself off below 15% battery.
+- Tapping the on-screen **Speed** button goes through 1x, 2x, and 4x, like the controller shortcut. The controller shortcut now also follows the Hardcore rules and is remembered per game.
+- Rewind jumps a full second at a time instead of half a second. It keeps the same 30 seconds of history in half the memory, and interrupts the game half as often to record it.
+- Nintendo DS games that use the microphone now work without a trip to Android settings. Omnidroid asks once, the first time you play a DS game, and the game starts whatever you answer.
+- Games can live in several folders, such as internal storage and an SD card. Add or remove them under **Settings > Library**. Folders inside one another are not scanned twice, and taking out an SD card only grays out the games on it.
+- Fixed disc games being copied again and again on launch, and asking for far more free space than they need, after many library scans. Cue sheets in different folders no longer mix up files with the same name.
+- Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
+- After you pick a games folder, Omnidroid offers once to keep your saves in a folder that survives uninstalling the app. It is optional, also offered once to existing users, and moves nothing without your choice.
+- Backups include favorites, custom names and covers, play time, and settings, not only saves. On a new device, they return as soon as your games are scanned. Logins are never included, and importing doesn’t replace anything you already changed.
+- You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched.
+- You can sort the library by most played or recently added.
+- You can delete a save state from the Load menu.
+- You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
+- You can add a game to your home screen from its menu.
+- You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
+- You can choose which controller is player 1 when two or more are connected.
+- Consoles shows how large an emulator’s download is before you install it.
+- The store description lists every supported system and current feature.
+- The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
+- Rumble works in PlayStation 3 games. Turn it on under **Settings > Controls > Rumble**.
+- Updated PlayStation 3 emulation to [ARMSX3 1.8.2](https://github.com/ARMSX2/ARMSX3/commit/6e2d86b9efcfe60fbea345ced7c42441883f01c8), with three weeks of upstream fixes. Only the PlayStation 3 emulator downloads again.
+- Emulator downloads after a library scan show their size and real progress, in the notification and in the library, such as "Dolphin: 37% of 24 MB".
+- **Download on Wi-Fi only** now also covers an emulator a game needs to start. On mobile data, the game explains what it needs, with its size, instead of downloading it.
+- Updated 25 emulators to Libretro's latest builds, including Azahar for Nintendo 3DS and ARMSX2 for PlayStation 2. Citra, Azahar, and ARMSX2 now get the same weekly updates as the other Libretro emulators.
+
+### v3.6.5
+
+- Fixed stuttering, freezing, and audio dropouts in Game Boy, Game Boy Color, and Game Boy Advance games introduced in 3.6.0. On screens that refresh at about 60 Hz, Gambatte and mGBA again run one frame per screen refresh. Faster screens use the native 59.73 Hz timing and catch up at most two frames per refresh. After a brief audio underrun, sound now resumes after half the usual refill time instead of staying silent until the buffer is full. The 3.6.0 audio quality improvements, including **Smooth sound**, are unchanged.
+- Fixed play sessions being lost when Omnidroid is swiped away from recents while a game is running. The session now counts toward play time, session count, and the daily streak, and the game moves up in recently played. Time spent in the background before closing is not counted, and the library refreshes right away when a game is closed from the launcher. ([#154](https://github.com/Ahmed-Abousaif/Omnidroid/pull/154), [@zirus23](https://github.com/zirus23))
+- Fixed DS and 3DS games showing both screens stacked on the main display when the touch screen is shown on a second display, such as the AYN Thor's bottom screen. The main display now shows only the top screen (or the Wii U TV picture) at its native aspect ratio, and the renderer draws the touch screen straight onto the second display with OpenGL and Vulkan cores. This replaces the previous screen copy, so the second screen is no longer limited to about 30 fps. Touch on the second display goes directly to the game. Switching it to **Metrics** restores your own screen layout. Hardware validation is pending. ([#159](https://github.com/Ahmed-Abousaif/Omnidroid/issues/159), [#160](https://github.com/Ahmed-Abousaif/Omnidroid/pull/160), [@raycke1234-spec](https://github.com/raycke1234-spec))
+- Renamed **Fast-Forward** in the pause menu to **Game Speed**. The row shows the current speed at its end, and its dialog is now a slider with 0.5x, 1x, 2x, 4x, and 8x presets. 16x was removed, and games saved at 16x now start at 8x.
+- Added 0.5x slow motion for supported consoles. The game advances one frame every other screen refresh, and the sound plays at half speed. Slow motion is unavailable in RetroAchievements Hardcore mode.
+- Hold the on-screen **Speed** shortcut to expand it into Slow (0.5x), Normal (1x), Fast (2x), Faster (4x), and Fastest (8x). Slide to a speed and let go to pick it, or let go on the button to keep the current speed. A tap still switches between 1x and 2x. The button is slightly larger and as wide as its longest speed.
+- Added `.rar` archive support (RAR4 and RAR5) for library scanning, ROM identification, external launches, and game loading, as with ZIP and 7z. Extraction uses a vendored, read-only build of libarchive 3.8.11. Encrypted entries, multi-volume sets, and files after the first in RAR4 solid archives are reported as unsupported. The 7z code now shares a format-neutral archive layer with RAR. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+
 ### v3.6.0
 
+- Replaced the extra-display placeholder with a live **Metrics** dashboard (presentation rate with a frame-rate graph, frame interval, battery level, and memory use) and an interactive second-screen mode for Nintendo DS, 3DS, and Wii U that mirrors the touch screen onto the secondary display with touch input and a toggle to switch to Metrics (while keeping Samsung DeX desktop sessions on the main screen). ([538c2f7](https://github.com/Ahmed-Abousaif/Omnidroid/commit/538c2f76f3fddcae6c81ed6b5248201548de0a65))
+- Added GBA motion controls for cartridges supported by mGBA. Rotate the device to play *WarioWare: Twisted!* or tilt it in *Yoshi Topsy-Turvy* and *Koro Koro Puzzle Happy Panechu!* on devices with the required sensors. Hardware validation is pending.
+- Added **Game screen** under **Display** in the pause menu with Default, Full Screen, 4:3, and 16:9 presets. Adjust the size, horizontal and vertical position, and each margin with touch or a physical controller, including when the on-screen controls are hidden. Layouts are saved per console and orientation. DS and 3DS touch input uses the resized viewport. Hardware validation is pending. ([#140](https://github.com/Ahmed-Abousaif/Omnidroid/issues/140), [#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#155](https://github.com/Ahmed-Abousaif/Omnidroid/pull/155), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm), _u/GhiStale_)
+- Added optional **On-screen shortcuts** under **Controls** in the pause menu. Pin Quick Save, Quick Load, Rewind, or Speed on supported consoles. Quick Load requires a long press to guard against accidental loads. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#153](https://github.com/Ahmed-Abousaif/Omnidroid/pull/153), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Added Geargrafx as a selectable core alongside Beetle PCE Fast for PC Engine and PC Engine CD. PC Engine CD supports CUE and CHD images, and either core can install the bundled System Card 3.0 BIOS (`syscard3.pce`) offline. ([#133](https://github.com/Ahmed-Abousaif/Omnidroid/issues/133), [@xronin01](https://github.com/xronin01))
+- Added a configurable **Hold to Rewind** shortcut for physical controllers. Bind one button or a two-button combo such as Select + L2 to rewind with the touch overlay hidden. ([#142](https://github.com/Ahmed-Abousaif/Omnidroid/issues/142), [#149](https://github.com/Ahmed-Abousaif/Omnidroid/pull/149), [@mkeningersoms](https://github.com/mkeningersoms))
+- Fixed imported Philips CD-i BIOS files disappearing after a partial library scan. **Rescan** in Library settings now checks the full folder and can restore missing imports when the source files are still available. ([#143](https://github.com/Ahmed-Abousaif/Omnidroid/issues/143), [#148](https://github.com/Ahmed-Abousaif/Omnidroid/pull/148), [@Yanderelink](https://github.com/Yanderelink))
+- Fixed the in-game keyboard for Nintendo Switch text prompts and made Switch saves sync with the configured custom save folder. ([#145](https://github.com/Ahmed-Abousaif/Omnidroid/pull/145))
 - Added mountain cover art for games with missing or unreadable artwork. Each game gets a consistent variation of the sky gradient, sun or moon, and layered mountain silhouette, with its title across up to two lines at the top. The library shares seven cached backgrounds.
-- Added a **Carousel style** choice under Display settings that applies in portrait and landscape. **Scroll**, the default, uses upright covers and game actions, with the selected game centered in portrait. **Flip** centers the selected cover among angled neighbors and hides the action buttons.
+- Added a **Carousel style** choice under Display settings that applies in portrait and landscape. **Scroll**, the default, uses upright covers and game actions, with the selected game centered in portrait. **Flip** centers the selected cover among angled neighbors, with larger covers, on-card titles and stats, and action buttons underneath in portrait.
 - Fixed library scanning for compressed PSP and PS2 `.cso` disc images by decoding raw DEFLATE blocks correctly. A rescan can now find games that were previously skipped. ([#137](https://github.com/Ahmed-Abousaif/Omnidroid/issues/137), [#138](https://github.com/Ahmed-Abousaif/Omnidroid/pull/138), [@zirus23](https://github.com/zirus23))
+- Improved Game Boy, Game Boy Color, and Game Boy Advance audio in Gambatte and mGBA with native 59.73 Hz game timing, continuous sinc resampling, and short fades when the audio buffer runs low. **Smooth sound**, enabled by default in Emulator settings, reduces low-frequency pops on Game Boy and Game Boy Color and softens harsh high frequencies on Game Boy Advance.
+- Reduced resampling work and handheld audio memory use. Libretro cores can now submit individual stereo samples, and audio recovers more safely when an output device disconnects. RetroAchievements chimes reuse generated audio.
 
 ### v3.5.5
 
@@ -247,34 +328,29 @@ Community requests, feature milestones, and bug reports from the community, orga
 
 ## In progress
 
+- **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+
+---
+
+## Up next
+
+Nothing is planned right now. Tick an item when it lands, then move it to **Completed** under its release.
+
+---
+
+## Other open items
+
+- Netplay (paused for now). The simplest start is same Wi-Fi play on NES, SNES, and Mega Drive.
+- libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
 - Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
 - Google Play Store release (closed testing) (_u/Kwametoure1_)
-
----
-
-## Planned
-
-### Emulation & cores
-
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
-- DOS (DOSBox Pure) and Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
+- Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
 - PSP custom texture support (needed for some English patches) (_u/DragonBane52_)
 - SNES widescreen patches (_u/Le_Sairo_)
-
-### Controls & display
-
 - Better touchscreen customization overall (_u/Repulsive_Cow_2470_)
-- In-game screen size (_u/GhiStale_)
-
-### Library & UI
-
 - Bulk import of RetroArch game covers (migration feature planned) (_u/JungleRollers_)
-
-### Platform & distribution
-
 - Donation option in the Play Store build (support links already exist on GitHub and in About) (_u/Tall-Average5330_)
-
----
-
-## Known issues

@@ -9,7 +9,6 @@
     <string name="rescan">Επανασάρωση</string>
     <string name="stop">Διακοπή</string>
     <string name="none">Κανένα</string>
-    <string name="directory">Κατάλογος</string>
     <string name="display_filter">Φίλτρο οθόνης</string>
     <string name="roms">ROMs</string>
     <string name="ok">Εντάξει</string>
@@ -76,7 +75,6 @@
     <string name="game_menu_change_disk_button">Αλλαγή Δίσκου</string>
     <string name="game_menu_edit_touch_controls">Επεξεργασία Εικονικών Κουμπιών</string>
     <string name="game_menu_mute_audio">Σίγαση</string>
-    <string name="game_menu_fast_forward">Γρήγορη κίνηση</string>
     <string name="game_menu_change_disk_disk">Δίσκος %1$s</string>
     <string name="game_menu_tilt_sensor">Αισθητήρας Κλίσης</string>
     <string name="game_loading_preparing_game">Προετοιμασία παιχνιδιού…</string>
@@ -95,18 +93,6 @@
     <string name="save_sync_notification_message">H διαδικασία ίσως διαρκέσει μερικά λεπτά</string>
     <string name="game_running_notification_title_alternative">Το παιχνίδι τρέχει</string>
     <string name="game_running_notification_message">Βεβαιωθείτε ότι αποθηκεύσατε την πρόοδό σας</string>
-    <string name="game_loader_error_gl_incompatible">Αυτός ο πυρήνας απαιτεί μια έκδοση OpenGL ES η οποία δεν υποστηρίζεται από τη συσκευή σας.</string>
-    <string name="game_loader_error_load_game">Κάτι κακό συνέβη κατά τη φόρτωση του παιχνιδιού σας. Βεβαιωθείτε ότι η ROM υποστηρίζεται από to Omnidroid και κάνετε σάρωση ξανά των παιχνιδιών σας.</string>
-    <string name="game_loader_error_save">Κάτι κακό συνέβη με το αρχείο αποθήκευσης. Αν το πρόβλημα παραμένει, δοκιμάστε να απενεργοποιήσετε την αυτόματη αποθήκευση.</string>
-    <string name="game_loader_error_unsupported_architecture">Αυτός ο πυρήνας δεν υποστηρίζεται από τη συσκευή σας.</string>
-    <string name="game_loader_error_generic">Κάτι άσχημο συνέβη. Δοκιμάστε τα παρακάτω:\n
-        \n\u2022 Απενεργοποιήστε την αυτόματη αποθήκευση και εκτελέστε ξανά το παιχνίδι
-        \n\u2022 Μεταβείτε στις ρυθμίσεις του Android και καθαρίστε την προσωρινή μνήμη της εφαρμογής
-        \n\u2022 Μεταβείτε στις ρυθμίσεις Omnidroid και εκτελέστε Επαναφορά εργοστασιακών ρυθμίσεων
-        \n\nΕάν δεν λειτουργήσει καμία από τις παραπάνω λύσεις, μπορεί να μην υποστηρίζεται αυτό το Παιχνίδι/Πυρήνας από αυτή τη συσκευή.
-    </string>
-    <string name="game_loader_error_missing_bios">Φαίνεται ότι λείπουν τα απαιτούμενα από το BIOS, παρακαλώ προσθέστε τα στον φάκελο με τις ROMs και κάνετε επανασάρωση. Απαιτούμενα αρχεία: %1$s</string>
-    <string name="dialog_saf_not_found">Αυτή η συσκευή δεν υποστηρίζει τον επιλογέα αρχείων StorageAccessframe. Παρακαλώ αντιγράψτε μη συμπιεσμένα αρχεία ROM στο %1$s και πατήστε Επανασάρωση.</string>
     <string name="tv_folder_picker_title">Επιλέξτε ένα φάκελο με ROMs</string>
     <string name="tv_folder_picker_action_choose">Επιλέξτε</string>
     <string name="tv_folder_picker_action_cancel">Ακύρωση</string>
@@ -119,17 +105,6 @@
     <string name="shortcut_binding_update_description">Πάτησε πρώτα και δεύτερο κουμπί για να συνδέσεις ένα combo στο \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Aπαιτείται σύνδεση με Gamepads απαιτείται για να παίξετε. Παρακαλώ συνδέστε ένα.</string>
     <string name="game_interactory_busy">Αναμονή για την ολοκλήρωση των εκκρεμών εργασιών</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Πώς μπορώ να χρησιμοποιήσω το Omnidroid?</b><br/>
-        Αντιγράψτε όλα τα αρχεία ROMs σας σε έναν φάκελο στη συσκευή σας και επιλέξτε τον μέσω του Omnidroid. Αυτός ο φάκελος επιτρέπεται να έχει υποφακέλους. Μετά την ολοκλήρωση της σάρωσης θα πρέπει να μποείτε να δείτε τα παιχνίδια σας.<br/><br/>
-        <b>&#8226;Γιατί δεν έχουν εντοπιστεί τα παιχνίδια μου?</b><br/>
-        Αν τα παιχνίδια σας είναι συμπιεσμένα, δοκιμάστε να τα αποσυμπιέσετε. Αν αυτό δεν λειτουργήσει, δοκιμάστε να βάλετε τα ROMs σε ξεχωριστούς καταλόγους, ένα για κάθε σύστημα με τα ακόλουθα ονόματα: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Φαίνεται ότι ο πυρήνας του Libretro αντιμετωπίζει ένα απροσδόκητο πρόβλημα. Αν το πρόβλημα παραμείνει, δοκιμάστε τα εξής:\n
-        \n\u2022 Απενεργοποιήστε την αυτόματη αποθήκευση και εκτελέστε ξανά το παιχνίδι
-        \n\u2022 Πηγαίνετε στις ρυθμίσεις Android και καθαρίστε την μνήμη cache της εφαρμογής
-        \n\u2022 Πηγαίνετε στις ρυθμίσεις Omnidroid και εκτελέστε την Επαναφορά Εργοστασίων Ρυθμίσεων 
-        \n\n Αν καμία από τις παραπάνω λειτουργίες δεν λειτουργήσει, τότε ενδεχομένως το παιχνίδι/πυρήνας δεν υποστηρίζεται από αυτήν τη συσκευή.
-    </string>
     <string name="error_message_incompatible_state">Αυτό το save state δεν είναι συμβατό με την τρέχουσα έκδοση του πυρήνα. Παρακαλώ φορτώστε προηγούμενο save του παιχνιδιού ή χρησιμοποιήστε μια προηγούμενη έκδοση Omnidroid.</string>
     <string name="shader_filter_names_auto">Αυτόματο</string>
     <string name="shader_filter_names_sharp">Κοφτερό</string>

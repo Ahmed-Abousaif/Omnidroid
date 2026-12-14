@@ -19,28 +19,30 @@
 
 package com.omnidroid.lib.storage.local
 
+import kotlinx.coroutines.flow.emitAll
+import com.omnidroid.lib.storage.GamesFolders
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.core.net.toUri
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.omnidroid.archive.ArchiveExtractor
+import com.omnidroid.common.kotlin.ArchiveFormat
+import com.omnidroid.common.kotlin.archiveFormat
 import com.omnidroid.common.kotlin.extractEntryToFile
-import com.omnidroid.common.kotlin.isSevenZipped
 import com.omnidroid.common.kotlin.isZipped
 import com.omnidroid.lib.R
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.scan.ArchiveReader
 import com.omnidroid.lib.library.scan.ChdSectors
 import com.omnidroid.lib.library.scan.LibraryFileFilter
 import com.omnidroid.lib.library.scan.RandomAccessBytes
-import com.omnidroid.lib.library.scan.SevenZipReader
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.BaseStorageFile
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
 import com.omnidroid.lib.storage.StorageFile
 import com.omnidroid.lib.storage.StorageProvider
-import com.omnidroid.sevenzip.ArchiveExtractor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import java.io.File
@@ -61,11 +63,18 @@ class LocalStorageProvider(
 
     override val enabledByDefault = true
 
+    private var listingHadErrors = false
+
+    override fun lastListingHadErrors(): Boolean = listingHadErrors
+
     override fun listBaseStorageFiles(
         options: com.omnidroid.lib.storage.StorageListOptions,
     ): Flow<List<BaseStorageFile>> =
         flow {
-            walkDirectory(getExternalFolder() ?: directoriesManager.getInternalRomsDirectory()).collect { emit(it) }
+            listingHadErrors = false
+            for (root in roots()) {
+                if (root.canRead()) emitAll(walkDirectory(root)) else listingHadErrors = true
+            }
             val installed = File(context.filesDir, "ps3/config/dev_hdd0/game")
             val descriptors =
                 installed.listFiles().orEmpty().filter { it.isDirectory }.flatMap { title ->
@@ -74,25 +83,27 @@ class LocalStorageProvider(
             emit(descriptors.map { BaseStorageFile(it.name, it.length(), it.toUri(), it.path, it.lastModified()) })
         }
 
-    override fun isLibraryRootReadable(): Boolean {
-        val root = getExternalFolder() ?: directoriesManager.getInternalRomsDirectory()
-        return root.exists() && root.canRead()
-    }
+    override fun isLibraryRootReadable(): Boolean = roots().any { it.canRead() }
+
+    private fun roots(): List<File> =
+        GamesFolders(context).directories.ifEmpty { listOf(directoriesManager.getInternalRomsDirectory()) }
 
     override fun openRandomAccess(uri: Uri): RandomAccessBytes? = ChannelBytes.open(context, uri)
 
     override fun openChd(uri: Uri): ChdSectors? = ChdImages.open(context, uri)
 
-    override fun openSevenZip(uri: Uri): SevenZipReader? = SevenZipImages.open(context, uri)
+    override fun openArchive(
+        uri: Uri,
+        format: ArchiveFormat,
+    ): ArchiveReader? = ArchiveBackends.opener(format)?.let { NativeArchiveImages.open(context, uri, it) }
+
+    override fun describe(file: BaseStorageFile): BaseStorageFile {
+        val local = File(file.uri.path ?: return file)
+        return file.copy(size = local.length(), lastModified = local.lastModified(), path = local.path)
+    }
 
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
-
-    private fun getExternalFolder(): File? {
-        val prefString = context.getString(R.string.pref_key_legacy_external_folder)
-        val preferenceManager = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        return preferenceManager.getString(prefString, null)?.let { File(it) }
-    }
 
     private fun walkDirectory(rootDirectory: File): Flow<List<BaseStorageFile>> =
         flow {
@@ -100,11 +111,15 @@ class LocalStorageProvider(
 
             while (directories.isNotEmpty()) {
                 val directory = directories.removeAt(0)
+                val files = directory.listFiles()
+                if (files == null) {
+                    listingHadErrors = true
+                    continue
+                }
                 val groups =
-                    directory
-                        .listFiles()
-                        ?.filterNot { it.name.startsWith(".") }
-                        ?.groupBy { it.isDirectory } ?: mapOf()
+                    files
+                        .filterNot { it.name.startsWith(".") }
+                        .groupBy { it.isDirectory }
 
                 val newDirectories = groups[true] ?: listOf()
                 val newFiles = groups[false] ?: listOf()
@@ -130,12 +145,14 @@ class LocalStorageProvider(
     private fun getGameRom(game: Game): File {
         val gamePath = Uri.parse(game.fileUri).path
         val originalFile = File(gamePath)
-        if (originalFile.isSevenZipped()) {
+        val nativeOpener = ArchiveBackends.opener(originalFile.archiveFormat())
+        if (nativeOpener != null) {
             val cacheFile = GameCacheUtils.getCacheFileForGame(LOCAL_STORAGE_CACHE_SUBFOLDER, context, game)
-            if (cacheFile.exists() && cacheFile.length() > 0L) {
+            if (isUsable(cacheFile, originalFile)) {
                 return cacheFile
             }
             ArchiveExtractor.extractEntryToFileBlocking(
+                opener = nativeOpener,
                 openSourceFd = { ParcelFileDescriptor.open(originalFile, ParcelFileDescriptor.MODE_READ_ONLY) },
                 entryName = game.fileName,
                 destFile = cacheFile,
@@ -147,28 +164,41 @@ class LocalStorageProvider(
         }
 
         val cacheFile = GameCacheUtils.getCacheFileForGame(LOCAL_STORAGE_CACHE_SUBFOLDER, context, game)
-        if (cacheFile.exists()) {
+        if (isUsable(cacheFile, originalFile)) {
             return cacheFile
         }
 
+        GameFileCache.reserveSpace(context, cacheFile.parentFile!!, originalFile.length())
         if (game.fileName.endsWith(".zip", ignoreCase = true)) {
-            originalFile.copyTo(cacheFile, overwrite = true)
-            return cacheFile
+            GameFileCache.copy(originalFile.inputStream(), cacheFile, originalFile.length())
+        } else {
+            GameFileCache.replace(cacheFile) { partial ->
+                ZipInputStream(originalFile.inputStream()).extractEntryToFile(game.fileName, partial)
+            }
         }
-
-        if (originalFile.isZipped()) {
-            val stream = ZipInputStream(originalFile.inputStream())
-            stream.extractEntryToFile(game.fileName, cacheFile)
-        }
-
         return cacheFile
+    }
+
+    /** Extracted games have their own size, so only the archive's date can say the copy is out of date. */
+    private fun isUsable(
+        copy: File,
+        archive: File,
+    ) = GameFileCache.isUsable(copy, 0L, archive.lastModified())
+
+    /** Standard files for a game; a copy in the cache is dated so the cleanup keeps the last game played. */
+    private fun romFiles(
+        rom: File,
+        dataFiles: List<DataFile>,
+    ): RomFiles {
+        if (rom.startsWith(context.cacheDir)) GameFileCache.markPlayed(listOf(rom))
+        return RomFiles.Standard(listOf(rom) + dataFiles.map { getDataFile(it) })
     }
 
     override fun getGameRomFiles(
         game: Game,
         dataFiles: List<DataFile>,
         allowVirtualFiles: Boolean,
-    ): RomFiles = RomFiles.Standard(listOf(getGameRom(game)) + dataFiles.map { getDataFile(it) })
+    ): RomFiles = romFiles(getGameRom(game), dataFiles)
 
     override suspend fun getGameRomFilesSuspend(
         game: Game,
@@ -178,17 +208,20 @@ class LocalStorageProvider(
     ): RomFiles {
         val gamePath = Uri.parse(game.fileUri).path
         val originalFile = gamePath?.let { File(it) }
-        if (originalFile != null && originalFile.isSevenZipped()) {
+        val nativeOpener = ArchiveBackends.opener(originalFile?.archiveFormat())
+        if (originalFile != null && nativeOpener != null) {
             val cacheFile = GameCacheUtils.getCacheFileForGame(LOCAL_STORAGE_CACHE_SUBFOLDER, context, game)
-            if (!cacheFile.exists() || cacheFile.length() == 0L) {
+            if (!isUsable(cacheFile, originalFile)) {
+                GameFileCache.reserveSpace(context, cacheFile.parentFile!!, originalFile.length())
                 ArchiveExtractor.extractEntryToFile(
+                    opener = nativeOpener,
                     openSourceFd = { ParcelFileDescriptor.open(originalFile, ParcelFileDescriptor.MODE_READ_ONLY) },
                     entryName = game.fileName,
                     destFile = cacheFile,
                     onProgress = onProgress,
                 )
             }
-            return RomFiles.Standard(listOf(cacheFile) + dataFiles.map { getDataFile(it) })
+            return romFiles(cacheFile, dataFiles)
         }
         return getGameRomFiles(game, dataFiles, allowVirtualFiles)
     }

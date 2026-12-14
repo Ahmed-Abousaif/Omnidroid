@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.game.viewmodel
 
 import android.content.Context
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.game.view.takeScreenshot
 import com.omnidroid.common.graphics.GraphicsUtils
@@ -39,7 +40,7 @@ class GameViewModelSaves(
     private val hardcorePolicy: HardcorePolicy,
     private val raEngine: RetroAchievementsEngine,
 ) {
-    private var currentQuickSave: SaveState? = null
+    @Volatile private var currentQuickSave: SaveState? = null
 
     @Volatile private var preserveAutoSave = false
 
@@ -330,6 +331,16 @@ class GameViewModelSaves(
         )
     }
 
+    private fun areStatesSupported(): Boolean {
+        if (!systemCoreConfig.statesSupported) {
+            sideEffects.showToast(appContext.getString(R.string.game_toast_states_unsupported))
+        }
+        return systemCoreConfig.statesSupported
+    }
+
+    /** Whether the game would not resume where it is now, because no autosave is kept or it can't be loaded. */
+    suspend fun quitLosesProgress(): Boolean = !isAutoSaveEnabled() || hardcorePolicy.isHardcoreActive
+
     private suspend fun isAutoSaveEnabled(): Boolean =
         systemCoreConfig.statesSupported && systemCoreConfig.autoSaveSupported && settingsManager.autoSave()
 
@@ -376,11 +387,23 @@ class GameViewModelSaves(
     }
 
     suspend fun saveQuickSave() {
+        if (!areStatesSupported()) return
         if (saveNativeSlot(com.omnidroid.lib.saves.Ps3StateSlots.QUICK_SLOT)) return
         try {
             val state = getCurrentSaveState() ?: throw IOException("Core did not capture quick save")
             currentQuickSave = state
             sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_saved))
+            // Writing a large state takes a while, so play goes on. The game process finishes queued
+            // work before it exits.
+            GameService.schedule {
+                try {
+                    statesManager.setQuickSave(game, systemCoreConfig.coreID, state)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    showSaveError(e)
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -389,6 +412,7 @@ class GameViewModelSaves(
     }
 
     suspend fun loadQuickSave() {
+        if (!areStatesSupported()) return
         if (hardcorePolicy.canLoadSaveState(isAutoSaveOnLaunch = false) is HardcoreDecision.Blocked) {
             sideEffects.showToast(appContext.getString(R.string.ra_hardcore_blocked_load))
             return
@@ -397,12 +421,12 @@ class GameViewModelSaves(
             loadSlot(com.omnidroid.lib.saves.Ps3StateSlots.QUICK_SLOT)
             return
         }
-        val state = currentQuickSave
-        if (state == null) {
-            sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_missing))
-            return
-        }
         try {
+            val state = currentQuickSave ?: statesManager.getQuickSave(game, systemCoreConfig.coreID)
+            if (state == null) {
+                sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_missing))
+                return
+            }
             if (!loadSaveState(state)) throw IOException("Core rejected quick save")
             sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_loaded))
         } catch (e: CancellationException) {

@@ -133,17 +133,17 @@ class LibretroBackendSession(
     // --- FastForwardableSession ---
 
     override fun setFastForwardEnabled(enabled: Boolean) {
-        retroGameView.frameSpeed = if (enabled) 2 else 1
+        retroGameView.frameSpeed = if (enabled) 2f else 1f
     }
 
     override fun setSpeedMultiplier(multiplier: Float) {
         val decision = hardcorePolicy?.canSetFrameSpeedMultiplier(multiplier)
         if (decision is HardcoreDecision.Blocked) {
             onHardcoreBlocked?.invoke(decision)
-            retroGameView.frameSpeed = 1
+            retroGameView.frameSpeed = 1f
             return
         }
-        retroGameView.frameSpeed = multiplier.toInt().coerceAtLeast(1)
+        retroGameView.frameSpeed = multiplier.coerceIn(0.25f, 16f)
     }
 
     // --- RewindableSession ---
@@ -166,12 +166,13 @@ class LibretroBackendSession(
     }
 
     companion object {
+        /** [NormalizedKey] already uses RetroPad names, so face buttons pass straight through. */
         fun mapNormalizedKeyToRetropad(key: NormalizedKey): Int? {
             return when (key) {
-                NormalizedKey.BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
-                NormalizedKey.BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
-                NormalizedKey.BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
-                NormalizedKey.BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+                NormalizedKey.BUTTON_A -> KeyEvent.KEYCODE_BUTTON_A
+                NormalizedKey.BUTTON_B -> KeyEvent.KEYCODE_BUTTON_B
+                NormalizedKey.BUTTON_X -> KeyEvent.KEYCODE_BUTTON_X
+                NormalizedKey.BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_Y
                 NormalizedKey.TRIGGER_L1 -> KeyEvent.KEYCODE_BUTTON_L1
                 NormalizedKey.TRIGGER_R1 -> KeyEvent.KEYCODE_BUTTON_R1
                 NormalizedKey.TRIGGER_L2 -> KeyEvent.KEYCODE_BUTTON_L2

@@ -9,10 +9,11 @@ import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 @Composable
 fun OmnidroidCompositeForeground(pressed: State<Boolean>) {
     val theme = LocalOmnidroidPadTheme.current
-    GlassSurface(
+    // Pressed is read while drawing, so a press redraws without recomposing.
+    GlassPanel(
         modifier = Modifier.fillMaxSize(),
-        fillColor = theme.compositeFill(pressed.value),
-        borderColor = theme.compositeBorder(pressed.value),
+        fill = { theme.compositeFill(pressed.value) },
+        border = { theme.compositeBorder(pressed.value) },
         borderWidth = theme.level2BorderWidth,
         shadowColor = theme.level2Shadow,
         shadowWidth = theme.level2ShadowWidth,

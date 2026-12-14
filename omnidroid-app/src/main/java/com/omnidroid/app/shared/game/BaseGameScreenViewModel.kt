@@ -1,4 +1,11 @@
 package com.omnidroid.app.shared.game
+import kotlinx.coroutines.CancellationException
+import com.omnidroid.app.tv.shared.TVHelper
+import java.io.IOException
+import android.graphics.Bitmap
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import com.omnidroid.lib.savesync.GameSpeed
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
@@ -24,6 +31,7 @@ import com.omnidroid.app.shared.game.viewmodel.GameViewModelSaves
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTilt
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls
+import com.omnidroid.app.shared.game.viewmodel.ConsoleScreenLayout
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.ra.PreparedRaContent
 import com.omnidroid.app.shared.ra.RaContentResolverDelegate
@@ -39,6 +47,7 @@ import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.game.GameLoader
+import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
@@ -180,9 +189,10 @@ class BaseGameScreenViewModel(
             inputDeviceManager,
             controllerConfigsManager,
             retroGameView,
-            tilt,
             sideEffects,
             viewModelScope,
+            canRewind = { rewind.acceptsGamepadHold() },
+            onRewindHold = { rewind.holdFromGamepad(it) },
         )
 
     private val touchControls =
@@ -193,14 +203,12 @@ class BaseGameScreenViewModel(
             TouchControllerSettingsManager(sharedPreferences),
             retroGameView,
             inputs,
-            tilt,
             sideEffects,
             viewModelScope,
             system.id,
             systemCoreConfig,
             sharedPreferences,
             system.hasTouchScreen,
-            onRewindHold = { rewind.hold(it) },
         )
 
     private val saves =
@@ -284,13 +292,21 @@ class BaseGameScreenViewModel(
         retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
         try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                gameLoader.ensureCoreDownloaded(activity.applicationContext, systemCoreConfig.coreID)
+                gameLoader.ensureCoreDownloaded(
+                    activity.applicationContext,
+                    systemCoreConfig.coreID,
+                    retroGameView::setCoreDownloadProgress,
+                )
             }
+            retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
             val runtime = requireNotNull(ConsoleBackendRegistry.getRuntime(activity, descriptor.id))
             runtime.prepare(activity, game, systemCoreConfig).getOrThrow()
             retroGameView.setReadyForNative()
         } catch (failure: kotlinx.coroutines.CancellationException) {
             throw failure
+        } catch (failure: GameLoaderException) {
+            Timber.e(failure, "Failed to load native backend")
+            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error), failure.error)
         } catch (failure: Exception) {
             Timber.e(failure, "Failed to load native backend")
             sideEffects.requestFailureFinish(failure.message ?: "Failed to load ${descriptor.displayName}")
@@ -318,7 +334,7 @@ class BaseGameScreenViewModel(
                     android.widget.FrameLayout(activity),
                 ) { resultCode ->
                     if (resultCode != 0) {
-                        sideEffects.requestFailureFinish("Emulation exited with code $resultCode")
+                        sideEffects.requestFailureFinish(appContext.getString(R.string.game_failure_native_exit, resultCode))
                     } else if (activeSession is com.omnidroid.lib.backend.NativeSaveSession) {
                         requestFinish()
                     } else {
@@ -493,7 +509,7 @@ class BaseGameScreenViewModel(
         if (!sessionState.moduleLoaded || !sessionState.loggedIn || !resolution.supported) return
 
         if (raCoordinator.hardcorePolicy.isHardcoreActive && retroView.frameSpeed < 1) {
-            retroGameView.setFrameSpeed(1)
+            retroGameView.setFrameSpeed(1f)
         }
 
         engine.attachToLibretroSession(resolution.consoleId)
@@ -593,7 +609,7 @@ class BaseGameScreenViewModel(
     private fun enforceHardcoreRuntimeLimits(retroView: IRetroGameView) {
         if (!raCoordinator.hardcorePolicy.isHardcoreActive) return
         if (retroView.frameSpeed < 1) {
-            retroGameView.setFrameSpeed(1)
+            retroGameView.setFrameSpeed(1f)
         }
         retroGameView.refreshCoreVariables()
     }
@@ -609,25 +625,43 @@ class BaseGameScreenViewModel(
         }
 
     fun requestMenu() {
-        sideEffects.showMenu(tilt, inputs)
+        sideEffects.showMenu()
     }
 
-    fun applyFrameSpeed(requestedSpeed: Int) {
-        val decision = raCoordinator.hardcorePolicy.canSetFrameSpeedMultiplier(requestedSpeed.toFloat())
+    fun applyFrameSpeed(requestedSpeed: Float) {
+        val decision = raCoordinator.hardcorePolicy.canSetFrameSpeedMultiplier(requestedSpeed)
         if (decision is HardcoreDecision.Blocked) {
             showHardcoreBlockedToast(decision)
-            retroGameView.setFrameSpeed(1)
-            GameFrameSpeedPreferences(appContext).set(game.id, 1)
+            retroGameView.setFrameSpeed(1f)
+            GameFrameSpeedPreferences(appContext).set(game.id, 1f)
             return
         }
         retroGameView.setFrameSpeed(requestedSpeed)
         GameFrameSpeedPreferences(appContext).set(game.id, requestedSpeed)
     }
 
-    fun toggleDoubleSpeed() {
-        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+    /** The on-screen Speed button. */
+    fun cycleFrameSpeedFromTouch() {
         touchControls.playTouchHapticForButton(pressed = true)
-        applyFrameSpeed(if (currentSpeed == 1) 2 else 1)
+        cycleFrameSpeed()
+    }
+
+    /** 1x, 2x, 4x, and back, the same for touch and controllers. */
+    fun cycleFrameSpeed() {
+        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+        applyFrameSpeed(GameSpeed.next(currentSpeed))
+    }
+
+    /** Waits for the game to start, then explains the on-screen menu button to new players. */
+    suspend fun showMenuHint() {
+        getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
+        loadingState.first { !it }
+        touchControls.showMenuHint()
+    }
+
+    fun holdTouchRewind(pressed: Boolean) {
+        rewind.hold(pressed)
+        touchControls.playTouchHapticForButton(pressed)
     }
 
     fun onDiscChanged(discIndex: Int) {
@@ -708,18 +742,8 @@ class BaseGameScreenViewModel(
         super.onCleared()
     }
 
-    fun showEditControls(show: Boolean) {
-        touchControls.showEditControls(show)
-    }
-
-    fun isEditControlShown(): Flow<Boolean> = touchControls.isEditControlsShown()
-
     fun updateTouchControllerSettings(touchControllerSettings: TouchControllerSettingsManager.Settings) {
         touchControls.updateTouchControllerSettings(touchControllerSettings)
-    }
-
-    fun resetTouchControls() {
-        touchControls.resetTouchControls()
     }
 
     fun onScreenOrientationChanged(orientation: TouchControllerSettingsManager.Orientation) {
@@ -730,7 +754,17 @@ class BaseGameScreenViewModel(
 
     fun getGameAspectRatio(): Flow<Float> = touchControls.getGameAspectRatio()
 
+    internal val gameScreenEditorOpen = MutableStateFlow(false)
+    internal val touchControlsEditorOpen = MutableStateFlow(false)
+    internal val gameScreenPreferences = GameScreenPreferences(sharedPreferences, system.id)
+
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
+
+    internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) = touchControls.setSecondaryConsoleLayout(layout)
+
+    internal fun setDesktopConsoleMode(enabled: Boolean) = touchControls.setDesktopConsoleMode(enabled)
+
+    internal fun getScreenLayoutRevision() = touchControls.getScreenLayoutRevision()
 
     fun cycleScreenLayout() = touchControls.cycleScreenLayout()
 
@@ -752,6 +786,9 @@ class BaseGameScreenViewModel(
     }
 
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()
+
+    internal fun isTiltSensorSupported(): Boolean =
+        inputs.getAllTiltConfigurations().any { it != TiltConfiguration.Disabled }
 
     fun changeTiltConfiguration(tiltConfig: TiltConfiguration) {
         tilt.changeTiltConfiguration(tiltConfig)
@@ -777,6 +814,28 @@ class BaseGameScreenViewModel(
                     saves.loadSlot(index)
                 }
             }
+        }
+    }
+
+    private val screenshotChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** The game screen answers with [onScreenshot], since only it knows where the picture is. */
+    val screenshotRequests = screenshotChannel.receiveAsFlow()
+
+    fun requestScreenshot() {
+        screenshotChannel.trySend(Unit)
+    }
+
+    suspend fun onScreenshot(picture: Bitmap?) {
+        try {
+            val uri = GameScreenshot.save(appContext, game, picture ?: throw IOException("No picture"))
+            if (GameScreenshot.savesToGallery) sideEffects.showToast(appContext.getString(R.string.game_screenshot_saved))
+            if (!TVHelper.isTV(appContext)) sideEffects.share(GameScreenshot.shareIntent(uri))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Cannot save the screenshot")
+            sideEffects.showToast(appContext.getString(R.string.game_screenshot_failed))
         }
     }
 
@@ -822,16 +881,6 @@ class BaseGameScreenViewModel(
         }
     }
 
-    fun toggleFastForward() {
-        retroGameView.retroGameView?.apply {
-            val cycle = listOf(1, 2, 4)
-
-            val index = cycle.indexOf(frameSpeed)
-
-            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1)
-        }
-    }
-
     suspend fun reset() =
 
         withLoading {
@@ -849,8 +898,14 @@ class BaseGameScreenViewModel(
             }
         }
 
+    suspend fun quitLosesProgress(): Boolean = saves.quitLosesProgress()
+
+    /** True when leaving now needs the player's OK: a game is running and its progress would be lost. */
+    suspend fun shouldConfirmQuit(): Boolean =
+        retroGameView.retroGameView != null && settingsManager.confirmProgressLoss() && saves.quitLosesProgress()
+
     fun requestFinish() {
-        rewind.hold(false)
+        rewind.cancelHold()
         cheats.endSession()
         if (loadingState.value) return
 
@@ -862,7 +917,7 @@ class BaseGameScreenViewModel(
                         nativeSaves.persistNativeSaves(stop = true)
                         sideEffects.requestSuccessfulFinish()
                     } catch (failure: Exception) {
-                        Timber.e(failure, "Could not back up PS3 saves")
+                        Timber.e(failure, "Could not back up native saves")
                         sideEffects.requestSaveFailureOnQuit()
                     }
                     return@withLoading
@@ -942,4 +997,6 @@ class BaseGameScreenViewModel(
     ): Boolean = inputs.sendKeyEvent(keyCode, event)
 
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
+
+    fun resetGamepadShortcuts() = inputs.resetGamepadShortcuts()
 }

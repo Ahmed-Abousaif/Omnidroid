@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="secondary_display_background">#101317</color>
+    <color name="secondary_display_background">#121815</color>
     <color name="secondary_display_text">#F0F3F4</color>
     <color name="secondary_display_secondary_text">#AFB7BE</color>
     <color name="secondary_display_accent">#C2F970</color>
@@ -11,7 +11,7 @@
         <item name="android:windowNoTitle">true</item>
     </style>
     <string name="displays_title">Displays</string>
-    <string name="displays_description">Show an Omnidroid welcome screen on supported extra displays. Games stay on your current screen.</string>
+    <string name="displays_description">Show metrics or the console’s touch screen on supported extra displays.</string>
     <string name="displays_automatic">Show automatically</string>
     <string name="displays_connecting">Checking displays…</string>
     <string name="displays_none">No independent extra display is available. Some TV connections support screen mirroring only.</string>
@@ -20,14 +20,27 @@
     <string name="displays_show">Show</string>
     <string name="displays_hide">Hide</string>
     <string name="displays_retry">Retry</string>
-    <string name="displays_status_showing">Showing welcome screen</string>
+    <string name="displays_status_showing">Extra display active</string>
     <string name="displays_status_sleeping">Display is sleeping</string>
-    <string name="displays_status_hidden">Welcome screen hidden</string>
+    <string name="displays_status_hidden">Extra display hidden</string>
     <string name="displays_status_paused">Waiting for Omnidroid to be active</string>
-    <string name="displays_status_ready">Opening welcome screen…</string>
+    <string name="displays_status_ready">Opening extra display…</string>
     <string name="displays_status_unavailable">Independent output is unavailable on this display</string>
     <string name="displays_dimensions">%1$d × %2$d</string>
-    <string name="displays_placeholder_title">Dual-screen support is on the way</string>
     <string name="displays_brand">Omnidroid</string>
-    <string name="displays_placeholder_message">We’re working on a dedicated Omnidroid experience for dual-screen devices. Stay tuned.</string>
+    <string name="displays_welcome">Have fun playing!</string>
+    <string name="displays_metrics">Metrics</string>
+    <string name="displays_gamepad">On-screen gamepad</string>
+    <string name="displays_mode_unavailable">%1$s, coming soon</string>
+    <string name="displays_return_to_modes">Back to second screen</string>
+    <string name="displays_return_to_console">Return to game screen</string>
+    <string name="displays_metrics_fps">Presentation rate</string>
+    <string name="displays_metrics_fps_value">%1$.1f FPS</string>
+    <string name="displays_metrics_frame_time">Frame interval</string>
+    <string name="displays_metrics_frame_time_value">%1$.1f ms</string>
+    <string name="displays_metrics_battery">Battery</string>
+    <string name="displays_metrics_memory">Device memory in use</string>
+    <string name="displays_metrics_percent">%1$d%%</string>
+    <string name="displays_metrics_unavailable">—</string>
+    <string name="displays_metrics_idle">Start a game to see performance metrics.</string>
 </resources>

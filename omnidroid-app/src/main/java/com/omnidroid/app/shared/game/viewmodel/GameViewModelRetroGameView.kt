@@ -1,8 +1,11 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.app.shared.game.MicrophoneAccess
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
+import android.os.SystemClock
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
+import android.text.format.Formatter
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -12,12 +15,14 @@ import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.game.ShaderChooser
 import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
+import com.omnidroid.app.shared.game.view.LibretroDroidBridge
 import com.omnidroid.app.shared.game.view.VulkanRetroView
 import com.omnidroid.app.shared.rumble.RumbleManager
 import com.omnidroid.app.shared.settings.HDModeQuality
 import com.omnidroid.common.coroutines.MutableStateProperty
 import com.omnidroid.common.coroutines.launchOnState
 import com.omnidroid.common.view.disableTouchEvents
+import com.omnidroid.lib.core.CoreDownloadProgress
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.game.GameLoader
@@ -26,6 +31,7 @@ import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.library.metaSystemID
 import com.omnidroid.lib.graphics.VulkanDetector
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
@@ -67,7 +73,11 @@ class GameViewModelRetroGameView(
     sealed interface GameState {
         data object Uninitialized : GameState
 
-        data class Loading(val message: String) : GameState
+        /** [progress] goes from 0 to 1, or is null while there is nothing to measure. */
+        data class Loading(
+            val message: String,
+            val progress: Float? = null,
+        ) : GameState
 
         data class Loaded(
             val gameData: GameLoader.GameData,
@@ -81,10 +91,14 @@ class GameViewModelRetroGameView(
 
     private val retroGameViewFlow = MutableStateFlow<IRetroGameView?>(null)
     var retroGameView: IRetroGameView? by MutableStateProperty(retroGameViewFlow)
-    private val _frameSpeed = MutableStateFlow(1)
+    private val _frameSpeed = MutableStateFlow(1f)
     val frameSpeed = _frameSpeed.asStateFlow()
     private val frameSpeedPreferences = GameFrameSpeedPreferences(appContext)
     private var rendererSettingsGuard: RendererSettingsGuard? = null
+    private var requestedConsoleLayout: ConsoleScreenLayout? = null
+    private var consoleLayoutView: IRetroGameView? = null
+    private var secondaryOptions = emptyMap<String, CoreVariable>()
+    private var originalScreenOptions = emptyMap<String, CoreVariable>()
 
     @Volatile
     var raCoreOptionValidator: ((key: String, value: String) -> Boolean)? = null
@@ -98,9 +112,11 @@ class GameViewModelRetroGameView(
     @Volatile
     private var loadedGameDataSnapshot: GameLoader.GameData? = null
 
-    fun getGameState(): Flow<GameState> = gameState.debounce(200)
+    // Short steps are skipped to avoid flicker, but progress must come through while it keeps changing.
+    fun getGameState(): Flow<GameState> =
+        gameState.debounce { if (it is GameState.Loading && it.progress != null) 0L else LOADING_DEBOUNCE_MS }
 
-    fun setFrameSpeed(multiplier: Int) {
+    fun setFrameSpeed(multiplier: Float) {
         val view = retroGameView ?: return
         view.frameSpeed = multiplier
         _frameSpeed.value = view.frameSpeed
@@ -108,6 +124,10 @@ class GameViewModelRetroGameView(
 
     fun setLoadingForNative(message: String) {
         gameState.value = GameState.Loading(message)
+    }
+
+    fun setCoreDownloadProgress(progress: CoreDownloadProgress) {
+        gameState.value = coreDownloadState(progress)
     }
 
     fun setReadyForNative() {
@@ -133,13 +153,7 @@ class GameViewModelRetroGameView(
         val directLoad = settingsManager.allowDirectGameLoad()
         val enableImmersiveMode = settingsManager.enableImmersiveMode()
 
-        val hasMicrophonePermission =
-            ContextCompat.checkSelfPermission(
-                applicationContext,
-                android.Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED
-
-        val enableMicrophone = systemCoreConfig.supportsMicrophone && hasMicrophonePermission
+        val enableMicrophone = systemCoreConfig.supportsMicrophone && MicrophoneAccess.isGranted(applicationContext)
 
         val loadingStatesFlow =
             gameLoader.load(
@@ -153,25 +167,20 @@ class GameViewModelRetroGameView(
         loadingStatesFlow
             .flowOn(Dispatchers.IO)
             .catch {
-                val message =
-                    if (it is GameLoaderException) {
-                        getErrorMessage(it.error)
-                    } else {
-                        ""
-                    }
-                if (it is GameLoaderException &&
-                    (it.error is GameLoaderError.MissingAssets || it.error is GameLoaderError.CoreUninstalled)
-                ) {
-                    sideEffects.requestConsoleSetup(message)
+                Timber.e(it, "Unable to load the game")
+                val error = (it as? GameLoaderException)?.error ?: GameLoaderError.Generic
+                if (error is GameLoaderError.MissingAssets || error is GameLoaderError.CoreUninstalled) {
+                    sideEffects.requestConsoleSetup(getErrorMessage(error))
                 } else {
-                    sideEffects.requestFailureFinish(message)
+                    sideEffects.requestFailureFinish(getErrorMessage(error), error)
                 }
             }
-            .debounce(200)
+            .debounce { if (it.hasProgress()) 0L else LOADING_DEBOUNCE_MS }
             .collect { loadingState ->
                 gameState.value =
                     if (loadingState is GameLoader.LoadingState.Ready) {
                         Timber.i("Setting state to loaded")
+                        if (loadingState.gameData.quickSaveData != null) GameSessionMarker.markAutosaveLoaded(appContext)
                         val retroViewData =
                             buildRetroViewData(
                                 applicationContext,
@@ -190,7 +199,7 @@ class GameViewModelRetroGameView(
                             retroViewData = retroViewData,
                         )
                     } else {
-                        GameState.Loading(getLoadingMessage(loadingState))
+                        getLoadingState(loadingState)
                     }
             }
     }
@@ -209,8 +218,10 @@ class GameViewModelRetroGameView(
 
         rendererSettingsGuard = RendererSettingsGuard(gameData.coreVariables.asList())
 
-        val isVulkanPreferred =
-            isVulkanRequested(gameData) && VulkanDetector.isVulkanSupported(context)
+        val isVulkanPreferred = isVulkanRequested(gameData)
+        if (isVulkanPreferred && !VulkanDetector.isVulkanSupported(context)) {
+            handleRetroViewError(GLRetroView.ERROR_VULKAN_UNAVAILABLE)
+        }
 
         val retroView: IRetroGameView =
             if (isVulkanPreferred) {
@@ -234,6 +245,12 @@ class GameViewModelRetroGameView(
         // virtual buttons are held. GLRetroView.onTouchEvent only handles the primary pointer.
         retroView.disableTouchEvents()
 
+        if (systemCoreConfig.coreID == CoreID.MGBA) {
+            runCatching {
+                LibretroDroidBridge.enableMotionSensors(retroView.asView(), lifecycle.lifecycle)
+            }.onFailure { Timber.w(it, "Could not enable GBA motion sensors") }
+        }
+
         // Apply after addObserver: LibretroDroid.create() (ON_CREATE) always resets frameSpeed to 1.
         lifecycle.lifecycle.addObserver(retroView)
 
@@ -248,6 +265,17 @@ class GameViewModelRetroGameView(
         }
 
         retroGameViewFlow.value = retroView
+        if (ConsoleScreenLayout.forCore(systemCoreConfig.coreID) != null) {
+            scope.launch {
+                retroView.getGLRetroEvents().first { it is GLRetroView.GLRetroEvents.FrameRendered }
+                if (retroGameView === retroView) {
+                    consoleLayoutView = retroView
+                    secondaryOptions = emptyMap()
+                    originalScreenOptions = emptyMap()
+                    applyConsoleScreenLayout(retroView, requestedConsoleLayout)
+                }
+            }
+        }
         _frameSpeed.value = retroView.frameSpeed
         gameState.value = GameState.Ready
 
@@ -336,22 +364,31 @@ class GameViewModelRetroGameView(
         }
     }
 
-    private fun getLoadingMessage(loadingState: GameLoader.LoadingState): String {
-        return when (loadingState) {
-            is GameLoader.LoadingState.LoadingCore -> {
-                appContext.getString(com.omnidroid.ext.R.string.game_loading_download_core)
-            }
+    private fun GameLoader.LoadingState.hasProgress() =
+        this is GameLoader.LoadingState.DownloadingCore || this is GameLoader.LoadingState.PreparingGame
 
-            is GameLoader.LoadingState.LoadingGame -> {
-                appContext.getString(R.string.game_loading_preparing_game)
-            }
-
-            is GameLoader.LoadingState.ExtractingGame -> {
-                "${appContext.getString(R.string.game_loading_preparing_game)} (${loadingState.percent}%)"
-            }
-
-            else -> ""
+    private fun getLoadingState(loadingState: GameLoader.LoadingState): GameState.Loading =
+        when (loadingState) {
+            is GameLoader.LoadingState.DownloadingCore -> coreDownloadState(loadingState.progress)
+            is GameLoader.LoadingState.PreparingGame ->
+                GameState.Loading(
+                    appContext.getString(R.string.game_loading_preparing_game_percent, loadingState.percent),
+                    loadingState.percent / 100f,
+                )
+            else -> GameState.Loading(appContext.getString(R.string.game_loading_preparing_game))
         }
+
+    private fun coreDownloadState(progress: CoreDownloadProgress): GameState.Loading {
+        val name = progress.coreID.coreDisplayName
+        val downloaded = Formatter.formatShortFileSize(appContext, progress.downloadedBytes)
+        if (progress.totalBytes <= 0L) {
+            return GameState.Loading(appContext.getString(R.string.game_loading_download_core_size, name, downloaded))
+        }
+        val total = Formatter.formatShortFileSize(appContext, progress.totalBytes)
+        return GameState.Loading(
+            appContext.getString(R.string.game_loading_download_core_progress, name, downloaded, total),
+            (progress.downloadedBytes.toFloat() / progress.totalBytes).coerceIn(0f, 1f),
+        )
     }
 
     private fun printRetroVariables(retroGameView: IRetroGameView) {
@@ -378,6 +415,10 @@ class GameViewModelRetroGameView(
         owner.launchOnState(Lifecycle.State.RESUMED) {
             initializeRumbleFlow()
         }
+
+        owner.launchOnState(Lifecycle.State.STARTED) {
+            initializeCoreMessagesFlow()
+        }
     }
 
     private suspend fun initializeCoreVariablesFlow() {
@@ -395,6 +436,20 @@ class GameViewModelRetroGameView(
         val rumbleEvents = retroGameView.getRumbleEvents()
         rumbleManager.collectAndProcessRumbleEvents(systemCoreConfig, rumbleEvents)
     }
+
+    private suspend fun initializeCoreMessagesFlow() {
+        retroGameViewFlow().getCoreMessages().collect { message ->
+            val text = message.text.trim()
+            val now = SystemClock.elapsedRealtime()
+            // Cores can repeat a warning every frame.
+            val shownAt = shownCoreMessages.put(text, now)
+            if (text.isNotEmpty() && (shownAt == null || now - shownAt > CORE_MESSAGE_REPEAT_MS)) {
+                sideEffects.showToast(text)
+            }
+        }
+    }
+
+    private val shownCoreMessages = mutableMapOf<String, Long>()
 
     private suspend fun initializeRetroGameViewErrorsFlow() {
         retroGameViewFlow().getGLRetroErrors()
@@ -423,8 +478,13 @@ class GameViewModelRetroGameView(
             } else {
                 candidateVariables
             }
+        if (secondaryOptions.isNotEmpty()) {
+            originalScreenOptions = originalScreenOptions +
+                filteredVariables.filter { it.key in secondaryOptions }.associateBy { it.key }
+        }
         val updatedVariables =
             filteredVariables
+                .map { secondaryOptions[it.key] ?: it }
                 .map { Variable(it.key, it.value) }
                 .toTypedArray()
 
@@ -433,6 +493,44 @@ class GameViewModelRetroGameView(
         }
 
         retroGameView?.updateVariables(*updatedVariables)
+    }
+
+    internal fun setConsoleScreenLayout(layout: ConsoleScreenLayout?) {
+        requestedConsoleLayout = layout
+        val view = consoleLayoutView?.takeIf { it === retroGameView } ?: return
+        applyConsoleScreenLayout(view, layout)
+    }
+
+    private fun applyConsoleScreenLayout(
+        view: IRetroGameView,
+        layout: ConsoleScreenLayout?,
+    ) {
+        if (layout == null) {
+            if (secondaryOptions.isEmpty()) return
+            secondaryOptions = emptyMap()
+            val restore = originalScreenOptions.values.toList()
+            originalScreenOptions = emptyMap()
+            updateCoreVariables(restore)
+            return
+        }
+        val options = layout.options.associateBy { it.key }
+        if (options == secondaryOptions) return
+        val addedKeys = options.keys - secondaryOptions.keys
+        val savedOptions =
+            if (addedKeys.isEmpty()) {
+                emptyMap()
+            } else {
+                view.getVariables().orEmpty()
+                    .mapNotNull { variable ->
+                        val key = variable.key ?: return@mapNotNull null
+                        val value = variable.value ?: return@mapNotNull null
+                        if (key in addedKeys) key to CoreVariable(key, value) else null
+                    }.toMap()
+            }
+        val restore = originalScreenOptions.values.filter { it.key !in options }
+        originalScreenOptions = originalScreenOptions.filterKeys { it in options } + savedOptions
+        secondaryOptions = options
+        view.updateVariables(*(restore + layout.options).map { Variable(it.key, it.value) }.toTypedArray())
     }
 
     fun applyCoreVariables(options: List<CoreVariable>) {
@@ -459,8 +557,11 @@ class GameViewModelRetroGameView(
                 GLRetroView.ERROR_LOAD_GAME -> GameLoaderError.LoadGame
                 GLRetroView.ERROR_LOAD_LIBRARY -> GameLoaderError.LoadCore
                 GLRetroView.ERROR_SERIALIZATION -> GameLoaderError.Saves
+                GLRetroView.ERROR_VULKAN_UNAVAILABLE -> GameLoaderError.VulkanUnavailable
                 else -> GameLoaderError.Generic
             }
+
+        if (gameLoaderError is GameLoaderError.VulkanUnavailable && switchToOpenGl()) return
 
         scope.launch {
             if ((gameLoaderError is GameLoaderError.LoadGame || gameLoaderError is GameLoaderError.LoadCore) &&
@@ -468,12 +569,39 @@ class GameViewModelRetroGameView(
             ) {
                 sideEffects.requestConsoleSetup(getErrorMessage(GameLoaderError.MissingAssets(systemCoreConfig.coreID)))
             } else {
-                sideEffects.requestFailureFinish(getErrorMessage(gameLoaderError))
+                sideEffects.requestFailureFinish(getErrorMessage(gameLoaderError), gameLoaderError)
             }
         }
     }
 
-    private fun getErrorMessage(gameError: GameLoaderError): String {
+    /** Vulkan drivers vary a lot. Most emulators can draw with OpenGL instead, so use that from now on. */
+    private fun switchToOpenGl(): Boolean {
+        if (switchingToOpenGl) return true
+        val option = RendererSettingsGuard.openGlOption(systemCoreConfig) ?: return false
+        // Already tried: this emulator asks for Vulkan whatever the setting says.
+        if (currentGameData()?.let(::isVulkanRequested) != true) return false
+        switchingToOpenGl = true
+        scope.launch(Dispatchers.IO) {
+            Timber.w("Vulkan is unavailable for ${systemCoreConfig.coreID.coreName}; switching to OpenGL")
+            // The game starts again in a new process, so the setting has to be on disk first.
+            SharedPreferencesHelper
+                .getSharedPreferences(appContext)
+                .edit()
+                .putString(CoreVariablesManager.computeSharedPreferenceKey(option.key, system.id.dbname), option.value)
+                .commit()
+            sideEffects.requestRelaunch(
+                appContext.getString(
+                    R.string.game_vulkan_fallback,
+                    appContext.getString(system.metaSystemID().titleResId),
+                ),
+            )
+        }
+        return true
+    }
+
+    private var switchingToOpenGl = false
+
+    fun getErrorMessage(gameError: GameLoaderError): String {
         val message =
             when (gameError) {
                 is GameLoaderError.MissingAssets -> appContext.getString(
@@ -483,6 +611,9 @@ class GameViewModelRetroGameView(
                 is GameLoaderError.CoreUninstalled -> appContext.getString(R.string.game_core_uninstalled_message)
                 is GameLoaderError.GLIncompatible -> {
                     appContext.getString(R.string.game_loader_error_gl_incompatible)
+                }
+                is GameLoaderError.VulkanUnavailable -> {
+                    appContext.getString(R.string.game_loader_error_vulkan)
                 }
                 is GameLoaderError.Generic -> {
                     appContext.getString(R.string.game_loader_error_generic)
@@ -500,13 +631,35 @@ class GameViewModelRetroGameView(
                     appContext.getString(R.string.game_loader_error_unsupported_architecture)
                 }
                 is GameLoaderError.MissingBiosFiles -> {
-                    appContext.getString(R.string.game_loader_error_missing_bios, gameError.missingFiles)
+                    appContext.getString(
+                        R.string.game_loader_error_missing_bios,
+                        appContext.getString(system.metaSystemID().titleResId),
+                        gameError.missingFiles.joinToString(", ") { it.substringAfterLast('/') },
+                    )
                 }
+                is GameLoaderError.NotEnoughSpace -> {
+                    appContext.getString(
+                        R.string.game_loader_error_not_enough_space,
+                        Formatter.formatShortFileSize(appContext, gameError.requiredBytes),
+                    )
+                }
+                is GameLoaderError.WaitingForWifi ->
+                    gameError.downloadBytes?.let {
+                        appContext.getString(
+                            R.string.game_loader_error_wifi_only_size,
+                            Formatter.formatShortFileSize(appContext, it),
+                        )
+                    } ?: appContext.getString(R.string.game_loader_error_wifi_only)
                 is GameLoaderError.ArchiveError -> {
                     gameError.reason
                 }
             }
 
         return message
+    }
+
+    private companion object {
+        const val LOADING_DEBOUNCE_MS = 200L
+        const val CORE_MESSAGE_REPEAT_MS = 60_000L
     }
 }

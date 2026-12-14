@@ -250,6 +250,23 @@ static int parse_chd_track_meta(chd_file *file, uint32_t index, ChdTrackMeta *ou
     return 1;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_omnidroid_chd_ChdNative_firstDataTrackOffset(JNIEnv *env, jclass clazz, jlong pointer) {
+    ChdHandle *handle = (ChdHandle *) pointer;
+    ChdTrackMeta track;
+    uint32_t frame = 0;
+    uint32_t lba = 0;
+    int is_gdrom = 0;
+    (void) env;
+    (void) clazz;
+    if (!handle) return 0;
+    for (uint32_t index = 0; index < 99; ++index) {
+        if (!parse_chd_track_meta(handle->file, index, &track, &frame, &lba, &is_gdrom)) break;
+        if (track.is_data) return (jint) track.chd_frame_offset;
+    }
+    return 0;
+}
+
 static void* omnichd_open_stdio(FILE *stdio, uint32_t track) {
     chd_file *file = NULL;
     const chd_header *header;

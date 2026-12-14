@@ -9,7 +9,6 @@
     <string name="rescan">סריקה מחדש</string>
     <string name="stop">עצור</string>
     <string name="none">כלום</string>
-    <string name="directory">ספריה</string>
     <string name="display_filter">פילטר תצוגה</string>
     <string name="roms">קבצי משחק (ROMs)</string>
     <string name="ok">בסדר</string>
@@ -68,7 +67,6 @@
     <string name="game_menu_change_disk_button">החלף דיסק</string>
     <string name="game_menu_edit_touch_controls">שנה מקשים</string>
     <string name="game_menu_mute_audio">השתק</string>
-    <string name="game_menu_fast_forward">העבר קדימה</string>
     <string name="game_menu_change_disk_disk">דיסק %1$s</string>
     <string name="game_loading_preparing_game">מכין את המשחק…</string>
     <string name="game_toast_settings_button_using_gamepad">זוהה שלט חיצוני. גש למסך ההגדרות עם %1$s.</string>
@@ -82,24 +80,10 @@
     <string name="save_sync_notification_title">סינכרון המשחק עם הענן בתהליך</string>
     <string name="game_running_notification_title_alternative">המשחק פועל כעת</string>
     <string name="game_running_notification_message">אנא וודא ששמרת את ההתקדמות שלך</string>
-    <string name="game_loader_error_gl_incompatible">ליבה זו דורשת גירסה של OpenGL ES שמכשירך אינו תומך בה.</string>
-    <string name="game_loader_error_load_game">משהו רע התרחש בעת טעינת המשחק. אנא וודא שהקובץ נתמך על ידי למורואיד וסרוק מחדש את המשחקים שלך.</string>
-    <string name="game_loader_error_save">משהו רע התרחש עם קובץ השמירה. אם הבעיה אינה מפסיקה, נסה לבטל את השמירה האוטומטית.</string>
     <string name="tv_folder_picker_action_choose">בחר</string>
     <string name="tv_folder_picker_action_cancel">בטל</string>
     <string name="tv_folder_storage_primary">מקום אחסון ראשי</string>
     <string name="tv_folder_storage_secondary">מקום אחסון משני %1$s</string>
     <string name="tv_folder_storage_title">בחר מקום אחסון</string>
-    <string name="omnidroid_help_content"><![CDATA[&#8226;כיצד להשתמש ב-Omnidroid?</b><br/>
-        העתק את כל קבצי ה-ROM שלך אל תיקייה לבחירתך במכשיר ובחר אותה מתוך הגדרות האפליקציה. ניתן ליצור תיקיות משנה (לקונסולות ספציפיות למשל) באותה תיקייה ראשית. לאחר השלמת הסריקה המשחקים אמורים להופיע.<br/><br/>
-        <b>&#8226;למה המשחקים שלי לא מזוהים?</b><br/>
-אם המשחקים כווצו (Compressed), נסה להחזיר אותם למצבם המקורי. אם המשחקים עדיין לא מזוהים נסה לשים את קבצי ה-ROM בתיקיות נפרדות, אחת לכל קונסולה, ושנה את שמן בהתאם: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">נראה שהליבה של Liberto נתקלה בבעיה לא צפויה. אם מצב זה חוזר על עצמו נסה את הפתרונות הבאים:\n
-        \n\u2022 בטל שמירות אוטומטיות והפעל מחדש את המשחק
-        \n\u2022 מחק את מטמון האפליקציה דרך הגדרות ה-Android
-        \n\u2022 כנס אל הגדרות האפליקציה ובצע איפוס להגדרות היצרן
-        \n\n אם אף אחד מהפתרונות לא עזר, ייתכן שהמשחק/הליבה אינם נתמכים במכשיר זה.
-    </string>
     <string name="error_message_incompatible_state">מצב שמירה זה אינו נתמך על ידי גרסת הליבה הנוכחית. טען את השמירה האחרונה שבוצעה על ידי המשחק (in-game) או לחלופין, התקן גרסה ישנה יותר של Omnidroid.</string>
 </resources>

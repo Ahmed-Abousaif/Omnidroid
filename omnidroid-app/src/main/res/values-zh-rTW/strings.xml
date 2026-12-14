@@ -9,7 +9,6 @@
     <string name="rescan">重新掃描</string>
     <string name="stop">停止</string>
     <string name="none">無</string>
-    <string name="directory">資料夾</string>
     <string name="display_filter">濾鏡</string>
     <string name="roms">ROMs</string>
     <string name="ok">確定</string>
@@ -74,7 +73,6 @@
     <string name="game_menu_change_disk_button">變換磁碟</string>
     <string name="game_menu_edit_touch_controls">設定版面及虛擬控制器</string>
     <string name="game_menu_mute_audio">靜音</string>
-    <string name="game_menu_fast_forward">快進</string>
     <string name="game_menu_change_disk_disk">磁碟 %1$s</string>
     <string name="game_loading_preparing_game">設置遊戲中…</string>
     <string name="game_toast_settings_button_using_gamepad">檢測到遊戲控制器。 請至設置選單設定 %1$s</string>
@@ -90,17 +88,6 @@
     <string name="save_sync_notification_message">這可能需要幾分鐘的時間。</string>
     <string name="game_running_notification_title_alternative">遊戲運行中</string>
     <string name="game_running_notification_message">請記得儲存您的遊戲進度。</string>
-    <string name="game_loader_error_gl_incompatible">此核心需要 OpenGL ES ，您的設備不支援。</string>
-    <string name="game_loader_error_load_game">載入遊戲時出現問題。請確定 Omnidroid 支援該 ROM，然後重新掃描您的遊戲。</string>
-    <string name="game_loader_error_save">您的遊戲存檔出了點問題。如果問題仍然存在，請嘗試關閉自動儲存。</string>
-    <string name="game_loader_error_unsupported_architecture">您的設備不支援此核心。</string>
-    <string name="game_loader_error_generic">發生錯誤。請嘗試以下操作：\n
-         \n\u2022 關閉自動儲存並重新運行遊戲
-         \n\u2022 進入安卓系統設定，應用程式清除快取
-          \n\u2022 進入 Omnidroid 設置並執行恢復出廠設置
-         \n\n如果以上方法均無效，則可能是該設備不支持該遊戲/核心。    </string>
-    <string name="game_loader_error_missing_bios">您好像缺少了必要的BIOS，請將它們放在ROMs目錄中並重新掃描。所需文件: %1$s</string>
-    <string name="dialog_saf_not_found">此設備不支援 StorageAccessFramework 文件選擇器。 請手動將未壓縮的 ROM 複製到 %1$s 並點擊重新掃描。</string>
     <string name="tv_folder_picker_title">選擇 ROMs 目錄</string>
     <string name="tv_folder_picker_action_choose">選擇</string>
     <string name="tv_folder_picker_action_cancel">取消</string>
@@ -111,17 +98,6 @@
     <string name="gamepad_binding_update_description">按下按鈕 \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">需要遊戲手柄才能玩，請進行連接。</string>
     <string name="game_interactory_busy">操作處理中，請稍待片刻。</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;如何使用Omnidroid？</ b> <br/>
-         將所有 ROM 複製到設備上的資料夾中，然後在 Omnidroid 中選擇該資料夾。 這個資料夾允許有子資料夾。 掃描完成後，您應該會看到您的遊戲。<br/><br/>
-         <b>&#8226;為什麼我的遊戲沒有被偵測到？</b><br/>
-         如果您的遊戲已壓縮，請嘗試解壓縮。 如果這不起作用，請嘗試將 ROM 放入單獨的資料夾中，每個遊戲主機對應一個資料夾，其名稱如下：$SYSTEMS。
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Libretro 核心遇到了意外的問題。如果問題持續存在，請嘗試以下操作：\n
-         \n\u2022 關閉自動保存並重新運行遊戲
-         \n\u2022 進入安卓系統設定，應用程式清除快取
-         \n\u2022 進入 Omnidroid 設置並執行恢復出廠設置
-         \n\n 如果上述方法均無效，則該設備可能不支持該遊戲/核心。
-    </string>
     <string name="error_message_incompatible_state">此自動存檔與當前核心版本不兼容。請載入最新的遊戲內存檔或使用以前的 Omnidroid 版本。</string>
     <string name="shader_filter_names_auto">自動</string>
     <string name="shader_filter_names_sharp">銳利</string>

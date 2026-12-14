@@ -2,133 +2,337 @@ package com.omnidroid.app.shared.displays
 
 import android.app.Presentation
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.omnidroid.R
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Native views keep the static output independent of an Activity's Compose lifecycle. */
-internal class SecondaryDisplayContent(context: Context) : FrameLayout(context) {
-    private val density = resources.displayMetrics.density
+internal enum class SecondaryDisplayMode { CHOOSER, METRICS, CONSOLE }
 
-    private fun dp(value: Int) = (value * density).roundToInt()
+internal data class SecondaryDisplayState(
+    val mode: SecondaryDisplayMode = SecondaryDisplayMode.CHOOSER,
+    val consoleAspect: Float = 0f,
+    val gameTitle: String? = null,
+    val metrics: DoubleArray? = null,
+)
 
-    private val column =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-        }
-    private val icon =
-        ImageView(context).apply {
-            setImageDrawable(context.packageManager.getApplicationIcon(context.applicationInfo))
-            contentDescription = context.getString(R.string.displays_brand)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-    private val title =
-        TextView(context).apply {
-            setText(R.string.displays_placeholder_title)
-            setTextColor(context.getColor(R.color.secondary_display_text))
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(0, dp(24), 0, dp(12))
-        }
-    private val message =
-        TextView(context).apply {
-            setText(R.string.displays_placeholder_message)
-            setTextColor(context.getColor(R.color.secondary_display_secondary_text))
-            gravity = Gravity.CENTER
-            setLineSpacing(dp(4).toFloat(), 1f)
-        }
+internal class SecondaryDisplayContent(
+    context: Context,
+    private val onToggle: () -> Unit,
+    private val onSurface: (Surface?) -> Unit,
+    private val onTouch: (Int, Float, Float) -> Unit,
+) : FrameLayout(context) {
+    private var mode: SecondaryDisplayMode? = null
+    private var consoleAspect = 0f
+    private var console: SurfaceView? = null
+    private var metrics: SecondaryMetricsView? = null
+    private var chooserPanel: View? = null
+    private var pointerId = MotionEvent.INVALID_POINTER_ID
+    private var surface: Surface? = null
 
-    init {
-        setBackgroundColor(context.getColor(R.color.secondary_display_background))
-        isFocusable = false
-        val brand =
-            TextView(context).apply {
-                setText(R.string.displays_brand)
-                setTextColor(context.getColor(R.color.secondary_display_accent))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                letterSpacing = 0.14f
-                gravity = Gravity.CENTER
-                setPadding(0, dp(20), 0, 0)
+    fun render(state: SecondaryDisplayState) {
+        if (mode != state.mode || consoleAspect != state.consoleAspect) {
+            cancelTouch()
+            mode = state.mode
+            consoleAspect = state.consoleAspect
+            removeAllViews()
+            chooserPanel = null
+            console = null
+            metrics = null
+            setBackgroundColor(
+                if (state.mode == SecondaryDisplayMode.CONSOLE) {
+                    Color.BLACK
+                } else {
+                    context.getColor(R.color.secondary_display_background)
+                },
+            )
+            when (state.mode) {
+                SecondaryDisplayMode.CHOOSER -> showChooser()
+                SecondaryDisplayMode.METRICS -> {
+                    val dashboard = SecondaryMetricsView(context)
+                    metrics = dashboard
+                    addView(dashboard, LayoutParams(-1, -1))
+                    val returnLabel =
+                        if (consoleAspect > 0f) {
+                            R.string.displays_return_to_console
+                        } else {
+                            R.string.displays_return_to_modes
+                        }
+                    addToggle(
+                        if (consoleAspect > 0f) R.drawable.ic_secondary_console else R.drawable.ic_secondary_back,
+                        returnLabel,
+                    )
+                }
+                SecondaryDisplayMode.CONSOLE -> showConsole()
             }
-        column.addView(icon, LinearLayout.LayoutParams(dp(104), dp(104)))
-        column.addView(brand)
-        column.addView(title, LinearLayout.LayoutParams(-1, -2))
-        column.addView(message, LinearLayout.LayoutParams(-1, -2))
+        }
+        metrics?.update(state.gameTitle, state.metrics)
+    }
+
+    private fun showChooser() {
+        val gap = context.dp(12)
+        val buttons =
+            LinearLayout(context).apply {
+                gravity = Gravity.CENTER
+                orientation = LinearLayout.HORIZONTAL
+                val height = context.dp(88)
+                addView(
+                    modeButton(R.string.displays_metrics, R.drawable.ic_menu_settings, true),
+                    LinearLayout.LayoutParams(0, height, 1f).apply { marginEnd = gap },
+                )
+                addView(
+                    modeButton(R.string.displays_gamepad, R.drawable.ic_secondary_gamepad, false),
+                    LinearLayout.LayoutParams(0, height, 1f),
+                )
+            }
+        val panel =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(gap, context.dp(20), gap, context.dp(20))
+                addView(chooserLogo(), LinearLayout.LayoutParams(context.dp(88), context.dp(78)))
+                addView(
+                    TextView(context).apply {
+                        setText(R.string.displays_brand)
+                        setTextColor(0xfff1f6f2.toInt())
+                        textSize = 30f
+                        typeface = Typeface.DEFAULT_BOLD
+                        gravity = Gravity.CENTER
+                    },
+                    LinearLayout.LayoutParams(-1, -2),
+                )
+                addView(
+                    TextView(context).apply {
+                        setText(R.string.displays_welcome)
+                        setTextColor(0xffb6c4ba.toInt())
+                        textSize = 16f
+                        gravity = Gravity.CENTER
+                    },
+                    LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(4) },
+                )
+                addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(24) })
+            }
         val center =
             FrameLayout(context).apply {
-                addView(column, LayoutParams(dp(520), -2, Gravity.CENTER))
+                addView(panel, LayoutParams(-1, -2, Gravity.CENTER))
             }
+        chooserPanel = panel
         addView(
             ScrollView(context).apply {
                 isFillViewport = true
-                isFocusable = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(center, FrameLayout.LayoutParams(-1, -2))
+                addView(center, LayoutParams(-1, -2))
             },
             LayoutParams(-1, -1),
         )
-        setOnApplyWindowInsetsListener { _, insets ->
-            @Suppress("DEPRECATION")
-            setPadding(
-                max(dp(24), insets.systemWindowInsetLeft),
-                max(dp(24), insets.systemWindowInsetTop),
-                max(dp(24), insets.systemWindowInsetRight),
-                max(dp(24), insets.systemWindowInsetBottom),
+    }
+
+    private fun chooserLogo() =
+        FrameLayout(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(
+                ImageView(context).apply {
+                    setImageResource(R.drawable.omnidroid_launcher_foreground)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                },
+                LayoutParams(context.dp(144), context.dp(144), Gravity.CENTER),
             )
-            insets
         }
-        setPadding(dp(24), dp(24), dp(24), dp(24))
+
+    private fun modeButton(
+        label: Int,
+        icon: Int,
+        enabled: Boolean,
+    ) = Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+        isAllCaps = false
+        setText(label)
+        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        textSize = 15f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        includeFontPadding = false
+        val padding = context.dp(12)
+        setPadding(padding, padding, padding, padding)
+        val tint = if (enabled) 0xff8ce3ae.toInt() else 0xffa6b3ab.toInt()
+        setTextColor(if (enabled) 0xffe3f7e9.toInt() else tint)
+        val drawable =
+            checkNotNull(context.getDrawable(icon)).mutate().apply {
+                setTint(tint)
+                setBounds(0, 0, context.dp(24), context.dp(24))
+            }
+        setCompoundDrawables(null, drawable, null, null)
+        compoundDrawablePadding = context.dp(8)
+        background = context.displayTile(if (enabled) 0xff203b2e.toInt() else 0xff222b26.toInt(), tint)
+        if (!enabled) {
+            contentDescription = context.getString(R.string.displays_mode_unavailable, context.getString(label))
+        }
+        if (enabled) setOnClickListener { onToggle() }
+        isEnabled = enabled
+        isFocusable = enabled
+    }
+
+    private fun showConsole() {
+        console =
+            SurfaceView(context).also { view ->
+                view.holder.addCallback(
+                    object : SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+                        override fun surfaceChanged(
+                            holder: SurfaceHolder,
+                            format: Int,
+                            width: Int,
+                            height: Int,
+                        ) {
+                            if (view !== console) return
+                            surface = holder.surface
+                            onSurface(surface)
+                        }
+
+                        override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            if (surface !== holder.surface) return
+                            cancelTouch()
+                            surface = null
+                            onSurface(null)
+                        }
+                    },
+                )
+                view.setOnTouchListener { _, event -> dispatchConsoleTouch(view, event) }
+                addView(view, LayoutParams(1, 1, Gravity.CENTER))
+            }
+        addToggle(R.drawable.ic_menu_settings, R.string.displays_metrics)
+    }
+
+    private fun addToggle(
+        icon: Int,
+        label: Int,
+    ) {
+        val button =
+            ImageButton(context).apply {
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(ACCENT)
+                contentDescription = context.getString(label)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) tooltipText = contentDescription
+                background = context.displayTile(0xf21a2829.toInt(), ACCENT)
+                setOnClickListener { onToggle() }
+            }
+        addView(
+            button,
+            LayoutParams(context.dp(48), context.dp(48), Gravity.TOP or Gravity.END).apply {
+                setMargins(context.dp(10), context.dp(10), context.dp(10), 0)
+            },
+        )
+    }
+
+    private fun dispatchConsoleTouch(
+        view: View,
+        event: MotionEvent,
+    ): Boolean {
+        val action = event.actionMasked
+        val index =
+            when (action) {
+                MotionEvent.ACTION_DOWN -> {
+                    pointerId = event.getPointerId(0)
+                    0
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    cancelTouch()
+                    return true
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    if (event.getPointerId(event.actionIndex) != pointerId) return true
+                    event.actionIndex
+                }
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> event.findPointerIndex(pointerId)
+                else -> return true
+            }
+        if (index < 0) return true
+        val x = (event.getX(index) / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val y = (event.getY(index) / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val forwardedAction = if (action == MotionEvent.ACTION_POINTER_UP) MotionEvent.ACTION_UP else action
+        onTouch(forwardedAction, x, y)
+        if (forwardedAction == MotionEvent.ACTION_UP) pointerId = MotionEvent.INVALID_POINTER_ID
+        return true
+    }
+
+    private fun cancelTouch() {
+        if (pointerId == MotionEvent.INVALID_POINTER_ID) return
+        pointerId = MotionEvent.INVALID_POINTER_ID
+        onTouch(MotionEvent.ACTION_CANCEL, 0f, 0f)
     }
 
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
     ) {
-        // Size before measuring children, so the very first frame cannot clip resized text.
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        val h = MeasureSpec.getSize(heightMeasureSpec)
-        val compact = min(w, h) / density < 420
-        val iconSize = dp(if (compact) 88 else 120)
-        icon.layoutParams.apply {
-            width = iconSize
-            height = iconSize
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        chooserPanel?.layoutParams?.width = minOf(width, context.dp(440))
+        console?.layoutParams?.apply {
+            this.width = minOf(width, (height * consoleAspect).roundToInt()).coerceAtLeast(1)
+            this.height = (this.width / consoleAspect).roundToInt().coerceAtLeast(1)
         }
-        column.layoutParams.apply {
-            width = min(dp(560), max(1, w - paddingLeft - paddingRight - dp(16)))
-        }
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 22f else 28f)
-        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 15f else 18f)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 
-internal class PlaceholderPresentation(context: Context, display: Display) : Presentation(context, display) {
+internal const val ACCENT = 0xffc2f970.toInt()
+internal const val MUTED = 0xffaebaca.toInt()
+
+internal fun Context.dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+
+internal fun Context.displayTile(
+    fill: Int,
+    tint: Int,
+) = RippleDrawable(
+    ColorStateList.valueOf((tint and 0x00ffffff) or 0x40000000),
+    GradientDrawable().apply {
+        setColor(fill)
+        setStroke(dp(1), (tint and 0x00ffffff) or 0x46000000)
+        cornerRadius = dp(16).toFloat()
+    },
+    null,
+)
+
+internal class SecondaryDisplayPresentation(
+    context: Context,
+    display: Display,
+    onToggle: () -> Unit,
+    onSurface: (Surface?) -> Unit,
+    onTouch: (Int, Float, Float) -> Unit,
+) : Presentation(context, display) {
+    val content = SecondaryDisplayContent(this.context, onToggle, onSurface, onTouch)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window?.configurePlaceholderWindow()
-        setContentView(SecondaryDisplayContent(this.context))
+        window?.configureSecondaryDisplayWindow()
+        setContentView(content)
     }
 }
 
 @Suppress("DEPRECATION")
-internal fun Window.configurePlaceholderWindow() {
-    // No input or keep-screen-on flags: the real app retains controls and normal sleep behavior.
-    addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+internal fun Window.configureSecondaryDisplayWindow() {
+    // Touch works on the extra screen without taking key/controller focus from the game.
+    addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     setBackgroundDrawableResource(R.color.secondary_display_background)
     decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
         View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
