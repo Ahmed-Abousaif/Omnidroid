@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,13 +61,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
@@ -82,8 +86,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
@@ -96,6 +103,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
+import com.omnidroid.app.shared.game.GamePlaybackLifecycle
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
 import com.omnidroid.app.shared.game.GameViewport
@@ -126,11 +134,17 @@ import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.ids.Id
 import gg.padkit.inputstate.InputState
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
 fun MobileGameScreen(
     viewModel: BaseGameScreenViewModel,
+    playback: GamePlaybackLifecycle,
     onCloseSettingsEditor: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -343,6 +357,33 @@ fun MobileGameScreen(
                 }
             } ?: lastPresented
         }
+
+        // GLSurfaceView releases its last buffer on pause. Request the copy before that
+        // happens and keep it until playback, not just the activity, resumes.
+        val scope = rememberCoroutineScope()
+        var capture by remember { mutableStateOf<Job?>(null) }
+        var pausedFrame by remember(retroView) { mutableStateOf<Bitmap?>(null) }
+        DisposableEffect(playback, retroView) {
+            playback.onBeforePause = {
+                if (retroView != null && !viewModel.loadingState.value) {
+                    capture =
+                        scope.launch(Dispatchers.Main, start = CoroutineStart.UNDISPATCHED) {
+                            val frame = captureGameScreen(retroView, lastPresented, PREVIEW_RESOLUTION)
+                            if (isActive) pausedFrame = frame
+                        }
+                }
+            }
+            onDispose {
+                playback.onBeforePause = null
+                capture?.cancel()
+            }
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME, playback) {
+            capture?.cancel()
+            capture = null
+            pausedFrame = null
+        }
+
         LaunchedEffect(editorOpen) {
             if (editorOpen && retroView != null) {
                 preview = captureGameScreen(retroView, presentedBounds(retroView), PREVIEW_RESOLUTION)
@@ -419,6 +460,14 @@ fun MobileGameScreen(
                     view
                 },
             )
+
+            pausedFrame?.let { frame ->
+                val image = remember(frame) { frame.asImageBitmap() }
+                Canvas(Modifier.fillMaxSize()) {
+                    val bounds = lastPresented?.inside(Rect(Offset.Zero, size))?.roundToIntRect() ?: return@Canvas
+                    drawImage(image, dstOffset = bounds.topLeft, dstSize = bounds.size)
+                }
+            }
 
             ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),
