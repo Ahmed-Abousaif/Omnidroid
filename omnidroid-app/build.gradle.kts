@@ -141,6 +141,7 @@ android {
                 ":omnidroid_core_cemu",
                 ":omnidroid_core_switch",
                 ":omnidroid_core_armsx3",
+                ":omnidroid_core_vita3k",
             ),
         )
     }

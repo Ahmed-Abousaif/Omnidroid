@@ -1,0 +1,51 @@
+name: PS Vita native build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - modules/vita/**
+      - modules/host/**
+      - .github/workflows/vita-native.yml
+      - omnidroid-cores
+
+concurrency:
+  group: vita-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize pinned sources
+        run: git submodule update --init -- omnidroid-cores modules/vita/upstream/vita3k-plus
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: ./.github/actions/setup-vita3k
+      - name: Test host contract, staging and boundary policy
+        run: |
+          python3 -m unittest discover -s modules/vita/engine/tests -p 'test_*.py'
+          g++ -std=c++20 -pthread -Imodules/host/include -Imodules/host/common modules/host/tests/host_contract_test.cpp -o /tmp/host-contract
+          /tmp/host-contract
+      - name: Restore vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/build/vita/vcpkg-cache
+          key: vita-vcpkg-${{ hashFiles('modules/vita/upstream/vita3k-plus/vcpkg.json') }}
+      - name: Build integrated engine and JNI library
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/build/vita/vcpkg-cache
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          python3 omnidroid-cores/build_vita3k.py --jobs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omnidroid-vita-native
+          path: |
+            omnidroid-cores/omnidroid_core_vita3k/src/main/jniLibs/arm64-v8a/*.so
+            omnidroid-cores/omnidroid_core_vita3k/src/main/vita3k-build.json
+          if-no-files-found: error

@@ -1,0 +1,16 @@
+name: Set up Vita3K Android toolchain
+description: Install the pinned PS Vita native build prerequisites (NDK, Ninja, vcpkg)
+runs:
+  using: composite
+  steps:
+    - uses: android-actions/setup-android@v3
+      with:
+        packages: platform-tools
+    - shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential ninja-build pkg-config python3 ccache zip unzip
+        sdkmanager 'ndk;29.0.14206865'
+        # Hosted runners ship vcpkg; manifest baselines need its full history.
+        git -C /usr/local/share/vcpkg fetch --unshallow --quiet || true
+        echo "VCPKG_ROOT=/usr/local/share/vcpkg" >> "$GITHUB_ENV"

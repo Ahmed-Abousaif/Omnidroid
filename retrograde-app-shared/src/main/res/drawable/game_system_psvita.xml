@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Handheld silhouette; even-odd holes keep the screen, sticks and buttons transparent when tinted. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M24,30H76A20,20 0,0 1,96 50A20,20 0,0 1,76 70H24A20,20 0,0 1,4 50A20,20 0,0 1,24 30Z M30,36H70V64H30Z M15,40H19V44H23V48H19V52H15V48H11V44H15Z M81,39.5A2.5,2.5 0,1 1,81,44.5A2.5,2.5 0,1 1,81,39.5Z M86,44.5A2.5,2.5 0,1 1,86,49.5A2.5,2.5 0,1 1,86,44.5Z M76,44.5A2.5,2.5 0,1 1,76,49.5A2.5,2.5 0,1 1,76,44.5Z M81,49.5A2.5,2.5 0,1 1,81,54.5A2.5,2.5 0,1 1,81,49.5Z M19,55A3.5,3.5 0,1 1,19,62A3.5,3.5 0,1 1,19,55Z M81,55A3.5,3.5 0,1 1,81,62A3.5,3.5 0,1 1,81,55Z" />
+</vector>

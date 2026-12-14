@@ -154,6 +154,11 @@ enum class CoreID(
         "ARMSX3",
         "libomnidroid-armsx3.so",
     ),
+    VITA3K(
+        "vita3k",
+        "Vita3K",
+        "libomnidroid-vita3k.so",
+    ),
     OPENCDI("opencdi", "OpenCDi", "libopencdi_libretro_android.so"),
     A5200("a5200", "a5200", "liba5200_libretro_android.so"),
     ATARI800("atari800", "Atari800", "libatari800_libretro_android.so"),

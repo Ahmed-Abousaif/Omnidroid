@@ -511,6 +511,13 @@ object ControllerConfigs {
             displayName = R.string.controller_dualshock3,
         )
 
+    /** Two sticks, face buttons, L/R, Start and Select; the screen itself is the front touch panel. */
+    val PSVITA =
+        PS2_DUALSHOCK2.copy(
+            name = "psvita",
+            displayName = R.string.controller_psvita,
+        )
+
     val GAMECUBE =
         ControllerConfig(
             "gamecube",

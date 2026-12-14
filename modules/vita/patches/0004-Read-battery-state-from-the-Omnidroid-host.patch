@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:18:49 +0200
+Subject: [PATCH] Read battery state from the Omnidroid host
+
+SDL_GetPowerInfo on Android queries SDLActivity through JNI.
+---
+ vita3k/modules/ScePower/ScePower.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/vita3k/modules/ScePower/ScePower.cpp b/vita3k/modules/ScePower/ScePower.cpp
+index 443f5090..43b75475 100644
+--- a/vita3k/modules/ScePower/ScePower.cpp
++++ b/vita3k/modules/ScePower/ScePower.cpp
+@@ -22,6 +22,12 @@
+ 
+ #include <SDL3/SDL_power.h>
+ 
++#ifdef OMNIDROID_ENGINE
++// SDL reads Android power state through SDLActivity; the host reports it instead.
++#include <util/omnidroid_platform.h>
++#define SDL_GetPowerInfo omnidroid_platform::power_info
++#endif
++
+ #include <climits>
+ 
+ #define LOW_BATTERY_PERCENT 10

@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:18:19 +0200
+Subject: [PATCH] Create the Android Vulkan surface from the host's native
+ window
+
+In the Omnidroid engine the display handle carries an ANativeWindow,
+so the surface is created with vkCreateAndroidSurfaceKHR and the
+surface status comes from the host instead of a Java_org_vita3k JNI
+export.
+---
+ .../renderer/src/vulkan/screen_renderer.cpp   | 28 +++++++++++++++++--
+ 1 file changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/vita3k/renderer/src/vulkan/screen_renderer.cpp b/vita3k/renderer/src/vulkan/screen_renderer.cpp
+index 40baaade..ca7dbe77 100644
+--- a/vita3k/renderer/src/vulkan/screen_renderer.cpp
++++ b/vita3k/renderer/src/vulkan/screen_renderer.cpp
+@@ -41,7 +41,17 @@
+ #endif
+ #endif
+ 
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) && defined(OMNIDROID_ENGINE)
++#include <android/native_window.h>
++#include <vulkan/vulkan_android.h>
++
++static std::atomic<bool> has_surface{ false };
++
++// Called by Omnidroid's host when its SurfaceView gains or loses its surface.
++void omnidroid_vita_set_surface_status(bool surface_present) {
++    has_surface.store(surface_present, std::memory_order_release);
++}
++#elif defined(__ANDROID__)
+ #include <SDL3/SDL_vulkan.h>
+ #include <jni.h>
+ 
+@@ -76,7 +86,7 @@ ScreenRenderer::ScreenRenderer(VKState &state)
+ 
+ bool ScreenRenderer::create() {
+     if (this->surface) {
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) && !defined(OMNIDROID_ENGINE)
+         SDL_Vulkan_DestroySurface(state.instance, this->surface, nullptr);
+ #else
+         state.instance.destroySurfaceKHR(this->surface);
+@@ -117,6 +127,17 @@ bool ScreenRenderer::create() {
+             return false;
+         }
+ 
++#ifdef OMNIDROID_ENGINE
++        // The host passes its ANativeWindow through AndroidDisplayHandle::window.
++        vk::AndroidSurfaceCreateInfoKHR create_info{};
++        create_info.window = reinterpret_cast<ANativeWindow *>(handle->window);
++        try {
++            this->surface = state.instance.createAndroidSurfaceKHR(create_info);
++        } catch (const vk::SystemError &error) {
++            LOG_WARN("vkCreateAndroidSurfaceKHR failed: {}", error.what());
++            return false;
++        }
++#else
+         VkSurfaceKHR surface_handle = VK_NULL_HANDLE;
+         if (!SDL_Vulkan_CreateSurface(handle->window, state.instance, nullptr, &surface_handle)) {
+             LOG_WARN("SDL_Vulkan_CreateSurface failed: {}", SDL_GetError());
+@@ -124,6 +145,7 @@ bool ScreenRenderer::create() {
+         }
+ 
+         this->surface = surface_handle;
++#endif
+         surface_created = true;
+ #endif
+     } else if (const auto *handle = std::get_if<renderer::WaylandDisplayHandle>(&display_handle)) {
+@@ -448,7 +470,7 @@ void ScreenRenderer::cleanup() {
+ 
+     command_buffers.clear();
+ 
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) && !defined(OMNIDROID_ENGINE)
+     SDL_Vulkan_DestroySurface(state.instance, surface, nullptr);
+ #else
+     state.instance.destroy(surface);

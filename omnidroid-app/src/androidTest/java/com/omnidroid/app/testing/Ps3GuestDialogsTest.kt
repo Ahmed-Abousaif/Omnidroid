@@ -71,7 +71,7 @@ class Ps3GuestDialogsTest {
         )
         val replies = LinkedBlockingQueue<Reply>()
         ActivityScenario.launch(LibraryStressActivity::class.java).use { scenario ->
-            lateinit var dialogs: Ps3GuestDialogs
+            lateinit var dialogs: com.omnidroid.app.shared.nativehost.GuestDialogs
             scenario.onActivity { activity ->
                 dialogs =
                     Ps3GuestDialogs.attach(activity) { token, result, text ->

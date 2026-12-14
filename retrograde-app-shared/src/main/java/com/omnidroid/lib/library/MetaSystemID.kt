@@ -157,6 +157,11 @@ enum class MetaSystemID(
         R.drawable.game_system_ps3,
         listOf(SystemID.PS3),
     ),
+    PSVITA(
+        R.string.game_system_title_psvita,
+        R.drawable.game_system_psvita,
+        listOf(SystemID.PSVITA),
+    ),
     ATARI5200(R.string.game_system_title_atari5200, R.drawable.game_system_atari5200, listOf(SystemID.ATARI5200)),
     ATARI800(R.string.game_system_title_atari800, R.drawable.game_system_atari800, listOf(SystemID.ATARI800)),
     SATURN(R.string.game_system_title_saturn, R.drawable.game_system_saturn, listOf(SystemID.SATURN)),
@@ -213,6 +218,7 @@ enum class MetaSystemID(
                 SystemID.WII_U -> WII_U
                 SystemID.SWITCH -> SWITCH
                 SystemID.PS3 -> PS3
+                SystemID.PSVITA -> PSVITA
                 SystemID.ATARI5200 -> ATARI5200
                 SystemID.ATARI800 -> ATARI800
                 SystemID.SATURN -> SATURN

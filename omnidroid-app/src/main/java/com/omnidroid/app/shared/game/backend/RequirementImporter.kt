@@ -31,6 +31,9 @@ object RequirementImporter {
     ): ImportResult {
         return when (action) {
             is RequirementAction.BackendImport -> {
+                if (action.backendID == com.omnidroid.lib.backend.BackendID.VITA) {
+                    return importVita(context, uri, action, onProgress)
+                }
                 if (action.backendID !=
                     com.omnidroid.lib.backend.BackendID.PS3
                 ) {
@@ -68,6 +71,32 @@ object RequirementImporter {
             else -> ImportResult(false, "Unsupported action")
         }
     }
+
+    private suspend fun importVita(
+        context: Context,
+        uri: Uri,
+        action: RequirementAction.BackendImport,
+        onProgress: (String) -> Unit,
+    ): ImportResult =
+        try {
+            val entry =
+                dagger.hilt.android.EntryPointAccessors.fromApplication(
+                    context,
+                    Ps3InstallerDependencies::class.java,
+                )
+            onProgress("Preparing PS Vita engine…")
+            entry.coreUpdater().downloadCores(context, listOf(com.omnidroid.lib.library.CoreID.VITA3K))
+            val message =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.omnidroid.app.shared.vita.Vita3kBridge.install(context, uri, action.operation, onProgress)
+                }
+            ImportResult(true, message)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Timber.e(failure, "PS Vita installation failed")
+            ImportResult(false, failure.cause?.message ?: failure.message)
+        }
 
     private fun importFile(
         context: Context,

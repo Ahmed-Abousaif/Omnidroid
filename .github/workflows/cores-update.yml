@@ -91,6 +91,10 @@ jobs:
         if: inputs.reuse_update_run == '' && (inputs.cores == '' || contains(inputs.cores, 'armsx3'))
         run: git submodule update --init -- modules/ps3/upstream/armsx3
 
+      - name: Checkout PS Vita Source
+        if: inputs.reuse_update_run == '' && (inputs.cores == '' || contains(inputs.cores, 'vita3k'))
+        run: git submodule update --init -- modules/vita/upstream/vita3k-plus
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -157,6 +161,10 @@ jobs:
       - name: Set up PS3 Native Build
         if: inputs.reuse_update_run == '' && (inputs.cores == '' || contains(inputs.cores, 'armsx3'))
         uses: ./.github/actions/setup-armsx3
+
+      - name: Set up PS Vita Native Build
+        if: inputs.reuse_update_run == '' && (inputs.cores == '' || contains(inputs.cores, 'vita3k'))
+        uses: ./.github/actions/setup-vita3k
 
       - name: Run Omnidroid Core Updater
         if: inputs.reuse_update_run == ''
