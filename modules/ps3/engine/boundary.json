@@ -36,5 +36,30 @@
     "assets/ps3/Icons/",
     "com/armsx2/",
     "com/armsx3/"
-  ]
+  ],
+  "engine_targets": [
+    "CMakeFiles/omnidroid-ps3-engine.dir/",
+    "CMakeFiles/rpcs3_emu.dir/"
+  ],
+  "forbidden_symbols": [
+    "home_menu_dialog::",
+    "big_picture_dialog::",
+    "remote_play_start",
+    "_armsx3_initialize",
+    "g_remote_play_",
+    "vk::remote_play_capture_pass::",
+    "VKGSRender::remote_capture_record("
+  ],
+  "forbidden_libraries": [
+    "libarmsx3-core.so",
+    "libomnidroid-ps3-engine.so"
+  ],
+  "forbidden_library_strings": {
+    "libomnidroid-armsx3.so": [
+      "_armsx3_initialize",
+      "_armsx3_openHomeMenu",
+      "Java_com_armsx",
+      "com/armsx3/core/"
+    ]
+  }
 }

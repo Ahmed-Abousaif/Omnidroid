@@ -138,12 +138,12 @@ reports `supportsSaveStates = false`.
   pause overlay), and adds `modules/vita/engine` as the `vita3k/omnidroid-engine`
   target in place of the upstream `vita3k` Android library.
 - `omnidroid-cores/build_vita3k.py` configures with NDK 29 / API 33 / arm64-v8a,
-  builds `libomnidroid-vita3k.so`, runs `verify_boundary.py` (no
+  builds `libomnidroid-vita3k.so`, runs the shared `modules/host/tools/verify_boundary.py` (no
   `android/jni` sources, no `Java_org_vita3k_*` symbols, no `SDL_main`, only
   Omnidroid exports), strips and stages it into `omnidroid_core_vita3k` with a
   provenance file `vita3k-build.json`.
-- Local builds use the Docker builder in `modules/vita/engine/Dockerfile` with a
-  persistent `omnidroid-vita-build` volume, like PS3. CI uses
+- Local builds use the shared engine builder in `modules/host/docker` with the
+  persistent `omnidroid-engine-build` volume, like PS3 and Switch. CI uses
   `.github/workflows/vita-native.yml`.
 
 ## 6. App integration

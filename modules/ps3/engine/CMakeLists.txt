@@ -75,13 +75,9 @@ target_include_directories(omnidroid-ps3-engine PRIVATE include
     "${CMAKE_SOURCE_DIR}/3rdparty/yaml-cpp/yaml-cpp/include")
 target_link_libraries(omnidroid-ps3-engine PRIVATE rpcs3_emu 3rdparty::fusion
     3rdparty::hidapi 3rdparty::libusb android log aaudio dl)
-target_link_options(omnidroid-ps3-engine PRIVATE
-    "-Wl,--no-undefined" "-Wl,-z,max-page-size=16384"
-    "-Wl,-z,start-stop-visibility=hidden"
-    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
-set_target_properties(omnidroid-ps3-engine PROPERTIES
-    OUTPUT_NAME omnidroid-armsx3
-    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../host/cmake/OmnidroidEngine.cmake")
+omnidroid_engine_library(omnidroid-ps3-engine "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+set_target_properties(omnidroid-ps3-engine PROPERTIES OUTPUT_NAME omnidroid-armsx3)
 
 # Keep JNI dispatch baseline-safe; the emulator retains its ARMv8.2 target.
 set_source_files_properties(../bridge/bridge.cpp ../bridge/host_callbacks.cpp

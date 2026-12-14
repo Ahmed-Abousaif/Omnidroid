@@ -65,10 +65,7 @@ endif()
 if(ENABLE_WEB_SERVICE)
     target_link_libraries(omnidroid-eden-engine PRIVATE web_service)
 endif()
-target_link_options(omnidroid-eden-engine PRIVATE
-    "-Wl,-Bsymbolic" "-Wl,--no-undefined" "-Wl,-z,max-page-size=16384"
-    "-Wl,--exclude-libs,ALL"
-    "-Wl,--version-script=${engine_dir}/exports.map")
-set_target_properties(omnidroid-eden-engine PROPERTIES
-    OUTPUT_NAME omnidroid-eden
-    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+include("${host_dir}/cmake/OmnidroidEngine.cmake")
+omnidroid_engine_library(omnidroid-eden-engine "${engine_dir}/exports.map")
+target_link_options(omnidroid-eden-engine PRIVATE "-Wl,-Bsymbolic")
+set_target_properties(omnidroid-eden-engine PROPERTIES OUTPUT_NAME omnidroid-eden)

@@ -49,14 +49,9 @@ target_link_libraries(omnidroid-vita-engine PRIVATE
     app audio cheat codec compat config cppcommon ctrl dialog display ime lang gdbstub gxm io miniz
     modules motion packages patch renderer shader touch util psvpfsparser
     SDL3::SDL3 pugixml::pugixml android log)
-target_link_options(omnidroid-vita-engine PRIVATE
-    "-Wl,--no-undefined" "-Wl,-z,max-page-size=16384"
-    "-Wl,-z,start-stop-visibility=hidden"
-    "-Wl,--exclude-libs,ALL"
-    "-Wl,--version-script=${engine_dir}/exports.map")
-set_target_properties(omnidroid-vita-engine PROPERTIES
-    OUTPUT_NAME omnidroid-vita3k
-    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+include("${host_dir}/cmake/OmnidroidEngine.cmake")
+omnidroid_engine_library(omnidroid-vita-engine "${engine_dir}/exports.map")
+set_target_properties(omnidroid-vita-engine PROPERTIES OUTPUT_NAME omnidroid-vita3k)
 if(TRACY_ENABLE_ON_CORE_COMPONENTS)
     target_link_libraries(omnidroid-vita-engine PRIVATE tracy)
 endif()

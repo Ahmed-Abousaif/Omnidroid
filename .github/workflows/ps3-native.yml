@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - modules/ps3/**
+      - modules/host/**
       - .github/workflows/ps3-native.yml
       - omnidroid-cores
 
@@ -28,6 +29,7 @@ jobs:
       - name: Test host boundary and dialog lifecycle
         run: |
           python3 -m unittest discover -s modules/ps3/engine/tests -p 'test_*.py'
+          python3 -m unittest discover -s modules/host/tests -p 'test_*.py'
           g++ -std=c++20 -pthread -Imodules/ps3/engine/include -Imodules/ps3/engine modules/ps3/engine/tests/host_requests_test.cpp -o /tmp/ps3-host-requests
           /tmp/ps3-host-requests
           g++ -std=c++20 -Imodules/ps3/engine/include -Imodules/ps3/engine modules/ps3/engine/api.cpp modules/ps3/engine/tests/api_test.cpp -o /tmp/ps3-api

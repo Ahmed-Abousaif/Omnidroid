@@ -3,9 +3,23 @@
   "abi_version": 1,
   "export_prefix": "Java_com_omnidroid_app_shared_switch_1emu_EdenNative_",
   "exports": [
-    "open", "initialize", "boot", "state", "control", "surface", "displayRate",
-    "input", "touch", "sensor", "setting", "settings", "probe", "install",
-    "dialogResult", "supportsSnapshots", "stateSlot"
+    "open",
+    "initialize",
+    "boot",
+    "state",
+    "control",
+    "surface",
+    "displayRate",
+    "input",
+    "touch",
+    "sensor",
+    "setting",
+    "settings",
+    "probe",
+    "install",
+    "dialogResult",
+    "supportsSnapshots",
+    "stateSlot"
   ],
   "forbidden_sources": [
     "src/android/app/src/main/jni/native.cpp",
@@ -19,12 +33,21 @@
     "src/input_common/drivers/android.cpp"
   ],
   "forbidden_symbols": [
-    "Java_org_yuzu_",
-    "Java_org_libsdl_",
-    "JNI_OnLoad"
+    "Java_org_yuzu_"
   ],
   "forbidden_package_paths": [
     "org/yuzu/",
     "org/libsdl/"
+  ],
+  "engine_targets": [
+    "omnidroid-eden-engine.dir"
+  ],
+  "unexported_symbols": [
+    "Java_org_libsdl_",
+    "JNI_OnLoad"
+  ],
+  "forbidden_libraries": [
+    "libyuzu-android.so",
+    "libSDL3.so"
   ]
 }

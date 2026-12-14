@@ -42,8 +42,9 @@ same target with the static C++ runtime. It stages the AArch64 library into
 toolchain, library filename and SHA-256 hash in `src/main/armsx3-build.json`.
 
 Upstream Actions application-host binaries are not accepted as a build fallback.
-Windows development uses the Linux Docker builder in `engine/Dockerfile`, with
-the Linux Android SDK/NDK and sources held in a persistent volume.
+Windows development uses the shared Linux engine builder (`modules/host/docker`),
+with the Linux Android SDK/NDK and sources held in the persistent
+`omnidroid-engine-build` volume that the Switch and Vita engines share.
 
 ## Runtime and data
 
