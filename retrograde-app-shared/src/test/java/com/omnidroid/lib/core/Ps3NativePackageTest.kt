@@ -18,7 +18,7 @@ class Ps3NativePackageTest {
 
     @Test fun requiresTheSingleNonEmptyNativeLibrary() {
         val cores = temporary.newFolder()
-        val version = File(cores, GithubCoreDownloader.CORES_VERSION).apply { mkdirs() }
+        val version = File(cores, GithubCoreDownloader.versionFor(CoreID.ARMSX3)).apply { mkdirs() }
         assertNull(GithubCoreDownloader.findCached(cores, CoreID.ARMSX3))
         val merged = File(version, "libomnidroid-armsx3.so")
         merged.writeBytes(byteArrayOf(1))

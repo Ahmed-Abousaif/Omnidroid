@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.view
 
+import com.omnidroid.libretrodroid.CoreMessage
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.Surface
@@ -167,6 +168,8 @@ class GLRetroGameViewWrapper(
     override fun getGLRetroErrors(): Flow<Int> = glRetroView.getGLRetroErrors()
 
     override fun getRumbleEvents(): Flow<RumbleEvent> = glRetroView.getRumbleEvents()
+
+    override fun getCoreMessages(): Flow<CoreMessage> = glRetroView.getCoreMessages()
 
     override fun disableTouchEvents() {
         glRetroView.disableTouchEvents()

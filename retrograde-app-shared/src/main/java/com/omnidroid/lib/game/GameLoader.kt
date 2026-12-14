@@ -19,6 +19,7 @@
 
 package com.omnidroid.lib.game
 
+import com.omnidroid.lib.core.CoreChecksums
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
@@ -115,6 +116,8 @@ class GameLoader(
                     }.getOrElse {
                         when (it) {
                             is CancellationException -> throw it
+                            // Already says what went wrong, such as waiting for Wi-Fi.
+                            is GameLoaderException -> throw it
                             is CoreAssetsException ->
                                 throw GameLoaderException(GameLoaderError.MissingAssets(it.coreID))
                             else -> throw GameLoaderException(GameLoaderError.LoadCore)
@@ -137,15 +140,17 @@ class GameLoader(
                     runCatching {
                         val useVFS = systemCoreConfig.supportsLibretroVFS && directLoad
                         val dataFiles = retrogradeDatabase.dataFileDao().selectDataFilesForGame(game.id)
-                        omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS) { decoded, total ->
-                            if (total > 0L) {
-                                val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
-                                if (percent != lastReportedPercent) {
-                                    lastReportedPercent = percent
-                                    trySend(LoadingState.PreparingGame(percent))
+                        val files =
+                            omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS) { decoded, total ->
+                                if (total > 0L) {
+                                    val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
+                                    if (percent != lastReportedPercent) {
+                                        lastReportedPercent = percent
+                                        trySend(LoadingState.PreparingGame(percent))
+                                    }
                                 }
                             }
-                        }
+                        if (system.hasMultiDiskSupport) DiscPlaylist.addTo(appContext, files) else files
                     }.getOrElse {
                         when (it) {
                             is ArchiveException ->
@@ -225,6 +230,7 @@ class GameLoader(
         coreID: CoreID,
         onProgress: (CoreDownloadProgress) -> Unit = {},
     ): File {
+        requireAllowedDownload(context, coreID)
         try {
             return updateCore(context, coreID, throttled(onProgress))
         } catch (cancelled: CancellationException) {
@@ -258,6 +264,7 @@ class GameLoader(
         ) {
             return installed.absolutePath
         }
+        requireAllowedDownload(context, coreID)
         return try {
             updateCore(context, coreID, throttled(onProgress)).absolutePath
         } catch (cancelled: CancellationException) {
@@ -269,6 +276,16 @@ class GameLoader(
             Timber.w(error, "Could not update ${coreID.coreDisplayName}")
             CoreLibraryLocator.find(context, coreID)?.absolutePath ?: throw error
         }
+    }
+
+    /** The player asked for downloads on Wi-Fi only, and nothing can play until this one ends. */
+    private fun requireAllowedDownload(
+        context: Context,
+        coreID: CoreID,
+    ) {
+        if (CoreLibraryLocator.find(context, coreID) != null || !BackgroundDownloads.waitForWifi(context)) return
+        val size = CoreChecksums.load(context)?.downloadSize(listOf(coreID))
+        throw GameLoaderException(GameLoaderError.WaitingForWifi(size))
     }
 
     private suspend fun updateCore(

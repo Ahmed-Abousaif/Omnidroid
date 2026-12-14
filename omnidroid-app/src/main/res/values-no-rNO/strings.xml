@@ -9,7 +9,6 @@
     <string name="rescan">Skann</string>
     <string name="stop">Stopp</string>
     <string name="none">Ingen</string>
-    <string name="directory">Katalog</string>
     <string name="display_filter">Vis filter</string>
     <string name="roms">ROM</string>
     <string name="ok">OK</string>
@@ -94,18 +93,6 @@
     <string name="save_sync_notification_message">Dette kan ta opp til flere minutter</string>
     <string name="game_running_notification_title_alternative">Spillet kjører</string>
     <string name="game_running_notification_message">Husk å lagre fremgangen din</string>
-    <string name="game_loader_error_gl_incompatible">Denne kjernen krever en OpenGL ES-versjon som ikke støttes av enheten din.</string>
-    <string name="game_loader_error_load_game">Noe gikk galt under innlasting av spillet ditt. Sørg for at ROMen støttes av Omnidroid og skann spillene dine på nytt.</string>
-    <string name="game_loader_error_save">Noe gikk galt med lagringsfilen din. Hvis problemet vedvarer, kan du prøve å deaktivere automatisk lagring.</string>
-    <string name="game_loader_error_unsupported_architecture">Denne kjernen støttes ikke av enheten din.</string>
-    <string name="game_loader_error_generic">Noe gikk galt. Prøv følgende:\n
-        \n\u2022 Deaktiver automatisk lagring og start spillet på nytt
-        \n\u2022 Gå inn i Android-innstillinger og tøm appbufferen
-        \n\u2022 Gå inn i Omnidroid-innstillinger og utfør en fabrikkgjenoppretting
-        \n\n Hvis ingen av de ovennevnte alternativene fungerer, kan det være mulig at dette spillet / kjernen ikke støttes av denne enheten.
-    </string>
-    <string name="game_loader_error_missing_bios">Det ser ut som om du mangler nødvendig BIOS. Legg dem i ROM-katalogen din og skann på nytt. Påkrevde filer: %1$s</string>
-    <string name="dialog_saf_not_found">Denne enheten støtter ikke filvelgeren for tilgangsrammeverk for lagring. Kopier ukomprimerte ROM-filer manuelt til %1$s og trykk Skann på nytt.</string>
     <string name="tv_folder_picker_title">Velg ROM katalog</string>
     <string name="tv_folder_picker_action_choose">Velg</string>
     <string name="tv_folder_picker_action_cancel">Avbryt</string>
@@ -118,17 +105,6 @@
     <string name="shortcut_binding_update_description">Trykk først og så andre-knappen for å binde en combo på din \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Spillkontroller er påkrevd for å spille. Vennligst koble til en.</string>
     <string name="game_interactory_busy">Vent på at pågående operasjoner fullføres</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Hvordan bruker jeg Omnidroid?</b><br/>
-        Kopier alle ROM-filene dine til en mappe på enheten din og velg denne mappen i Omnidroid. Undermapper i denne mappen støttes også. Etter at skanningen er fullført, skal du se spillene dine.<br/><br/>
-        <b>&#8226;Hvorfor blir ikke spillene mine oppdaget?</b><br/>
-        Hvis spillene dine er komprimerte, kan du prøve å pakke de ut. Hvis dette ikke fungerer, kan du prøve å legge ROM-filene i separate mapper, en for hvert system, med følgende navn: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Det ser ut til at Libretro-kjernen har støtt på et uventet problem. Hvis dette vedvarer, kan du prøve følgende:\n
-        \n\u2022 Deaktiver automatisk lagring og start spillet på nytt
-        \n\u2022 Gå til Android-innstillinger og tøm appbufferen
-        \n\u2022 Gå til Omnidroid-innstillinger og utfør en fabrikkgjenoppretting
-        \n\n Hvis ingen av disse fungerer, kan det hende at denne spillkjernen ikke støttes av enheten din.
-    </string>
     <string name="error_message_incompatible_state">Denne lagrede tilstand er ikke kompatibel med gjeldende kjerneversjon. Vennligst last inn den nyeste lagringen inne i spillet, eller bruk en tidligere versjon av Omnidroid.</string>
     <string name="shader_filter_names_auto">Auto</string>
     <string name="shader_filter_names_sharp">Skarp</string>

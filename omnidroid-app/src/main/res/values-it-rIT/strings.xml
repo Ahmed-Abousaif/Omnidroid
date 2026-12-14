@@ -9,7 +9,6 @@
     <string name="rescan">Scansiona</string>
     <string name="stop">Stop</string>
     <string name="none">Nessuno</string>
-    <string name="directory">Cartella</string>
     <string name="display_filter">Filtro schermo</string>
     <string name="roms">ROM</string>
     <string name="ok">OK</string>
@@ -94,18 +93,6 @@
     <string name="save_sync_notification_message">Questo può richiedere fino a qualche minuto</string>
     <string name="game_running_notification_title_alternative">Il gioco è in esecuzione</string>
     <string name="game_running_notification_message">Assicurati di salvare i tuoi progressi</string>
-    <string name="game_loader_error_gl_incompatible">Questo Core richiede una versione OpenGL ES che non è supportata dal tuo dispositivo.</string>
-    <string name="game_loader_error_load_game">Qualcosa non ha funzionato durante il caricamento del gioco. Assicurati che la ROM sia supportata da Omnidroid e scansiona nuovamente tuoi giochi.</string>
-    <string name="game_loader_error_save">Qualcosa non ha funzionato con il file di salvataggio. Se il problema persiste, prova a disabilitare il salvataggio automatico.</string>
-    <string name="game_loader_error_unsupported_architecture">Questo Core non è supportato dal tuo dispositivo.</string>
-    <string name="game_loader_error_generic">Qualcosa non ha funzionato. Se il problema persiste, prova quanto segue:\n
-    \n\u2022 Disabilita il salvataggio automatico e riavvia il gioco
-    \n\u2022 Vai nelle impostazioni di Android e cancella la cache di Omnidroid
-    \n\u2022 Vai nelle impostazioni di Omnidroid e ripristina le impostazioni di fabbrica
-    \n\n Se niente di tutto ciò ha funzionato, questo Gioco/Core potrebbero non essere supportati da questo dispositivo.
-    </string>
-    <string name="game_loader_error_missing_bios">Sembra che manchi il BIOS richiesto, mettilo nella directory delle ROM e scansionala nuovamente. File necessari: %1$s</string>
-    <string name="dialog_saf_not_found">Questo dispositivo non supporta il selettore di file StorageAccessFramework. Copiare manualmente i file ROM non compressi in %1$s e premere Scansiona.</string>
     <string name="tv_folder_picker_title">Seleziona cartella ROM</string>
     <string name="tv_folder_picker_action_choose">Seleziona</string>
     <string name="tv_folder_picker_action_cancel">Annulla</string>
@@ -118,17 +105,6 @@
     <string name="shortcut_binding_update_description">Premi il primo, poi il secondo pulsante per associare una combinazione sul tuo \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">I controller sono necessari per giocare. Si prega di collegarne uno.</string>
     <string name="game_interactory_busy">Attendere che le operazioni in sospeso siano completate</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Come si usa Omnidroid?</b><br/>
-        Copia tutte le ROM in una cartella sul dispositivo e selezionala all\'interno di Omnidroid. Questa cartella può avere sotto-cartelle. Una volta completata la scansione, dovresti vedere i tuoi giochi.<br/><br/>
-        <b>&#8226;Perché non vedo i miei giochi?</b><br/>
-        Se i tuoi giochi sono compressi, prova a decomprimerli. Se questo non funziona, prova a mettere le ROM in directory separate, una per ogni sistema con i seguenti nomi: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Sembra che il Core Libretro si sia fermato. Se il problema persiste, prova quanto segue:\n
-    \n\u2022 Disabilita il salvataggio automatico e riavvia il gioco
-    \n\u2022 Vai nelle impostazioni di Android e cancella la cache di Omnidroid
-    \n\u2022 Vai nelle impostazioni di Omnidroid e ripristina le impostazioni di fabbrica
-    \n\n Se niente di tutto ciò ha funzionato, questo Gioco/Core potrebbe non essere supportato da questo dispositivo.
-    </string>
     <string name="error_message_incompatible_state">Questo stato di salvataggio non è compatibile con la versione corrente del Core. Carica il salvataggio in gioco più recente o usa una versione precedente di Omnidroid.</string>
     <string name="shader_filter_names_auto">Automatico</string>
     <string name="shader_filter_names_sharp">Nitido</string>

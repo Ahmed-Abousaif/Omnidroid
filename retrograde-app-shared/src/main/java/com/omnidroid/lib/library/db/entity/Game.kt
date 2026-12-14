@@ -59,6 +59,8 @@ data class Game(
     val partialHash: String? = null,
     @ColumnInfo(defaultValue = "0") val isManualMatch: Boolean = false,
     @ColumnInfo(defaultValue = "'user'") val customCoverOrigin: String = "user",
+    /** The player took this game out of the library. Its file stays, so scans must not bring it back. */
+    @ColumnInfo(defaultValue = "0") val isHidden: Boolean = false,
 ) : Serializable {
     @get:Ignore
     val displayName: String

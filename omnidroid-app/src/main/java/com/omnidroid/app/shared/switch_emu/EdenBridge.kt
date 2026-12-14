@@ -129,32 +129,6 @@ object EdenBridge {
         }
     }
 
-    fun areKeysPresent(context: Context): Boolean {
-        val keysDir = getKeysDir(context)
-        val prodKeys = File(keysDir, "prod.keys")
-        if (prodKeys.exists() && prodKeys.length() > 0) {
-            return true
-        }
-        return false
-    }
-
-    fun importProdKeys(context: Context, inputStream: InputStream): Boolean {
-        return try {
-            val prodKeys = File(getKeysDir(context), "prod.keys")
-            FileOutputStream(prodKeys).use { out ->
-                inputStream.copyTo(out)
-            }
-            if (NativeLibrary.isLoaded) {
-                NativeLibrary.reloadKeys()
-            }
-            Timber.i("Successfully imported prod.keys (${prodKeys.length()} bytes)")
-            true
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to import prod.keys")
-            false
-        }
-    }
-
     fun initialize(context: Context, customCoreFile: File? = null) {
         if (isInitialized.compareAndSet(false, true)) {
             FileUtil.init(context)
@@ -328,6 +302,7 @@ object EdenBridge {
                 NativeInput.connectControllers(0, true)
                 activePort = NativeInput.ConsoleDevice
             }
+            NativeInput.registerController(EdenRumble)
             Timber.i(
                 "EdenBridge.configureControllers: docked=%b, style=%s, isConnected0=%b, activePort=%d",
                 docked,

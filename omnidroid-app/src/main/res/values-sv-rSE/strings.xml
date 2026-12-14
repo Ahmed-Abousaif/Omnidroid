@@ -9,7 +9,6 @@
     <string name="rescan">Sök på nytt</string>
     <string name="stop">Stopp</string>
     <string name="none">Ingen</string>
-    <string name="directory">Katalog</string>
     <string name="display_filter">Skärmfilter</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -94,18 +93,6 @@
     <string name="save_sync_notification_message">Det kan ta några minuter</string>
     <string name="game_running_notification_title_alternative">Spelet körs fortfarande</string>
     <string name="game_running_notification_message">Se till att spara dina framsteg</string>
-    <string name="game_loader_error_gl_incompatible">Denna kärna kräver en OpenGL ES-version som inte stöds av din enhet.</string>
-    <string name="game_loader_error_load_game">Något hände vid inläsningen av ditt spel. Säkerställ att ROMen är supporterad av Omnidroid och utför en ny sökning efter spel.</string>
-    <string name="game_loader_error_save">Något gick fel med din sparning. Om problemet kvarstår, försök inaktivera automatisk sparning.</string>
-    <string name="game_loader_error_unsupported_architecture">Den här kärna stöds inte av din enhet.</string>
-    <string name="game_loader_error_generic">Något dåligt hände. Prova följande:\n
-        \n\u2022 Inaktivera automatisk sparning och köra om spelet
-        \n\u2022 Gå till Android-inställningarna och rensa app-cachen
-        \n\u2022 Gå in i Omnidroid-inställningarna och utför en fabriksåterställning
-        \n\nOm inget av ovanstående fungerar, det kan vara möjligt att detta spel/kärna inte stöds av den här enheten.
-    </string>
-    <string name="game_loader_error_missing_bios">Det verkar som om du saknar de nödvändiga BIOS, lägg dem i din ROM-katalog och sök igenom igen. Nödvändiga filer: %1$s</string>
-    <string name="dialog_saf_not_found">Den här enheten stöder inte väljaren för StorageAccessFramework-filväljaren. Kopiera manuellt okomprimerade ROM-filer till %1$s och tryck på Sök på nytt.</string>
     <string name="tv_folder_picker_title">Välj ROM-katalog</string>
     <string name="tv_folder_picker_action_choose">Välj</string>
     <string name="tv_folder_picker_action_cancel">Avbryt</string>
@@ -118,17 +105,6 @@
     <string name="shortcut_binding_update_description">Tryck på den första, och sedan på den andra knappen för att binda en combo på din \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">En handkontroll krävs för att spela. Vänligen anslut en.</string>
     <string name="game_interactory_busy">Vänta på att de pågående operationerna slutförs</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Hur använder jag Omnidroid?</b><br/>
-        Kopiera alla dina ROM-filer till en katalog på din enhet och välj den i Omnidroid. Denna katalog tillåts att ha underkataloger. Efter genomsökningen är färdig bör du se dina spel.<br/><br/>
-        <b>&#8226;Varför hittas inte mina spel?</b><br/>
-        Om dina spel är komprimerade, prova att packa upp dem. Om detta inte fungerar så prova att lägga ROM-filer i separata kataloger, en för varje system med följande namn: $SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Det ser ut som om Libretro kärnan har upplevt ett oväntat problem. Om det är ihållande, vänligen prova följande:\n
-        \n\u2022 Inaktivera automatisk sparning och åter köra spelet
-        \n\u2022 Gå till Android-inställningar och rensa app-cachen
-        \n\u2022 Gå till Omnidroid-inställningarna och utför en fabriksåterställning
-        \n\n Om inget av ovanstående fungerar, det kan vara möjligt att detta spel/kärna inte stöds av den här enheten.
-    </string>
     <string name="error_message_incompatible_state">Detta sparläge är inte kompatibelt med den aktuella kärnversionen. Ladda in den senaste sparningen i spelet eller använd en tidigare Omnidroidversion.</string>
     <string name="shader_filter_names_auto">Automatisk</string>
     <string name="shader_filter_names_sharp">Skarp</string>

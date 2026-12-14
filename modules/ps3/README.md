@@ -70,7 +70,12 @@ engine's storage device and the app's persisted tree grants.
 
 Native save folders are backed up through Omnidroid's existing save storage using
 `ps3-TITLEID.srm` archives. Restore validates paths and preserves newer native
-files. Rewind, fast-forward, external shaders and rumble remain disabled.
+files. Rewind, fast-forward and external shaders remain disabled.
+
+The host reports each change of a controller's two motors through the `rumble`
+callback. `Ps3Rumble` repeats the vibration until the game stops the motor, and
+pauses it with the game. ZeroFG frame generation, added upstream in 1.8, is not
+linked; its renderer adapter is built without it and does nothing.
 
 ## Host menu, graphics and snapshots
 
@@ -117,9 +122,8 @@ cache identity, so toggling a setting at capture time cannot make existing fast
 code save-safe. A dynamic design would need generated checkpoints and a coordinated
 SPU save barrier. The current implementation does not claim that capability.
 
-The generated engine adaptations also fix snapshot preparation for titles with no
-SPU threads: an empty list proceeds through the existing suspension/race checks
-instead of waiting for a nonexistent save-safe SPU. Genuine capture rejections are
+Upstream 1.8.2 includes the fix for snapshots of titles with no SPU threads, so the
+host no longer adapts that code. Genuine capture rejections are
 reported to Omnidroid promptly, without waiting for the wrapper's full timeout.
 
 A GTA San Andreas comparison used four 20-second samples in baseline/optimized/

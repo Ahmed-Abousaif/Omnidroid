@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.gamemenu.states
 
+import com.omnidroid.lib.library.CoreID
+import kotlinx.coroutines.launch
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
@@ -70,6 +72,26 @@ class GameMenuStatesViewModel(
 
     fun retry() {
         refresh.update { it + 1 }
+    }
+
+    /** PlayStation 3 states belong to its engine, which has no way to delete them. */
+    val canDelete = disableMissingEntries && gameMenuRequest.coreConfig.coreID != CoreID.ARMSX3
+
+    /** @param slot null for the autosave. */
+    fun delete(slot: Int?) {
+        viewModelScope.launch {
+            val game = gameMenuRequest.game
+            val coreID = gameMenuRequest.coreConfig.coreID
+            val deleted =
+                runCatching {
+                    if (slot == null) statesManager.deleteAutoSave(game, coreID) else statesManager.deleteSlotSave(game, coreID, slot)
+                }.onFailure { Timber.e(it, "Cannot delete the save state") }.getOrDefault(false)
+            when {
+                !deleted -> Timber.w("A copy of the save state is still there")
+                slot != null -> statesPreviewManager.deletePreviewForSlot(game, coreID, slot)
+            }
+            retry()
+        }
     }
 
     val uiStates =

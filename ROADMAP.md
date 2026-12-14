@@ -27,6 +27,45 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Quick Save is kept after the game closes.
 - Back and Quit ask for confirmation when progress would be lost, such as on consoles without save states.
 - Fixed the PlayStation 3 firmware prompt, whose button said "Import prod.keys", and the PlayStation 3 console page, which showed a missing database although none is needed.
+- Removed the 30-second benchmark and its welcome prompt, so the first screen asks for the games folder. Device profile collects its details only when opened, which also removes work from the first launch.
+- The on-screen menu button now explains itself. Games show "Hold the ☰ button to open the game menu" until you have used it once, and letting go too early shows a reminder.
+- Help text no longer tells you to unzip games. ZIP, 7z, and RAR files work as they are.
+- When a game fails, a new screen says what happened in plain words and offers **Try again**, **Start without autosave** (a damaged autosave can crash a game on every launch), and **Back to library**. It works with a controller, also appears for games started from another app, and no longer suggests a factory reset.
+- Emulator crashes, freezes, and running out of memory are now detected even when the whole game process dies. The crash screen opens instead of dropping you back in the library without a word, and the session still counts toward play time.
+- Files the scanner can’t place can now be added to the right console. Choose the file under **Settings > Library > Unrecognized files**, then its console; only consoles that can open it are listed, and later scans keep your choice. Quick scans also no longer empty this list.
+- Missing BIOS files can be added on the spot. The error screen has an **Add BIOS files** button that opens a file picker and then starts the game, and **Settings > Emulation > BIOS & system files** has the same button. Files are recognized by their contents, several can be added at once or in a ZIP, and library scans no longer remove them.
+- The README explains how to add BIOS files from the app instead of pointing to a private folder.
+- `prod.keys` is checked before it is imported. Choosing the wrong file, such as `title.keys`, explains the problem and keeps the keys already installed.
+- HD mode, the CRT, LCD, and Sharp filters, and Dynamic background now work in games that use Vulkan, including 3DS and Wii U, with the same look as in OpenGL.
+- OpenGL games now ask the screen for a refresh rate that fits them, as Vulkan games already did, so motion is even on 90 Hz screens. Both follow the screen when its rate changes during a game.
+- When Vulkan fails to start, the game restarts with OpenGL by itself and that console keeps using it. Consoles that only support Vulkan explain the problem instead of showing a black screen.
+- Messages from emulators, such as a missing file, now appear on screen.
+- Rumble works in games that use Vulkan and in Nintendo Switch games. Turn it on under **Settings > Controls > Rumble**. It is also no longer started for consoles without rumble support.
+- Starting a game no longer flashes the launcher colors.
+- HD mode no longer turns itself off below 15% battery.
+- Tapping the on-screen **Speed** button goes through 1x, 2x, and 4x, like the controller shortcut. The controller shortcut now also follows the Hardcore rules and is remembered per game.
+- Rewind jumps a full second at a time instead of half a second. It keeps the same 30 seconds of history in half the memory, and interrupts the game half as often to record it.
+- Nintendo DS games that use the microphone now work without a trip to Android settings. Omnidroid asks once, the first time you play a DS game, and the game starts whatever you answer.
+- Games can live in several folders, such as internal storage and an SD card. Add or remove them under **Settings > Library**. Folders inside one another are not scanned twice, and taking out an SD card only grays out the games on it.
+- Fixed disc games being copied again and again on launch, and asking for far more free space than they need, after many library scans. Cue sheets in different folders no longer mix up files with the same name.
+- Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
+- After you pick a games folder, Omnidroid offers once to keep your saves in a folder that survives uninstalling the app. It is optional, also offered once to existing users, and moves nothing without your choice.
+- Backups include favorites, custom names and covers, play time, and settings, not only saves. On a new device, they return as soon as your games are scanned. Logins are never included, and importing doesn’t replace anything you already changed.
+- You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched.
+- You can sort the library by most played or recently added.
+- You can delete a save state from the Load menu.
+- You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
+- You can add a game to your home screen from its menu.
+- You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
+- You can choose which controller is player 1 when two or more are connected.
+- Consoles shows how large an emulator’s download is before you install it.
+- The store description lists every supported system and current feature.
+- The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
+- Rumble works in PlayStation 3 games. Turn it on under **Settings > Controls > Rumble**.
+- Updated PlayStation 3 emulation to [ARMSX3 1.8.2](https://github.com/ARMSX2/ARMSX3/commit/6e2d86b9efcfe60fbea345ced7c42441883f01c8), with three weeks of upstream fixes. Only the PlayStation 3 emulator downloads again.
+- Emulator downloads after a library scan show their size and real progress, in the notification and in the library, such as "Dolphin: 37% of 24 MB".
+- **Download on Wi-Fi only** now also covers an emulator a game needs to start. On mobile data, the game explains what it needs, with its size, instead of downloading it.
+- Updated 25 emulators to Libretro's latest builds, including Azahar for Nintendo 3DS and ARMSX2 for PlayStation 2. Citra, Azahar, and ARMSX2 now get the same weekly updates as the other Libretro emulators.
 
 ### v3.6.5
 
@@ -292,65 +331,18 @@ Community requests, feature milestones, and bug reports from the community, orga
 - **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **Fast-forward and slow motion.** Move and restyle the on-screen Speed button, add and switch between multipliers such as 3× and 4×, and slow gameplay below normal speed. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ---
 
 ## Up next
 
-Findings from the December 2026 review of the app, engine, cores, and touch controls. Tick an item when it lands, then move it to **Completed** under its release.
-
-### Onboarding and errors
-
-- [ ] **Remove the benchmark.** A 30-second benchmark is the first thing a new user sees, and nothing uses its score. Remove the welcome prompt, the benchmark in Device profile, and its code, so the first screen asks for the games folder.
-- [ ] **Hint for the in-game menu.** The on-screen menu button needs a half-second hold, and nothing says so. Controller users already get a message.
-- [ ] **Helpful crash screen.** Replace the plain text with buttons such as Try again, Report a problem, and Back to library, and stop suggesting a factory reset.
-- [ ] **Detect native core crashes.** When the game process dies, the library gets no error to show. Open the crash screen instead.
-- [ ] **Correct the help text.** It tells users to unzip games, although ZIP, 7z, and RAR all work.
-- [ ] **Actions for unrecognized files.** Let users choose the console for a file instead of only listing the problem.
-- [ ] **Import a missing BIOS.** Add a file picker to the missing-BIOS message and to BIOS settings, as Switch and PS3 have.
-- [ ] **Correct the BIOS instructions in the README.** They point to the system folder, which is private app storage users can't open.
-- [ ] **Validate `prod.keys`.** Any file is accepted and reported as imported.
-
-### Graphics, sound, and input
-
-- [ ] **Filters and HD mode under Vulkan.** HD mode, the CRT and LCD filters, and Dynamic background have no effect there. Vulkan is the 3DS default on most devices and the only Wii U option. See the [upscaling plan](docs/VULKAN_UPSCALING_PLAN.md).
-- [ ] **Rumble under Vulkan, Switch, and PS3.** `VulkanRetroView` never emits rumble events, and the Switch and PS3 sessions don't provide any.
-- [ ] **Match the screen refresh rate in OpenGL games.** Only Vulkan requests one, so motion is likely uneven on 90 Hz screens.
-- [ ] **Fall back to OpenGL when Vulkan fails to start**, on consoles that support both.
-- [ ] **Ask for microphone access.** DS games can't use the microphone unless the user finds the permission in Android settings.
-- [ ] **Show messages from cores.** They are only written to the log.
-- [ ] **Stop turning HD mode off on low battery.** Remove the 15% battery rule and its monitor entirely.
-- [ ] **Same speeds on touch and controller.** Tapping the on-screen **Speed** button should cycle 1x, 2x, and 4x like the controller shortcut, instead of 1x and 2x.
-- [ ] **Bigger rewind steps.** Rewind moves in half-second jumps and looks choppy. Make each jump longer.
-
-### Library and saves
-
-- [ ] **Several games folders**, such as internal storage and an SD card. Choosing a new folder replaces the old one today.
-- [ ] **Group multi-disc games automatically.** Without an `.m3u` file, each disc appears as its own game.
-- [ ] **Keep saves when the app is uninstalled.** By default they are in app storage, which Android deletes with the app.
-- [ ] **Full backup.** Include favorites, custom names, covers, play time, and settings, not only saves.
-- [ ] **Hide or remove a single game**, and **delete a save state**.
-- [ ] **Report a problem.** Send a report with device details and a log to the Omnidroid website. Release builds record no log today, the website needs a new endpoint to receive reports, and the privacy policy must cover what is sent.
-
-### Nice to have
-
-- [ ] Sort the library by recently added or most played.
-- [ ] Add home screen shortcuts to a game.
-- [ ] Capture and share screenshots.
-- [ ] Choose which controller is player 1.
-- [ ] Show the download size before installing an emulator.
-- [ ] Netplay, if it can stay simple enough for Omnidroid.
-
-### Repository housekeeping
-
-- [ ] **Resolve the `omni-libretrodroid` license.** Its README says "proprietary and closed source" and it has no license file, while Omnidroid is GPLv3. Check the license of the original LibretroDroid first.
-- [ ] **Update the store description.** It lists 24 systems instead of 44.
+Nothing is planned right now. Tick an item when it lands, then move it to **Completed** under its release.
 
 ---
 
 ## Other open items
 
+- Netplay (paused for now). The simplest start is same Wi-Fi play on NES, SNES, and Mega Drive.
 - libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
 - Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
 - Google Play Store release (closed testing) (_u/Kwametoure1_)

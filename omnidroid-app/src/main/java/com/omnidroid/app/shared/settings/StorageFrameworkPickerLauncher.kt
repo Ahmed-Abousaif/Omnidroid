@@ -1,9 +1,9 @@
 package com.omnidroid.app.shared.settings
 
+import com.omnidroid.lib.storage.GamesFolders
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import com.omnidroid.R
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
@@ -11,7 +11,6 @@ import com.omnidroid.app.tv.folderpicker.TVFolderPickerLauncher
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.app.utils.android.displayErrorDialog
 import com.omnidroid.lib.android.RetrogradeActivity
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.DirectoriesManager
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -54,44 +53,14 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         super.onActivityResult(requestCode, resultCode, resultData)
 
         if (requestCode == REQUEST_CODE_PICK_FOLDER && resultCode == Activity.RESULT_OK) {
-            val sharedPreferences = SharedPreferencesHelper.getLegacySharedPreferences(this)
-            val preferenceKey = getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-
-            val currentValue: String? = sharedPreferences.getString(preferenceKey, null)
-            val newValue = resultData?.data
-
-            if (newValue != null && newValue.toString() != currentValue) {
-                updatePersistableUris(newValue)
-
-                sharedPreferences.edit().apply {
-                    this.putString(preferenceKey, newValue.toString())
-                    this.apply()
-                }
+            resultData?.data?.let { folder ->
+                contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                GamesFolders(this).addTree(folder).forEach { GamesFolderAccess.release(this, it) }
             }
 
             startLibraryIndexWork()
         }
         finish()
-    }
-
-    private fun updatePersistableUris(uri: Uri) {
-        val savePrefs = SharedPreferencesHelper.getSaveStoragePreferences(this)
-        val customSavesKey = getString(com.omnidroid.lib.R.string.pref_key_custom_saves_folder)
-        val customSavesUriString = savePrefs.getString(customSavesKey, null)
-
-        contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
-            .filter { it.uri != uri && it.uri.toString() != customSavesUriString }
-            .forEach {
-                runCatching {
-                    contentResolver.releasePersistableUriPermission(
-                        it.uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                }
-            }
-
-        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     private fun startLibraryIndexWork() {

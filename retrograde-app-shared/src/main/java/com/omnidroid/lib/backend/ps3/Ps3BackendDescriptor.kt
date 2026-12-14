@@ -28,7 +28,7 @@ class Ps3BackendDescriptor : ConsoleBackendDescriptor {
             supportsRewind = false,
             supportsCustomTouchLayout = true,
             supportsShaders = false,
-            supportsRumble = false,
+            supportsRumble = true,
         )
 
     override fun isAvailable(context: Context) =

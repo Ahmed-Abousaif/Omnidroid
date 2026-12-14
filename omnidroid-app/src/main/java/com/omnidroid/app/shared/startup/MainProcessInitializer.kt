@@ -5,7 +5,6 @@ import androidx.startup.Initializer
 import com.omnidroid.app.mobile.feature.profile.UserProfileStore
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.savesync.SaveSyncWork
-import com.omnidroid.app.shared.settings.HdModeBatteryMonitor
 import timber.log.Timber
 
 class MainProcessInitializer : Initializer<Unit> {
@@ -16,7 +15,6 @@ class MainProcessInitializer : Initializer<Unit> {
         // Avoid WorkManagerInitializer — it locks in the default factory and skips HiltWorkerFactory.
         SaveSyncWork.enqueueAutoWork(context, 0)
         LibraryIndexScheduler.scheduleCoreUpdate(context)
-        HdModeBatteryMonitor.start(context)
     }
 
 

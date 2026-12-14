@@ -152,7 +152,7 @@ internal fun LibraryEmptyState(
                             enabled = !scanning,
                             onClick = onRescan,
                         )
-                        SecondaryAction(R.string.library_empty_change_folder, onClick = onPickFolder)
+                        SecondaryAction(R.string.settings_games_folder_add, onClick = onPickFolder)
                         SecondaryAction(R.string.library_empty_folder_help) { showHelp = true }
                     }
                     LibraryEmptyKind.NO_SEARCH_RESULTS ->

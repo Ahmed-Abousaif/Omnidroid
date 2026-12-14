@@ -53,7 +53,13 @@ internal fun SettingsContentPane(
     OmnidroidSettingsPage(modifier = modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
         when (section) {
             SettingsSection.LIBRARY -> {
-                RomsSettings(state, { viewModel.changeLocalStorageFolder() }, indexingInProgress, scanInProgress)
+                RomsSettings(
+                    state = state,
+                    onAddFolder = viewModel::addGamesFolder,
+                    onRemoveFolder = viewModel::removeGamesFolder,
+                    indexingInProgress = indexingInProgress,
+                    scanInProgress = scanInProgress,
+                )
                 SettingsHorizontalDivider()
                 LibraryArtworkSettings(onNavigateSubscreen)
                 SettingsHorizontalDivider()

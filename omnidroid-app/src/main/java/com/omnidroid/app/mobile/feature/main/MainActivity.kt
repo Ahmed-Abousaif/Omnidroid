@@ -1,5 +1,9 @@
 package com.omnidroid.app.mobile.feature.main
 
+import com.omnidroid.common.displayToast
+import com.omnidroid.app.shared.GameShortcut
+import com.omnidroid.app.shared.settings.SaveFolderOfferDialog
+import androidx.lifecycle.withResumed
 import androidx.compose.material3.Text
 
 import android.Manifest
@@ -86,8 +90,6 @@ import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenu
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenuActions
 import com.omnidroid.app.mobile.feature.profile.ProfileScreen
 import com.omnidroid.app.mobile.feature.profile.ProfileViewModel
-import com.omnidroid.app.mobile.feature.settings.deviceprofile.ExtendedBenchmarkProgressDialog
-import com.omnidroid.app.mobile.feature.settings.deviceprofile.WelcomeBenchmarkDialog
 import com.omnidroid.app.mobile.feature.settings.general.SettingsScreen
 import com.omnidroid.app.mobile.feature.settings.general.SettingsSubscreen
 import com.omnidroid.app.mobile.feature.settings.general.SettingsSubscreenContent
@@ -108,7 +110,6 @@ import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.shared.GameInteractor
 import com.omnidroid.app.shared.displays.DisplayClient
-import com.omnidroid.app.shared.deviceprofile.DeviceProfileManager
 import com.omnidroid.app.shared.game.BaseGameActivity
 import com.omnidroid.app.shared.game.GamePlatformSession
 import com.omnidroid.app.shared.input.InputDeviceManager
@@ -141,7 +142,6 @@ import com.omnidroid.lib.storage.DirectoriesManager
 import dagger.hilt.android.AndroidEntryPoint
 import de.charlex.compose.material3.HtmlText
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 
@@ -152,11 +152,41 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     companion object {
         private const val EXTRA_CONSOLE = "console_setup_meta_system"
+        private const val EXTRA_PLAY_GAME_ID = "play_game_id"
+        private const val EXTRA_PLAY_LOAD_SAVE = "play_load_save"
 
         fun consoleIntent(context: Context, console: MetaSystemID): Intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_CONSOLE, console.name)
+
+        fun playIntent(
+            context: Context,
+            gameId: Int,
+            loadSave: Boolean,
+        ): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_PLAY_GAME_ID, gameId)
+                .putExtra(EXTRA_PLAY_LOAD_SAVE, loadSave)
+    }
+
+    private fun readPlayRequest(intent: Intent) {
+        val gameId = intent.getIntExtra(EXTRA_PLAY_GAME_ID, 0)
+        if (gameId == 0) return
+        val loadSave = intent.getBooleanExtra(EXTRA_PLAY_LOAD_SAVE, true)
+        intent.removeExtra(EXTRA_PLAY_GAME_ID)
+        lifecycleScope.launch {
+            val game =
+                retrogradeDb.gameDao().selectById(gameId)?.takeIf { it.isAvailable } ?: run {
+                    // A home screen shortcut outlives its game.
+                    displayToast(R.string.game_shortcut_missing)
+                    return@launch
+                }
+            lifecycle.withResumed {
+                if (loadSave) gameInteractor.onGamePlay(game) else gameInteractor.onGameRestart(game)
+            }
+        }
     }
 
     private fun readConsoleRequest(intent: Intent) {
@@ -253,6 +283,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         )
         super.onCreate(savedInstanceState)
         readConsoleRequest(intent)
+        readPlayRequest(intent)
         hideSystemBars()
         ensureLegacyStoragePermissionsIfNeeded()
 
@@ -297,22 +328,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     mutableStateOf(false)
                 }
             val displaysState = displayClient.state.collectAsState().value
-
-            val deviceProfileManager = remember { DeviceProfileManager.get(applicationContext) }
-            val showWelcomeBenchmark = remember { mutableStateOf(false) }
-            val showExtendedBenchmark = remember { mutableStateOf(false) }
-            val extendedBenchmarkProgress = remember { mutableStateOf(0f) }
-
-            LaunchedEffect(Unit) {
-                if (!deviceProfileManager.isInitialCaptureDone()) {
-                    launch(Dispatchers.Default) {
-                        deviceProfileManager.ensureInitialCapture()
-                    }
-                }
-                if (!deviceProfileManager.isBenchmarkPromptShown()) {
-                    showWelcomeBenchmark.value = true
-                }
-            }
 
             val selectedGameState =
                 remember {
@@ -439,8 +454,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     controllerNav.modalNavigation?.onBack?.invoke()
                 } else if (controllerNav.textInputActive || controllerNav.searchArmed.value) {
                     controllerNav.dismissSearch()
-                } else if (controllerNav.modalNavigation != null) {
-                    controllerNav.modalNavigation?.onBack?.invoke()
                 } else if (currentRoute == MainRoute.GAME_DETAILS) {
                     closeGameDetails()
                 } else if (currentRoute == MainRoute.ADD_CONSOLES) {
@@ -849,6 +862,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     fixMatch = { game, result -> gameInteractor.onFixGameMatch(game, result) },
                     setName = { game, name -> gameInteractor.onSetCustomName(game, name) },
                     removeName = { gameInteractor.onRemoveCustomName(it) },
+                    hide = {
+                        selectedGameState.value = null
+                        if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
+                        gameInteractor.onHide(it)
+                    },
+                    addShortcut = gameInteractor::onAddShortcut.takeIf { GameShortcut.isSupported(this@MainActivity) },
                 ),
             )
 
@@ -861,6 +880,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     onDismiss = { showDisplays.value = false },
                 )
             }
+
+            SaveFolderOfferDialog(enabled = currentRoute == MainRoute.HOME)
 
             if (infoDialogDisplayed.value) {
                 val message =
@@ -883,31 +904,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         }
                     },
                 )
-            }
-
-            if (showWelcomeBenchmark.value) {
-                WelcomeBenchmarkDialog(
-                    onAgree = {
-                        showWelcomeBenchmark.value = false
-                        deviceProfileManager.markBenchmarkPromptShown()
-                        showExtendedBenchmark.value = true
-                        extendedBenchmarkProgress.value = 0f
-                        scope.launch {
-                            deviceProfileManager.runExtendedBenchmark { progress ->
-                                extendedBenchmarkProgress.value = progress
-                            }
-                            showExtendedBenchmark.value = false
-                        }
-                    },
-                    onDecline = {
-                        showWelcomeBenchmark.value = false
-                        deviceProfileManager.markBenchmarkPromptShown()
-                    },
-                )
-            }
-
-            if (showExtendedBenchmark.value) {
-                ExtendedBenchmarkProgressDialog(progress = extendedBenchmarkProgress.value)
             }
 
             if (currentRoute != MainRoute.SETTINGS_UI_SCALE) {
@@ -1018,6 +1014,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         super.onNewIntent(intent)
         setIntent(intent)
         readConsoleRequest(intent)
+        readPlayRequest(intent)
     }
 
     private fun predictiveFadeMillis(entry: NavBackStackEntry): Int {

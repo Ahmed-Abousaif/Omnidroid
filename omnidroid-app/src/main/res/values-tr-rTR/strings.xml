@@ -9,7 +9,6 @@
     <string name="rescan">Tekrar tara</string>
     <string name="stop">Dur</string>
     <string name="none">Hiçbiri</string>
-    <string name="directory">Dizin</string>
     <string name="display_filter">Ekran Filtresi</string>
     <string name="roms">ROMlar</string>
     <string name="ok">Tamam</string>
@@ -94,18 +93,6 @@
     <string name="save_sync_notification_message">Bu birkaç dakika sürebilir</string>
     <string name="game_running_notification_title_alternative">Oyun çalışıyor</string>
     <string name="game_running_notification_message">Oyunu kaydettiğinizden emin olun</string>
-    <string name="game_loader_error_gl_incompatible">Bu çekirdek cihazınız tarafından desteklenmeyen bir OpenGL ES versiyonunu gerektiriyor.</string>
-    <string name="game_loader_error_load_game">Oyununuzu yüklerken kötü bir şey oldu. ROM\'un Omnidroid tarafından desteklendiğinden emin olun ve oyunlarınızı yeniden tarayın.</string>
-    <string name="game_loader_error_save">Kayıt dosyası ile kötü bir şey oldu. Eğer sorun devam ediyorsa, otomatik kayıtı devre dışı bırakmayı deneyin.</string>
-    <string name="game_loader_error_unsupported_architecture">Bu Çekirdek cihazınız tarafından desteklenmiyor.</string>
-    <string name="game_loader_error_generic">Kötü bir şey oldu. Aşağıdakileri deneyin:\n
-        \n\u2022 Otomatik kayıtı devre dışı bırakın ve oyunu yeniden çalıştırın
-        \n\u2022 Android ayarlarına gidin ve uygulama önbelleğini temizleyin
-        \n\u2022 Omnidroid ayarlarına gidin ve fabrika ayarı sıfırlaması yapın
-        \n\n Eğer yukarıdakilerin hiçbiri çalışmıyorsa, bu Oyun/Çekirdek bu cihazı desteklenmiyor olabilir.
-    </string>
-    <string name="game_loader_error_missing_bios">Görünüşe göre gerekli olan BIOS\'unuz eksik. ROM\'unuza ekleyin ve yeniden tarayın. Gerekli dosyalar: %1$s</string>
-    <string name="dialog_saf_not_found">Bu cihaz StorageAccessFramework dosya seçicisini desteklemiyor. Lütfen sıkıştırılmamış ROM dosyalarını %1$s a koyun ve Yeniden taraya dokunun.</string>
     <string name="tv_folder_picker_title">ROMların konumunu seç</string>
     <string name="tv_folder_picker_action_choose">Seç</string>
     <string name="tv_folder_picker_action_cancel">Vazgeç</string>
@@ -118,18 +105,6 @@
     <string name="shortcut_binding_update_description">\"%1$s\" karakterinize bir kombo atamak için önce birinci, sonra ikinci düğmeye basın</string>
     <string name="tv_game_message_missing_gamepad">Gamepad\'ler oynamak için gerekli. Lütfen birini bağlayın.</string>
     <string name="game_interactory_busy">çalışmakta olan işlemlerin bitmesini bekleyin!</string>
-    <string name="omnidroid_help_content"><![CDATA[        <b>&#8226;Omnidroid\'i nasıl kullanırım?</b><br/>
-        Tüm ROMları bir klasör içinde kopyalayın ve Omnidroid içerisinden seçin. Bu klasörün, yalnızca alt klasör olmasına izin verilir. Tarama tamamlandıktan sonra oyunlarınızı görmelisiniz.<br/><br/>
-        <b>&#8226; Neden oyunlarım tespit edilmedi?</b><br/>
-        Eğer oyunlarınız sıkıştırılmış ise (zip - rar - 7z vb.) sıkıştırılmış dosyadan çıkartmayı deneyin. Eğer bu çalışmıyorsa ROMları farklı bir klasöre taşıyın, aşağıdaki adlara sahip her sistem için bir tane:
-$SYSTEMS.
-    ]]></string>
-    <string name="omnidroid_crash_disclamer">Görünüşe göre Libretro çekirdeği beklenmedik bir sorunla karşılaştı. Eğer kalıcıysa şunları deneyin:\n
-        \n\u2022 Otomatik kayıtı devre dışı bırakın ve oyunu yeniden çalıştırın
-        \n\u2022 Android ayarlarına gidin ve uygulama önbelleğini temizleyin
-        \n\u2022 Omnidroid ayarlarına gidin ve fabrika ayarı sıfırlaması yapın
-        \n\n Eğer yukarıdakilerin hiçbiri çalışmıyorsa, bu Oyun/Çekirdek bu cihazı desteklemiyor olabilir.
-    </string>
     <string name="error_message_incompatible_state">Bu kayıt durumu mevcut çekirdek sürümüyle mevcut değil. Lütfen en son oyun içi kayıtı yükleyin veya önceki Omnidroid versiyonunu kullanın.</string>
     <string name="shader_filter_names_auto">Otomatik</string>
     <string name="shader_filter_names_sharp">Keskin</string>

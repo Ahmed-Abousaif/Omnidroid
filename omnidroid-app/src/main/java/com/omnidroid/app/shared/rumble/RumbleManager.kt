@@ -39,7 +39,7 @@ class RumbleManager(
         val rumbleSupported = systemCoreConfig.rumbleSupported
         val vibrationIntensity = settingsManager.vibrationIntensity()
 
-        if (!enableRumble && rumbleSupported) {
+        if (!enableRumble || !rumbleSupported) {
             return
         }
 

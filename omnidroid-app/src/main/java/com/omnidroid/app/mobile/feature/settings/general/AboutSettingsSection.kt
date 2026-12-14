@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
+import com.omnidroid.app.shared.report.ReportProblemDialog
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -31,6 +33,8 @@ import kotlinx.coroutines.launch
 internal fun AboutSettings() {
     val context = LocalContext.current
     var showLicenses by remember { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    if (reporting) ReportProblemDialog(onDismiss = { reporting = false })
     if (showLicenses) {
         OmnidroidDialog(
             onDismissRequest = { showLicenses = false },
@@ -67,6 +71,11 @@ internal fun AboutSettings() {
             titleRes = R.string.settings_title_discord,
             subtitleRes = R.string.settings_description_discord,
             onClick = { openExternalUrl(context, context.getString(R.string.url_discord)) },
+        )
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.report_title,
+            subtitleRes = R.string.report_settings_description,
+            onClick = { reporting = true },
         )
     }
     SettingsHorizontalDivider()

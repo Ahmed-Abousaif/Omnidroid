@@ -142,7 +142,7 @@ bool connect_pad(const std::shared_ptr<Pad>& pad) {
     std::lock_guard lock(pads_mutex);
     pads[port] = pad;
     pad->Init(port == 0 ? CELL_PAD_STATUS_CONNECTED : 0,
-        CELL_PAD_CAPABILITY_PS3_CONFORMITY | CELL_PAD_CAPABILITY_PRESS_MODE,
+        CELL_PAD_CAPABILITY_PS3_CONFORMITY | CELL_PAD_CAPABILITY_PRESS_MODE | CELL_PAD_CAPABILITY_ACTUATOR,
         CELL_PAD_DEV_TYPE_STANDARD, CELL_PAD_PCLASS_TYPE_STANDARD, 0, 0x054c, 0x0268, 50);
     for (const u32 mask : {1u, 2u, 4u, 8u, 16u, 32u, 64u, 128u}) {
         pad->m_buttons.emplace_back(CELL_PAD_BTN_OFFSET_DIGITAL1, std::vector<std::set<u32>>{}, mask);
@@ -152,6 +152,7 @@ bool connect_pad(const std::shared_ptr<Pad>& pad) {
     pad->m_sticks[1] = AnalogStick(CELL_PAD_BTN_OFFSET_ANALOG_LEFT_Y, {}, {});
     pad->m_sticks[2] = AnalogStick(CELL_PAD_BTN_OFFSET_ANALOG_RIGHT_X, {}, {});
     pad->m_sticks[3] = AnalogStick(CELL_PAD_BTN_OFFSET_ANALOG_RIGHT_Y, {}, {});
+    pad->m_vibrate_motors = {VibrateMotor(true), VibrateMotor(false)};
     return true;
 }
 
@@ -221,6 +222,10 @@ void configure_callbacks() {
 }
 }
 
+// Games call this from their own threads, which must not wait for the host.
+void rumble(unsigned port, unsigned char large, unsigned char small) {
+    if (callbacks.rumble) main_dispatcher().post([=] { callbacks.rumble(callbacks.userdata, port, large, small); });
+}
 std::shared_ptr<host_requests> dialogs() { return std::atomic_load(&requests); }
 omni_ps3_result initialize(const char* data, const char* cache, const omni_ps3_callbacks* host) {
     if (!data || !cache || !host || host->size < sizeof(omni_ps3_callbacks)) return OMNI_PS3_INVALID_ARGUMENT;

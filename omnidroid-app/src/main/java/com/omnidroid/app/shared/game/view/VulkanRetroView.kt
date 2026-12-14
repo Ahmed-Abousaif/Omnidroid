@@ -1,10 +1,12 @@
 package com.omnidroid.app.shared.game.view
 
+import com.omnidroid.libretrodroid.ScreenRefreshRate
+import com.omnidroid.libretrodroid.RetroViewListener
+import com.omnidroid.libretrodroid.CoreMessage
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PointF
-import android.os.Build
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -40,13 +42,17 @@ class VulkanRetroView(
 ) : SurfaceView(context),
     SurfaceHolder.Callback,
     IRetroGameView,
+    RetroViewListener,
     ComponentCallbacks2 {
     override var presentationBounds: Rect? = null
         private set
 
     private val retroEventsSubject = MutableSharedFlow<GLRetroView.GLRetroEvents>(extraBufferCapacity = 64)
-    private val errorsSubject = MutableSharedFlow<Int>(extraBufferCapacity = 16)
+    // An error can come before anything listens for it.
+    private val errorsSubject = MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 16)
     private val rumbleEventsSubject = MutableSharedFlow<RumbleEvent>(extraBufferCapacity = 64)
+    private val coreMessagesSubject = MutableSharedFlow<CoreMessage>(extraBufferCapacity = 8)
+    private val screenRefreshRate = ScreenRefreshRate(this)
 
     private var lifecycle: Lifecycle? = null
     private var emulationThread: EmulationThread? = null
@@ -174,11 +180,7 @@ class VulkanRetroView(
             Timber.e("VulkanRetroView: previous emulation thread is still running; not starting another")
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching {
-                holder.surface.setFrameRate(60.0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
-            }
-        }
+        screenRefreshRate.apply()
         LibretroDroid.setSurface(holder.surface)
         startEmulationThread(holder.surface)
     }
@@ -252,6 +254,7 @@ class VulkanRetroView(
             LibretroDroid.setNonBlockingVulkanPresent(data.nonBlockingVulkanPresent)
             LibretroDroid.setAsyncVulkanPresentation(data.asyncVulkanPresentation)
             LibretroDroid.setViewportAlignment(data.viewportAlignment.value)
+            screenRefreshRate.start()
         } catch (e: RetroException) {
             Timber.e(e, "RetroException in VulkanRetroView onCreate (code=${e.errorCode})")
             isInitializationFailed = true
@@ -281,6 +284,7 @@ class VulkanRetroView(
 
     override fun onDestroy(owner: LifecycleOwner) {
         softwareKeyboard.stop()
+        screenRefreshRate.stop()
         runCatching { context.unregisterComponentCallbacks(this) }
         if (!stopEmulationThread()) {
             Timber.e("VulkanRetroView: skipping LibretroDroid.destroy because the emulation thread is still running")
@@ -419,6 +423,25 @@ class VulkanRetroView(
 
     override fun getRumbleEvents(): Flow<RumbleEvent> = rumbleEventsSubject
 
+    override fun getCoreMessages(): Flow<CoreMessage> = coreMessagesSubject
+
+    override fun sendRumbleEvent(
+        port: Int,
+        strengthWeak: Float,
+        strengthStrong: Float,
+    ) {
+        rumbleEventsSubject.tryEmit(RumbleEvent(port, strengthWeak, strengthStrong))
+    }
+
+    override fun showCoreMessage(
+        message: ByteArray,
+        durationMillis: Int,
+    ) {
+        coreMessagesSubject.tryEmit(CoreMessage(String(message), durationMillis))
+    }
+
+    override fun onContentFrameRate(framesPerSecond: Float) = screenRefreshRate.setContentRate(framesPerSecond)
+
     override fun disableTouchEvents() {
         this.setOnTouchListener { _, _ -> true }
     }
@@ -542,7 +565,7 @@ class VulkanRetroView(
                 retroEventsSubject.tryEmit(GLRetroView.GLRetroEvents.SurfaceCreated)
             } catch (t: Throwable) {
                 Timber.e(t, "Failed to initialize LibretroDroid for Vulkan")
-                errorsSubject.tryEmit(LibretroDroid.ERROR_LOAD_GAME)
+                errorsSubject.tryEmit((t as? RetroException)?.errorCode ?: LibretroDroid.ERROR_LOAD_GAME)
                 return
             }
 
@@ -562,7 +585,7 @@ class VulkanRetroView(
                 }
                 if (!isPaused.get()) {
                     try {
-                        LibretroDroid.step(null)
+                        LibretroDroid.step(this@VulkanRetroView)
                         retroEventsSubject.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)
                     } catch (t: Throwable) {
                         Timber.e(t, "Error in Vulkan LibretroDroid step")

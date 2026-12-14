@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.Activity
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -121,6 +122,9 @@ class GameLauncher(
                     activity.displayToast(R.string.game_process_cleanup_failed)
                     return@launch
                 }
+
+                // Left behind when Android or the user stopped an earlier game.
+                GameSessionMarker.clear(activity)
 
                 val shouldPreSync =
 

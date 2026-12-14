@@ -1,5 +1,7 @@
 package com.omnidroid.app.tv.folderpicker
 
+import java.io.File
+import com.omnidroid.lib.storage.GamesFolders
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -7,7 +9,6 @@ import android.os.Bundle
 import com.omnidroid.R
 import com.omnidroid.app.shared.ImmersiveActivity
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 
 class TVFolderPickerLauncher : ImmersiveActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,17 +27,8 @@ class TVFolderPickerLauncher : ImmersiveActivity() {
         super.onActivityResult(requestCode, resultCode, resultData)
 
         if (requestCode == REQUEST_CODE_PICK_FOLDER && resultCode == Activity.RESULT_OK) {
-            val sharedPreferences = SharedPreferencesHelper.getLegacySharedPreferences(this)
-            val preferenceKey = getString(com.omnidroid.lib.R.string.pref_key_legacy_external_folder)
-
-            val currentValue: String? = sharedPreferences.getString(preferenceKey, null)
-            val newValue = resultData?.extras?.getString(TVFolderPickerActivity.RESULT_DIRECTORY_PATH)
-
-            if (newValue.toString() != currentValue) {
-                sharedPreferences.edit().apply {
-                    this.putString(preferenceKey, newValue.toString())
-                    this.commit()
-                }
+            resultData?.getStringExtra(TVFolderPickerActivity.RESULT_DIRECTORY_PATH)?.let {
+                GamesFolders(this).addDirectory(File(it))
             }
 
             startLibraryIndexWork()

@@ -1,5 +1,6 @@
 package com.omnidroid.lib.storage.local
 
+import com.omnidroid.lib.storage.GamesFolders
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -19,7 +20,6 @@ import com.omnidroid.lib.library.scan.LibraryFileFilter
 import com.omnidroid.lib.library.scan.RandomAccessBytes
 import com.omnidroid.lib.library.scan.SafDirectorySkipCache
 import com.omnidroid.lib.library.scan.SkippedSubtreeTracker
-import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.storage.BaseStorageFile
 import com.omnidroid.lib.storage.RomFiles
 import com.omnidroid.lib.storage.StorageFile
@@ -28,7 +28,7 @@ import com.omnidroid.lib.storage.StorageProvider
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import timber.log.Timber
 import java.io.BufferedInputStream
@@ -53,32 +53,37 @@ class StorageAccessFrameworkProvider(
 
     private val skippedTracker = SkippedSubtreeTracker()
     private var listingHadErrors = false
+    private val gamesFolders = GamesFolders(context)
 
     override fun listBaseStorageFiles(options: StorageListOptions): Flow<List<BaseStorageFile>> =
-        getExternalFolder()?.let { folder ->
-            traverseDirectoryEntries(Uri.parse(folder), options)
-        } ?: emptyFlow()
+        flow {
+            skippedTracker.clear()
+            listingHadErrors = false
+            for (folder in gamesFolders.trees) {
+                if (isReadable(folder)) {
+                    emitAll(traverseDirectoryEntries(folder, options))
+                } else {
+                    // An SD card that was taken out, for example. Games there become unavailable.
+                    Timber.w("Games folder is not readable: $folder")
+                    listingHadErrors = true
+                }
+            }
+        }
 
     override fun lastSkippedDocumentIds(): Set<String> = skippedTracker.snapshot()
 
     override fun lastListingHadErrors(): Boolean = listingHadErrors
 
-    override fun isLibraryRootReadable(): Boolean {
-        val folder = getExternalFolder() ?: return false
-        return runCatching {
-            val rootUri = Uri.parse(folder)
-            val documentId = DocumentsContract.getTreeDocumentId(rootUri) ?: return false
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(rootUri, documentId)
+    override fun isLibraryRootReadable(): Boolean = gamesFolders.trees.any(::isReadable)
+
+    private fun isReadable(folder: Uri): Boolean =
+        runCatching {
+            val documentId = DocumentsContract.getTreeDocumentId(folder)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, documentId)
             context.contentResolver
-                .query(
-                    childrenUri,
-                    arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
-                    null,
-                    null,
-                    null,
-                )?.use { true } ?: false
+                .query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
+                ?.use { true } ?: false
         }.getOrDefault(false)
-    }
 
     override fun openRandomAccess(uri: Uri): RandomAccessBytes? = ChannelBytes.open(context, uri)
 
@@ -89,22 +94,20 @@ class StorageAccessFrameworkProvider(
         format: ArchiveFormat,
     ): ArchiveReader? = ArchiveBackends.opener(format)?.let { NativeArchiveImages.open(context, uri, it) }
 
+    override fun describe(file: BaseStorageFile): BaseStorageFile {
+        val document = DocumentFile.fromSingleUri(context, file.uri) ?: return file
+        return file.copy(size = document.length(), lastModified = document.lastModified(), path = file.uri.path)
+    }
+
     override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
         DocumentFileParser.parseDocumentFile(context, baseStorageFile)
-
-    private fun getExternalFolder(): String? {
-        val prefString = context.getString(R.string.pref_key_extenral_folder)
-        val preferenceManager = SharedPreferencesHelper.getLegacySharedPreferences(context)
-        return preferenceManager.getString(prefString, null)
-    }
 
     private fun traverseDirectoryEntries(
         rootUri: Uri,
         options: StorageListOptions,
     ): Flow<List<BaseStorageFile>> =
         flow {
-            skippedTracker.clear()
-            listingHadErrors = false
+            var folderHadErrors = false
             val treeUriString = rootUri.toString()
             val rootId =
                 DocumentsContract.getTreeDocumentId(rootUri)
@@ -153,6 +156,7 @@ class StorageAccessFrameworkProvider(
                         listChildren(rootUri, job.documentId)
                     }
                 if (result.isFailure) {
+                    folderHadErrors = true
                     listingHadErrors = true
                     Timber.e(result.exceptionOrNull(), "Error while listing files")
                     continue
@@ -176,7 +180,7 @@ class StorageAccessFrameworkProvider(
                 }
             }
 
-            if (!listingHadErrors) {
+            if (!folderHadErrors) {
                 cache?.upsertAll(treeUriString, directoryMtimesToStore)
                 cache?.pruneMissing(treeUriString, visitedDirectoryIds + directoryMtimesToStore.keys)
                 if (forceDeep) {

@@ -1,5 +1,8 @@
 package com.omnidroid.app.shared.savesync
 
+import timber.log.Timber
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
+import com.omnidroid.app.mobile.feature.profile.ProfileSyncHelper
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -27,16 +30,28 @@ import java.util.zip.ZipOutputStream
 class SaveBackupManager(
     private val context: Context,
     private val directoriesManager: DirectoriesManager,
+    private val library: LibraryBackup? = null,
 ) {
-    /** Writes every save to [uri] and returns how many files it contains. */
-    fun exportTo(uri: Uri): Int {
+    /** Writes the saves, library, and settings to [uri] and returns how many files it contains. */
+    suspend fun exportTo(uri: Uri): Int {
         val written = mutableSetOf<String>()
+        ProfileSyncHelper(context, directoriesManager).exportBeforeSync()
         context.contentResolver.openOutputStream(uri)?.use { output ->
             ZipOutputStream(output).use { zip ->
                 zip.putNextEntry(ZipEntry("manifest.json"))
                 zip.write(manifest().toByteArray())
                 zip.closeEntry()
                 addCustomFolder(zip, written)
+                library?.export { path, open ->
+                    written += path
+                    zip.putNextEntry(ZipEntry(path))
+                    open().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+                val settings = SettingsBackup.write(SharedPreferencesHelper.getSharedPreferences(context))
+                zip.putNextEntry(ZipEntry(SETTINGS))
+                zip.write(settings.toString().toByteArray())
+                zip.closeEntry()
                 folderMap().forEach { (folder, root) ->
                     addDirectory(zip, root, folder, written)
                 }
@@ -84,7 +99,7 @@ class SaveBackupManager(
         }
     }
 
-    fun importFrom(uri: Uri): Int {
+    suspend fun importFrom(uri: Uri): Int {
         val conflicts = ConflictStore(context)
         var count = 0
         context.contentResolver.openInputStream(uri)?.use { rawInput ->
@@ -101,9 +116,7 @@ class SaveBackupManager(
                     while (entry != null) {
                         val name = entry.name
                         if (!entry.isDirectory && !name.endsWith("manifest.json", ignoreCase = true)) {
-                            if (mergeStream(zip, name, conflicts)) {
-                                count++
-                            }
+                            if (restore(zip, name) || mergeStream(zip, name, conflicts)) count++
                         }
                         zip.closeEntry()
                         entry = zip.nextEntry
@@ -116,22 +129,41 @@ class SaveBackupManager(
                 }
             }
         } ?: throw IllegalStateException("Cannot open import source")
+        finishImport()
         return count
     }
 
-    fun importFromFolder(treeUri: Uri): Int {
+    /** Takes the parts of a backup that are not saves. */
+    private fun restore(
+        input: InputStream,
+        path: String,
+    ): Boolean {
+        if (library?.accept(path, input) == true) return true
+        if (path != SETTINGS) return false
+        runCatching {
+            val settings = JSONObject(input.readBytes().decodeToString())
+            SettingsBackup.read(SharedPreferencesHelper.getSharedPreferences(context), settings)
+        }.onFailure { Timber.e(it, "The settings in this backup cannot be read") }
+        return true
+    }
+
+    private suspend fun finishImport() {
+        ProfileSyncHelper(context, directoriesManager).importAfterSync()
+        library?.applyWaiting()
+    }
+
+    suspend fun importFromFolder(treeUri: Uri): Int {
         val conflicts = ConflictStore(context)
         val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: return 0
         var count = 0
         traverseDocumentFile(rootDoc, "", 0) { docFile, pathFromRoot ->
             if (!docFile.isDirectory && docFile.name != null && !docFile.name.equals("manifest.json", ignoreCase = true)) {
                 context.contentResolver.openInputStream(docFile.uri)?.use { stream ->
-                    if (mergeStream(stream, pathFromRoot, conflicts)) {
-                        count++
-                    }
+                    if (restore(stream, pathFromRoot) || mergeStream(stream, pathFromRoot, conflicts)) count++
                 }
             }
         }
+        finishImport()
         return count
     }
 
@@ -362,6 +394,8 @@ class SaveBackupManager(
     }
 
     companion object {
+        private const val SETTINGS = "settings.json"
+
         // Some cores put generated shader caches in their save data trees.
         private val shaderCachePaths =
             listOf(
@@ -373,7 +407,7 @@ class SaveBackupManager(
 
         fun suggestedFileName(): String {
             val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-            return "omnidroid-saves-$date.zip"
+            return "omnidroid-backup-$date.zip"
         }
     }
 }

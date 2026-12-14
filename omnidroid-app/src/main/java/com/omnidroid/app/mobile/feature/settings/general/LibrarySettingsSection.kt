@@ -1,18 +1,20 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
-import android.net.Uri
+import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
+import com.omnidroid.lib.library.db.entity.Game
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
+import com.omnidroid.app.shared.settings.GamesFolder
 import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.documentfile.provider.DocumentFile
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
@@ -61,6 +63,10 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clearMissingDialogState = remember { mutableStateOf(false) }
+    val hidden by
+        remember { (context.applicationContext as OmnidroidApplication).retrogradeDb.gameDao().observeHidden() }
+            .collectAsState(emptyList())
+    var showHidden by remember { mutableStateOf(false) }
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_maintenance,
@@ -71,11 +77,20 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
             onClick = { onNavigateSubscreen(SettingsSubscreen.UNRECOGNIZED_FILES) },
         )
         OmnidroidSettingsMenuLink(
+            titleRes = R.string.settings_hidden_games,
+            subtitleRes =
+                if (hidden.isEmpty()) R.string.settings_hidden_games_none else R.string.settings_hidden_games_description,
+            enabled = hidden.isNotEmpty(),
+            onClick = { showHidden = true },
+        )
+        OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_clear_missing_games,
             subtitleRes = R.string.settings_description_clear_missing_games,
             onClick = { clearMissingDialogState.value = true },
         )
     }
+
+    if (showHidden) HiddenGamesDialog(hidden, onDismiss = { showHidden = false })
 
     if (clearMissingDialogState.value) {
         OmnidroidDialog(
@@ -130,7 +145,8 @@ internal fun LibraryMaintenanceSettings(onNavigateSubscreen: (SettingsSubscreen)
 @Composable
 internal fun RomsSettings(
     state: SettingsViewModel.State,
-    onChangeFolder: () -> Unit,
+    onAddFolder: () -> Unit,
+    onRemoveFolder: (GamesFolder) -> Unit,
     indexingInProgress: Boolean,
     scanInProgress: Boolean,
 ) {
@@ -142,34 +158,27 @@ internal fun RomsSettings(
         LibraryPeriodicScanScheduler.syncWithPreference(context)
     }
 
-    val currentDirectory = state.currentDirectory
-    val emptyDirectory = stringResource(R.string.none)
-
-    val currentDirectoryName by produceState(emptyDirectory, context, currentDirectory, emptyDirectory) {
-        value =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    DocumentFile.fromTreeUri(context, Uri.parse(currentDirectory))?.name
-                }.getOrNull() ?: emptyDirectory
-            }
+    var removing by remember { mutableStateOf<GamesFolder?>(null) }
+    removing?.let { folder ->
+        RemoveFolderDialog(folder, onRemove = onRemoveFolder, onDismiss = { removing = null })
     }
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_folder,
     ) {
+        state.gamesFolders.forEach { folder ->
+            OmnidroidSettingsMenuLink(
+                title = { Text(folder.path(context)) },
+                subtitleRes = R.string.settings_games_folder_remove_hint,
+                onClick = { removing = folder },
+                enabled = !indexingInProgress,
+            )
+        }
         OmnidroidSettingsMenuLink(
-            titleRes = R.string.directory,
-            subtitle = {
-                Text(
-                    text =
-                        if (indexingInProgress) {
-                            stringResource(R.string.settings_unavailable_while_indexing)
-                        } else {
-                            currentDirectoryName
-                        },
-                )
-            },
-            onClick = { onChangeFolder() },
+            titleRes = R.string.settings_games_folder_add,
+            subtitleRes =
+                if (indexingInProgress) R.string.settings_unavailable_while_indexing else R.string.settings_games_folder_add_hint,
+            onClick = onAddFolder,
             enabled = !indexingInProgress,
         )
         if (scanInProgress) {
@@ -196,4 +205,68 @@ internal fun RomsSettings(
             subtitleRes = R.string.settings_description_periodic_library_scan,
         )
     }
+}
+
+@Composable
+private fun RemoveFolderDialog(
+    folder: GamesFolder,
+    onRemove: (GamesFolder) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OmnidroidDialog(
+        destructive = true,
+        title = { Text(stringResource(R.string.settings_games_folder_remove_title)) },
+        text = {
+            Text(stringResource(R.string.settings_games_folder_remove_message, folder.path(LocalContext.current)))
+        },
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            OmnidroidDialogButton(
+                onClick = {
+                    onDismiss()
+                    onRemove(folder)
+                },
+                role = DialogActionRole.Destructive,
+            ) {
+                Text(stringResource(R.string.settings_games_folder_remove))
+            }
+        },
+        dismissButton = {
+            OmnidroidDialogButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun HiddenGamesDialog(
+    games: List<Game>,
+    onDismiss: () -> Unit,
+) {
+    if (games.isEmpty()) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    val context = LocalContext.current
+    OmnidroidDialog(
+        width = DialogWidth.Standard,
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_hidden_games)) },
+        text = {
+            games.forEach { game ->
+                OmnidroidSettingsMenuLink(
+                    title = { Text(game.displayName) },
+                    subtitleRes = R.string.settings_hidden_games_show,
+                    onClick = {
+                        val application = context.applicationContext as OmnidroidApplication
+                        application.applicationScope.launch {
+                            application.retrogradeDb.gameDao().setHidden(game.id, false)
+                        }
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            OmnidroidDialogButton(onClick = onDismiss) { Text(stringResource(R.string.settings_action_close)) }
+        },
+    )
 }

@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import com.omnidroid.R
 import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.shared.settings.HDModeQuality
-import com.omnidroid.app.shared.settings.HdModeBatteryMonitor
 import com.omnidroid.app.utils.settings.safeGetBoolean
 import com.omnidroid.app.utils.settings.safeGetInt
 import com.omnidroid.app.utils.settings.safeGetString
@@ -48,10 +47,7 @@ class SettingsManager(
             context.resources.getStringArray(R.array.pref_key_shader_filter_values).first(),
         )
 
-    suspend fun hdMode(): Boolean {
-        if (!HdModeBatteryMonitor.isAllowed(context)) return false
-        return booleanPreference(R.string.pref_key_hd_mode, false)
-    }
+    suspend fun hdMode() = booleanPreference(R.string.pref_key_hd_mode, false)
 
     suspend fun hdModeQuality() = HDModeQuality.parse(intPreference(R.string.pref_key_hd_mode_quality, 1))
 

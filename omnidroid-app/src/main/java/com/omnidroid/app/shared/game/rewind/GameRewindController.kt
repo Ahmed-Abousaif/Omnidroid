@@ -58,7 +58,7 @@ class GameRewindController(
                 }
                 awaitReady()
                 while (isActive && resumed) {
-                    delay(500)
+                    delay(SNAPSHOT_INTERVAL_MS)
                     sessionLock.withLock {
                         if (policy.canEnableRewind() is HardcoreDecision.Blocked) {
                             clearLocked()
@@ -136,7 +136,7 @@ class GameRewindController(
                 try {
                     while (isActive && held && resumed && holdEpoch.get() == epoch) {
                         if (!rewind(1)) break
-                        delay(120)
+                        delay(PLAYBACK_INTERVAL_MS)
                     }
                 } finally {
                     if (holdEpoch.get() == epoch) {
@@ -147,7 +147,7 @@ class GameRewindController(
             }
     }
 
-    /** Steps are 500 ms apart; menu rewind uses ten samples (up to five seconds). */
+    /** Steps are [SNAPSHOT_INTERVAL_MS] apart. */
     suspend fun rewind(steps: Int): Boolean =
         withContext(Dispatchers.IO) {
             sessionLock.withLock {
@@ -193,6 +193,10 @@ class GameRewindController(
     }
 
     companion object {
+        /** Long enough that each jump is easy to follow, and half the work and memory of shorter ones. */
+        private const val SNAPSHOT_INTERVAL_MS = 1_000L
+        private const val PLAYBACK_INTERVAL_MS = 200L
+
         val SYSTEMS =
             setOf(
                 SystemID.NES,

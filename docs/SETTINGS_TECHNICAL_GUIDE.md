@@ -124,7 +124,7 @@ Add a `SettingsSubscreen` entry with category/title and a matching `SettingsSubs
 - Saves: backup/import/export/migration/conflicts remain available even without a cloud provider. Preserve worker identities, scheduling order, pre-game sync, sign-in/out and conflict resolutions.
 - Core/API selection: bind authoritative values, not a second remembered index. Keep raw graphics value casing, current choices and legacy `pcee2` core resolution.
 - BIOS: preserve PS2 regional download/pinning and backend requirement descriptors. Import/status IO must stay off main; accepted imports use application lifetime. Keep native reload behavior.
-- Device profile: preserve its specialized panel layout, benchmark/progress lifetime and dialogs also used by MainActivity.
+- Device profile: preserve its specialized panel layout. Details are collected each time the page opens.
 - Advanced reset: clears the current legacy/Harmony stores, schedules library/cache work and deletes downloaded cores; it is not permission to delete libraries/saves.
 
 The old `GameDatabasesScreen.kt` and five separate `Safe*PreferenceSettingValueState.kt` implementations were removed. Do not recreate them as alternate infrastructure. Metadata slice installation remains active elsewhere.

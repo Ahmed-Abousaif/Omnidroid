@@ -1,6 +1,6 @@
 # Privacy Policy for Omnidroid
 
-**Last updated:** November 24, 2026
+**Last updated:** December 12, 2026
 
 Omnidroid (“the app”) is developed by Ahmed Abousaif. This policy explains what information the app uses and how it is handled.
 
@@ -44,6 +44,12 @@ You can restrict background artwork downloads to unmetered networks in Library s
 Selecting **Search Online** opens Google Images in an in-app browser with the entered search text. Previewing or saving a selected image contacts the website hosting that image. The selected cover is saved locally on your device.
 
 **Find cheats online** retrieves cheat-file lists and selected files from the public Libretro database on GitHub. Game-name matching happens on your device; the game name is not sent in the cheat-list request. Imported codes are saved locally.
+
+### Problem reports
+
+The app sends a problem report only when you choose **Report a problem** and tap **Send**. The report contains what you write, your device model, processor and memory size, Android and app version, the game and console it is about, and the recent log of the app. File paths, email addresses, network addresses and sign-in details are removed from the log first, and you can read the whole report before sending it. It has no account, device or install identifier.
+
+Reports are stored privately on the Omnidroid website, where only the developer can read them, and are deleted after 90 days. The service uses a salted network-address hash to limit how many reports one network can send. It is not stored with the report.
 
 ### Permissions
 

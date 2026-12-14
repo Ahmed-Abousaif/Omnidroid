@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.settings
 
+import com.omnidroid.lib.storage.GamesFolders
 import android.content.Context
 import com.omnidroid.app.OmnidroidApplication
 import kotlinx.coroutines.Dispatchers
@@ -15,8 +16,21 @@ class SettingsInteractor(
     private val directoriesManager: DirectoriesManager,
     private val customSaveStorage: CustomSaveStorage = CustomSaveStorage(context, directoriesManager),
 ) {
-    fun changeLocalStorageFolder() {
+    fun addGamesFolder() {
         StorageFrameworkPickerLauncher.pickFolder(context)
+    }
+
+    /** Games in [folder] stay in the library as unavailable, with their play time and favorites. */
+    fun removeGamesFolder(folder: GamesFolder) {
+        val folders = GamesFolders(context)
+        when (folder) {
+            is GamesFolder.Tree -> {
+                folders.removeTree(folder.uri)
+                GamesFolderAccess.release(context, folder.uri)
+            }
+            is GamesFolder.Directory -> folders.removeDirectory(folder.file)
+        }
+        LibraryIndexScheduler.scheduleLibrarySync(context.applicationContext, forceDeep = true)
     }
 
     fun changeCustomSavesFolder() {
@@ -32,10 +46,7 @@ class SettingsInteractor(
         if (result is CustomSaveStorage.MigrationResult.Success) {
             runCatching {
                 val uri = android.net.Uri.parse(currentUri)
-                val legacyPrefs = SharedPreferencesHelper.getLegacySharedPreferences(context)
-                val romsKey = context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder)
-                val romsUri = legacyPrefs.getString(romsKey, null)
-                if (uri.toString() != romsUri) {
+                if (uri !in GamesFolders(context).trees) {
                     context.contentResolver.releasePersistableUriPermission(
                         uri,
                         android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or

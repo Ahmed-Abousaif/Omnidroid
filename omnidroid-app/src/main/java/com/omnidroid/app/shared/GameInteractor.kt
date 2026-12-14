@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared
 
+import timber.log.Timber
+import android.widget.Toast
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -68,6 +70,23 @@ class GameInteractor(
         appScope.launch {
             val current = retrogradeDb.gameDao().selectById(game.id) ?: return@launch
             retrogradeDb.gameDao().update(current.copy(isFavorite = isFavorite))
+        }
+    }
+
+    /** The file stays where it is. Hidden games come back from Settings. */
+    fun onHide(game: Game) {
+        appScope.launch { retrogradeDb.gameDao().setHidden(game.id, true) }
+        activity.activity().displayToast(R.string.game_hidden, Toast.LENGTH_LONG)
+    }
+
+    fun onAddShortcut(game: Game) {
+        val context = activity.activity()
+        appScope.launch {
+            val added =
+                runCatching { GameShortcut.add(context, game) }
+                    .onFailure { Timber.w(it, "Cannot add the shortcut") }
+                    .getOrDefault(false)
+            if (!added) withContext(Dispatchers.Main) { context.displayToast(R.string.game_shortcut_failed) }
         }
     }
 

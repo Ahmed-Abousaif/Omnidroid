@@ -9,7 +9,6 @@
     <string name="rescan">Uudelleen</string>
     <string name="stop">Pysäytä</string>
     <string name="none">Ei Mitään</string>
-    <string name="directory">Hakemisto</string>
     <string name="display_filter">Näytä suodatin</string>
     <string name="roms">ROM</string>
     <string name="ok">Ok</string>
@@ -93,18 +92,6 @@
     <string name="save_sync_notification_message">Tämä voi kestää jopa muutaman minuutin</string>
     <string name="game_running_notification_title_alternative">Peli on käynnissä</string>
     <string name="game_running_notification_message">Varmista, että tallennat edistymisesi</string>
-    <string name="game_loader_error_gl_incompatible">Tämä ydin vaatii OpenGL ES -version, jota laitteesi ei tue.</string>
-    <string name="game_loader_error_load_game">Jotain pahaa tapahtui ladattaessa peliäsi. Varmista, että ROM on Omnidroidin tukema ja käynnistä pelisi uudelleen.</string>
-    <string name="game_loader_error_save">Jotain pahaa tapahtui tallennustiedostollasi. Jos ongelma jatkuu, yritä poistaa automaattinen tallennus käytöstä.</string>
-    <string name="game_loader_error_unsupported_architecture">Laite ei tue tätä ydintä.</string>
-    <string name="game_loader_error_generic">Jotain pahaa tapahtui. Kokeile seuraavia:\n
-        \n\u2022 Poista automaattinen tallennus ja käynnistä peli
-        \n\u2022 Mene Android-asetuksiin ja tyhjennä sovelluksen välimuisti
-        \n\u2022 Mene Omnidroidin asetuksiin ja suorita tehdaspalautus
-        \n\nJos mikään yllämainituista ei toimi, saattaa olla mahdollista, että tämä laite ei tue tätä peliä/ydintä.
-    </string>
-    <string name="game_loader_error_missing_bios">Näyttää siltä, että sinulta puuttuu tarvittava BIOS, laita ne ROM-hakemistoosi ja rescan. Vaaditut tiedostot: %1$s</string>
-    <string name="dialog_saf_not_found">Tämä laite ei tue StorageAccessFramework tiedostojen poimintaa. Kopioi manuaalisesti pakkaamattomat ROM tiedostot %1$s ja paina Rescania.</string>
     <string name="tv_folder_picker_title">Valitse ROMien Hakemisto</string>
     <string name="tv_folder_picker_action_choose">Valitse</string>
     <string name="tv_folder_picker_action_cancel">Peruuta</string>
@@ -117,12 +104,6 @@
     <string name="shortcut_binding_update_description">Paina ensimmäistä, sitten toista painiketta sitomaan combo sinun \"%1$s\"</string>
     <string name="tv_game_message_missing_gamepad">Pelitassut vaaditaan pelaamaan. Ole hyvä ja yhdistä yksi.</string>
     <string name="game_interactory_busy">Odota, että vireillä olevat toimet saatetaan päätökseen</string>
-    <string name="omnidroid_crash_disclamer">Näyttää siltä, että Libretro ydin on kokenut odottamattoman ongelman. Jos se on pysyvä, kokeile seuraavasti:\n
-        \n\u2022 Poista automaattinen tallennus ja käynnistä peli
-        \n\u2022 Mene Android-asetuksiin ja tyhjennä sovelluksen välimuisti
-        \n\u2022 Mene Omnidroidin asetuksiin ja suorita tehdas nollaus
-        \n\n Jos mikään yllä olevista teoksista ei toimi, saattaa olla mahdollista, että tämä laite ei tue tätä peliä/ydintä.
-    </string>
     <string name="error_message_incompatible_state">Tallennustila ei ole yhteensopiva nykyisen ydinversion kanssa. Lataa uusin pelin sisäinen tallennus tai käytä aiempaa Omnidroid-versiota.</string>
     <string name="shader_filter_names_auto">Automaattinen</string>
     <string name="shader_filter_names_sharp">Terävä</string>

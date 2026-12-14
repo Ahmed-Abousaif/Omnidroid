@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.library
 
+import com.omnidroid.lib.storage.GamesFolders
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
@@ -433,6 +434,8 @@ enum class LibrarySort(val order: GameOrder) {
     TITLE(GameOrder.TITLE),
     CONSOLE(GameOrder.CONSOLE),
     RECENTLY_PLAYED(GameOrder.RECENTLY_PLAYED),
+    MOST_PLAYED(GameOrder.MOST_PLAYED),
+    RECENTLY_ADDED(GameOrder.RECENTLY_ADDED),
     FAVORITES_FIRST(GameOrder.FAVORITES_FIRST),
 }
 
@@ -494,8 +497,4 @@ internal fun filterAfterStartupChange(
 ): LibraryFilter = if (startup != previousStartup && current == previousStartup) LibraryFilter.All else current
 
 /** Whether the user has picked a games folder yet. */
-internal fun hasGamesFolder(context: Context): Boolean =
-    !SharedPreferencesHelper
-        .getLegacySharedPreferences(context)
-        .getString(context.getString(com.omnidroid.lib.R.string.pref_key_extenral_folder), null)
-        .isNullOrBlank()
+internal fun hasGamesFolder(context: Context): Boolean = !GamesFolders(context).isEmpty()

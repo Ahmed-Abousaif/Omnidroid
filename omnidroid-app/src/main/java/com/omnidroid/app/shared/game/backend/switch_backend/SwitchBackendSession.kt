@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.game.backend.switch_backend
 
+import com.omnidroid.app.shared.switch_emu.EdenRumble
+import com.omnidroid.lib.backend.switch_backend.SwitchKeys
 import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -285,7 +287,7 @@ class SwitchBackendSession(
 
     override fun getGLRetroEvents(): Flow<GLRetroView.GLRetroEvents> = glRetroEvents
     override fun getGLRetroErrors(): Flow<Int> = emptyFlow()
-    override fun getRumbleEvents(): Flow<RumbleEvent> = emptyFlow()
+    override fun getRumbleEvents(): Flow<RumbleEvent> = EdenRumble.events
 
     override fun disableTouchEvents() {
         // Match libretro: keep raw View touches from competing with Compose pads /
@@ -400,7 +402,7 @@ class SwitchBackendSession(
         // next surface recreation (e.g. orientation change).
         if (!gameSurfaceViewport.isReady()) return
 
-        if (!EdenBridge.areKeysPresent(activity)) {
+        if (!SwitchKeys.isInstalled(activity)) {
             Timber.w("Switch keys missing when attempting to start emulation")
             return
         }

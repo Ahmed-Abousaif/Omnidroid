@@ -9,7 +9,7 @@ namespace {
 JavaVM* vm = nullptr;
 jclass host = nullptr, storage = nullptr;
 struct {
-    jmethodID progress, installed, firmware, dialog;
+    jmethodID progress, installed, firmware, dialog, rumble;
     jmethodID stat, list, open, mkdir, remove, rename;
 } methods{};
 
@@ -64,6 +64,7 @@ bool attach(JNIEnv* env, jclass hostClass, jclass storageClass) {
     methods.installed = env->GetStaticMethodID(hostClass, "onInstalled", "(JILjava/lang/String;)V");
     methods.firmware = env->GetStaticMethodID(hostClass, "onFirmware", "(Ljava/lang/String;)V");
     methods.dialog = env->GetStaticMethodID(hostClass, "onDialog", "(JILjava/lang/String;)V");
+    methods.rumble = env->GetStaticMethodID(hostClass, "onRumble", "(III)V");
     methods.stat = env->GetStaticMethodID(storageClass, "statPath", "(Ljava/lang/String;)[J");
     methods.list = env->GetStaticMethodID(storageClass, "listDir", "(Ljava/lang/String;)[Ljava/lang/String;");
     methods.open = env->GetStaticMethodID(storageClass, "openFd", "(Ljava/lang/String;Ljava/lang/String;Z)I");
@@ -92,6 +93,9 @@ omni_ps3_callbacks callbacks() {
     };
     result.dialog = [](void*, uint64_t token, omni_ps3_dialog_kind kind, const char* json) {
         callback_env env; if (env) env->CallStaticVoidMethod(host, methods.dialog, jlong(token), jint(kind), java_string(env, json));
+    };
+    result.rumble = [](void*, uint32_t port, uint8_t large, uint8_t small) {
+        callback_env env; if (env) env->CallStaticVoidMethod(host, methods.rumble, jint(port), jint(large), jint(small));
     };
     result.stat_file = [](void*, const char* path, omni_ps3_file_info* info) -> int32_t {
         callback_env env; if (!env) return 0;

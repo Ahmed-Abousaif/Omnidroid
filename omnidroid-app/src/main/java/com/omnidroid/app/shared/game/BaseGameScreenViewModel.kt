@@ -1,4 +1,11 @@
 package com.omnidroid.app.shared.game
+import kotlinx.coroutines.CancellationException
+import com.omnidroid.app.tv.shared.TVHelper
+import java.io.IOException
+import android.graphics.Bitmap
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import com.omnidroid.lib.savesync.GameSpeed
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
@@ -299,7 +306,7 @@ class BaseGameScreenViewModel(
             throw failure
         } catch (failure: GameLoaderException) {
             Timber.e(failure, "Failed to load native backend")
-            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error))
+            sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error), failure.error)
         } catch (failure: Exception) {
             Timber.e(failure, "Failed to load native backend")
             sideEffects.requestFailureFinish(failure.message ?: "Failed to load ${descriptor.displayName}")
@@ -327,7 +334,7 @@ class BaseGameScreenViewModel(
                     android.widget.FrameLayout(activity),
                 ) { resultCode ->
                     if (resultCode != 0) {
-                        sideEffects.requestFailureFinish("Emulation exited with code $resultCode")
+                        sideEffects.requestFailureFinish(appContext.getString(R.string.game_failure_native_exit, resultCode))
                     } else if (activeSession is com.omnidroid.lib.backend.NativeSaveSession) {
                         requestFinish()
                     } else {
@@ -633,10 +640,23 @@ class BaseGameScreenViewModel(
         GameFrameSpeedPreferences(appContext).set(game.id, requestedSpeed)
     }
 
-    fun toggleDoubleSpeed() {
-        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+    /** The on-screen Speed button. */
+    fun cycleFrameSpeedFromTouch() {
         touchControls.playTouchHapticForButton(pressed = true)
-        applyFrameSpeed(if (currentSpeed == 1f) 2f else 1f)
+        cycleFrameSpeed()
+    }
+
+    /** 1x, 2x, 4x, and back, the same for touch and controllers. */
+    fun cycleFrameSpeed() {
+        val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
+        applyFrameSpeed(GameSpeed.next(currentSpeed))
+    }
+
+    /** Waits for the game to start, then explains the on-screen menu button to new players. */
+    suspend fun showMenuHint() {
+        getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
+        loadingState.first { !it }
+        touchControls.showMenuHint()
     }
 
     fun holdTouchRewind(pressed: Boolean) {
@@ -797,6 +817,28 @@ class BaseGameScreenViewModel(
         }
     }
 
+    private val screenshotChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** The game screen answers with [onScreenshot], since only it knows where the picture is. */
+    val screenshotRequests = screenshotChannel.receiveAsFlow()
+
+    fun requestScreenshot() {
+        screenshotChannel.trySend(Unit)
+    }
+
+    suspend fun onScreenshot(picture: Bitmap?) {
+        try {
+            val uri = GameScreenshot.save(appContext, game, picture ?: throw IOException("No picture"))
+            if (GameScreenshot.savesToGallery) sideEffects.showToast(appContext.getString(R.string.game_screenshot_saved))
+            if (!TVHelper.isTV(appContext)) sideEffects.share(GameScreenshot.shareIntent(uri))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Cannot save the screenshot")
+            sideEffects.showToast(appContext.getString(R.string.game_screenshot_failed))
+        }
+    }
+
     suspend fun saveNewSlot() {
         if (loadingState.value) return
         withLoading { saves.saveNewSlot() }
@@ -836,16 +878,6 @@ class BaseGameScreenViewModel(
                     }
                 }
             }
-        }
-    }
-
-    fun toggleFastForward() {
-        retroGameView.retroGameView?.apply {
-            val cycle = listOf(1f, 2f, 4f)
-
-            val index = cycle.indexOf(frameSpeed)
-
-            retroGameView.setFrameSpeed(if (index >= 0) cycle[(index + 1) % cycle.size] else 1f)
         }
     }
 

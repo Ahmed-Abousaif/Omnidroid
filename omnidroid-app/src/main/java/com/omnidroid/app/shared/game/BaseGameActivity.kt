@@ -1,5 +1,7 @@
 package com.omnidroid.app.shared.game
 
+import com.omnidroid.lib.game.GameLoaderError
+import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
@@ -126,6 +128,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private lateinit var baseGameScreenViewModel: BaseGameScreenViewModel
 
+    private val microphoneAccess = MicrophoneAccess(this)
+
     private val startGameTime = System.currentTimeMillis()
 
     private var finishTriggered = false
@@ -167,6 +171,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         systemCoreConfig = intent.getSerializableExtra(EXTRA_SYSTEM_CORE_CONFIG) as SystemCoreConfig
 
         system = GameSystem.findById(game.systemId)
+
+        GameSessionMarker.write(this, game, intent.getBooleanExtra(EXTRA_LOAD_SAVE, false), startGameTime)
 
         val viewModel by viewModels<BaseGameScreenViewModel> {
 
@@ -255,6 +261,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             lifecycleScope.launch {
 
+                microphoneAccess.askOnce(systemCoreConfig)
+
                 baseGameScreenViewModel.loadGame(
 
                     applicationContext,
@@ -311,6 +319,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             reportPlatformGameState()
 
+        }
+
+        launchOnState(Lifecycle.State.RESUMED) {
+            baseGameScreenViewModel.showMenuHint()
         }
 
         if (TVHelper.isTV(this)) {
@@ -580,11 +592,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
                     is GameViewModelSideEffects.UiEffect.ShowToast -> displayToast(it.message)
 
+                    is GameViewModelSideEffects.UiEffect.Share -> startActivity(it.intent)
+
                     is GameViewModelSideEffects.UiEffect.SuccessfulFinish -> performSuccessfulActivityFinish()
 
                     is GameViewModelSideEffects.UiEffect.SaveFailedOnQuit -> displaySaveFailureDialog()
 
-                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message)
+                    is GameViewModelSideEffects.UiEffect.FailureFinish -> performErrorFinish(it.message, it.error)
+                    is GameViewModelSideEffects.UiEffect.Relaunch -> sessionCoordinator.performRelaunch(it.message)
                     is GameViewModelSideEffects.UiEffect.ConsoleSetupRequired -> displayConsoleSetupDialog(it.message)
 
                     is GameViewModelSideEffects.UiEffect.SaveQuickSave -> performSaveQuickSave()
@@ -679,7 +694,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun performToggleFastForward() {
 
-        baseGameScreenViewModel.toggleFastForward()
+        baseGameScreenViewModel.cycleFrameSpeed()
 
     }
 
@@ -809,9 +824,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     }
 
-    private fun performErrorFinish(message: String) {
+    private fun performErrorFinish(message: String, error: GameLoaderError?) {
 
-        sessionCoordinator.performErrorFinish(message)
+        sessionCoordinator.performErrorFinish(message, error)
 
     }
 
@@ -1017,6 +1032,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 lifecycleScope.launch { baseGameScreenViewModel.saveNewSlot() }
             }
 
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_SCREENSHOT, false) == true) {
+                baseGameScreenViewModel.requestScreenshot()
+            }
+
             if (data?.getBooleanExtra(GameMenuContract.RESULT_LOAD_AUTOSAVE, false) == true) {
                 lifecycleScope.launch { baseGameScreenViewModel.loadAutoSave() }
             }
@@ -1129,13 +1148,16 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         const val PLAY_GAME_RESULT_LEANBACK = "PLAY_GAME_RESULT_LEANBACK"
 
-        const val PLAY_GAME_RESULT_ERROR = "PLAY_GAME_RESULT_ERROR"
+        const val PLAY_GAME_RESULT_FAILURE = "PLAY_GAME_RESULT_FAILURE"
 
         const val EXTRA_EXTERNAL_LAUNCH = "EXTRA_EXTERNAL_LAUNCH"
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
 
-        const val RESULT_UNEXPECTED_ERROR = Activity.RESULT_FIRST_USER + 3
+        /** Play the same game again; [PLAY_GAME_RESULT_MESSAGE] says why. */
+        const val RESULT_RELAUNCH = Activity.RESULT_FIRST_USER + 4
+
+        const val PLAY_GAME_RESULT_MESSAGE = "PLAY_GAME_RESULT_MESSAGE"
 
         fun launchGame(
 

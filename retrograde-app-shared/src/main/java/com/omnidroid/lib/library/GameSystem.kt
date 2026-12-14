@@ -2484,6 +2484,7 @@ data class GameSystem(
                                 ),
                             statesSupported = true,
                             autoSaveSupported = false,
+                            rumbleSupported = true,
                             supportedOnlyArchitectures = setOf("arm64-v8a"),
                             defaultSettings = com.omnidroid.lib.backend.ps3.Ps3GraphicsOptions.defaults,
                             exposedSettings = com.omnidroid.lib.backend.ps3.Ps3GraphicsOptions.settings,

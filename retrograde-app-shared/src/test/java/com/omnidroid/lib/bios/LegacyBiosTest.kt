@@ -61,4 +61,36 @@ class LegacyBiosTest {
             assertTrue(BiosManager.isKnownBiosName(it))
         }
     }
+
+    @Test fun importedBiosIsFoundAndSurvivesScans() {
+        val bios = BiosManager(directories)
+
+        assertEquals(listOf("MSX2.ROM"), bios.importBios("msx2.rom", "one".byteInputStream()).map { it.libretroFileName })
+        assertEquals(listOf("MSX2EXT.ROM"), missing("msx2"))
+
+        bios.deleteBiosBefore(System.currentTimeMillis() + 60_000)
+        assertEquals(listOf("MSX2EXT.ROM"), missing("msx2"))
+
+        bios.importBios("MSX2.ROM", "two".byteInputStream())
+        assertEquals("two", File(directories.getSystemDirectory(), "MSX2.ROM").readText())
+    }
+
+    @Test fun importReadsEveryBiosInAZip() {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(bytes).use { zip ->
+            listOf("bios/MSX2.ROM", "bios/MSX2EXT.ROM", "readme.txt").forEach {
+                zip.putNextEntry(java.util.zip.ZipEntry(it))
+                zip.write(it.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        assertEquals(2, BiosManager(directories).importBios("bios.zip", bytes.toByteArray().inputStream()).size)
+        assertTrue(missing("msx2").isEmpty())
+    }
+
+    @Test fun unknownFilesAreNotInstalled() {
+        val before = directories.getSystemDirectory().list()!!.toSet()
+        assertTrue(BiosManager(directories).importBios("photo.jpg", "nope".byteInputStream()).isEmpty())
+        assertEquals(before, directories.getSystemDirectory().list()!!.toSet())
+    }
 }

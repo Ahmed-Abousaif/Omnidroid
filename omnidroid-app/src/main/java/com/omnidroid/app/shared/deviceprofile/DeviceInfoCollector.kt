@@ -13,12 +13,13 @@ import java.io.File
 import java.util.Locale
 
 object DeviceInfoCollector {
-    fun collect(context: Context): Triple<DeviceInfo, CpuInfo, GpuInfo> {
-        val device = collectDeviceInfo(context)
-        val cpu = collectCpuInfo()
-        val gpu = collectGpuInfo(context)
-        return Triple(device, cpu, gpu)
-    }
+    /** Reads system files and creates a short-lived EGL context, so call it off the main thread. */
+    fun collect(context: Context): DeviceProfile =
+        DeviceProfile(
+            device = collectDeviceInfo(context),
+            cpu = collectCpuInfo(),
+            gpu = collectGpuInfo(context),
+        )
 
     private fun collectDeviceInfo(context: Context): DeviceInfo {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager

@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.backend.ps3
 
+import com.omnidroid.app.shared.ps3.Ps3Rumble
 import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -274,12 +275,14 @@ class Ps3BackendSession(
 
     override fun pause() {
         paused = true
+        Ps3Rumble.current.pause(true)
         releasePads()
         Armsx3Bridge.executor.execute { if (!stopped.get()) Armsx3Bridge.pause() }
     }
 
     override fun resume() {
         paused = false
+        Ps3Rumble.current.pause(false)
         Armsx3Bridge.executor.execute { if (!stopped.get() && surfaceReady) Armsx3Bridge.resume() }
     }
 
@@ -289,6 +292,7 @@ class Ps3BackendSession(
             releaseDisplayListener()
         }
         if (!stopped.compareAndSet(false, true)) return
+        Ps3Rumble.current.stop()
         surfaceView.removeCallbacks(pollState)
         releasePads()
         Armsx3Bridge.executor.execute { Armsx3Bridge.stop() }
@@ -530,7 +534,7 @@ class Ps3BackendSession(
 
     override fun getGLRetroErrors(): Flow<Int> = emptyFlow()
 
-    override fun getRumbleEvents(): Flow<RumbleEvent> = emptyFlow()
+    override fun getRumbleEvents(): Flow<RumbleEvent> = Ps3Rumble.current.events
 
     override fun disableTouchEvents() {
         surfaceView.setOnTouchListener { _, _ -> true }

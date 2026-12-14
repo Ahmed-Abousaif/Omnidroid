@@ -59,6 +59,9 @@ typedef struct omni_ps3_callbacks {
     int32_t (*create_directory)(void*, const char*);
     int32_t (*remove_file)(void*, const char*);
     int32_t (*rename_file)(void*, const char*, const char*);
+    /* The game changed a controller's motors. Large is 0-255, small is off or on. They keep
+     * running until the next change. */
+    void (*rumble)(void *userdata, uint32_t port, uint8_t large, uint8_t small);
 } omni_ps3_callbacks;
 
 typedef struct omni_ps3_performance {
