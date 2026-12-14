@@ -83,11 +83,11 @@
 
 
 
-## Eden / Switch Emulation JNI Interface (scoped to C++ FindClass/GetMethodID/GetFieldID)
--keep class org.yuzu.yuzu_emu.** { *; }
--keep interface org.yuzu.yuzu_emu.** { *; }
--keep class org.libsdl.app.** { *; }
 -keep class kotlin.Pair { *; }
+## The Eden engine adapter receives these classes explicitly and calls their static methods.
+-keep class com.omnidroid.app.shared.switch_emu.EdenNative { *; }
+-keep class com.omnidroid.app.shared.switch_emu.SwitchHostCallbacks { *; }
+-keep class com.omnidroid.app.shared.switch_emu.SwitchStorage { *; }
 ## Omnidroid's PS3 adapter receives these callback classes explicitly.
 -keep class com.omnidroid.app.shared.ps3.Ps3HostCallbacks { *; }
 -keep class com.omnidroid.app.shared.ps3.ContentUri { *; }

@@ -25,10 +25,6 @@ plugins {
 }
 
 android {
-    sourceSets.getByName("main").java.srcDir(
-        rootProject.file("omnidroid-cores/omnidroid_core_switch/src/main/sdl/java"),
-    )
-
     defaultConfig {
         // Public service address only. IGDB credentials remain exclusively on the server.
         val metadataBaseUrl =
@@ -715,12 +711,6 @@ tasks.register("verifyConsoleBackendRatchet") {
                     Regex("""switch"""),
                     4,
                     "Dynamic feature include and projectDir mapping in settings.gradle.kts",
-                ),
-                RatchetAllowlistEntry(
-                    "omnidroid-app/proguard-rules.pro",
-                    Regex("""org\.yuzu\.yuzu_emu"""),
-                    2,
-                    "ProGuard keep rules for Eden C++ JNI bridge",
                 ),
             )
 

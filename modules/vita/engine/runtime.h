@@ -1,6 +1,7 @@
 #pragma once
 
 #include "omnidroid_vita.h"
+#include "host_json.h"
 #include "host_requests.h"
 
 #include <app/session_controller.h>
@@ -65,12 +66,10 @@ omni_host_result install(uint32_t kind, int32_t fd, const char *path, const char
 /* assets.cpp: extracts the engine's bundled static assets under data/assets. */
 fs::path prepare_static_assets(const fs::path &data_path);
 
-/* json.cpp: minimal JSON helpers for the host contract. */
-std::string json_quote(const std::string &value);
-bool json_bool(const std::string &json, bool fallback);
-double json_number(const std::string &json, double fallback);
-std::string json_string(const std::string &json);
-/* Reads a member of a flat JSON object as raw JSON text ("" when absent). */
-std::string json_member(const std::string &object, const std::string &name);
+using host::json_bool;
+using host::json_member;
+using host::json_number;
+using host::json_quote;
+using host::json_string;
 
 } // namespace omnidroid::vita

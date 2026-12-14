@@ -35,10 +35,10 @@ add_library(omnidroid-vita-engine SHARED
     api.cpp
     assets.cpp
     content.cpp
-    json.cpp
     runtime.cpp
     settings.cpp
     "${host_dir}/common/jni_host.cpp"
+    "${host_dir}/common/host_json.cpp"
     "${vita3k_dir}/interface.cpp"
     "${vita3k_dir}/performance.cpp"
     "${assets_asm}")

@@ -8,8 +8,7 @@ import android.content.Context
 import android.net.Uri
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.RequirementAction
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.utils.FileUtil
+import android.provider.OpenableColumns
 import timber.log.Timber
 import java.io.BufferedInputStream
 import java.io.File
@@ -17,6 +16,20 @@ import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 
 object RequirementImporter {
+    private fun displayName(
+        context: Context,
+        uri: Uri,
+    ): String {
+        if (uri.scheme == "content") {
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0)?.takeIf(String::isNotEmpty)?.let { name -> return name }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+    }
+
     data class ImportResult(
         val success: Boolean,
         val message: String? = null,
@@ -104,8 +117,8 @@ object RequirementImporter {
         action: RequirementAction.FileImport,
     ): ImportResult {
         return try {
-            val filename = FileUtil.getFilename(uri)
-            val extension = FileUtil.getExtension(uri)
+            val filename = displayName(context, uri)
+            val extension = filename.substringAfterLast('.', "").lowercase()
 
             // If the user picked a zip file for an action that expects firmware/contents, route to archive import
             if (extension == "zip" && action.destinationDir.contains("registered")) {
@@ -159,7 +172,7 @@ object RequirementImporter {
             partial.delete()
             return ImportResult(false, context.getString(R.string.settings_switch_keys_import_failed))
         }
-        runCatching { if (NativeLibrary.isLoaded) NativeLibrary.reloadKeys() }
+        EdenBridge.reloadKeys()
         return ImportResult(true, context.getString(R.string.settings_switch_keys_import_success))
     }
 
@@ -180,8 +193,8 @@ object RequirementImporter {
         action: RequirementAction.ArchiveImport,
     ): ImportResult {
         return try {
-            val filename = FileUtil.getFilename(uri)
-            val extension = FileUtil.getExtension(uri)
+            val filename = displayName(context, uri)
+            val extension = filename.substringAfterLast('.', "").lowercase()
 
             // If the user selected a single .nca file directly instead of a zip
             if (extension == "nca") {
@@ -192,11 +205,7 @@ object RequirementImporter {
                         stream.copyTo(out)
                     }
                     if (action.destinationDir.contains("switch")) {
-                        runCatching {
-                            if (NativeLibrary.isLoaded) {
-                                NativeLibrary.initializeSystem(true)
-                            }
-                        }
+                        EdenBridge.reloadSystem()
                     }
                     return ImportResult(true, "1 file installed")
                 }

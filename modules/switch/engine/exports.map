@@ -1,0 +1,4 @@
+OMNIDROID_EDEN_1 {
+    global: Java_com_omnidroid_app_shared_switch_1emu_EdenNative_*;
+    local: *;
+};

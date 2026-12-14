@@ -4,91 +4,75 @@ import android.content.Context
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.Surface
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.features.input.NativeInput
-import org.yuzu.yuzu_emu.features.input.model.NativeAnalog
-import org.yuzu.yuzu_emu.features.input.model.NativeButton
-import org.yuzu.yuzu_emu.features.input.model.NpadStyleIndex
-import org.yuzu.yuzu_emu.utils.FileUtil
-import org.yuzu.yuzu_emu.utils.NativeConfig
+import com.omnidroid.app.shared.nativehost.NativePad
+import com.omnidroid.lib.backend.NormalizedKey
+import com.omnidroid.lib.backend.NormalizedMotionSource
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.saves.SwitchSaveStorage
+import org.json.JSONArray
+import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Omnidroid's side of the Eden engine-only library (libomnidroid-eden.so). */
 object EdenBridge {
+    /** omni_eden_install_kind */
+    private const val RELOAD_KEYS = 0
+    private const val RELOAD_SYSTEM = 1
+
+    /** Receives the session's lifecycle. */
+    interface EmulationCallback {
+        fun onEmulationStarted()
+
+        fun onExitEmulation(resultCode: Int)
+    }
 
     private val isInitialized = AtomicBoolean(false)
+    private val pad = NativePad()
 
-    @Volatile
-    private var emulationThread: Thread? = null
+    @Volatile private var watcher: Thread? = null
 
-    @Volatile
-    private var cachedSwitchDir: File? = null
-    @Volatile
-    private var activePort: Int = NativeInput.ConsoleDevice
-    @Volatile
-    private var isDockedMode: Boolean = false
-    @Volatile
-    private var isAsyncShaders: Boolean = true
+    @Volatile private var stopRequested = false
 
-    fun getSwitchBaseDir(context: Context): File {
-        val dir = File(context.filesDir, "switch")
-        if (!dir.exists()) {
-            dir.mkdirs()
-        }
-        return dir
-    }
+    @Volatile private var isDockedMode = false
 
-    fun getKeysDir(context: Context): File {
-        val dir = File(getSwitchBaseDir(context), "keys")
-        if (!dir.exists()) {
-            dir.mkdirs()
-        }
-        return dir
-    }
+    @Volatile private var isAsyncShaders = true
 
-    fun getNandDir(context: Context): File {
-        val dir = File(getSwitchBaseDir(context), "nand")
-        if (!dir.exists()) {
-            dir.mkdirs()
-        }
-        return dir
-    }
+    val isLoaded: Boolean get() = isInitialized.get()
 
-    fun getFirmwareDir(context: Context): File {
-        val dir = File(getNandDir(context), "system/Contents/registered")
-        if (!dir.exists()) {
-            dir.mkdirs()
-        }
-        return dir
-    }
+    fun getSwitchBaseDir(context: Context): File = File(context.filesDir, "switch").apply { mkdirs() }
+
+    fun getKeysDir(context: Context): File = File(getSwitchBaseDir(context), "keys").apply { mkdirs() }
+
+    fun getNandDir(context: Context): File = File(getSwitchBaseDir(context), "nand").apply { mkdirs() }
+
+    fun getFirmwareDir(context: Context): File = File(getNandDir(context), "system/Contents/registered").apply { mkdirs() }
 
     fun isFirmwareInstalled(context: Context): Boolean {
-        val fwDir = File(getNandDir(context), "system/Contents/registered")
-        if (!fwDir.exists() || !fwDir.isDirectory) return false
-        val ncas = fwDir.listFiles { _, name -> name.endsWith(".nca", ignoreCase = true) }
-        return !ncas.isNullOrEmpty()
+        val firmware = File(getNandDir(context), "system/Contents/registered")
+        return firmware.listFiles { _, name -> name.endsWith(".nca", ignoreCase = true) }?.isNotEmpty() == true
     }
 
     fun getInstalledFirmwareVersion(context: Context): String? {
         if (!isFirmwareInstalled(context)) return null
-        if (NativeLibrary.isLoaded) {
-            val ver = runCatching { NativeLibrary.firmwareVersion() }.getOrNull()
-            if (!ver.isNullOrBlank() && ver != "N/A") {
-                return ver
-            }
+        if (isLoaded) {
+            val version = runCatching { JSONObject(EdenNative.settings("firmware") ?: "{}").optString("version") }.getOrNull()
+            if (!version.isNullOrBlank()) return version
         }
         val count = getFirmwareDir(context).listFiles { _, name -> name.endsWith(".nca", ignoreCase = true) }?.size ?: 0
         return if (count > 0) "$count NCAs" else null
     }
 
-    fun importFirmware(context: Context, inputStream: InputStream): Pair<Boolean, String> {
+    fun importFirmware(
+        context: Context,
+        inputStream: InputStream,
+    ): Pair<Boolean, String> {
         val tempDir = File(context.cacheDir, "fw_temp_" + System.currentTimeMillis()).apply { mkdirs() }
         return try {
             var ncaCount = 0
@@ -96,11 +80,7 @@ object EdenBridge {
                 var entry = zis.nextEntry
                 while (entry != null) {
                     if (!entry.isDirectory && entry.name.endsWith(".nca", ignoreCase = true)) {
-                        val fileName = File(entry.name).name
-                        val target = File(tempDir, fileName)
-                        FileOutputStream(target).use { fos ->
-                            zis.copyTo(fos)
-                        }
+                        FileOutputStream(File(tempDir, File(entry.name).name)).use { zis.copyTo(it) }
                         ncaCount++
                     }
                     zis.closeEntry()
@@ -111,17 +91,15 @@ object EdenBridge {
                 tempDir.deleteRecursively()
                 return Pair(false, "No .nca files found in archive")
             }
-            val destDir = getFirmwareDir(context)
-            destDir.deleteRecursively()
-            destDir.mkdirs()
-            tempDir.copyRecursively(destDir, overwrite = true)
+            val destination = getFirmwareDir(context)
+            destination.deleteRecursively()
+            destination.mkdirs()
+            tempDir.copyRecursively(destination, overwrite = true)
             tempDir.deleteRecursively()
-            if (NativeLibrary.isLoaded) {
-                runCatching { NativeLibrary.initializeSystem(true) }
-            }
-            val ver = getInstalledFirmwareVersion(context) ?: "$ncaCount files"
-            Timber.i("Successfully installed Switch firmware ($ncaCount files, $ver)")
-            Pair(true, ver)
+            if (isLoaded) runInstall(RELOAD_SYSTEM)
+            val version = getInstalledFirmwareVersion(context) ?: "$ncaCount files"
+            Timber.i("Installed Switch firmware ($ncaCount files, $version)")
+            Pair(true, version)
         } catch (e: Exception) {
             tempDir.deleteRecursively()
             Timber.e(e, "Error importing firmware archive")
@@ -129,66 +107,70 @@ object EdenBridge {
         }
     }
 
-    fun initialize(context: Context, customCoreFile: File? = null) {
-        if (isInitialized.compareAndSet(false, true)) {
-            FileUtil.init(context)
-            val coreFile: File?
-            try {
-                coreFile = customCoreFile ?: CoreLibraryLocator.find(context, CoreID.SWITCH)
-                NativeLibrary.load(coreFile)
-            } catch (e: Throwable) {
-                Timber.e(e, "Native library yuzu-android could not be loaded")
-                isInitialized.set(false)
-                throw e
-            }
+    @Synchronized
+    fun initialize(
+        context: Context,
+        customCoreFile: File? = null,
+    ) {
+        if (isInitialized.get()) return
+        val coreFile = customCoreFile ?: CoreLibraryLocator.find(context, CoreID.SWITCH)
+        check(coreFile?.isFile == true && coreFile.length() > 0) { "The Eden engine is not installed." }
+        System.load(coreFile!!.absolutePath)
+        SwitchHostCallbacks.events.attach(context)
+        SwitchStorage.attach(context)
+        EdenNative.open()
+        val switchDir = getSwitchBaseDir(context)
+        listOf("nand", "load", "config", "cache", "keys", "tas", "play_time").forEach { File(switchDir, it).mkdirs() }
+        check(
+            EdenNative.initialize(
+                switchDir.absolutePath,
+                File(context.cacheDir, "switch").apply { mkdirs() }.absolutePath,
+                SwitchHostCallbacks::class.java,
+                SwitchStorage::class.java,
+            ),
+        ) { "Eden initialization failed." }
+        isInitialized.set(true)
+        applyOptimizedSettings()
+        ensureGpuDriver(context, coreFile)
+        Timber.i("Eden engine initialized: %s", coreFile.absolutePath)
+    }
 
-            val switchDir = getSwitchBaseDir(context).also { cachedSwitchDir = it }
-            File(switchDir, "nand").mkdirs()
-            File(switchDir, "load").mkdirs()
-            File(switchDir, "config").mkdirs()
-            File(switchDir, "cache").mkdirs()
-            File(switchDir, "keys").mkdirs()
+    private fun setting(
+        key: String,
+        value: String,
+    ) {
+        if (isLoaded && !EdenNative.setting(key, value)) Timber.w("Eden setting rejected: %s", key)
+    }
 
-            val nativeLibDir = File(context.applicationInfo.nativeLibraryDir)
-            val parentDir = coreFile?.parentFile
-            val hookLibPath = if (File(nativeLibDir, "libhook_impl.so").exists()) {
-                nativeLibDir.absolutePath + "/"
-            } else if (parentDir != null && File(parentDir, "libhook_impl.so").exists()) {
-                parentDir.absolutePath + "/"
-            } else {
-                nativeLibDir.absolutePath + "/"
-            }
-            val redirectDir = File(switchDir, "gpu_redirect").apply { mkdirs() }.canonicalPath + "/"
-            try {
-                Timber.i("Initializing GPU driver with hookLibPath: $hookLibPath")
-                NativeLibrary.initializeGpuDriver(
-                    hookLibPath,
-                    "",
-                    "",
-                    redirectDir,
-                )
-            } catch (e: Throwable) {
-                Timber.e(e, "Error initializing GPU driver")
-            }
-
-            NativeLibrary.setAppDirectory(switchDir.absolutePath)
-            val configFile = File(switchDir, "config/config.ini")
-            try {
-                if (configFile.exists()) {
-                    patchConfigFile(configFile, false)
-                }
-                NativeConfig.initializeGlobalConfig()
-                NativeLibrary.initializeSystem(false)
-                applyOptimizedSettings()
-                NativeConfig.saveGlobalConfig()
-                patchConfigFile(configFile, false)
-            } catch (e: Throwable) {
-                Timber.w(e, "NativeConfig.initializeGlobalConfig() failed or not implemented")
-            }
-
-            NativeLibrary.reloadKeys()
+    private fun runInstall(kind: Int): String {
+        val completion = CompletableFuture<String>()
+        val id = SwitchHostCallbacks.events.register({}, completion)
+        try {
+            EdenNative.install(kind, -1, "", "", id)
+            return completion.get()
+        } catch (failure: java.util.concurrent.ExecutionException) {
+            throw failure.cause ?: failure
+        } finally {
+            SwitchHostCallbacks.events.remove(id)
         }
     }
+
+    /** prod.keys/title.keys were copied into the keys directory. */
+    fun reloadKeys(): Boolean = isLoaded && runCatching { runInstall(RELOAD_KEYS) }.isSuccess
+
+    /** Firmware NCAs changed under nand/. */
+    fun reloadSystem() {
+        if (isLoaded) runCatching { runInstall(RELOAD_SYSTEM) }.onFailure { Timber.w(it, "Eden could not reload system files") }
+    }
+
+    /** Title metadata read by Eden: titleId (hex), title, developer, version; the icon goes to [icon]. */
+    fun probe(
+        path: String,
+        icon: File? = null,
+    ): JSONObject? =
+        runCatching { JSONObject(EdenNative.probe(launchPath(path), icon?.absolutePath ?: "") ?: "{}") }
+            .getOrNull()
+            ?.takeIf { it.optString("titleId").isNotEmpty() }
 
     fun synchronizeSaves(
         context: Context,
@@ -196,303 +178,94 @@ object EdenBridge {
         canReadNand: () -> Boolean = { true },
     ) {
         // The NAND account ID differs between installations. Keep its public path stable.
+        val roots = runCatching { JSONObject(EdenNative.settings("save-roots") ?: "{}") }.getOrNull()
         val defaultProfileRoots =
-            try {
-                val legacyRoot = NativeLibrary.getDefaultProfileSaveDataRoot(false).removePrefix("/user/save/")
-                val accountRoot = NativeLibrary.getDefaultProfileSaveDataRoot(true).removePrefix("/user/save/")
-                mapOf(legacyRoot to "0000000000000000/default", accountRoot to "account/default")
-            } catch (failure: UnsatisfiedLinkError) {
-                Timber.w(failure, "Eden does not expose its default save profile")
+            if (roots == null || !roots.has("legacy")) {
                 emptyMap()
+            } else {
+                mapOf(
+                    roots.getString("legacy").removePrefix("/user/save/") to "0000000000000000/default",
+                    roots.getString("account").removePrefix("/user/save/") to "account/default",
+                )
             }
         SwitchSaveStorage.synchronize(context, getNandDir(context), restore, defaultProfileRoots, canReadNand)
     }
 
-    fun ensureGpuDriver(context: Context) {
-        val switchDir = getSwitchBaseDir(context)
+    fun ensureGpuDriver(
+        context: Context,
+        coreFile: File? = null,
+    ) {
         val nativeLibDir = File(context.applicationInfo.nativeLibraryDir)
-        val hookLibPath = if (File(nativeLibDir, "libhook_impl.so").exists()) {
-            nativeLibDir.absolutePath + "/"
-        } else {
-            val coreDir = File(context.filesDir, "cores/${GithubCoreDownloader.CORES_VERSION}")
-            if (File(coreDir, "libhook_impl.so").exists()) {
-                coreDir.absolutePath + "/"
-            } else {
-                nativeLibDir.absolutePath + "/"
-            }
-        }
-        val redirectDir = File(switchDir, "gpu_redirect").apply { mkdirs() }.canonicalPath + "/"
-        try {
-            Timber.i("Ensuring GPU driver with hookLibPath: $hookLibPath")
-            NativeLibrary.initializeGpuDriver(
-                hookLibPath,
-                "",
-                "",
-                redirectDir,
-            )
-        } catch (e: Throwable) {
-            Timber.e(e, "Error ensuring GPU driver")
-        }
+        val hookDir =
+            listOfNotNull(
+                nativeLibDir,
+                coreFile?.parentFile,
+                File(context.filesDir, "cores/${GithubCoreDownloader.CORES_VERSION}"),
+            ).firstOrNull { File(it, "libhook_impl.so").exists() } ?: nativeLibDir
+        val redirectDir = File(getSwitchBaseDir(context), "gpu_redirect").apply { mkdirs() }.canonicalPath + "/"
+        setting(
+            "host.gpu-driver",
+            JSONObject()
+                .put("hookDir", hookDir.absolutePath + "/")
+                .put("driverDir", "")
+                .put("driverName", "")
+                .put("redirectDir", redirectDir)
+                .toString(),
+        )
     }
 
-    fun setAudioMuted(muted: Boolean) {
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeConfig.setBoolean("audio_muted", muted)
-                if (NativeLibrary.isRunning()) {
-                    NativeLibrary.applySettings()
-                }
-                Timber.i("Eden audio_muted set to $muted")
-            } catch (e: Throwable) {
-                Timber.w(e, "Could not set audio_muted to $muted")
-            }
-        }
-    }
+    fun setAudioMuted(muted: Boolean) = setting("audio_muted", muted.toString())
 
     fun setDockedMode(docked: Boolean) {
         isDockedMode = docked
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeConfig.setBoolean("use_docked_mode", docked)
-                if (NativeLibrary.isRunning()) {
-                    NativeLibrary.applySettings()
-                }
-                configureControllers(docked)
-                val switchDir = cachedSwitchDir
-                val configFile = if (switchDir != null) File(switchDir, "config/config.ini") else null
-                if (configFile != null && configFile.exists()) {
-                    patchConfigFile(configFile, docked)
-                }
-                Timber.i("Eden use_docked_mode set to $docked")
-            } catch (e: Throwable) {
-                Timber.w(e, "Could not set use_docked_mode to $docked")
-            }
-        }
+        setting("host.docked", docked.toString())
     }
 
     fun setAsyncShaders(enabled: Boolean) {
         isAsyncShaders = enabled
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeConfig.setBoolean("use_asynchronous_shaders", enabled)
-                if (NativeLibrary.isRunning()) {
-                    NativeLibrary.applySettings()
-                }
-                val switchDir = cachedSwitchDir
-                val configFile = if (switchDir != null) File(switchDir, "config/config.ini") else null
-                if (configFile != null && configFile.exists()) {
-                    patchConfigFile(configFile, isDockedMode)
-                }
-                Timber.i("Eden use_asynchronous_shaders set to $enabled")
-            } catch (e: Throwable) {
-                Timber.w(e, "Could not set use_asynchronous_shaders to $enabled")
-            }
-        }
+        setting("use_asynchronous_shaders", enabled.toString())
     }
 
-    fun configureControllers(docked: Boolean) {
-        if (!NativeLibrary.isLoaded) return
-        try {
-            if (docked) {
-                NativeInput.setStyleIndex(0, NpadStyleIndex.Fullkey)
-                NativeInput.connectControllers(0, true)
-                activePort = NativeInput.Player1Device
-            } else {
-                NativeInput.setStyleIndex(0, NpadStyleIndex.Handheld)
-                NativeInput.connectControllers(0, true)
-                activePort = NativeInput.ConsoleDevice
-            }
-            NativeInput.registerController(EdenRumble)
-            Timber.i(
-                "EdenBridge.configureControllers: docked=%b, style=%s, isConnected0=%b, activePort=%d",
-                docked,
-                if (docked) "Fullkey" else "Handheld",
-                NativeInput.getIsConnected(0),
-                activePort
-            )
-        } catch (e: Throwable) {
-            Timber.e(e, "Error configuring Switch controllers")
-        }
-    }
+    /** The engine connects the handheld console or a docked Pro Controller with [setDockedMode]. */
+    fun configureControllers(docked: Boolean) = setDockedMode(docked)
 
-    fun setResolutionSetup(resolutionSetup: Int) {
-        if (NativeLibrary.isLoaded) {
-            try {
-                NativeConfig.setInt("resolution_setup", resolutionSetup)
-                if (NativeLibrary.isRunning()) {
-                    NativeLibrary.applySettings()
-                }
-                Timber.i("Eden resolution_setup set to $resolutionSetup")
-            } catch (e: Throwable) {
-                Timber.w(e, "Could not set resolution_setup to $resolutionSetup")
-            }
-        }
-    }
-
-    private fun getRendererOverrides(): Map<String, String> = mapOf(
-        "use_asynchronous_shaders" to if (isAsyncShaders) "true" else "false",
-        "use_asynchronous_gpu_emulation" to "false",
-        "async_presentation" to "false",
-        "use_reactive_flushing" to "false",
-        "barrier_feedback_loops" to "true",
-        "nvdec_emulation" to "2",
-        "astc_recompression" to "0",
-        "max_anisotropy" to "0",
-        "gpu_accuracy" to "0",
-        "use_disk_shader_cache" to "true",
-        "use_vulkan_driver_pipeline_cache" to "true",
-    )
+    fun setResolutionSetup(resolutionSetup: Int) = setting("resolution_setup", resolutionSetup.toString())
 
     private fun applyOptimizedSettings() {
-        try {
-            NativeConfig.setBoolean("use_asynchronous_shaders", isAsyncShaders)
-            NativeConfig.setBoolean("use_asynchronous_gpu_emulation", false)
-            NativeConfig.setBoolean("async_presentation", false)
-            NativeConfig.setBoolean("use_reactive_flushing", false)
-            NativeConfig.setBoolean("barrier_feedback_loops", true)
-            NativeConfig.setBoolean("use_disk_shader_cache", true)
-            NativeConfig.setBoolean("use_vulkan_driver_pipeline_cache", true)
-            NativeConfig.setInt("nvdec_emulation", 2) // 2 = GPU
-            NativeConfig.setInt("astc_recompression", 0) // 0 = Uncompressed
-            NativeConfig.setInt("max_anisotropy", 0) // 0 = Automatic
-            NativeConfig.setInt("cpu_backend", 1) // 1 = NCE
-            NativeConfig.setInt("gpu_accuracy", 0) // 0 = Normal
-            NativeConfig.setInt("pipeline_worker_count", 4)
-        } catch (e: Throwable) {
-            Timber.w(e, "Failed to apply optimized NativeConfig settings")
-        }
-    }
-
-    fun patchConfigFile(configFile: File, docked: Boolean) {
-        if (!configFile.exists()) return
-        try {
-            val lines = configFile.readLines()
-            val newLines = mutableListOf<String>()
-            var inControls = false
-            var inRenderer = false
-            val appliedRendererKeys = mutableSetOf<String>()
-
-            fun flushMissingRendererSettings() {
-                for ((key, value) in getRendererOverrides()) {
-                    if (key !in appliedRendererKeys) {
-                        newLines.add("$key=$value")
-                        newLines.add("$key\\default=false")
-                        appliedRendererKeys.add(key)
-                    }
-                }
-            }
-
-            for (line in lines) {
-                val trimmed = line.trim()
-                if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-                    if (inRenderer) {
-                        flushMissingRendererSettings()
-                    }
-                    inControls = trimmed.equals("[Controls]", ignoreCase = true)
-                    inRenderer = trimmed.equals("[Renderer]", ignoreCase = true)
-                }
-                if (inControls) {
-                    when {
-                        trimmed.startsWith("player_0_type=") -> {
-                            newLines.add("player_0_type=${if (docked) 0 else 4}")
-                            continue
-                        }
-                        trimmed.startsWith("player_0_type\\default=") -> {
-                            newLines.add("player_0_type\\default=false")
-                            continue
-                        }
-                        trimmed.startsWith("player_0_connected=") -> {
-                            newLines.add("player_0_connected=true")
-                            continue
-                        }
-                        trimmed.startsWith("player_0_connected\\default=") -> {
-                            newLines.add("player_0_connected\\default=false")
-                            continue
-                        }
-                        trimmed.startsWith("player_8_type=") -> {
-                            newLines.add("player_8_type=${if (docked) 0 else 4}")
-                            continue
-                        }
-                        trimmed.startsWith("player_8_type\\default=") -> {
-                            newLines.add("player_8_type\\default=false")
-                            continue
-                        }
-                        trimmed.startsWith("player_8_connected=") -> {
-                            newLines.add("player_8_connected=${if (docked) "false" else "true"}")
-                            continue
-                        }
-                        trimmed.startsWith("player_8_connected\\default=") -> {
-                            newLines.add("player_8_connected\\default=false")
-                            continue
-                        }
-                    }
-                }
-                if (inRenderer) {
-                    var handled = false
-                    for ((key, value) in getRendererOverrides()) {
-                        if (trimmed.startsWith("$key=")) {
-                            newLines.add("$key=$value")
-                            appliedRendererKeys.add(key)
-                            handled = true
-                            break
-                        } else if (trimmed.startsWith("$key\\default=")) {
-                            newLines.add("$key\\default=false")
-                            handled = true
-                            break
-                        }
-                    }
-                    if (handled) continue
-                }
-                newLines.add(line)
-            }
-            if (inRenderer) {
-                flushMissingRendererSettings()
-            }
-            configFile.writeText(newLines.joinToString("\n"))
-            Timber.i("EdenBridge: Patched config.ini successfully for docked=$docked")
-        } catch (e: Exception) {
-            Timber.w(e, "EdenBridge: Could not patch config.ini")
-        }
+        mapOf(
+            "use_asynchronous_shaders" to isAsyncShaders.toString(),
+            "use_asynchronous_gpu_emulation" to "false",
+            "async_presentation" to "false",
+            "use_reactive_flushing" to "false",
+            "barrier_feedback_loops" to "true",
+            "use_disk_shader_cache" to "true",
+            "use_vulkan_driver_pipeline_cache" to "true",
+            "nvdec_emulation" to "2", // GPU
+            "astc_recompression" to "0", // Uncompressed
+            "max_anisotropy" to "0", // Automatic
+            "cpu_backend" to "1", // NCE
+            "gpu_accuracy" to "0", // Normal
+        ).forEach { (key, value) -> setting(key, value) }
     }
 
     /** Eden opens plain paths and SAF content URIs, not file:// URIs. */
     fun launchPath(fileUri: String): String =
-        if (fileUri.startsWith("file://", ignoreCase = true)) {
-            android.net.Uri
-                .parse(fileUri)
-                .path ?: fileUri
-        } else {
-            fileUri
-        }
+        if (fileUri.startsWith("file://", ignoreCase = true)) android.net.Uri.parse(fileUri).path ?: fileUri else fileUri
 
     /**
-     * Replaces Eden's manual content with [gamePath] and its [addonPaths], so the next [startEmulation]
-     * applies those updates and DLC. Later updates for the same title override earlier ones, so
-     * [addonPaths] should list older versions first.
+     * Offers [addonPaths] (updates and DLC) to the next [startEmulation]. Later updates for the
+     * same title override earlier ones, so [addonPaths] should list older versions first.
      */
     fun registerContent(
         gamePath: String,
         programId: String?,
         addonPaths: List<String>,
     ) {
-        if (!NativeLibrary.isLoaded) return
-        try {
-            NativeLibrary.clearFilesystemProvider()
-            (listOf(gamePath) + addonPaths).forEach { path ->
-                runCatching { NativeLibrary.addFileToFilesystemProvider(path) }
-                    .onFailure { Timber.w(it, "Eden could not register Switch content $path") }
-            }
-            if (programId != null) {
-                val patches = runCatching { NativeLibrary.getPatchesForFile(gamePath, programId) }.getOrNull()
-                Timber.i(
-                    "Switch add-ons for %s: %d registered, Eden applies [%s]",
-                    programId,
-                    addonPaths.size,
-                    patches.orEmpty().joinToString { "${it.name} ${it.version}${if (it.enabled) "" else " (off)"}" },
-                )
-            }
-        } catch (e: UnsatisfiedLinkError) {
-            Timber.w(e, "This Eden build cannot register Switch updates and DLC")
+        if (!isLoaded) return
+        setting("host.content", JSONArray(addonPaths).toString())
+        if (programId != null) {
+            val patches = runCatching { JSONArray(EdenNative.settings("patches:$gamePath") ?: "[]") }.getOrNull()
+            Timber.i("Switch add-ons for %s: %d registered, Eden applies %s", programId, addonPaths.size, patches)
         }
     }
 
@@ -503,125 +276,119 @@ object EdenBridge {
         resolutionSetup: Int = 3,
         audioMuted: Boolean = false,
         asyncShaders: Boolean = true,
-        callback: NativeLibrary.EmulationCallback,
+        callback: EmulationCallback,
     ) {
-        isDockedMode = docked
-        isAsyncShaders = asyncShaders
-        if (!NativeLibrary.isLoaded) {
-            Timber.e("Cannot start Eden emulation: native library is not loaded!")
+        if (!isLoaded) {
+            Timber.e("Cannot start Eden emulation: the engine is not loaded")
             callback.onExitEmulation(-1)
             return
         }
-        NativeLibrary.emulationCallback = callback
-        // NOTE: DO NOT call NativeLibrary.initializeSystem(false) here!
-        // initializeSystem(false) was already called once during initialize().
-        // Calling it a second time re-instantiates InputSubsystem::virtual_gamepad
-        // while Common::Input retains the first instance, breaking all input dispatch.
-        NativeLibrary.surfaceChanged(surface)
-
-        val switchDir = cachedSwitchDir
-        val configFile = if (switchDir != null) File(switchDir, "config/config.ini") else null
-
-        try {
-            NativeConfig.setBoolean("use_docked_mode", docked)
-            NativeConfig.setInt("resolution_setup", resolutionSetup)
-            NativeConfig.setBoolean("audio_muted", audioMuted)
-            NativeConfig.setBoolean("use_asynchronous_shaders", asyncShaders)
-            applyOptimizedSettings()
-            NativeConfig.saveGlobalConfig()
-            if (configFile != null) {
-                patchConfigFile(configFile, docked)
-            }
-        } catch (e: Throwable) {
-            Timber.w(e, "Could not apply initial emulation settings")
+        isAsyncShaders = asyncShaders
+        EdenNative.surface(surface, 0, 0)
+        setDockedMode(docked)
+        setResolutionSetup(resolutionSetup)
+        setAudioMuted(audioMuted)
+        applyOptimizedSettings()
+        var started = false
+        SwitchHostCallbacks.onFirstFrame = {
+            started = true
+            callback.onEmulationStarted()
         }
-
-        configureControllers(docked)
-
-        emulationThread = Thread({
-            try {
-                Timber.i("Starting Eden emulation for path: $gamePath")
-                NativeLibrary.run(gamePath, 0, true)
-                Timber.i("Eden emulation loop terminated normally")
-            } catch (e: Throwable) {
-                Timber.e(e, "Exception in Eden emulation loop")
-                callback.onExitEmulation(-1)
-            }
-        }, "EdenEmulationThread").apply {
-            priority = Thread.MAX_PRIORITY
-            start()
+        stopRequested = false
+        val result = EdenNative.boot(gamePath)
+        if (result != 0) {
+            Timber.e("Eden could not start %s (%d)", gamePath, result)
+            callback.onExitEmulation(-1)
+            return
         }
+        // The session ends when the game exits or fails to load; report it unless Omnidroid stopped it.
+        watcher =
+            Thread({
+                while (EdenNative.state() != 0) Thread.sleep(200)
+                if (!stopRequested) callback.onExitEmulation(if (started) 0 else -1)
+            }, "EdenSessionWatcher").apply { start() }
     }
 
     fun pause() {
-        if (NativeLibrary.isLoaded && NativeLibrary.isRunning()) {
-            NativeLibrary.pauseEmulation()
-        }
+        if (isLoaded && EdenNative.state() == 3) EdenNative.control(0)
     }
 
     fun resume() {
-        if (NativeLibrary.isLoaded && NativeLibrary.isPaused()) {
-            NativeLibrary.unpauseEmulation()
-        }
+        if (isLoaded && EdenNative.state() == 4) EdenNative.control(1)
     }
+
+    fun isPaused(): Boolean = isLoaded && EdenNative.state() == 4
 
     fun stop() {
-        if (isEmulationThreadActive()) {
-            runCatching { NativeLibrary.stopEmulation() }.onFailure { Timber.e(it, "Error stopping Eden emulation") }
-        }
+        if (!isEmulationThreadActive()) return
+        stopRequested = true
+        Thread({ runCatching { EdenNative.control(2) }.onFailure { Timber.e(it, "Error stopping Eden") } }, "EdenStop").start()
     }
 
-    fun isEmulationThreadActive(): Boolean = emulationThread?.isAlive == true
+    fun isEmulationThreadActive(): Boolean = isLoaded && EdenNative.state() != 0
 
     fun awaitStop(): Boolean {
-        val thread = emulationThread ?: return true
+        if (!isLoaded) return true
         val deadline = SystemClock.elapsedRealtime() + 10_000L
-        while (thread.isAlive && thread === emulationThread && SystemClock.elapsedRealtime() < deadline) {
-            // A request made while Eden is still loading can precede its running flag.
+        while (EdenNative.state() != 0 && SystemClock.elapsedRealtime() < deadline) {
             stop()
-            thread.join(100L)
+            Thread.sleep(100L)
         }
-        return !thread.isAlive
+        watcher?.join(1_000L)
+        return EdenNative.state() == 0
     }
 
     fun onSurfaceChanged(surface: Surface) {
-        if (NativeLibrary.isLoaded) {
-            NativeLibrary.surfaceChanged(surface)
-        }
+        if (isLoaded) EdenNative.surface(surface, 0, 0)
     }
 
     fun onSurfaceDestroyed() {
-        if (NativeLibrary.isLoaded) {
-            NativeLibrary.surfaceDestroyed()
-        }
+        if (isLoaded) EdenNative.surface(null, 0, 0)
     }
 
-    fun sendOverlayButton(button: NativeButton, pressed: Boolean) {
-        if (NativeLibrary.isLoaded) {
-            val action = if (pressed) NativeInput.ButtonState.PRESSED else NativeInput.ButtonState.RELEASED
-            NativeInput.onOverlayButtonEvent(activePort, button, action)
-        }
+    @Synchronized
+    fun sendButton(
+        key: NormalizedKey,
+        pressed: Boolean,
+    ) {
+        if (!isLoaded) return
+        pad.button(key, pressed)
+        EdenNative.input(0, pad.buttons, pad.lx, pad.ly, pad.rx, pad.ry, pad.l2, pad.r2)
     }
 
-    fun sendOverlayJoystick(stick: NativeAnalog, x: Float, y: Float) {
-        if (NativeLibrary.isLoaded) {
-            NativeInput.onOverlayJoystickEvent(activePort, stick, x, y)
-        }
+    /** [y] follows Omnidroid's convention: positive is down. */
+    @Synchronized
+    fun sendStick(
+        source: NormalizedMotionSource,
+        x: Float,
+        y: Float,
+    ) {
+        if (!isLoaded) return
+        pad.stick(source, x, y)
+        EdenNative.input(0, pad.buttons, pad.lx, pad.ly, pad.rx, pad.ry, pad.l2, pad.r2)
     }
 
-    fun sendTouch(fingerId: Int, x: Float, y: Float, action: Int) {
-        if (!NativeLibrary.isLoaded) return
-        when (action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                NativeInput.onTouchPressed(fingerId, x, y)
+    @Synchronized
+    fun releaseInputs() {
+        pad.release()
+        if (isLoaded) EdenNative.input(0, 0, 0, 0, 0, 0, 0, 0)
+    }
+
+    /** [x] and [y] are fractions of the game surface. */
+    fun sendTouch(
+        fingerId: Int,
+        x: Float,
+        y: Float,
+        action: Int,
+    ) {
+        if (!isLoaded) return
+        val hostAction =
+            when (action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> 0
+                MotionEvent.ACTION_MOVE -> 1
+                MotionEvent.ACTION_CANCEL -> 3
+                else -> 2
             }
-            MotionEvent.ACTION_MOVE -> {
-                NativeInput.onTouchMoved(fingerId, x, y)
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
-                NativeInput.onTouchReleased(fingerId)
-            }
-        }
+        EdenNative.touch(0, fingerId, hostAction, x, y)
     }
 }
-

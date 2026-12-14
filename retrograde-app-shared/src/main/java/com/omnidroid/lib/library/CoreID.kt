@@ -147,7 +147,7 @@ enum class CoreID(
     SWITCH(
         "switch",
         "Eden",
-        "libyuzu-android.so",
+        "libomnidroid-eden.so",
     ),
     ARMSX3(
         "armsx3",

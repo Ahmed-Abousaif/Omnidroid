@@ -15,7 +15,6 @@ import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.scan.SwitchContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.yuzu.yuzu_emu.utils.GameMetadata
 import timber.log.Timber
 import java.io.IOException
 
@@ -44,8 +43,7 @@ class SwitchBackendRuntime(
     /** Hands Eden the game's enabled updates and DLC, found by the library scan. */
     private fun registerAddons(game: Game) {
         val gamePath = EdenBridge.launchPath(game.fileUri)
-        val programId = runCatching { GameMetadata.getProgramId(gamePath) }.getOrNull()
-        val titleId = programId?.let(SwitchContent::hexFromDecimal)
+        val titleId = EdenBridge.probe(gamePath)?.optString("titleId")?.takeIf { it.isNotEmpty() }
         val addons =
             runCatching {
                 val dao = database().switchContentDao()
@@ -57,7 +55,7 @@ class SwitchBackendRuntime(
                 .getOrDefault(emptyList())
         EdenBridge.registerContent(
             gamePath,
-            programId?.takeIf { titleId != null },
+            titleId,
             addons.map { EdenBridge.launchPath(it.fileUri) },
         )
     }

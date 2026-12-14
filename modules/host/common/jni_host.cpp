@@ -128,6 +128,8 @@ bool attach(JNIEnv* env, jclass callbacks, jclass storage_class, const char* log
     return host != nullptr;
 }
 
+JavaVM* java_vm() { return vm; }
+
 JNIEnv* current_env() {
     if (!vm) return nullptr;
     JNIEnv* env = nullptr;
