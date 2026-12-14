@@ -82,7 +82,6 @@
     "armeabi-v7a/libvice_x64_libretro_android.so": {"blob": "68cf7173ae5fb97be86fed556aae19f1ebb22407", "size": 2590192},
     "armeabi-v7a/libvirtualjaguar_libretro_android.so": {"blob": "0ae4d6722746d4a714d7659f12a1cf1456849245", "size": 1884916},
     "armeabi-v7a/libyabasanshiro_libretro_android.so": {"blob": "23df59fd5f14a610e313e408a729256bc1c5116e", "size": 1278700},
-    "armeabi-v7a/libyuzu-android.so": {"blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "size": 0},
     "x86/liba5200_libretro_android.so": {"blob": "2c7c288880cdc31984384151ce07512ffab8d799", "size": 230788},
     "x86/libapplewin_libretro_android.so": {"blob": "ed8a001e02fe2f20792efc4c82d03a5148bebfe5", "size": 3939864},
     "x86/libarmsx2_libretro_android.so": {"blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "size": 0},
@@ -120,7 +119,6 @@
     "x86/libvice_x64_libretro_android.so": {"blob": "2fab357e305219712a6650940e7daee82a18c921", "size": 3647200},
     "x86/libvirtualjaguar_libretro_android.so": {"blob": "f07ad0b8da60a29c401b86d5a25bf57bf9358340", "size": 2376904},
     "x86/libyabasanshiro_libretro_android.so": {"blob": "2ad1e2d13806b50525d5f0826c5c1dcb93f9d7ed", "size": 1477956},
-    "x86/libyuzu-android.so": {"blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "size": 0},
     "x86_64/liba5200_libretro_android.so": {"blob": "11288d03719387c39566d5af9b0e8a221a936ce1", "size": 257376},
     "x86_64/libapplewin_libretro_android.so": {"blob": "f2c5b53b5add52a4cbc960011c8dcfb86f293ec8", "size": 4051416},
     "x86_64/libarmsx2_libretro_android.so": {"blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "size": 0},
@@ -157,7 +155,6 @@
     "x86_64/libstella_libretro_android.so": {"blob": "c3ebb3885142b1096bdcacddc6c9f1b353d26d94", "size": 6953248},
     "x86_64/libvice_x64_libretro_android.so": {"blob": "da8aa6e1de879444db78d3d87af76bde1a844e13", "size": 3769200},
     "x86_64/libvirtualjaguar_libretro_android.so": {"blob": "73b4267ac04d11d4843d241be17e2904c13e9a6a", "size": 2568560},
-    "x86_64/libyabasanshiro_libretro_android.so": {"blob": "daad8a1a65cbfb8f66b78efade488122996c4787", "size": 1515352},
-    "x86_64/libyuzu-android.so": {"blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "size": 0}
+    "x86_64/libyabasanshiro_libretro_android.so": {"blob": "daad8a1a65cbfb8f66b78efade488122996c4787", "size": 1515352}
   }
 }
