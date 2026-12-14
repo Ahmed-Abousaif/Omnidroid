@@ -61,6 +61,29 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
+    fun resumeOnReturnWaitsForTheHostAndRespectsAnOpenMenu() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+
+        host.registry.currentState = Lifecycle.State.STARTED
+        playback.onBackground(resumeOnReturn = true)
+        host.registry.currentState = Lifecycle.State.CREATED
+        host.registry.currentState = Lifecycle.State.STARTED
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+        host.registry.currentState = Lifecycle.State.RESUMED
+        assertFalse(playback.menuRequired)
+        assertEquals(Lifecycle.State.RESUMED, playback.lifecycle.currentState)
+
+        playback.onMenuOpened()
+        host.registry.currentState = Lifecycle.State.STARTED
+        playback.onBackground(resumeOnReturn = true)
+        host.registry.currentState = Lifecycle.State.RESUMED
+        assertTrue(playback.menuOpen)
+        assertEquals(Lifecycle.State.STARTED, playback.lifecycle.currentState)
+    }
+
+    @Test
     fun existingMenuSurvivesBackgroundingWithoutRequestingAnother() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)

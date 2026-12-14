@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.omnidroid.R
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsMenuLink
+import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch
+import com.omnidroid.app.utils.android.settings.booleanPreferenceState
 
 @Composable
 internal fun EmulationSettings(
@@ -11,14 +13,15 @@ internal fun EmulationSettings(
     onNavigateSubscreen: (SettingsSubscreen) -> Unit,
 ) {
     OmnidroidSettingsGroup {
-        com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch(
-            state =
-                com.omnidroid.app.utils.android.settings.booleanPreferenceState(
-                    R.string.pref_key_rewind_enabled,
-                    false,
-                ),
+        OmnidroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_rewind_enabled, false),
             titleRes = R.string.rewind_enable,
             subtitleRes = R.string.rewind_settings_hint,
+        )
+        OmnidroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_resume_on_return, false),
+            titleRes = R.string.settings_title_resume_on_return,
+            subtitleRes = R.string.settings_description_resume_on_return,
         )
         OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_open_cores_selection,

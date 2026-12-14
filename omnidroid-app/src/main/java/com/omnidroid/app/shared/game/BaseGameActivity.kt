@@ -863,7 +863,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     override fun onPause() {
         backgroundedAt = System.currentTimeMillis()
         if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
-            playbackLifecycle.onBackground()
+            val resumeOnReturn =
+                baseGameScreenViewModel.retroGameView.retroGameView != null &&
+                    !baseGameScreenViewModel.loadingState.value &&
+                    sharedPreferences.get().getBoolean(getString(R.string.pref_key_resume_on_return), false)
+            playbackLifecycle.onBackground(resumeOnReturn)
         }
         super.onPause()
     }
