@@ -8,4 +8,5 @@ modules/ps3/engine/** text eol=lf
 # Patch series are applied on Linux; keep them byte-exact.
 modules/vita/patches/*.patch -text
 modules/vita/engine/** text eol=lf
+modules/switch/engine/** text eol=lf
 modules/host/** text eol=lf

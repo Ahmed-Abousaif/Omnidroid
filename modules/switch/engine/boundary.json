@@ -1,0 +1,30 @@
+{
+  "profile": "omnidroid-engine-only",
+  "abi_version": 1,
+  "export_prefix": "Java_com_omnidroid_app_shared_switch_1emu_EdenNative_",
+  "exports": [
+    "open", "initialize", "boot", "state", "control", "surface", "displayRate",
+    "input", "touch", "sensor", "setting", "settings", "probe", "install",
+    "dialogResult", "supportsSnapshots", "stateSlot"
+  ],
+  "forbidden_sources": [
+    "src/android/app/src/main/jni/native.cpp",
+    "src/android/app/src/main/jni/native_input.cpp",
+    "src/android/app/src/main/jni/native_config.cpp",
+    "src/android/app/src/main/jni/game_metadata.cpp",
+    "src/android/app/src/main/jni/applets/",
+    "src/android/app/src/main/jni/multiplayer/",
+    "src/common/android/id_cache.cpp",
+    "src/common/fs/fs_android.cpp",
+    "src/input_common/drivers/android.cpp"
+  ],
+  "forbidden_symbols": [
+    "Java_org_yuzu_",
+    "Java_org_libsdl_",
+    "JNI_OnLoad"
+  ],
+  "forbidden_package_paths": [
+    "org/yuzu/",
+    "org/libsdl/"
+  ]
+}

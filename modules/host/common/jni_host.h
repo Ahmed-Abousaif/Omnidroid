@@ -24,5 +24,7 @@ bool attach(JNIEnv* env, jclass callbacks, jclass storage, const char* log_tag);
 omni_host_callbacks callbacks();
 /* JNIEnv for the calling thread, attached as a daemon on first use; null before attach(). */
 JNIEnv* current_env();
+/* The app's JavaVM once attach() ran, for libraries that need it (FFmpeg MediaCodec). */
+JavaVM* java_vm();
 
 } // namespace omnidroid::host::jni

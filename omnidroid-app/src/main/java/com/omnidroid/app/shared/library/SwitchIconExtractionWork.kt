@@ -17,9 +17,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.utils.FileUtil
-import org.yuzu.yuzu_emu.utils.GameMetadata
 import timber.log.Timber
 
 @HiltWorker
@@ -59,12 +56,11 @@ class SwitchIconExtractionWork
 
             withContext(Dispatchers.IO) {
                 try {
-                    FileUtil.init(applicationContext)
-                    if (!NativeLibrary.isLoaded) {
+                    if (!EdenBridge.isLoaded) {
                         EdenBridge.initialize(applicationContext, coreFile)
                     }
 
-                    if (!NativeLibrary.isLoaded) {
+                    if (!EdenBridge.isLoaded) {
                         Timber.w("SwitchIconExtractionWork: Eden native library failed to load")
                         return@withContext
                     }
@@ -82,7 +78,10 @@ class SwitchIconExtractionWork
                         try {
                             val bytes =
                                 runCatching {
-                                    GameMetadata.getIcon(game.fileUri)
+                                    val icon = java.io.File(applicationContext.cacheDir, "switch-icon.jpg")
+                                    icon.delete()
+                                    EdenBridge.probe(game.fileUri, icon)
+                                    icon.takeIf { it.isFile }?.readBytes().also { icon.delete() }
                                 }.getOrNull()
 
                             if (bytes != null && bytes.isNotEmpty()) {

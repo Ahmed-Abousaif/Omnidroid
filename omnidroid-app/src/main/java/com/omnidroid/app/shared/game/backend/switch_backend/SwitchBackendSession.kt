@@ -34,10 +34,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard
-import org.yuzu.yuzu_emu.features.input.model.NativeAnalog
-import org.yuzu.yuzu_emu.features.input.model.NativeButton
+import com.omnidroid.app.shared.nativehost.GuestDialogs
+import com.omnidroid.app.shared.switch_emu.SwitchHostCallbacks
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicLong
 
@@ -55,7 +53,7 @@ class SwitchBackendSession(
 ) : BackendSession,
     NativeSaveSession,
     SurfaceHolder.Callback,
-    NativeLibrary.EmulationCallback,
+    EdenBridge.EmulationCallback,
     IRetroGameView {
     init {
         runCatching {
@@ -99,6 +97,7 @@ class SwitchBackendSession(
     private var dpadRightPressed = false
     private var dpadUpPressed = false
     private var dpadDownPressed = false
+    private var guestDialogs: GuestDialogs? = null
 
     private val gameSurfaceViewport = GameSurfaceViewport(container, surfaceView, ::startEmulationIfReady)
 
@@ -148,7 +147,9 @@ class SwitchBackendSession(
     private fun stopEmulation() {
         if (!isEmulating) return
         isEmulating = false
-        SoftwareKeyboard.detach(activity)
+        guestDialogs?.detach()
+        guestDialogs = null
+        EdenBridge.releaseInputs()
         EdenBridge.stop()
     }
 
@@ -157,7 +158,7 @@ class SwitchBackendSession(
         withContext(Dispatchers.IO) {
             if (stop) {
                 check(EdenBridge.awaitStop()) { "Switch emulation did not stop before saving" }
-            } else if (closed || (EdenBridge.isEmulationThreadActive() && !NativeLibrary.isPaused())) {
+            } else if (closed || (EdenBridge.isEmulationThreadActive() && !EdenBridge.isPaused())) {
                 return@withContext
             }
             val context = activity.applicationContext
@@ -166,7 +167,7 @@ class SwitchBackendSession(
                 stop ||
                     !closed &&
                     playbackGeneration.get() == generation &&
-                    (!EdenBridge.isEmulationThreadActive() || NativeLibrary.isPaused())
+                    (!EdenBridge.isEmulationThreadActive() || EdenBridge.isPaused())
             }
         }
     }
@@ -174,18 +175,17 @@ class SwitchBackendSession(
     // --- IRetroGameView & Input ---
 
     override fun sendKeyEvent(action: Int, keyCode: Int, port: Int) {
-        val button = mapKeyCodeToSwitchButton(keyCode) ?: return
-        val isPressed = (action == KeyEvent.ACTION_DOWN)
-        EdenBridge.sendOverlayButton(button, isPressed)
+        val key = mapKeyCodeToNormalizedKey(keyCode) ?: return
+        EdenBridge.sendButton(key, action == KeyEvent.ACTION_DOWN)
     }
 
     override fun sendMotionEvent(source: Int, x: Float, y: Float, port: Int) {
         when (source) {
             GLRetroView.MOTION_SOURCE_ANALOG_LEFT -> {
-                EdenBridge.sendOverlayJoystick(NativeAnalog.LStick, x, -y)
+                EdenBridge.sendStick(NormalizedMotionSource.LeftStick, x, y)
             }
             GLRetroView.MOTION_SOURCE_ANALOG_RIGHT -> {
-                EdenBridge.sendOverlayJoystick(NativeAnalog.RStick, x, -y)
+                EdenBridge.sendStick(NormalizedMotionSource.RightStick, x, y)
             }
             GLRetroView.MOTION_SOURCE_DPAD -> {
                 handleDpadMotion(x, y)
@@ -201,19 +201,19 @@ class SwitchBackendSession(
 
         if (left != dpadLeftPressed) {
             dpadLeftPressed = left
-            EdenBridge.sendOverlayButton(NativeButton.DLeft, left)
+            EdenBridge.sendButton(NormalizedKey.DPAD_LEFT, left)
         }
         if (right != dpadRightPressed) {
             dpadRightPressed = right
-            EdenBridge.sendOverlayButton(NativeButton.DRight, right)
+            EdenBridge.sendButton(NormalizedKey.DPAD_RIGHT, right)
         }
         if (up != dpadUpPressed) {
             dpadUpPressed = up
-            EdenBridge.sendOverlayButton(NativeButton.DUp, up)
+            EdenBridge.sendButton(NormalizedKey.DPAD_UP, up)
         }
         if (down != dpadDownPressed) {
             dpadDownPressed = down
-            EdenBridge.sendOverlayButton(NativeButton.DDown, down)
+            EdenBridge.sendButton(NormalizedKey.DPAD_DOWN, down)
         }
     }
 
@@ -222,11 +222,10 @@ class SwitchBackendSession(
         val actionMasked = event.actionMasked
         val pointerIndex = event.actionIndex
         val fingerId = event.getPointerId(pointerIndex)
-        // GameTouchInput maps into [container] space (asView); Eden expects
-        // coordinates relative to the SurfaceView swapchain.
-        val buffer = surfaceView.holder.surfaceFrame
-        val x = (event.getX(pointerIndex) - surfaceView.left) * buffer.width() / surfaceView.width.coerceAtLeast(1)
-        val y = (event.getY(pointerIndex) - surfaceView.top) * buffer.height() / surfaceView.height.coerceAtLeast(1)
+        // GameTouchInput maps into [container] space (asView); the engine takes fractions
+        // of the game surface.
+        val x = (event.getX(pointerIndex) - surfaceView.left) / surfaceView.width.coerceAtLeast(1)
+        val y = (event.getY(pointerIndex) - surfaceView.top) / surfaceView.height.coerceAtLeast(1)
         EdenBridge.sendTouch(fingerId, x, y, actionMasked)
         return true
     }
@@ -302,18 +301,12 @@ class SwitchBackendSession(
     // --- BackendSession Normalized Input ---
 
     override fun sendNormalizedKey(action: Int, key: NormalizedKey, port: Int): Boolean {
-        val button = mapNormalizedKeyToSwitchButton(key) ?: return false
-        val isPressed = (action == KeyEvent.ACTION_DOWN)
-        EdenBridge.sendOverlayButton(button, isPressed)
+        EdenBridge.sendButton(key, action == KeyEvent.ACTION_DOWN)
         return true
     }
 
     override fun sendNormalizedMotion(source: NormalizedMotionSource, x: Float, y: Float, port: Int): Boolean {
-        val analog = when (source) {
-            is NormalizedMotionSource.LeftStick -> NativeAnalog.LStick
-            is NormalizedMotionSource.RightStick -> NativeAnalog.RStick
-        }
-        EdenBridge.sendOverlayJoystick(analog, x, -y)
+        EdenBridge.sendStick(source, x, y)
         return true
     }
 
@@ -378,7 +371,7 @@ class SwitchBackendSession(
         EdenBridge.onSurfaceDestroyed()
     }
 
-    // --- NativeLibrary.EmulationCallback ---
+    // --- EdenBridge.EmulationCallback ---
 
     override fun onEmulationStarted() {
         glRetroEvents.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)
@@ -386,8 +379,6 @@ class SwitchBackendSession(
             EdenBridge.configureControllers(isDocked)
         }
     }
-    override fun onEmulationStopped(status: Int) {}
-    override fun onProgramChanged(programIndex: Int) {}
 
     override fun onExitEmulation(resultCode: Int) {
         activity.runOnUiThread {
@@ -407,10 +398,10 @@ class SwitchBackendSession(
             return
         }
 
-        if (!NativeLibrary.isLoaded) {
+        if (!EdenBridge.isLoaded) {
             Timber.w("Switch native library not loaded when starting emulation; attempting initialization")
             runCatching { EdenBridge.initialize(activity.applicationContext) }
-            if (!NativeLibrary.isLoaded) {
+            if (!EdenBridge.isLoaded) {
                 Timber.e("Switch native library could not be loaded; aborting emulation")
                 activity.runOnUiThread {
                     onEmulationExit(-1)
@@ -440,7 +431,7 @@ class SwitchBackendSession(
 
         val targetPath = EdenBridge.launchPath(game.fileUri)
 
-        SoftwareKeyboard.attach(activity)
+        guestDialogs = SwitchHostCallbacks.dialogs.attach(activity)
         EdenBridge.startEmulation(
             targetPath,
             surfaceView.holder.surface,
@@ -454,50 +445,26 @@ class SwitchBackendSession(
     }
 
     companion object {
-        fun mapKeyCodeToSwitchButton(keyCode: Int): NativeButton? {
-            return when (keyCode) {
-                KeyEvent.KEYCODE_BUTTON_A -> NativeButton.A
-                KeyEvent.KEYCODE_BUTTON_B -> NativeButton.B
-                KeyEvent.KEYCODE_BUTTON_X -> NativeButton.X
-                KeyEvent.KEYCODE_BUTTON_Y -> NativeButton.Y
-                KeyEvent.KEYCODE_BUTTON_L1 -> NativeButton.L
-                KeyEvent.KEYCODE_BUTTON_R1 -> NativeButton.R
-                KeyEvent.KEYCODE_BUTTON_L2 -> NativeButton.ZL
-                KeyEvent.KEYCODE_BUTTON_R2 -> NativeButton.ZR
-                KeyEvent.KEYCODE_BUTTON_START -> NativeButton.Plus
-                KeyEvent.KEYCODE_BUTTON_SELECT -> NativeButton.Minus
-                KeyEvent.KEYCODE_BUTTON_THUMBL -> NativeButton.LStick
-                KeyEvent.KEYCODE_BUTTON_THUMBR -> NativeButton.RStick
-                KeyEvent.KEYCODE_DPAD_UP -> NativeButton.DUp
-                KeyEvent.KEYCODE_DPAD_DOWN -> NativeButton.DDown
-                KeyEvent.KEYCODE_DPAD_LEFT -> NativeButton.DLeft
-                KeyEvent.KEYCODE_DPAD_RIGHT -> NativeButton.DRight
-                KeyEvent.KEYCODE_BUTTON_MODE -> NativeButton.Home
+        fun mapKeyCodeToNormalizedKey(keyCode: Int): NormalizedKey? =
+            when (keyCode) {
+                KeyEvent.KEYCODE_BUTTON_A -> NormalizedKey.BUTTON_A
+                KeyEvent.KEYCODE_BUTTON_B -> NormalizedKey.BUTTON_B
+                KeyEvent.KEYCODE_BUTTON_X -> NormalizedKey.BUTTON_X
+                KeyEvent.KEYCODE_BUTTON_Y -> NormalizedKey.BUTTON_Y
+                KeyEvent.KEYCODE_BUTTON_L1 -> NormalizedKey.TRIGGER_L1
+                KeyEvent.KEYCODE_BUTTON_R1 -> NormalizedKey.TRIGGER_R1
+                KeyEvent.KEYCODE_BUTTON_L2 -> NormalizedKey.TRIGGER_L2
+                KeyEvent.KEYCODE_BUTTON_R2 -> NormalizedKey.TRIGGER_R2
+                KeyEvent.KEYCODE_BUTTON_START -> NormalizedKey.BUTTON_START
+                KeyEvent.KEYCODE_BUTTON_SELECT -> NormalizedKey.BUTTON_SELECT
+                KeyEvent.KEYCODE_BUTTON_THUMBL -> NormalizedKey.BUTTON_THUMB_L
+                KeyEvent.KEYCODE_BUTTON_THUMBR -> NormalizedKey.BUTTON_THUMB_R
+                KeyEvent.KEYCODE_DPAD_UP -> NormalizedKey.DPAD_UP
+                KeyEvent.KEYCODE_DPAD_DOWN -> NormalizedKey.DPAD_DOWN
+                KeyEvent.KEYCODE_DPAD_LEFT -> NormalizedKey.DPAD_LEFT
+                KeyEvent.KEYCODE_DPAD_RIGHT -> NormalizedKey.DPAD_RIGHT
+                KeyEvent.KEYCODE_BUTTON_MODE -> NormalizedKey.BUTTON_HOME
                 else -> null
             }
-        }
-
-        fun mapNormalizedKeyToSwitchButton(key: NormalizedKey): NativeButton? {
-            return when (key) {
-                NormalizedKey.BUTTON_A -> NativeButton.A
-                NormalizedKey.BUTTON_B -> NativeButton.B
-                NormalizedKey.BUTTON_X -> NativeButton.X
-                NormalizedKey.BUTTON_Y -> NativeButton.Y
-                NormalizedKey.TRIGGER_L1 -> NativeButton.L
-                NormalizedKey.TRIGGER_R1 -> NativeButton.R
-                NormalizedKey.TRIGGER_L2 -> NativeButton.ZL
-                NormalizedKey.TRIGGER_R2 -> NativeButton.ZR
-                NormalizedKey.BUTTON_START -> NativeButton.Plus
-                NormalizedKey.BUTTON_SELECT -> NativeButton.Minus
-                NormalizedKey.BUTTON_THUMB_L -> NativeButton.LStick
-                NormalizedKey.BUTTON_THUMB_R -> NativeButton.RStick
-                NormalizedKey.DPAD_UP -> NativeButton.DUp
-                NormalizedKey.DPAD_DOWN -> NativeButton.DDown
-                NormalizedKey.DPAD_LEFT -> NativeButton.DLeft
-                NormalizedKey.DPAD_RIGHT -> NativeButton.DRight
-                NormalizedKey.BUTTON_HOME -> NativeButton.Home
-                NormalizedKey.BUTTON_CAPTURE -> NativeButton.Capture
-            }
-        }
     }
 }
