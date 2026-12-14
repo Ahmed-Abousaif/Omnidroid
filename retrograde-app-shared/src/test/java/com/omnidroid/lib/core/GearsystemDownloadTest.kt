@@ -21,9 +21,8 @@ import java.io.File
 @Config(sdk = [28], manifest = Config.NONE)
 class GearsystemDownloadTest {
     @Test
-    fun gearsystemUsesItsPublishedRevisionAndKeepsOtherCoreCaches() =
+    fun gearsystemDownloadsOnceAndKeepsOtherCoreCaches() =
         runBlocking {
-            assertTrue(GithubCoreDownloader.versionFor(CoreID.GEARSYSTEM) != GithubCoreDownloader.CORES_VERSION)
             val context: Context = RuntimeEnvironment.getApplication()
             val directories = DirectoriesManager(context)
             val root = directories.getCoresDirectory()

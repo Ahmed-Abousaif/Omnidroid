@@ -157,12 +157,8 @@ class GithubCoreDownloader(
             File(File(coresDirectory, versionFor(coreID)), coreID.libretroFileName)
                 .takeIf { it.isFile && it.length() > 0L }
 
-        private val coreRevisions =
-            mapOf(
-                CoreID.GEARSYSTEM to "82f48903667db8804e1d6898f647ee593a9f25dd",
-                CoreID.OPENCDI to "7fc7b350f4fe265623bfe5a5d887fce4bca916d9",
-                CoreID.ARMSX3 to "baace9fd38bb18b7b41306cc4f7cad50ce2d3269",
-            )
+        // Cores that ship from an OmnidroidCores commit instead of CORES_VERSION, as CoreID to commit.
+        private val coreRevisions = emptyMap<CoreID, String>()
 
         fun versionFor(coreID: CoreID): String = coreRevisions[coreID] ?: CORES_VERSION
 

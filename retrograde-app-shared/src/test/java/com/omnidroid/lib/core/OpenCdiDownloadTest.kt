@@ -21,9 +21,8 @@ import java.io.File
 @Config(sdk = [28], manifest = Config.NONE)
 class OpenCdiDownloadTest {
     @Test
-    fun openCdiUsesItsPublishedRevisionAndKeepsOtherCoreCaches() =
+    fun openCdiDownloadsOnceAndKeepsOtherCoreCaches() =
         runBlocking {
-            assertTrue(GithubCoreDownloader.versionFor(CoreID.OPENCDI) != GithubCoreDownloader.CORES_VERSION)
             val context: Context = RuntimeEnvironment.getApplication()
             val directories = DirectoriesManager(context)
             val root = directories.getCoresDirectory()
