@@ -1,9 +1,7 @@
-name: Scheduled Emulation Cores & DB Update
+name: Emulation Cores & DB Update
 
 on:
-  schedule:
-    # Run every Monday at 03:00 UTC
-    - cron: '0 3 * * 1'
+  # Manual only: core releases are curated by hand, so a weekly run would only open stale PRs.
   workflow_dispatch:
     inputs:
       cores:
