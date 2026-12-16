@@ -9,7 +9,6 @@
 #include <string>
 #include <vector>
 
-namespace Common { class DynamicLibrary; }
 namespace Core { class System; }
 
 namespace omnidroid::eden {

@@ -1,3 +1,7 @@
+#include <cstdio>
+#include <format>
+#include <fstream>
+
 #include "session.h"
 
 #include "api_boundary.h"
@@ -10,10 +14,6 @@
 #include "core/loader/loader.h"
 #include "core/loader/nro.h"
 #include "frontend_common/content_manager.h"
-
-#include <cstdio>
-#include <format>
-#include <fstream>
 
 namespace omnidroid::eden {
 

@@ -3,7 +3,8 @@
 Omnidroid builds the Switch native backend from Eden source. Updates follow the latest commit on `master`, not a release APK. Each update resolves `master` once and checks out that exact SHA, so the packaged native libraries have a reproducible source pin.
 
 - Source: `modules/switch/upstream/eden` (`https://git.eden-emu.dev/eden-emu/eden.git`).
-- Current pin: `80b718a6daa453d76eae3590282cb074c53b824b` (2026-12-10).
+- Current pin: `66dd75087d4d148507c84179130379a35e0884e7` (2026-12-15).
+- Eden's `common` library uses C++20 named modules. Engine sources include standard headers before any Eden header and then `import` the modules they use (`common`, `common.fs`, `common.settings`, `common.thread`); the replaced `id_cache` and `fs_android` files are built as implementation units of Eden's `common` module.
 - Builder: `omnidroid-cores/build_eden.py`.
 - Output: `omnidroid-cores/omnidroid_core_switch/src/main/jniLibs/arm64-v8a/`.
 - Provenance: `omnidroid-cores/omnidroid_core_switch/src/main/eden-build.json` records the source SHA, NDK, and SHA-256 of each library.

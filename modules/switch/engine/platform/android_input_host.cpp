@@ -3,13 +3,13 @@
 // engine has no Java controller objects. It keeps the input-engine plumbing and sends
 // vibration (player 1 always uses engine:android as an output device) to the host.
 
+#include <algorithm>
+
 #include "input_common/drivers/android.h"
 
 #include "../session.h"
 
-#include "common/thread.h"
-
-#include <algorithm>
+import common.thread;
 
 namespace InputCommon {
 

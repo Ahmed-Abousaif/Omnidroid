@@ -1,6 +1,14 @@
 // Omnidroid's Eden host session. Modeled on Eden's Android EmulationSession
 // (src/android/app/src/main/jni/native.cpp, GPL-3.0-or-later), without JNI.
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <optional>
+#include <thread>
+
 #include "session.h"
 
 #include "api_boundary.h"
@@ -10,10 +18,7 @@
 #include "jni/emu_window/emu_window.h"
 #include "jni/native.h"
 
-#include "common/dynamic_library.h"
-#include "common/fs/path_util.h"
 #include "common/logging.h"
-#include "common/settings.h"
 #include "core/core.h"
 #include "core/cpu_manager.h"
 #include "core/crypto/key_manager.h"
@@ -52,13 +57,9 @@ extern "C" {
 #include <libavcodec/jni.h>
 }
 
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <cmath>
-#include <condition_variable>
-#include <optional>
-#include <thread>
+import common;
+import common.fs;
+import common.settings;
 
 namespace omnidroid::eden {
 

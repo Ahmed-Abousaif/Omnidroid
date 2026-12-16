@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "session.h"
 
 #include "api_boundary.h"
@@ -5,7 +7,6 @@
 #include "android_config.h"
 #include "android_settings.h"
 
-#include "common/settings.h"
 #include "core/core.h"
 #include "core/file_sys/patch_manager.h"
 #include "core/file_sys/savedata_factory.h"
@@ -16,7 +17,7 @@
 #include "frontend_common/firmware_manager.h"
 #include "frontend_common/settings_generator.h"
 
-#include <memory>
+import common.settings;
 
 namespace omnidroid::eden {
 namespace {

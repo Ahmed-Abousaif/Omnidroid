@@ -1,8 +1,8 @@
 #pragma once
 
-#include "core/frontend/applets/software_keyboard.h"
-
 #include <string>
+
+#include "core/frontend/applets/software_keyboard.h"
 
 namespace omnidroid::eden {
 
