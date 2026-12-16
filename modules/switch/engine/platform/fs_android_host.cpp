@@ -1,12 +1,21 @@
 // Omnidroid replacement for Eden's common/fs/fs_android.cpp. content:// documents are
 // opened and inspected through the host's storage callbacks instead of Java methods.
-
-#include "common/fs/fs_android.h"
-
-#include "../session.h"
+// Like the file it replaces, this is an implementation unit of Eden's common.fs module.
+module;
 
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
+#include <string>
+#include <utility>
+
+#include <jni.h>
+
+#include "session.h"
+
+module common.fs;
+
+import :android;
 
 namespace Common::FS::Android {
 namespace {

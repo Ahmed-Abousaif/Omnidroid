@@ -32,7 +32,7 @@
     "arm64-v8a/libmgba_libretro_android.so": {"blob": "ba82099b04a05f53cb71e3462b7bdc9a8ec3941f", "size": 2472272},
     "arm64-v8a/libmupen64plus_next_gles3_libretro_android.so": {"blob": "0a0a36b8d0c19cd18c61bbb270070e5c729cbf12", "size": 6203512},
     "arm64-v8a/libomnidroid-armsx3.so": {"blob": "4e4f8c29f260fad4bb79acf2b3b7002cf8069a13", "size": 60021144},
-    "arm64-v8a/libomnidroid-eden.so": {"blob": "4ea7532ec42d314774237c921580f6690926fd63", "size": 24602888},
+    "arm64-v8a/libomnidroid-eden.so": {"blob": "9b3a624a215de77f2dd49f96a879174f5d632841", "size": 24870384},
     "arm64-v8a/libomnidroid-vita3k.so": {"blob": "724a95b7af083a8cf54ba7291913a9b2983ddcef", "size": 26401272},
     "arm64-v8a/libopencdi_libretro_android.so": {"blob": "558f4194ecc64752007d30da7ef5014b1028cb06", "size": 1983760},
     "arm64-v8a/libopera_libretro_android.so": {"blob": "8a2dd5ce8dc3dee61d1a98c8294d3b8013e02bf2", "size": 479432},

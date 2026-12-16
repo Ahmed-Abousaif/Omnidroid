@@ -1,12 +1,13 @@
+#include <future>
+
 #include "keyboard.h"
 
 #include "session.h"
 
 #include "common/logging.h"
-#include "common/string_util.h"
 #include "core/hle/service/am/frontend/applet_software_keyboard_types.h"
 
-#include <future>
+import common;
 
 namespace omnidroid::eden {
 
