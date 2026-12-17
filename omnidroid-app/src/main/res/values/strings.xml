@@ -242,6 +242,8 @@
     <string name="url_developer_github" translatable="false">https://github.com/Ahmed-Abousaif</string>
     <string name="settings_title_enable_autosave">Autosave state</string>
     <string name="settings_description_enable_autosave">Save state when exiting or backgrounding a game, and resume it on launch</string>
+    <string name="settings_title_resume_on_return">Resume on return</string>
+    <string name="settings_description_resume_on_return">Keep playing after switching apps or unlocking your device. Games you paused stay paused.</string>
     <string name="settings_title_confirm_game_menu_actions">Confirm before losing progress</string>
     <string name="settings_description_confirm_game_menu_actions">Ask before restarting, loading a state, overwriting a save, or quitting a game that can’t resume where you left off</string>
     <string name="settings_title_custom_save_directory">Custom save directory</string>

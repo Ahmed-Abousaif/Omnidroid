@@ -30,8 +30,8 @@ class GamePlaybackLifecycle(
         updateState()
     }
 
-    fun onBackground() {
-        if (!menuOpen && !settingsEditorOpen && !quitPromptOpen) menuRequired = true
+    fun onBackground(resumeOnReturn: Boolean = false) {
+        if (!resumeOnReturn && !menuOpen && !settingsEditorOpen && !quitPromptOpen) menuRequired = true
         updateState()
     }
 
