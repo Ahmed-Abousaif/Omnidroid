@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Storage
@@ -70,7 +71,9 @@ internal fun ConsoleManagementDetail(
     onRefreshAssets: () -> Unit = {},
     onUninstallCore: () -> Unit = {},
     recoveryRequested: Boolean = false,
+    onOpenLibrary: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val accent = Color(console.metaSystemID.color())
     val actionColor = lerp(chromeColors.panel, accent, 0.22f)
     key(console.metaSystemID) {
@@ -101,6 +104,22 @@ internal fun ConsoleManagementDetail(
                         style = MaterialTheme.typography.bodySmall,
                         color = chromeColors.muted,
                     )
+                }
+                if (onOpenLibrary != null && console.libraryGameCount > 0) {
+                    FilledTonalButton(
+                        onClick = onOpenLibrary,
+                        modifier = Modifier.controllerFocusGlow(ConsoleControlShape),
+                        shape = ConsoleControlShape,
+                        colors =
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = actionColor,
+                                contentColor = chromeColors.content,
+                            ),
+                    ) {
+                        Icon(Icons.Outlined.GridView, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.consoles_open_library))
+                    }
                 }
             }
             if (busyAction != null) {
@@ -139,9 +158,17 @@ internal fun ConsoleManagementDetail(
                             ),
                         )
                     }?.let { summary ->
-                        val size = console.downloadBytes ?: return@let summary
-                        val context = LocalContext.current
-                        "$summary · ${stringResource(R.string.consoles_download_size, Formatter.formatShortFileSize(context, size))}"
+                        when {
+                            console.downloadBytes != null -> {
+                                val size = Formatter.formatShortFileSize(context, console.downloadBytes)
+                                "$summary · ${stringResource(R.string.consoles_download_size, size)}"
+                            }
+                            console.coreBytes != null -> {
+                                val size = Formatter.formatShortFileSize(context, console.coreBytes)
+                                "$summary · ${stringResource(R.string.consoles_installed_size, size)}"
+                            }
+                            else -> summary
+                        }
                     } ?: stringResource(R.string.consoles_emulator_unavailable),
                 actions = {
                     if (console.showInstall) {
@@ -212,7 +239,11 @@ internal fun ConsoleManagementDetail(
                             else -> R.string.consoles_database_missing_status
                         },
                         console.databaseGameCount,
-                    ),
+                    ).let { summary ->
+                        val bytes = console.databaseBytes?.takeIf { console.hasDatabase } ?: return@let summary
+                        val size = Formatter.formatShortFileSize(context, bytes)
+                        "$summary · ${stringResource(R.string.consoles_installed_size, size)}"
+                    },
                 actions = {
                     if (console.databaseAvailable) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

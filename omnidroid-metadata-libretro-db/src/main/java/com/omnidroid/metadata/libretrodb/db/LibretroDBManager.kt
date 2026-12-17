@@ -20,6 +20,9 @@ class LibretroDBManager(
             .build()
     }
 
+    /** Size of the merged game database that every console's database is imported into. */
+    fun databaseFileBytes(): Long = context.getDatabasePath(DB_NAME).length()
+
     val detectInstance: LibretroDetectDatabase by lazy {
         Room
             .databaseBuilder(context, LibretroDetectDatabase::class.java, DETECT_NAME)

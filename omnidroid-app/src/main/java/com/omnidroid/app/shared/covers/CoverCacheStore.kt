@@ -94,6 +94,15 @@ class CoverCacheStore(
         return files to bytes
     }
 
+    /** Deletes every prepared cover of [gameId] and forgets failed downloads, so they are fetched again. */
+    fun clearGame(gameId: Int) {
+        File(root, gameId.toString()).deleteRecursively()
+        knownFiles.keys.removeIf { key -> Tier.values().any { key.startsWith("${it.name}|$gameId|") } }
+        negativeCache.evictAll()
+        failureKinds.evictAll()
+        estimatedBytes.set(-1)
+    }
+
     fun gridFile(
         gameId: Int,
         sourceUrl: String,

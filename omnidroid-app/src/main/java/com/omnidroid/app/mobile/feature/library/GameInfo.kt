@@ -40,11 +40,16 @@ internal fun LibraryGameSubtext(
     modifier: Modifier = Modifier,
     tint: Color = chromeColors.muted,
     hasShadow: Boolean = false,
+    showConsoleName: Boolean = true,
 ) {
     val context = LocalContext.current
     val subtitle =
-        remember(game.id, game.systemId, game.developer) {
-            GameUtils.getGameSubtitle(context, game).trim()
+        remember(game.id, game.systemId, game.developer, showConsoleName) {
+            if (showConsoleName) {
+                GameUtils.getGameSubtitle(context, game).trim()
+            } else {
+                game.developer?.trim().orEmpty()
+            }
         }
     Row(
         modifier = modifier,
