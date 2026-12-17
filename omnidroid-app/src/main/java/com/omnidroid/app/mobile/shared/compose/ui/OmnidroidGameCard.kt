@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,6 +45,9 @@ enum class GameCardInfoStyle {
 }
 
 internal val LibraryCardCaptionHeight = 52.dp
+
+/** False inside a single console's library, where every card would repeat the same console name. */
+val LocalShowConsoleName = staticCompositionLocalOf { true }
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -263,6 +267,7 @@ private fun GameCardInfo(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val showConsoleName = LocalShowConsoleName.current
     val consoleName =
         remember(game.systemId) {
             GameUtils.getSystemShortName(context, game)
@@ -279,17 +284,19 @@ private fun GameCardInfo(
     val titleColor = if (overlay) Color.White else chromeContentColor
     val subtitleColor = if (overlay) Color(0xFFBDBDBD) else chromeMutedContentColor
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = consoleName,
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Medium,
-                    shadow = textShadow,
-                ),
-            color = subtitleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (showConsoleName) {
+            Text(
+                text = consoleName,
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        shadow = textShadow,
+                    ),
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
             text = game.displayName,
             style =

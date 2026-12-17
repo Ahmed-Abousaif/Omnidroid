@@ -712,6 +712,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                             initialConsole = consoleRequest?.first,
                             selectionRequest = consoleRequest?.second ?: 0,
                             onSelectionConsumed = { consoleRequest = null },
+                            onOpenLibrary = { console ->
+                                libraryViewModel.clearSearchQuery()
+                                libraryViewModel.selectFilter(LibraryFilter.System(console))
+                                navigateToLibraryHome(navController)
+                            },
                             modifier =
                                 Modifier
                                     .fillMaxSize()

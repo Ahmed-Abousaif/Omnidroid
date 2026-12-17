@@ -99,6 +99,7 @@ import androidx.paging.compose.LazyPagingItems
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
+import com.omnidroid.app.mobile.shared.compose.ui.LocalShowConsoleName
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
@@ -621,13 +622,15 @@ private fun ConsoleScrollCard(
             // Decode at the selected card's size, not the 160dp default (blurry when enlarged).
             decodeWidth = renderWidth,
         )
-        ConsoleSystemBanner(
-            game = game,
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer { alpha = 1f - focus() },
-        )
+        if (LocalShowConsoleName.current) {
+            ConsoleSystemBanner(
+                game = game,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = 1f - focus() },
+            )
+        }
     }
 }
 
@@ -894,12 +897,12 @@ private fun ConsoleFlipCard(
                 // subcomposition per card), not the 160dp default that is blurry on large cards.
                 decodeWidth = cardWidth,
             )
-            ConsoleSystemChip(
-                game = game,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart),
-            )
+            if (LocalShowConsoleName.current) {
+                ConsoleSystemChip(
+                    game = game,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
             ConsoleFlipCaption(game, focus, Modifier.align(Alignment.BottomCenter))
         }
         Box(

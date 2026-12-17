@@ -39,6 +39,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.GameCardInfoStyle
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.LocalShowConsoleName
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameCard
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
@@ -161,6 +162,7 @@ internal fun LibraryGameRow(
                 LibraryGameSubtext(
                     game = game,
                     modifier = Modifier.padding(top = 2.dp),
+                    showConsoleName = LocalShowConsoleName.current,
                 )
             }
             // Same pills as the grid covers, in the row's panel colours.
