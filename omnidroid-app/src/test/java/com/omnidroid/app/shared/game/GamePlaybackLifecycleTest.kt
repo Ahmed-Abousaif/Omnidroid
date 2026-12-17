@@ -36,6 +36,22 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
+    fun capturesOnceBeforePlaybackPausesEvenWhenTheMenuThenOpens() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+        val captures = mutableListOf<Lifecycle.State>()
+        playback.onBeforePause = { captures.add(playback.lifecycle.currentState) }
+
+        host.registry.currentState = Lifecycle.State.STARTED
+        playback.onBackground()
+        host.registry.currentState = Lifecycle.State.CREATED
+        host.registry.currentState = Lifecycle.State.RESUMED
+        playback.onMenuOpened()
+        assertEquals(listOf(Lifecycle.State.RESUMED), captures)
+    }
+
+    @Test
     fun returningFromAnotherAppStaysPausedUntilMenuIsDismissed() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)

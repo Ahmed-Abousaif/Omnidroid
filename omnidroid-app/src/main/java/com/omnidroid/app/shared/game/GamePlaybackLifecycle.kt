@@ -67,12 +67,18 @@ class GamePlaybackLifecycle(
         updateState()
     }
 
+    internal var onBeforePause: (() -> Unit)? = null
+
     private fun updateState() {
-        registry.currentState =
+        val next =
             if (menuRequired || menuOpen || settingsEditorOpen || quitPromptOpen) {
                 minOf(host.currentState, Lifecycle.State.STARTED)
             } else {
                 host.currentState
             }
+        if (registry.currentState == Lifecycle.State.RESUMED && next != Lifecycle.State.RESUMED) {
+            onBeforePause?.invoke()
+        }
+        registry.currentState = next
     }
 }
