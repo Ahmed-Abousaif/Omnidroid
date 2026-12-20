@@ -562,6 +562,14 @@ class BiosManager(
                     "panafz1j-kanji.bin",
                 ),
                 Bios(
+                    "disksys.rom",
+                    "CA30B50F880EB660A320674ED365EF7A",
+                    "Famicom Disk System BIOS - Required for FDS games",
+                    SystemID.NES,
+                    "5E607DCF",
+                    "disksys.rom",
+                ),
+                Bios(
                     "colecovision.rom",
                     "2C66F5911E5B42B8EBE113403548EEE7",
                     "ColecoVision OS-7 BIOS - Required",

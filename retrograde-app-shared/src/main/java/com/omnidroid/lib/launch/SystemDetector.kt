@@ -36,6 +36,8 @@ object SystemDetector {
             "n64" to SystemID.N64,
             "nes" to SystemID.NES,
             "famicom" to SystemID.NES,
+            "fds" to SystemID.NES,
+            "famicom_disk_system" to SystemID.NES,
             "snes" to SystemID.SNES,
             "sfc" to SystemID.SNES,
             "super_nintendo" to SystemID.SNES,
