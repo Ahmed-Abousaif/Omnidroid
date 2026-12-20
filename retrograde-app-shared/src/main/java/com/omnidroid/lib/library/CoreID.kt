@@ -182,6 +182,7 @@ enum class CoreID(
                 YABASANSHIRO -> ManagedFirmwareAssetsManager(FirmwarePackage.SATURN)
                 GEARCOLECO -> ManagedFirmwareAssetsManager(FirmwarePackage.COLECOVISION)
                 FMSX -> ManagedFirmwareAssetsManager(FirmwarePackage.MSX)
+                FCEUMM -> ManagedFirmwareAssetsManager(FirmwarePackage.FDS)
                 GEARGRAFX, MEDNAFEN_PCE_FAST -> ManagedFirmwareAssetsManager(FirmwarePackage.PC_ENGINE_CD)
                 PPSSPP -> PPSSPPAssetsManager()
                 ARMSX2 -> PCEE2AssetsManager()

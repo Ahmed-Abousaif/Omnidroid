@@ -188,7 +188,9 @@ data class GameSystem(
                                 ),
                         ),
                     ),
-                    uniqueExtensions = listOf("nes"),
+                    uniqueExtensions = listOf("nes", "fds"),
+                    // FCEUmm exposes each Famicom Disk System side as a swappable disk image.
+                    hasMultiDiskSupport = true,
                 ),
                 GameSystem(
                     SystemID.SNES,

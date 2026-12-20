@@ -44,6 +44,7 @@ object DetectionRules {
     private val cartridge =
         mapOf(
             "nes" to (SystemID.NES to HashMode.RAW),
+            "fds" to (SystemID.NES to HashMode.RAW),
             "smc" to (SystemID.SNES to HashMode.SNES),
             "sfc" to (SystemID.SNES to HashMode.SNES),
             "fig" to (SystemID.SNES to HashMode.SNES),

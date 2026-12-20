@@ -11,6 +11,8 @@ object FolderHints {
             "2600" to SystemID.ATARI2600,
             "nes" to SystemID.NES,
             "famicom" to SystemID.NES,
+            "fds" to SystemID.NES,
+            "famicomdisksystem" to SystemID.NES,
             "snes" to SystemID.SNES,
             "supernintendo" to SystemID.SNES,
             "superfamicom" to SystemID.SNES,

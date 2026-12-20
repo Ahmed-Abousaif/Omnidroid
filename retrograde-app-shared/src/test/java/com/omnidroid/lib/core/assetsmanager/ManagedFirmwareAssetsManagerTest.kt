@@ -81,7 +81,7 @@ class ManagedFirmwareAssetsManagerTest {
                 }
             }
         }
-        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX).forEach {
+        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX, CoreID.FCEUMM).forEach {
             assertTrue(CoreAssets.hasAssets(it))
             assertTrue(CoreID.getAssetManager(it) is ManagedFirmwareAssetsManager)
         }
