@@ -66,6 +66,12 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Emulator downloads after a library scan show their size and real progress, in the notification and in the library, such as "Dolphin: 37% of 24 MB".
 - **Download on Wi-Fi only** now also covers an emulator a game needs to start. On mobile data, the game explains what it needs, with its size, instead of downloading it.
 - Updated 25 emulators to Libretro's latest builds, including Azahar for Nintendo 3DS and ARMSX2 for PlayStation 2. Citra, Azahar, and ARMSX2 now get the same weekly updates as the other Libretro emulators.
+- You can change Omnidroid's language in the app, under **Settings > Display > Language**, on every supported Android version. It starts in your phone's language, or in English if that language isn't available. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Omnidroid is now fully translated into Arabic, Spanish, Brazilian Portuguese, French, Russian, and Indonesian, which is a new language. Setup and error messages for PlayStation 3, PS Vita, and Nintendo Switch can now be translated too. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Arabic and Hebrew now use a right-to-left layout in the library, menus, sliders, and controller navigation. Touch controls and the game screen keep their usual sides. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Removed bundled library translations for languages Omnidroid doesn't offer, which makes up for most of the space the new translations take. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Added Famicom Disk System support. `.fds` games appear with your NES games, the BIOS is installed automatically, and you can switch disk sides from the game menu. ([#189](https://github.com/Ahmed-Abousaif/Omnidroid/issues/189), [#194](https://github.com/Ahmed-Abousaif/Omnidroid/pull/194), [@xronin01](https://github.com/xronin01))
+- Fixed the screen flickering in every game at 0.5x speed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#192](https://github.com/Ahmed-Abousaif/Omnidroid/issues/192), [#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ### v3.6.5
 
@@ -365,7 +371,7 @@ From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by
 - [ ] Small icons beside settings and control-editing options.
 - [ ] Keep the phone's navigation and hardware buttons usable in menus and while browsing games.
 - [ ] More frontend themes and layouts.
-- [ ] Full Arabic language support.
+- [x] Full Arabic language support ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195)).
 
 ---
 
