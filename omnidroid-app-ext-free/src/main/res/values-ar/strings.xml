@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_loading_download_core">جارٍ تنزيل النواة…</string>
+    <string name="installing_core_notification_title">جارٍ تحديث النوى</string>
+    <string name="installing_core_notification_message">قد يستغرق ذلك بضع دقائق</string>
+    <string name="game_loader_error_load_core">لم يتم تحميل نواة Libretro. تأكد من اتصال جهازك بالإنترنت وحاول إعادة فحص مكتبتك. إذا استمرت المشكلة، فقد لا تكون هذه النواة مدعومة على جهازك.</string>
+</resources>

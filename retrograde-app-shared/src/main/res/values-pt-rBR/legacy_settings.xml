@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_a5200_bios">BIOS (reiniciar)</string>
+    <string name="setting_a5200_input_hack">Modo do controle</string>
+    <string name="setting_a5200_analog_sensitivity">Sensibilidade do analógico</string>
+    <string name="setting_atari800_system">Modelo do Atari (reiniciar)</string>
+    <string name="setting_atari800_internalbasic">BASIC interno (reiniciar)</string>
+    <string name="setting_atari800_ntscpal">Padrão de vídeo</string>
+    <string name="setting_atari800_cassboot">Iniciar pelo cassete (reiniciar)</string>
+    <string name="setting_yabasanshiro_resolution_mode">Resolução interna</string>
+    <string name="setting_yabasanshiro_frameskip">Pular quadros</string>
+    <string name="setting_yabasanshiro_system_language">Idioma do sistema</string>
+    <string name="setting_opera_bios">BIOS (reiniciar)</string>
+    <string name="setting_opera_region">Região</string>
+    <string name="setting_opera_high_resolution">Alta resolução</string>
+    <string name="setting_opera_active_devices">Controles ativos</string>
+    <string name="setting_gearcoleco_timing">Taxa de atualização (reiniciar)</string>
+    <string name="setting_gearcoleco_mapper">Mapper do cartucho (reiniciar)</string>
+    <string name="setting_vice_c64_model">Modelo do C64 (reiniciar)</string>
+    <string name="setting_vice_joyport">Porta do joystick</string>
+    <string name="setting_vice_autostart">Início automático</string>
+    <string name="setting_vice_vkbd_theme">Tema do teclado virtual</string>
+    <string name="setting_fmsx_video_mode">Padrão de vídeo</string>
+    <string name="setting_fmsx_hires">Alta resolução</string>
+    <string name="setting_fmsx_mapper_type_mode">Mapper do cartucho</string>
+    <string name="setting_applewin_machine">Modelo do Apple II (reiniciar)</string>
+    <string name="setting_applewin_video_mode">Modo de vídeo</string>
+    <string name="setting_applewin_keyboard_type">Tipo de teclado</string>
+    <string name="setting_virtualjaguar_pal">PAL (reiniciar)</string>
+    <string name="setting_virtualjaguar_bios">BIOS do cartucho (reiniciar)</string>
+</resources>

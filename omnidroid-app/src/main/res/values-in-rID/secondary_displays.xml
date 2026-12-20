@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="displays_title">Layar tambahan</string>
+    <string name="displays_description">Tampilkan metrik atau layar sentuh konsol di layar tambahan yang didukung.</string>
+    <string name="displays_automatic">Tampilkan otomatis</string>
+    <string name="displays_connecting">Memeriksa layar…</string>
+    <string name="displays_none">Tidak ada layar tambahan mandiri yang tersedia. Beberapa koneksi TV hanya mendukung pencerminan layar.</string>
+    <string name="displays_connection_settings">Setelan koneksi</string>
+    <string name="displays_connection_help">Hubungkan TV atau monitor lewat setelan tampilan perangkat Anda. Output mandiri bergantung pada perangkat dan koneksinya.</string>
+    <string name="displays_show">Tampilkan</string>
+    <string name="displays_hide">Sembunyikan</string>
+    <string name="displays_retry">Coba lagi</string>
+    <string name="displays_status_showing">Layar tambahan aktif</string>
+    <string name="displays_status_sleeping">Layar sedang tidur</string>
+    <string name="displays_status_hidden">Layar tambahan disembunyikan</string>
+    <string name="displays_status_paused">Menunggu Omnidroid aktif</string>
+    <string name="displays_status_ready">Membuka layar tambahan…</string>
+    <string name="displays_status_unavailable">Output mandiri tidak tersedia di layar ini</string>
+    <string name="displays_welcome">Selamat bermain!</string>
+    <string name="displays_metrics">Metrik</string>
+    <string name="displays_gamepad">Gamepad di layar</string>
+    <string name="displays_mode_unavailable">%1$s, segera hadir</string>
+    <string name="displays_return_to_modes">Kembali ke layar kedua</string>
+    <string name="displays_return_to_console">Kembali ke layar game</string>
+    <string name="displays_metrics_fps">Laju tampilan</string>
+    <string name="displays_metrics_frame_time">Interval frame</string>
+    <string name="displays_metrics_frame_time_value">%1$.1f md</string>
+    <string name="displays_metrics_battery">Baterai</string>
+    <string name="displays_metrics_memory">Memori perangkat terpakai</string>
+    <string name="displays_metrics_idle">Mulai game untuk melihat metrik performa.</string>
+</resources>

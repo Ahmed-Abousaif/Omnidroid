@@ -341,6 +341,26 @@ android {
         }
     }
 
+    androidResources {
+
+        // Libraries bring translations for many languages Omnidroid doesn't have. Keep only those with a
+        // values folder here, as "pt-rBR" and, for libraries that don't split by region, "pt".
+        val translations =
+            file("src/main/res")
+                .list()
+                .orEmpty()
+                .mapNotNull { Regex("values-([a-z]{2}(?:-r[A-Z]{2})?)").matchEntire(it)?.groupValues?.get(1) }
+
+        // Libraries file Norwegian under "nb".
+        localeFilters += (translations + translations.map { it.substringBefore("-") } + listOf("en", "nb")).toSet()
+    }
+
+    bundle {
+
+        // Play would otherwise deliver only the phone's languages, and the language setting offers them all.
+        language { enableSplit = false }
+    }
+
     lint {
 
         disable += setOf("MissingTranslation", "ExtraTranslation", "EnsureInitializerMetadata")

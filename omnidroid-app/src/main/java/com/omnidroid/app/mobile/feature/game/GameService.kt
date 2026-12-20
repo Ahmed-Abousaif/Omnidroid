@@ -1,5 +1,6 @@
 package com.omnidroid.app.mobile.feature.game
 
+import com.omnidroid.lib.android.AppLanguage
 import kotlinx.coroutines.withTimeoutOrNull
 import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import android.app.NotificationManager
@@ -38,6 +39,8 @@ class GameService : Service() {
     private var currentGameIntent: Intent? = null
     private var sessionStartTime: Long = System.currentTimeMillis()
     private var isForegroundStarted = false
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onBind(intent: Intent?) = null
 

@@ -3,3 +3,7 @@ files:
     translation: /%original_path%-%android_code%/strings.xml
     translate_attributes: 0
     content_segmentation: 0
+    # One Arabic translation for every region.
+    languages_mapping:
+      android_code:
+        ar: ar

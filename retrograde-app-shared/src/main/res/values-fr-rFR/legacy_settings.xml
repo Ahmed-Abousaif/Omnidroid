@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_a5200_bios">BIOS (redémarrage)</string>
+    <string name="setting_a5200_input_hack">Mode de la manette</string>
+    <string name="setting_a5200_analog_sensitivity">Sensibilité analogique</string>
+    <string name="setting_atari800_system">Modèle Atari (redémarrage)</string>
+    <string name="setting_atari800_internalbasic">BASIC interne (redémarrage)</string>
+    <string name="setting_atari800_ntscpal">Norme vidéo</string>
+    <string name="setting_atari800_cassboot">Démarrer depuis la cassette (redémarrage)</string>
+    <string name="setting_yabasanshiro_resolution_mode">Résolution interne</string>
+    <string name="setting_yabasanshiro_frameskip">Saut d\'images</string>
+    <string name="setting_yabasanshiro_system_language">Langue du système</string>
+    <string name="setting_opera_bios">BIOS (redémarrage)</string>
+    <string name="setting_opera_region">Région</string>
+    <string name="setting_opera_high_resolution">Haute résolution</string>
+    <string name="setting_opera_active_devices">Manettes actives</string>
+    <string name="setting_gearcoleco_timing">Fréquence de rafraîchissement (redémarrage)</string>
+    <string name="setting_gearcoleco_mapper">Mapper de la cartouche (redémarrage)</string>
+    <string name="setting_gearcoleco_overscan">Surbalayage</string>
+    <string name="setting_vice_c64_model">Modèle C64 (redémarrage)</string>
+    <string name="setting_vice_joyport">Port du joystick</string>
+    <string name="setting_vice_autostart">Démarrage automatique</string>
+    <string name="setting_vice_vkbd_theme">Thème du clavier virtuel</string>
+    <string name="setting_fmsx_video_mode">Norme vidéo</string>
+    <string name="setting_fmsx_hires">Haute résolution</string>
+    <string name="setting_fmsx_mapper_type_mode">Mapper de la cartouche</string>
+    <string name="setting_applewin_machine">Modèle Apple II (redémarrage)</string>
+    <string name="setting_applewin_video_mode">Mode vidéo</string>
+    <string name="setting_applewin_keyboard_type">Type de clavier</string>
+    <string name="setting_virtualjaguar_pal">PAL (redémarrage)</string>
+    <string name="setting_virtualjaguar_bios">BIOS de la cartouche (redémarrage)</string>
+</resources>

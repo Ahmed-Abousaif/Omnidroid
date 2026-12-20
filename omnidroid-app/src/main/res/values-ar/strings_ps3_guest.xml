@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps3_guest_yes">نعم</string>
+    <string name="ps3_guest_no">لا</string>
+    <string name="ps3_guest_savedata_title">بيانات حفظ PS3</string>
+    <string name="ps3_guest_new_savedata">إنشاء بيانات حفظ</string>
+</resources>

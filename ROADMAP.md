@@ -329,14 +329,43 @@ Community requests, feature milestones, and bug reports from the community, orga
 ## In progress
 
 - **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ---
 
 ## Up next
 
-Nothing is planned right now. Tick an item when it lands, then move it to **Completed** under its release.
+From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm). Tick an item when it lands, then move it to **Completed** under its release.
+
+**Bugs**
+
+- [x] Screen shaking and flickering at 0.5x speed ([#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193)).
+- [ ] Moving objects leave ghost trails at 0.5x speed. Check whether the flicker fix also resolved this.
+- [ ] Save state screenshots are cropped when the game screen is moved up or down, and in some games at the normal position.
+- [ ] Rewind is unavailable in many games even when it is enabled.
+- [ ] Different official games share the same cover, or have no cover.
+- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles.
+- [ ] Favorites are not always saved.
+- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14).
+
+**Features**
+
+- [ ] 1.5x game speed.
+- [ ] Choose whether the Rewind button sits at the top or bottom of the screen.
+- [ ] More touch button styles and shapes.
+- [ ] Adjust the vertical position of dual screens and the gap between them.
+- [x] Remove a game from the library without deleting its file.
+- [ ] Delete a game's ROM file from the device, after confirmation.
+- [ ] Long-press **Show All** to choose which systems appear.
+- [x] Sort the library by recently added.
+- [x] Show an emulator's download size before installing it.
+- [ ] Resume pending background tasks, such as library refreshes and cover downloads, when the internet returns, without opening the app.
+- [ ] Optional automatic achievement downloads, with system selection, an estimated size, and a permission prompt.
+- [ ] Small icons beside settings and control-editing options.
+- [ ] Keep the phone's navigation and hardware buttons usable in menus and while browsing games.
+- [ ] More frontend themes and layouts.
+- [ ] Full Arabic language support.
 
 ---
 

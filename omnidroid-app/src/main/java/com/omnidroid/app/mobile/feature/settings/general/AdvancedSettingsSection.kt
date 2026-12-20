@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
+import com.omnidroid.app.mobile.shared.compose.ui.findComponentActivity
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsList
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsMenuLink
@@ -20,6 +21,7 @@ import com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch
 import com.omnidroid.app.utils.android.settings.SettingsHorizontalDivider
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
 import com.omnidroid.app.utils.android.settings.indexPreferenceState
+import com.omnidroid.lib.android.AppLanguage
 
 @Composable
 internal fun AdvancedSettings(
@@ -86,6 +88,7 @@ private fun FactoryResetDialog(
                 onClick = {
                     viewModel.resetAllSettings()
                     factoryResetDialogState.value = false
+                    if (AppLanguage.select(context, null)) context.findComponentActivity()?.recreate()
                     Toast.makeText(context, R.string.reset_settings_done, Toast.LENGTH_SHORT).show()
                 },
                 role = DialogActionRole.Destructive,

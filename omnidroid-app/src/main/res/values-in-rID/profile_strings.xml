@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_sessions_tab">Sesi</string>
+    <string name="profile_consoles_tab">Konsol</string>
+    <string name="profile_retro_achievements_tab">RetroAchievements</string>
+    <string name="profile_ra_account_loading">Menyinkronkan ringkasan akun…</string>
+    <string name="profile_ra_signed_in_offline">Masuk sebagai %1$s</string>
+    <string name="profile_ra_not_signed_in_subtitle">Masuk lewat Setelan → RetroAchievements untuk mendapatkan pencapaian dan menyinkronkan poin.</string>
+    <string name="profile_ra_open_settings">Buka Setelan</string>
+    <string name="profile_ra_hardcore_pts">%1$s poin Hardcore</string>
+    <string name="profile_ra_softcore_pts">%1$s poin Softcore</string>
+    <string name="profile_ra_stat_unlocked">Terbuka</string>
+    <string name="profile_ra_stat_points">Poin Pustaka</string>
+    <string name="profile_ra_stat_games">Game</string>
+    <string name="profile_ra_stat_mastered">%1$d dikuasai</string>
+    <string name="profile_ra_games_heading">Game (%1$d)</string>
+    <string name="profile_ra_unlocked_heading">Pencapaian Terbuka (%1$d)</string>
+    <string name="profile_ra_no_unlocked_yet">Buka pencapaian di game yang didukung dan semuanya akan muncul di sini.</string>
+    <string name="profile_ra_no_games_yet">Jalankan game yang didukung saat sudah masuk untuk menyimpan pencapaiannya dan memantau yang sudah terbuka di sini.</string>
+    <string name="profile_today">Hari ini</string>
+    <string name="profile_yesterday">Kemarin</string>
+    <string name="profile_no_activity">Belum ada sesi</string>
+    <string name="profile_console_help">Tambahkan konsol atau pindai game-nya untuk membukanya di koleksi Anda.</string>
+    <string name="profile_unlocked">Terbuka</string>
+    <string name="profile_locked">Belum terbuka</string>
+    <string name="profile_best_streak_days">Terbaik: %d hari</string>
+    <string name="profile_save_tag">Simpan tag</string>
+    <string name="profile_choose_photo">Pilih foto</string>
+    <string name="profile_open_game">Lihat detail game</string>
+    <string name="profile_minutes">%d mnt</string>
+    <string name="profile_hours_minutes">%1$d j %2$d mnt</string>
+    <string name="profile_under_minute">&lt; 1 mnt</string>
+    <plurals name="profile_days">
+        <item quantity="other">%d hari</item>
+    </plurals>
+    <plurals name="profile_latest_sessions">
+        <item quantity="other">%d sesi terakhir</item>
+    </plurals>
+</resources>

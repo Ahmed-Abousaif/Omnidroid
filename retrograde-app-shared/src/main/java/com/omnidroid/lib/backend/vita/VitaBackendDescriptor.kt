@@ -2,6 +2,7 @@ package com.omnidroid.lib.backend.vita
 
 import android.content.Context
 import android.os.Build
+import com.omnidroid.lib.R
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendID
 import com.omnidroid.lib.backend.ConsoleBackendDescriptor
@@ -36,13 +37,13 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
 
     override fun requirementsFor(config: SystemCoreConfig) =
         RequirementDescriptor(
-            title = "PlayStation Vita System Files",
+            title = R.string.requirement_vita_title,
             items =
                 listOf(
                     RequirementItem(
                         id = "vita_firmware",
-                        title = "PS Vita System Firmware",
-                        description = "Install the PS Vita firmware update (PSVUPDAT.PUP).",
+                        title = R.string.requirement_vita_firmware_title,
+                        description = R.string.requirement_vita_firmware_description,
                         isFulfilled = { firmwareInstalled(it) },
                         statusSummary = {
                             if (firmwareInstalled(it)) {
@@ -52,40 +53,39 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
                                             PREFERENCES,
                                             Context.MODE_PRIVATE,
                                         ).getString("firmware_version", null)
-                                if (version.isNullOrBlank()) "Installed" else "Installed ($version)"
+                                if (version.isNullOrBlank()) {
+                                    it.getString(R.string.requirement_installed)
+                                } else {
+                                    it.getString(R.string.requirement_installed_version, version)
+                                }
                             } else {
-                                "Missing - select PSVUPDAT.PUP"
+                                it.getString(R.string.requirement_vita_firmware_missing)
                             }
                         },
                         action = RequirementAction.BackendImport(BackendID.VITA, OPERATION_FIRMWARE, listOf("pup")),
                     ),
                     RequirementItem(
                         id = "vita_fonts",
-                        title = "PS Vita Font Package",
-                        description = "Recommended: install the font package (PSP2UPDAT.PUP) so games show their text.",
+                        title = R.string.requirement_vita_fonts_title,
+                        description = R.string.requirement_vita_fonts_description,
                         severity = RequirementSeverity.RECOMMENDED,
                         isFulfilled = { fontsInstalled(it) },
                         statusSummary = {
-                            if (fontsInstalled(
-                                    it,
-                                )
-                            ) {
-                                "Installed"
+                            if (fontsInstalled(it)) {
+                                it.getString(R.string.requirement_installed)
                             } else {
-                                "Not installed - select PSP2UPDAT.PUP"
+                                it.getString(R.string.requirement_vita_fonts_missing)
                             }
                         },
                         action = RequirementAction.BackendImport(BackendID.VITA, OPERATION_FIRMWARE, listOf("pup")),
                     ),
                     RequirementItem(
                         id = "vita_package",
-                        title = "Install Game, Update or DLC",
-                        description =
-                            "Install a .VPK, a .ZIP/.7Z dump or a .PKG package. " +
-                                "PKG files need their license (work.bin or zRIF) installed first.",
+                        title = R.string.requirement_install_content_title,
+                        description = R.string.requirement_vita_package_description,
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
-                        statusSummary = { "Select a .VPK, .ZIP, .7Z or .PKG file" },
+                        statusSummary = { it.getString(R.string.requirement_vita_package_status) },
                         action =
                             RequirementAction.BackendImport(
                                 BackendID.VITA,
@@ -95,11 +95,11 @@ class VitaBackendDescriptor : ConsoleBackendDescriptor {
                     ),
                     RequirementItem(
                         id = "vita_license",
-                        title = "Import Game License",
-                        description = "Import a work.bin or .RIF license for a PKG game.",
+                        title = R.string.requirement_vita_license_title,
+                        description = R.string.requirement_vita_license_description,
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
-                        statusSummary = { "Select work.bin or a .RIF file" },
+                        statusSummary = { it.getString(R.string.requirement_vita_license_status) },
                         action =
                             RequirementAction.BackendImport(
                                 BackendID.VITA,

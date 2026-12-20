@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">حفظ تلقائي</string>
+    <string name="game_menu_save_new">حفظ في خانة جديدة</string>
+    <string name="game_menu_save_new_description">إنشاء حالة حفظ إضافية لهذه اللعبة</string>
+    <string name="game_menu_states_retry">إعادة المحاولة</string>
+    <string name="game_menu_states_loading">جارٍ قراءة حالات الحفظ…</string>
+    <string name="game_menu_states_load_failed">تعذّرت قراءة حالات الحفظ</string>
+    <string name="game_toast_save_state_failed">تعذّر حفظ الحالة. حاول مرة أخرى.</string>
+    <string name="game_toast_save_state_saved">تم حفظ الحالة</string>
+    <string name="game_toast_autosave_load_failed">تعذّر تحميل الحفظ التلقائي. سيتم الاحتفاظ بالحفظ التلقائي الحالي خلال هذه الجلسة.</string>
+    <string name="game_toast_autosave_incompatible">هذا الحفظ التلقائي غير متوافق مع إصدار النواة الحالي. سيتم الاحتفاظ به خلال هذه الجلسة.</string>
+    <string name="game_toast_quick_save_missing">لا يوجد حفظ سريع لهذه اللعبة بعد</string>
+    <string name="game_save_failed_title">تعذّر حفظ اللعبة</string>
+    <string name="game_save_failed_message">تعذّر حفظ آخر تقدّم لك بالكامل. أعد المحاولة أو تابع اللعب أو اخرج دون حفظ.</string>
+    <string name="game_quit_without_saving">الخروج دون حفظ</string>
+</resources>

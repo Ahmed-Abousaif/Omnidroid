@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.view.Surface
+import com.omnidroid.R
 import com.omnidroid.lib.backend.vita.VitaBackendDescriptor
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.library.CoreID
@@ -45,7 +46,7 @@ object Vita3kBridge {
         try {
             val lock =
                 file.channel.tryLock()
-                    ?: error("PS Vita data is in use. Finish the running game or installation first.")
+                    ?: error(context.getString(R.string.native_error_data_in_use, "PS Vita"))
             return file to lock
         } catch (failure: Exception) {
             file.close()
@@ -77,12 +78,14 @@ object Vita3kBridge {
         coreFile: File? = null,
     ) = operations.withLock {
         if (initialized) return@withLock
-        check("arm64-v8a" in Build.SUPPORTED_ABIS) { "PS Vita emulation requires an ARM64 device." }
+        check("arm64-v8a" in Build.SUPPORTED_ABIS) { context.getString(R.string.vita_error_device) }
         check(context.packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)) {
-            "PS Vita emulation requires a Vulkan-capable device."
+            context.getString(R.string.native_error_vulkan, "PS Vita")
         }
         val library = coreFile ?: CoreLibraryLocator.find(context, CoreID.VITA3K)
-        check(library?.isFile == true && library.length() > 0) { "The Vita3K engine is not installed." }
+        check(library?.isFile == true && library.length() > 0) {
+            context.getString(R.string.native_error_engine_missing, "Vita3K")
+        }
         System.load(library!!.absolutePath)
         VitaHostCallbacks.events.attach(context)
         Vita3kNative.open()
@@ -123,7 +126,7 @@ object Vita3kBridge {
     ): String =
         withDataAccess(context) {
             initialize(context)
-            check(!gameActive) { "Stop the running PS Vita game first." }
+            check(!gameActive) { context.getString(R.string.native_error_stop_first, "PS Vita") }
             installTitle(context, uri, progress)
         }
 
@@ -136,7 +139,7 @@ object Vita3kBridge {
         val info =
             VitaContent.read(context, uri)
                 ?: error(
-                    "Could not read this PS Vita game. Check that it is a .VPK, a .ZIP dump or a dumped folder.",
+                    context.getString(R.string.vita_error_unreadable),
                 )
         if (installedApps().any { it.titleId == info.titleId }) return info.titleId
         Timber.i("Installing PS Vita title %s before its first launch", info.titleId)
@@ -155,7 +158,9 @@ object Vita3kBridge {
         } else {
             runInstall(context, INSTALL_ARCHIVE, uri, "", progress)
         }
-        check(installedApps().any { it.titleId == info.titleId }) { "${info.title} could not be installed." }
+        check(installedApps().any { it.titleId == info.titleId }) {
+            context.getString(R.string.vita_error_title_install, info.title)
+        }
         return info.titleId
     }
 
@@ -219,7 +224,7 @@ object Vita3kBridge {
                 val entries = archive.entries()
                 val prefix =
                     VitaContent.descriptorPrefix(entries.map { it.name })
-                        ?: error("This archive does not contain a PS Vita game.")
+                        ?: error(context.getString(R.string.vita_error_archive))
                 val files = entries.filter { !it.isDirectory && it.name.replace('\\', '/').startsWith(prefix) }
                 val total = files.sumOf { it.size }.coerceAtLeast(1)
                 var done = 0L
@@ -236,14 +241,14 @@ object Vita3kBridge {
                                 android.os.ParcelFileDescriptor.MODE_WRITE_ONLY,
                         ).use { output ->
                             archive.extract(entry.index, output)?.let { failure ->
-                                error("Could not unpack ${entry.name}: $failure")
+                                error(context.getString(R.string.vita_error_unpack, entry.name, failure))
                             }
                         }
                     done += entry.size
-                    progress("Unpacking game files: ${done * 100 / total}%")
+                    progress(context.getString(R.string.vita_unpacking, (done * 100 / total).toInt()))
                 }
             }
-        } ?: error("Cannot open the selected file.")
+        } ?: error(context.getString(R.string.import_cannot_open))
     }
 
     private fun copyDocumentFolder(
@@ -260,7 +265,7 @@ object Vita3kBridge {
             if (DocumentsContract.isTreeUri(descriptor)) {
                 DocumentsContract.buildTreeDocumentUri(authority, DocumentsContract.getTreeDocumentId(descriptor))
             } else {
-                error("Add this game's folder to your library again so it can be installed.")
+                error(context.getString(R.string.native_error_add_folder))
             }
         var copied = 0
 
@@ -287,8 +292,8 @@ object Vita3kBridge {
                         val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             File(target, name).outputStream().use { input.copyTo(it) }
-                        } ?: error("Cannot read $name")
-                        if (++copied % 50 == 0) progress("Copying game files: $copied")
+                        } ?: error(context.getString(R.string.native_error_read, name))
+                        if (++copied % 50 == 0) progress(context.getString(R.string.vita_copying, copied))
                     }
                 }
             }
@@ -316,8 +321,8 @@ object Vita3kBridge {
         try {
             context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
                 val result = Vita3kNative.install(kind, descriptor.fd, "", argument, id)
-                if (result != 0 && !completion.isDone) error("Vita3K could not install this file.")
-            } ?: error("Cannot open the selected file.")
+                if (result != 0 && !completion.isDone) error(context.getString(R.string.native_error_install, "Vita3K"))
+            } ?: error(context.getString(R.string.import_cannot_open))
             return await(completion)
         } finally {
             VitaHostCallbacks.events.remove(id)
@@ -333,7 +338,7 @@ object Vita3kBridge {
     ): String =
         withDataAccess(context) {
             initialize(context)
-            check(!gameActive) { "Stop the running PS Vita game before installing." }
+            check(!gameActive) { context.getString(R.string.native_error_stop_first, "PS Vita") }
             val name =
                 context.contentResolver
                     .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -342,30 +347,44 @@ object Vita3kBridge {
             val message =
                 when (operation) {
                     VitaBackendDescriptor.OPERATION_FIRMWARE -> {
-                        require(extension == "pup") { "Select PSVUPDAT.PUP or PSP2UPDAT.PUP." }
+                        require(extension == "pup") {
+                            context.getString(R.string.native_error_select_file, "PSVUPDAT.PUP, PSP2UPDAT.PUP")
+                        }
                         runInstall(context, INSTALL_FIRMWARE, uri, "", progress)
                     }
                     VitaBackendDescriptor.OPERATION_CONTENT ->
                         when (extension) {
                             "vpk", "zip" -> runInstall(context, INSTALL_ARCHIVE, uri, "", progress)
                             "pkg" -> runInstall(context, INSTALL_PKG, uri, "", progress)
-                            "7z", "rar" -> "Installed " + installTitle(context, uri, progress)
-                            else -> error("Select a .VPK, .ZIP, .7Z or .PKG file.")
+                            "7z", "rar" -> {
+                                val title = installTitle(context, uri, progress)
+                                context.getString(R.string.native_installed, title)
+                            }
+                            else -> error(context.getString(R.string.native_error_select_file, ".VPK, .ZIP, .7Z, .PKG"))
                         }
                     VitaBackendDescriptor.OPERATION_LICENSE -> {
-                        require(extension in setOf("bin", "rif")) { "Select work.bin or a .RIF license." }
+                        require(extension in setOf("bin", "rif")) {
+                            context.getString(R.string.native_error_select_file, "work.bin, .RIF")
+                        }
                         runInstall(context, INSTALL_LICENSE, uri, "", progress)
                     }
-                    else -> error("Unknown PS Vita installation.")
+                    else -> error(context.getString(R.string.import_unsupported))
                 }
-            summary(message)
+            summary(context, message)
         }
 
-    private fun summary(message: String): String {
+    private fun summary(
+        context: Context,
+        message: String,
+    ): String {
         val installed = runCatching { JSONObject(message).optJSONArray("installed") }.getOrNull() ?: return message
         val titles = installedApps().associate { it.titleId to it.title }
         val names = (0 until installed.length()).map { installed.getString(it) }.map { titles[it] ?: it }
-        return if (names.isEmpty()) "Installed" else "Installed ${names.joinToString()}"
+        return if (names.isEmpty()) {
+            context.getString(R.string.import_complete)
+        } else {
+            context.getString(R.string.native_installed, names.joinToString())
+        }
     }
 
     fun boot(
@@ -373,8 +392,8 @@ object Vita3kBridge {
         titleId: String,
     ): Int =
         operations.withLock {
-            check(initialized) { "The PS Vita engine is not initialized." }
-            check(!gameActive) { "A PS Vita session is already active." }
+            check(initialized) { context.getString(R.string.native_error_engine_missing, "Vita3K") }
+            check(!gameActive) { context.getString(R.string.native_error_stop_first, "PS Vita") }
             val lock = acquireDataLock(context)
             try {
                 val result = Vita3kNative.boot(titleId)
@@ -448,12 +467,15 @@ object Vita3kBridge {
         if (initialized && gameActive) Vita3kNative.sensor(kind, x, y, z, timestampNs)
     }
 
-    fun bootError(code: Int): String =
+    fun bootError(
+        context: Context,
+        code: Int,
+    ): String =
         when (code) {
-            1 -> "The PS Vita title ID is invalid."
-            2 -> "The previous PS Vita session is still shutting down."
-            3 -> "This PS Vita game is not installed."
-            5 -> "The PS Vita game could not start. Check the firmware and the game files."
-            else -> "PS Vita could not start this game (error $code)."
+            1 -> context.getString(R.string.vita_error_title_id)
+            2 -> context.getString(R.string.native_error_previous_session, "PS Vita")
+            3 -> context.getString(R.string.vita_error_not_installed)
+            5 -> context.getString(R.string.native_error_boot, "PS Vita")
+            else -> context.getString(R.string.native_error_boot_code, "PS Vita", code)
         }
 }

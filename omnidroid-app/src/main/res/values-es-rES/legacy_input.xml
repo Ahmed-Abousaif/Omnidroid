@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_input_keyboard">Teclado</string>
+    <string name="game_input_keypad">Teclado numérico</string>
+    <string name="game_input_hide">Ocultar</string>
+</resources>

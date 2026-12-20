@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -12,6 +13,7 @@ import com.omnidroid.archive.ArchiveExtractor
 import com.omnidroid.archive.NativeArchiveOpener
 import com.omnidroid.common.displayToast
 import com.omnidroid.common.kotlin.ArchiveFormat
+import com.omnidroid.lib.android.AppLanguage
 import com.omnidroid.lib.launch.ExternalLaunchResolver
 import com.omnidroid.lib.launch.FileUriNormalizer
 import com.omnidroid.lib.launch.ResolvedLaunchInput
@@ -43,6 +45,11 @@ class ExternalGameLauncherActivity : AppCompatActivity() {
 
     @Inject
     lateinit var retrogradeDatabase: RetrogradeDatabase
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.attachTo(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

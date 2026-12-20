@@ -45,6 +45,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
 import com.omnidroid.app.mobile.shared.compose.ui.gameFocusGlow
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.controller.reportControllerGame
 import com.omnidroid.lib.library.db.entity.Game
 
@@ -150,7 +151,7 @@ internal fun LibraryGameRow(
                         .padding(horizontal = 12.dp),
             ) {
                 Text(
-                    text = game.displayName,
+                    text = isolatedText(game.displayName),
                     style =
                         MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,

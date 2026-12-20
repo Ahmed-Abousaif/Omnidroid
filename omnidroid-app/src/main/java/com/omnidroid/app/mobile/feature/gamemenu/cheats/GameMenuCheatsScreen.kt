@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -160,7 +161,7 @@ class GameMenuCheatsViewModel(
 @Composable
 private fun CheatCount(count: Int, label: String, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = libraryAccentColor)
+        Text(localizedNumber(count), style = MaterialTheme.typography.titleLarge, color = libraryAccentColor)
         Text(label, style = MaterialTheme.typography.bodyMedium, color = chromeColors.muted)
     }
 }

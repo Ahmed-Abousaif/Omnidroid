@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">الدقة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_resolution_0">الأصلية (960×544)</string>
+    <string name="setting_vita_vsync">المزامنة الرأسية</string>
+    <string name="value_vita_vsync_0">تشغيل</string>
+    <string name="value_vita_vsync_1">إيقاف</string>
+    <string name="setting_vita_anisotropic">التصفية متباينة الخواص (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_anisotropic_0">إيقاف</string>
+    <string name="setting_vita_screen_filter">مرشّح الشاشة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_screen_filter_0">ثنائي الخطية</string>
+    <string name="value_vita_screen_filter_1">الأقرب</string>
+    <string name="value_vita_screen_filter_2">ثنائي التكعيب</string>
+    <string name="setting_vita_fps_hack">تعديل 60 إطارًا في الثانية (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_fps_hack_0">إيقاف</string>
+    <string name="value_vita_fps_hack_1">تشغيل</string>
+    <string name="setting_vita_touch_mode">توجيه لمسات الشاشة إلى</string>
+    <string name="value_vita_touch_mode_0">لوحة اللمس الأمامية</string>
+    <string name="value_vita_touch_mode_1">لوحة اللمس الخلفية</string>
+    <string name="value_vita_touch_mode_2">كلتا اللوحتين</string>
+    <string name="setting_vita_shader_cache">ذاكرة المظلِّلات المؤقتة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_shader_cache_0">تشغيل</string>
+    <string name="value_vita_shader_cache_1">إيقاف</string>
+    <string name="setting_vita_async_pipelines">تجميع غير متزامن لخطوط المعالجة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_async_pipelines_0">إيقاف</string>
+    <string name="value_vita_async_pipelines_1">تشغيل</string>
+    <string name="setting_vita_accurate_scheduling">جدولة دقيقة للخيوط (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_accurate_scheduling_0">تشغيل</string>
+    <string name="value_vita_accurate_scheduling_1">إيقاف</string>
+    <string name="setting_vita_memory_mapping">تعيين الذاكرة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_memory_mapping_0">جدول الصفحات</string>
+    <string name="value_vita_memory_mapping_1">مخزن أصلي</string>
+    <string name="value_vita_memory_mapping_2">مخزن مزدوج</string>
+    <string name="setting_vita_high_accuracy">عرض عالي الدقة (يتطلب إعادة التشغيل)</string>
+    <string name="value_vita_high_accuracy_0">تشغيل</string>
+    <string name="value_vita_high_accuracy_1">إيقاف</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_system_title_dos">DOS (تجريبي)</string>
+    <string name="game_system_title_3ds">Nintendo 3DS (تجريبي)</string>
+    <string name="game_system_title_ps2">PlayStation 2 (تجريبي)</string>
+    <string name="game_system_title_gamecube">GameCube (تجريبي)</string>
+    <string name="game_system_title_wii">Wii (تجريبي)</string>
+    <string name="game_system_title_dreamcast">Sega Dreamcast (تجريبي)</string>
+    <string name="game_system_title_wii_u">Wii U (تجريبي)</string>
+    <string name="game_system_title_arcade">آركيد</string>
+</resources>

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
+import com.omnidroid.app.mobile.shared.compose.ui.LanguageDirection
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
@@ -330,7 +331,7 @@ fun RaOverlayHost(
             modifier = Modifier.align(bannerAlignment).padding(top = if (isTopBanner) topControlsHeight else 0.dp),
         ) {
             currentBanner?.let { banner ->
-                RaBannerCard(banner)
+                LanguageDirection { RaBannerCard(banner) }
             }
         }
 
@@ -496,7 +497,7 @@ private fun RaProgressPill(ach: RaAchievement) {
             Text(
                 text =
                     ach.measuredProgress.ifBlank {
-                        "${ach.measuredPercent.toInt()}%"
+                        stringResource(R.string.displays_metrics_percent, ach.measuredPercent.toInt())
                     },
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White,

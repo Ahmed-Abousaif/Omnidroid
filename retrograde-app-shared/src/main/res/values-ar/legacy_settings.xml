@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_a5200_bios">BIOS (يتطلب إعادة التشغيل)</string>
+    <string name="setting_a5200_input_hack">وضع يد التحكم</string>
+    <string name="setting_a5200_analog_sensitivity">حساسية العصا التناظرية</string>
+    <string name="setting_atari800_system">طراز Atari (يتطلب إعادة التشغيل)</string>
+    <string name="setting_atari800_internalbasic">BASIC المدمج (يتطلب إعادة التشغيل)</string>
+    <string name="setting_atari800_ntscpal">نظام الفيديو</string>
+    <string name="setting_atari800_cassboot">الإقلاع من الشريط (يتطلب إعادة التشغيل)</string>
+    <string name="setting_yabasanshiro_resolution_mode">الدقة الداخلية</string>
+    <string name="setting_yabasanshiro_frameskip">تخطي الإطارات</string>
+    <string name="setting_yabasanshiro_system_language">لغة النظام</string>
+    <string name="setting_opera_bios">BIOS (يتطلب إعادة التشغيل)</string>
+    <string name="setting_opera_region">المنطقة</string>
+    <string name="setting_opera_high_resolution">دقة عالية</string>
+    <string name="setting_opera_active_devices">أيدي التحكم النشطة</string>
+    <string name="setting_gearcoleco_timing">معدل التحديث (يتطلب إعادة التشغيل)</string>
+    <string name="setting_gearcoleco_mapper">مخطط الخرطوشة (يتطلب إعادة التشغيل)</string>
+    <string name="setting_gearcoleco_overscan">المسح الزائد</string>
+    <string name="setting_vice_c64_model">طراز C64 (يتطلب إعادة التشغيل)</string>
+    <string name="setting_vice_joyport">منفذ عصا التحكم</string>
+    <string name="setting_vice_autostart">بدء تلقائي</string>
+    <string name="setting_vice_vkbd_theme">سمة لوحة المفاتيح الافتراضية</string>
+    <string name="setting_fmsx_video_mode">نظام الفيديو</string>
+    <string name="setting_fmsx_hires">دقة عالية</string>
+    <string name="setting_fmsx_mapper_type_mode">مخطط الخرطوشة</string>
+    <string name="setting_applewin_machine">طراز Apple II (يتطلب إعادة التشغيل)</string>
+    <string name="setting_applewin_video_mode">وضع الفيديو</string>
+    <string name="setting_applewin_keyboard_type">نوع لوحة المفاتيح</string>
+    <string name="setting_virtualjaguar_usefastblitter">وحدة Blitter</string>
+    <string name="setting_virtualjaguar_pal">PAL (يتطلب إعادة التشغيل)</string>
+    <string name="setting_virtualjaguar_bios">BIOS الخرطوشة (يتطلب إعادة التشغيل)</string>
+</resources>

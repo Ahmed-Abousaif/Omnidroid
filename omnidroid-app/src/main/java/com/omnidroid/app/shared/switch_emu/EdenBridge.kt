@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.Surface
+import com.omnidroid.R
 import com.omnidroid.app.shared.nativehost.NativePad
 import com.omnidroid.lib.backend.NormalizedKey
 import com.omnidroid.lib.backend.NormalizedMotionSource
@@ -89,7 +90,7 @@ object EdenBridge {
             }
             if (ncaCount == 0) {
                 tempDir.deleteRecursively()
-                return Pair(false, "No .nca files found in archive")
+                return Pair(false, context.getString(R.string.import_no_matching_files))
             }
             val destination = getFirmwareDir(context)
             destination.deleteRecursively()
@@ -97,13 +98,15 @@ object EdenBridge {
             tempDir.copyRecursively(destination, overwrite = true)
             tempDir.deleteRecursively()
             if (isLoaded) runInstall(RELOAD_SYSTEM)
-            val version = getInstalledFirmwareVersion(context) ?: "$ncaCount files"
+            val version =
+                getInstalledFirmwareVersion(context)
+                    ?: context.getString(R.string.import_file_count, ncaCount)
             Timber.i("Installed Switch firmware ($ncaCount files, $version)")
             Pair(true, version)
         } catch (e: Exception) {
             tempDir.deleteRecursively()
             Timber.e(e, "Error importing firmware archive")
-            Pair(false, e.message ?: "Failed to install firmware")
+            Pair(false, e.message ?: context.getString(R.string.settings_switch_firmware_import_failed))
         }
     }
 

@@ -6,6 +6,7 @@ package com.omnidroid.app.shared.game.backend.switch_backend
 import android.app.Activity
 import android.view.ViewGroup
 import androidx.preference.PreferenceManager
+import com.omnidroid.R
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.ConsoleBackendRuntime
 import com.omnidroid.lib.backend.switch_backend.SwitchBackendDescriptor
@@ -29,7 +30,7 @@ class SwitchBackendRuntime(
         withContext(Dispatchers.IO) {
             runCatching {
                 val context = activity.applicationContext
-                check(EdenBridge.awaitStop()) { "The previous Switch session is still stopping" }
+                check(EdenBridge.awaitStop()) { context.getString(R.string.native_error_previous_session, "Switch") }
                 EdenBridge.initialize(context)
                 try {
                     EdenBridge.synchronizeSaves(context, restore = true)

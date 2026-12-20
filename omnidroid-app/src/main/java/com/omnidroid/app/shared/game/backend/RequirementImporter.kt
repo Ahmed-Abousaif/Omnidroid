@@ -50,7 +50,7 @@ object RequirementImporter {
                 if (action.backendID !=
                     com.omnidroid.lib.backend.BackendID.PS3
                 ) {
-                    return ImportResult(false, "Unsupported installer")
+                    return ImportResult(false, context.getString(R.string.import_unsupported))
                 }
                 try {
                     val entry =
@@ -58,7 +58,7 @@ object RequirementImporter {
                             context,
                             Ps3InstallerDependencies::class.java,
                         )
-                    onProgress("Preparing PS3 engine…")
+                    onProgress(context.getString(R.string.import_preparing_engine, "PS3"))
                     entry.coreUpdater().downloadCores(context, listOf(com.omnidroid.lib.library.CoreID.ARMSX3))
                     val message =
                         com.omnidroid.app.shared.ps3.Armsx3Bridge.install(
@@ -81,7 +81,7 @@ object RequirementImporter {
             }
             is RequirementAction.FileImport -> importFile(context, uri, action)
             is RequirementAction.ArchiveImport -> importArchive(context, uri, action)
-            else -> ImportResult(false, "Unsupported action")
+            else -> ImportResult(false, context.getString(R.string.import_unsupported))
         }
     }
 
@@ -97,7 +97,7 @@ object RequirementImporter {
                     context,
                     Ps3InstallerDependencies::class.java,
                 )
-            onProgress("Preparing PS Vita engine…")
+            onProgress(context.getString(R.string.import_preparing_engine, "PS Vita"))
             entry.coreUpdater().downloadCores(context, listOf(com.omnidroid.lib.library.CoreID.VITA3K))
             val message =
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -141,7 +141,7 @@ object RequirementImporter {
                     stream.copyTo(out)
                 }
                 ImportResult(true, destFile.name)
-            } ?: ImportResult(false, "Cannot open stream")
+            } ?: ImportResult(false, context.getString(R.string.import_cannot_open))
         } catch (e: Exception) {
             Timber.e(e, "Error importing requirement file")
             ImportResult(false, e.message)
@@ -207,7 +207,7 @@ object RequirementImporter {
                     if (action.destinationDir.contains("switch")) {
                         EdenBridge.reloadSystem()
                     }
-                    return ImportResult(true, "1 file installed")
+                    return ImportResult(true, context.getString(R.string.import_file_count, 1))
                 }
             }
 
@@ -242,14 +242,14 @@ object RequirementImporter {
 
                 if (fileCount == 0) {
                     tempDir.deleteRecursively()
-                    return ImportResult(false, "No matching files found in archive")
+                    return ImportResult(false, context.getString(R.string.import_no_matching_files))
                 }
 
                 val targetDir = File(context.filesDir, action.destinationDir).apply { mkdirs() }
                 tempDir.copyRecursively(targetDir, overwrite = true)
                 tempDir.deleteRecursively()
-                ImportResult(true, "$fileCount files imported")
-            } ?: ImportResult(false, "Cannot open stream")
+                ImportResult(true, context.getString(R.string.import_file_count, fileCount))
+            } ?: ImportResult(false, context.getString(R.string.import_cannot_open))
         } catch (e: Exception) {
             Timber.e(e, "Error importing requirement archive")
             ImportResult(false, e.message)

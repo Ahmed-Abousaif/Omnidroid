@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.NotificationsManager
 import com.omnidroid.app.shared.covers.CustomCoverManager
 import com.omnidroid.app.shared.switch_emu.EdenBridge
@@ -69,7 +70,7 @@ class SwitchIconExtractionWork
 
                     for ((index, game) in switchGames.withIndex()) {
                         progress.update(
-                            stepText = "Extracting icon: ${game.displayName}",
+                            stepText = applicationContext.getString(R.string.switch_icon_extracting, game.displayName),
                             current = index + 1,
                             total = switchGames.size,
                             isIndeterminate = false,

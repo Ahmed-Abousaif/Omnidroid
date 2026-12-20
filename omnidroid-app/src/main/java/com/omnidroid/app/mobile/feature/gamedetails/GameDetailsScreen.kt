@@ -73,12 +73,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
@@ -95,7 +98,9 @@ import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeMutedContentColor
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
@@ -175,6 +180,7 @@ fun GameDetailsScreen(
             CoverUtils.getCachedCoverAspectRatio(context, game, state.metadata.coverImageUrl)
                 ?: com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
         }
+    val layoutDirection = LocalLayoutDirection.current
     var naturalAspect by remember(game.id) { mutableStateOf(initialAspect) }
     var selectedTab by rememberSaveable(game.id) { mutableStateOf(GameDetailsTab.Info) }
 
@@ -289,7 +295,7 @@ fun GameDetailsScreen(
                     if (portrait) {
                         translationY = infoOffset
                     } else {
-                        translationX = infoOffset
+                        translationX = if (layoutDirection == LayoutDirection.Rtl) -infoOffset else infoOffset
                     }
                 }
             val info: @Composable (Modifier) -> Unit = { detailsModifier ->
@@ -649,7 +655,7 @@ private fun GameDetailsInfo(
                     .padding(end = 4.dp),
         ) {
             Text(
-                text = game.displayName,
+                text = isolatedText(game.displayName),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -975,7 +981,7 @@ private fun GameDetailsInfoContent(
         GameStat(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp),
             label = stringResource(R.string.game_sessions),
-            value = "${state.sessionCount}",
+            value = localizedNumber(state.sessionCount),
         )
         listOf(
             R.string.game_metadata_developer to game.developer,
@@ -995,7 +1001,8 @@ private fun GameDetailsInfoContent(
         state.metadata.description?.takeIf { it.isNotBlank() }?.let { description ->
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
+                // Comes from the catalog in English, whatever the app's language.
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )

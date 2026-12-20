@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">Atalhos na tela</string>
+    <string name="game_shortcut_quick_save">Salvamento rápido</string>
+    <string name="game_shortcut_quick_load">Carregamento rápido</string>
+    <string name="game_shortcut_quick_load_hold">Carregamento rápido (segurar)</string>
+    <string name="game_shortcut_hold_to_load">Segure para carregar</string>
+    <string name="game_shortcut_rewind">Retroceder</string>
+</resources>

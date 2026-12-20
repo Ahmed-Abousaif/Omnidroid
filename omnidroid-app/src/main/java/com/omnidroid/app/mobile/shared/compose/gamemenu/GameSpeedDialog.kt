@@ -26,12 +26,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
+import com.omnidroid.app.mobile.shared.compose.ui.horizontalStep
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.lib.savesync.GameSpeed
 import kotlin.math.roundToInt
@@ -58,6 +59,7 @@ fun GameSpeedDialog(
     val initialIndex = presets.indexOf(GameSpeed.sanitize(value)).coerceAtLeast(0)
     var index by rememberSaveable { mutableIntStateOf(initialIndex) }
     val lastIndex = presets.lastIndex
+    val layoutDirection = LocalLayoutDirection.current
 
     val sliderFocus = remember { FocusRequester() }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
@@ -92,17 +94,9 @@ fun GameSpeedDialog(
                             .focusable()
                             .onPreviewKeyEvent { event ->
                                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                when (event.key) {
-                                    Key.DirectionLeft -> {
-                                        index = (index - 1).coerceAtLeast(0)
-                                        true
-                                    }
-                                    Key.DirectionRight -> {
-                                        index = (index + 1).coerceAtMost(lastIndex)
-                                        true
-                                    }
-                                    else -> false
-                                }
+                                val step = event.key.horizontalStep(layoutDirection)
+                                index = (index + step).coerceIn(0, lastIndex)
+                                step != 0
                             }.padding(horizontal = 4.dp, vertical = 4.dp),
                 ) {
                     Slider(

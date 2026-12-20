@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">Simpan otomatis</string>
+    <string name="game_menu_save_new">Simpan ke slot baru</string>
+    <string name="game_menu_save_new_description">Buat save state tambahan untuk game ini</string>
+    <string name="game_menu_states_retry">Coba lagi</string>
+    <string name="game_menu_states_loading">Membaca save state…</string>
+    <string name="game_menu_states_load_failed">Tidak dapat membaca save state</string>
+    <string name="game_toast_save_state_failed">Tidak dapat menyimpan state. Coba lagi.</string>
+    <string name="game_toast_save_state_saved">State disimpan</string>
+    <string name="game_toast_autosave_load_failed">Tidak dapat memuat simpanan otomatis. Simpanan otomatis yang ada akan dipertahankan selama sesi ini.</string>
+    <string name="game_toast_autosave_incompatible">Simpanan otomatis ini tidak kompatibel dengan versi core saat ini. Simpanan akan dipertahankan selama sesi ini.</string>
+    <string name="game_toast_quick_save_missing">Belum ada simpanan cepat untuk game ini</string>
+    <string name="game_save_failed_title">Tidak dapat menyimpan game</string>
+    <string name="game_save_failed_message">Progres terbaru Anda tidak dapat disimpan sepenuhnya. Coba lagi, lanjutkan bermain, atau keluar tanpa menyimpan.</string>
+    <string name="game_quit_without_saving">Keluar tanpa menyimpan</string>
+</resources>
