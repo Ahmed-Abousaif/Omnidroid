@@ -101,13 +101,13 @@ private fun HintRow(
         layout(constraints.maxWidth, height) {
             var x = 0
             leftPlaceables.take(keepLeft).forEach {
-                it.place(x, (height - it.height) / 2)
+                it.placeRelative(x, (height - it.height) / 2)
                 x += it.width + gap
             }
             x = constraints.maxWidth
             rightPlaceables.take(keepRight).asReversed().forEach {
                 x -= it.width
-                it.place(x, (height - it.height) / 2)
+                it.placeRelative(x, (height - it.height) / 2)
                 x -= gap
             }
         }

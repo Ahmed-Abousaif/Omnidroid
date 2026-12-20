@@ -2,6 +2,7 @@ package com.omnidroid.lib.backend.ps3
 
 import android.content.Context
 import android.os.Build
+import com.omnidroid.lib.R
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendID
 import com.omnidroid.lib.backend.ConsoleBackendDescriptor
@@ -37,13 +38,13 @@ class Ps3BackendDescriptor : ConsoleBackendDescriptor {
 
     override fun requirementsFor(config: SystemCoreConfig) =
         RequirementDescriptor(
-            title = "PlayStation 3 System Files",
+            title = R.string.requirement_ps3_title,
             items =
                 listOf(
                     RequirementItem(
                         id = "ps3_firmware",
-                        title = "PS3 System Firmware",
-                        description = "Install your PS3 firmware update (.PUP).",
+                        title = R.string.requirement_ps3_firmware_title,
+                        description = R.string.requirement_ps3_firmware_description,
                         isFulfilled = { firmwareInstalled(it) },
                         statusSummary = {
                             if (firmwareInstalled(it)) {
@@ -53,29 +54,33 @@ class Ps3BackendDescriptor : ConsoleBackendDescriptor {
                                             "ps3",
                                             Context.MODE_PRIVATE,
                                         ).getString("firmware_version", null)
-                                if (version.isNullOrBlank()) "Installed" else "Installed ($version)"
+                                if (version.isNullOrBlank()) {
+                                    it.getString(R.string.requirement_installed)
+                                } else {
+                                    it.getString(R.string.requirement_installed_version, version)
+                                }
                             } else {
-                                "Missing - select a firmware .PUP"
+                                it.getString(R.string.requirement_ps3_firmware_missing)
                             }
                         },
                         action = RequirementAction.BackendImport(BackendID.PS3, "firmware", listOf("pup")),
                     ),
                     RequirementItem(
                         id = "ps3_package",
-                        title = "Install Game, Update or DLC",
-                        description = "Install a PS3 package (.PKG).",
+                        title = R.string.requirement_install_content_title,
+                        description = R.string.requirement_ps3_package_description,
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
-                        statusSummary = { "Select a .PKG file" },
+                        statusSummary = { it.getString(R.string.requirement_ps3_package_status) },
                         action = RequirementAction.BackendImport(BackendID.PS3, "package", listOf("pkg")),
                     ),
                     RequirementItem(
                         id = "ps3_license",
-                        title = "Import Game License or Disc Key",
-                        description = "Import your .RAP, .KEY or .DKEY file when required by a game.",
+                        title = R.string.requirement_ps3_license_title,
+                        description = R.string.requirement_ps3_license_description,
                         severity = RequirementSeverity.OPTIONAL,
                         isFulfilled = { true },
-                        statusSummary = { "Select a license or key" },
+                        statusSummary = { it.getString(R.string.requirement_ps3_license_status) },
                         action = RequirementAction.BackendImport(BackendID.PS3, "key", listOf("rap", "key", "dkey")),
                     ),
                 ),

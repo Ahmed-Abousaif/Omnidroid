@@ -134,7 +134,7 @@ private fun DeviceShortcutBinding(
     shortcut: GameShortcut,
 ) {
     OmnidroidSettingsMenuLink(
-        title = { Text(text = shortcut.type.displayName()) },
+        title = { Text(text = shortcut.type.displayName(context)) },
         subtitle = {
             Text(text = if (shortcut.isBound) shortcut.name else stringResource(R.string.shortcut_not_set))
         },

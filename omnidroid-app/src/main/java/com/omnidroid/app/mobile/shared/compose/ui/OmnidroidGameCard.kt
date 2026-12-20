@@ -298,7 +298,7 @@ private fun GameCardInfo(
             )
         }
         Text(
-            text = game.displayName,
+            text = isolatedText(game.displayName),
             style =
                 MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.SemiBold,

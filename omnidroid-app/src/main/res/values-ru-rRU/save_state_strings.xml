@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">Автосохранение</string>
+    <string name="game_menu_save_new">Сохранить в новый слот</string>
+    <string name="game_menu_save_new_description">Создать дополнительное состояние для этой игры</string>
+    <string name="game_menu_states_retry">Повторить</string>
+    <string name="game_menu_states_loading">Чтение состояний…</string>
+    <string name="game_menu_states_load_failed">Не удалось прочитать состояния</string>
+    <string name="game_toast_save_state_failed">Не удалось сохранить состояние. Повторите попытку.</string>
+    <string name="game_toast_save_state_saved">Состояние сохранено</string>
+    <string name="game_toast_autosave_load_failed">Не удалось загрузить автосохранение. Имеющееся автосохранение останется нетронутым в этом сеансе.</string>
+    <string name="game_toast_autosave_incompatible">Это автосохранение несовместимо с текущей версией ядра. Оно останется нетронутым в этом сеансе.</string>
+    <string name="game_toast_quick_save_missing">Для этой игры ещё нет быстрого сохранения</string>
+    <string name="game_save_failed_title">Не удалось сохранить игру</string>
+    <string name="game_save_failed_message">Последний прогресс не удалось сохранить полностью. Повторите попытку, продолжайте играть или выйдите без сохранения.</string>
+    <string name="game_quit_without_saving">Выйти без сохранения</string>
+</resources>

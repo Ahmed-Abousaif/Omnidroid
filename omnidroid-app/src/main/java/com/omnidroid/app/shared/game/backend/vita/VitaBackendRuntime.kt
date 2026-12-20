@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.preference.PreferenceManager
+import com.omnidroid.R
 import com.omnidroid.app.shared.vita.Vita3kBridge
 import com.omnidroid.lib.backend.ConsoleBackendRuntime
 import com.omnidroid.lib.backend.vita.VitaBackendDescriptor
@@ -23,7 +24,7 @@ class VitaBackendRuntime : ConsoleBackendRuntime {
         withContext(Dispatchers.IO) {
             runCatching {
                 check(VitaBackendDescriptor.firmwareInstalled(activity)) {
-                    "Install the PS Vita firmware (PSVUPDAT.PUP) from the system files screen first."
+                    activity.getString(R.string.vita_error_firmware)
                 }
                 val id = Vita3kBridge.ensureInstalled(activity, Uri.parse(game.fileUri))
                 // Restore backed-up saves; native files written after the backup win.
@@ -55,7 +56,7 @@ class VitaBackendRuntime : ConsoleBackendRuntime {
                 activity,
                 Uri.parse(game.fileUri),
             ) ?: VitaContent.read(activity, Uri.parse(game.fileUri)),
-        ) { "Could not identify this PS Vita game." }.titleId,
+        ) { activity.getString(R.string.vita_error_unreadable) }.titleId,
         PreferenceManager.getDefaultSharedPreferences(activity),
         VitaBackendDescriptor().capabilities(config),
         dependencies(activity).savesManager(),

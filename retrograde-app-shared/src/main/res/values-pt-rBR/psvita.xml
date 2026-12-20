@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">Resolução (exige reinício)</string>
+    <string name="value_vita_resolution_0">Nativa (960×544)</string>
+    <string name="setting_vita_vsync">Sincronização vertical</string>
+    <string name="value_vita_vsync_0">Ligado</string>
+    <string name="value_vita_vsync_1">Desligado</string>
+    <string name="setting_vita_anisotropic">Filtragem anisotrópica (exige reinício)</string>
+    <string name="value_vita_anisotropic_0">Desligado</string>
+    <string name="setting_vita_screen_filter">Filtro de tela (exige reinício)</string>
+    <string name="value_vita_screen_filter_1">Mais próximo</string>
+    <string name="value_vita_screen_filter_2">Bicúbico</string>
+    <string name="setting_vita_fps_hack">Modificação de 60 FPS (exige reinício)</string>
+    <string name="value_vita_fps_hack_0">Desligado</string>
+    <string name="value_vita_fps_hack_1">Ligado</string>
+    <string name="setting_vita_touch_mode">Os toques na tela vão para</string>
+    <string name="value_vita_touch_mode_0">Painel de toque frontal</string>
+    <string name="value_vita_touch_mode_1">Painel de toque traseiro</string>
+    <string name="value_vita_touch_mode_2">Os dois painéis</string>
+    <string name="setting_vita_shader_cache">Cache de shaders (exige reinício)</string>
+    <string name="value_vita_shader_cache_0">Ligado</string>
+    <string name="value_vita_shader_cache_1">Desligado</string>
+    <string name="setting_vita_async_pipelines">Compilação assíncrona de pipelines (exige reinício)</string>
+    <string name="value_vita_async_pipelines_0">Desligado</string>
+    <string name="value_vita_async_pipelines_1">Ligado</string>
+    <string name="setting_vita_accurate_scheduling">Agendamento preciso de threads (exige reinício)</string>
+    <string name="value_vita_accurate_scheduling_0">Ligado</string>
+    <string name="value_vita_accurate_scheduling_1">Desligado</string>
+    <string name="setting_vita_memory_mapping">Mapeamento de memória (exige reinício)</string>
+    <string name="value_vita_memory_mapping_0">Tabela de páginas</string>
+    <string name="value_vita_memory_mapping_1">Buffer nativo</string>
+    <string name="value_vita_memory_mapping_2">Buffer duplo</string>
+    <string name="setting_vita_high_accuracy">Renderização de alta precisão (exige reinício)</string>
+    <string name="value_vita_high_accuracy_0">Ligado</string>
+    <string name="value_vita_high_accuracy_1">Desligado</string>
+</resources>

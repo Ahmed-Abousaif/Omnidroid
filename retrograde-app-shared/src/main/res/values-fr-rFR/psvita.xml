@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">Résolution (redémarrage requis)</string>
+    <string name="setting_vita_vsync">Synchronisation verticale</string>
+    <string name="value_vita_vsync_0">Activé</string>
+    <string name="value_vita_vsync_1">Désactivé</string>
+    <string name="setting_vita_anisotropic">Filtrage anisotrope (redémarrage requis)</string>
+    <string name="value_vita_anisotropic_0">Désactivé</string>
+    <string name="setting_vita_screen_filter">Filtre d\'écran (redémarrage requis)</string>
+    <string name="value_vita_screen_filter_0">Bilinéaire</string>
+    <string name="value_vita_screen_filter_1">Au plus proche</string>
+    <string name="value_vita_screen_filter_2">Bicubique</string>
+    <string name="setting_vita_fps_hack">Modification 60 FPS (redémarrage requis)</string>
+    <string name="value_vita_fps_hack_0">Désactivé</string>
+    <string name="value_vita_fps_hack_1">Activé</string>
+    <string name="setting_vita_touch_mode">Les touches à l\'écran vont au</string>
+    <string name="value_vita_touch_mode_0">Panneau tactile avant</string>
+    <string name="value_vita_touch_mode_1">Panneau tactile arrière</string>
+    <string name="value_vita_touch_mode_2">Deux panneaux</string>
+    <string name="setting_vita_shader_cache">Cache des shaders (redémarrage requis)</string>
+    <string name="value_vita_shader_cache_0">Activé</string>
+    <string name="value_vita_shader_cache_1">Désactivé</string>
+    <string name="setting_vita_async_pipelines">Compilation asynchrone des pipelines (redémarrage requis)</string>
+    <string name="value_vita_async_pipelines_0">Désactivé</string>
+    <string name="value_vita_async_pipelines_1">Activé</string>
+    <string name="setting_vita_accurate_scheduling">Ordonnancement précis des threads (redémarrage requis)</string>
+    <string name="value_vita_accurate_scheduling_0">Activé</string>
+    <string name="value_vita_accurate_scheduling_1">Désactivé</string>
+    <string name="setting_vita_memory_mapping">Mappage de la mémoire (redémarrage requis)</string>
+    <string name="value_vita_memory_mapping_0">Table des pages</string>
+    <string name="value_vita_memory_mapping_1">Tampon natif</string>
+    <string name="value_vita_memory_mapping_2">Double tampon</string>
+    <string name="setting_vita_high_accuracy">Rendu haute précision (redémarrage requis)</string>
+    <string name="value_vita_high_accuracy_0">Activé</string>
+    <string name="value_vita_high_accuracy_1">Désactivé</string>
+</resources>

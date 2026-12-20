@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_loading_download_core">Mengunduh core…</string>
+    <string name="installing_core_notification_title">Memperbarui Core</string>
+    <string name="installing_core_notification_message">Ini bisa memakan waktu beberapa menit</string>
+    <string name="game_loader_error_load_core">Core Libretro tidak dimuat. Pastikan perangkat terhubung ke internet dan coba pindai ulang pustaka Anda. Jika masalah berlanjut, core ini mungkin tidak didukung di perangkat Anda.</string>
+</resources>

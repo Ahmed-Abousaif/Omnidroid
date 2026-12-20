@@ -1,6 +1,7 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.lib.library.db.entity.Game
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
@@ -294,7 +295,7 @@ private fun HiddenGamesDialog(
         text = {
             games.forEach { game ->
                 OmnidroidSettingsMenuLink(
-                    title = { Text(game.displayName) },
+                    title = { Text(isolatedText(game.displayName)) },
                     subtitleRes = R.string.settings_hidden_games_show,
                     onClick = {
                         val application = context.applicationContext as OmnidroidApplication

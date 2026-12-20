@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="displays_title">الشاشات</string>
+    <string name="displays_description">عرض مؤشرات الأداء أو شاشة اللمس الخاصة بالمنصة على الشاشات الإضافية المدعومة.</string>
+    <string name="displays_automatic">العرض تلقائيًا</string>
+    <string name="displays_connecting">جارٍ التحقق من الشاشات…</string>
+    <string name="displays_none">لا توجد شاشة إضافية مستقلة متاحة. بعض اتصالات التلفاز تدعم نسخ الشاشة فقط.</string>
+    <string name="displays_connection_settings">إعدادات الاتصال</string>
+    <string name="displays_connection_help">وصّل تلفازًا أو شاشة من إعدادات العرض في جهازك. يعتمد العرض المستقل على الجهاز ونوع الاتصال.</string>
+    <string name="displays_show">إظهار</string>
+    <string name="displays_hide">إخفاء</string>
+    <string name="displays_retry">إعادة المحاولة</string>
+    <string name="displays_status_showing">الشاشة الإضافية نشطة</string>
+    <string name="displays_status_sleeping">الشاشة في وضع السكون</string>
+    <string name="displays_status_hidden">الشاشة الإضافية مخفية</string>
+    <string name="displays_status_paused">في انتظار أن يصبح Omnidroid نشطًا</string>
+    <string name="displays_status_ready">جارٍ فتح الشاشة الإضافية…</string>
+    <string name="displays_status_unavailable">العرض المستقل غير متاح على هذه الشاشة</string>
+    <string name="displays_welcome">استمتع باللعب!</string>
+    <string name="displays_metrics">مؤشرات الأداء</string>
+    <string name="displays_gamepad">يد تحكم على الشاشة</string>
+    <string name="displays_mode_unavailable">%1$s، قريبًا</string>
+    <string name="displays_return_to_modes">العودة إلى الشاشة الثانية</string>
+    <string name="displays_return_to_console">العودة إلى شاشة اللعبة</string>
+    <string name="displays_metrics_fps">معدل العرض</string>
+    <string name="displays_metrics_fps_value">%1$.1f إطار/ث</string>
+    <string name="displays_metrics_frame_time">الفاصل بين الإطارات</string>
+    <string name="displays_metrics_frame_time_value">%1$.1f مللي ثانية</string>
+    <string name="displays_metrics_battery">البطارية</string>
+    <string name="displays_metrics_memory">ذاكرة الجهاز المستخدمة</string>
+    <string name="displays_metrics_idle">ابدأ لعبة لعرض مؤشرات الأداء.</string>
+</resources>

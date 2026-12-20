@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_screen_title">شاشة اللعبة</string>
+    <string name="game_screen_default">افتراضي</string>
+    <string name="game_screen_full">ملء الشاشة</string>
+    <string name="game_screen_size">الحجم</string>
+    <string name="game_screen_horizontal">الموضع الأفقي</string>
+    <string name="game_screen_vertical">الموضع الرأسي</string>
+    <string name="game_screen_margins">تفعيل الهوامش</string>
+    <string name="game_screen_left">الهامش الأيسر</string>
+    <string name="game_screen_top">الهامش العلوي</string>
+    <string name="game_screen_right">الهامش الأيمن</string>
+    <string name="game_screen_bottom">الهامش السفلي</string>
+    <string name="game_screen_reset">إعادة ضبط</string>
+    <string name="game_screen_preview">معاينة</string>
+    <string name="game_screen_show_controls">إظهار عناصر التحكم</string>
+    <string name="game_screen_portrait">%1$s · عمودي</string>
+    <string name="game_screen_landscape">%1$s · أفقي</string>
+    <string name="game_screen_no_room">قلّل الحجم لإتاحة مساحة أكبر لتحريك الشاشة.</string>
+    <string name="game_screen_preview_outline">معاينة منطقة اللعبة</string>
+</resources>

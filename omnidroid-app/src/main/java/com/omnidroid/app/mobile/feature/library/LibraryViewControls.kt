@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromePill
@@ -183,75 +184,78 @@ internal fun LibraryZoomControls(
 ) {
     val zoomOutEnabled = density < maxDensity
     val zoomInEnabled = density > 0
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(32.dp)
-                    .controllerFocusGlow(CircleShape)
-                    .clickable(enabled = zoomOutEnabled) {
-                        onDensityChange(density + 1)
-                    },
-            contentAlignment = Alignment.Center,
+    // Out on the left and in on the right in every language, so the track and its keys agree.
+    LeftToRight {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ZoomOut,
-                contentDescription = stringResource(R.string.library_zoom_out),
-                modifier = Modifier.size(18.dp),
-                tint = chromeColors.content.copy(alpha = if (zoomOutEnabled) 1f else 0.35f),
-            )
-        }
-        ZoomTrack(
-            position = maxDensity - density,
-            steps = maxDensity,
-            onPositionChange = { onDensityChange(maxDensity - it) },
-            modifier =
-                Modifier
-                    .then(
-                        if (trackWidth != null) {
-                            Modifier.width(trackWidth)
-                        } else {
-                            Modifier.weight(1f)
+            Box(
+                modifier =
+                    Modifier
+                        .size(32.dp)
+                        .controllerFocusGlow(CircleShape)
+                        .clickable(enabled = zoomOutEnabled) {
+                            onDensityChange(density + 1)
                         },
-                    )
-                    .height(24.dp)
-                    .padding(horizontal = 8.dp)
-                    .controllerFocusGlow()
-                    .focusable()
-                    .onKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
-                        when (event.key) {
-                            Key.DirectionLeft -> {
-                                if (zoomOutEnabled) onDensityChange(density + 1)
-                                true
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ZoomOut,
+                    contentDescription = stringResource(R.string.library_zoom_out),
+                    modifier = Modifier.size(18.dp),
+                    tint = chromeColors.content.copy(alpha = if (zoomOutEnabled) 1f else 0.35f),
+                )
+            }
+            ZoomTrack(
+                position = maxDensity - density,
+                steps = maxDensity,
+                onPositionChange = { onDensityChange(maxDensity - it) },
+                modifier =
+                    Modifier
+                        .then(
+                            if (trackWidth != null) {
+                                Modifier.width(trackWidth)
+                            } else {
+                                Modifier.weight(1f)
+                            },
+                        )
+                        .height(24.dp)
+                        .padding(horizontal = 8.dp)
+                        .controllerFocusGlow()
+                        .focusable()
+                        .onKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+                            when (event.key) {
+                                Key.DirectionLeft -> {
+                                    if (zoomOutEnabled) onDensityChange(density + 1)
+                                    true
+                                }
+                                Key.DirectionRight -> {
+                                    if (zoomInEnabled) onDensityChange(density - 1)
+                                    true
+                                }
+                                else -> false
                             }
-                            Key.DirectionRight -> {
-                                if (zoomInEnabled) onDensityChange(density - 1)
-                                true
-                            }
-                            else -> false
-                        }
-                    },
-        )
-        Box(
-            modifier =
-                Modifier
-                    .size(32.dp)
-                    .controllerFocusGlow(CircleShape)
-                    .clickable(enabled = zoomInEnabled) {
-                        onDensityChange(density - 1)
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ZoomIn,
-                contentDescription = stringResource(R.string.library_zoom_in),
-                modifier = Modifier.size(18.dp),
-                tint = chromeColors.content.copy(alpha = if (zoomInEnabled) 1f else 0.35f),
+                        },
             )
+            Box(
+                modifier =
+                    Modifier
+                        .size(32.dp)
+                        .controllerFocusGlow(CircleShape)
+                        .clickable(enabled = zoomInEnabled) {
+                            onDensityChange(density - 1)
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ZoomIn,
+                    contentDescription = stringResource(R.string.library_zoom_in),
+                    modifier = Modifier.size(18.dp),
+                    tint = chromeColors.content.copy(alpha = if (zoomInEnabled) 1f else 0.35f),
+                )
+            }
         }
     }
 }

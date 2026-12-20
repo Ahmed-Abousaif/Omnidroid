@@ -217,7 +217,7 @@ class VitaBackendSession(
                 }
                 setAudioMuted(muted)
                 val result = Vita3kBridge.boot(activity, titleId)
-                if (result != 0) error(Vita3kBridge.bootError(result))
+                if (result != 0) error(Vita3kBridge.bootError(activity, result))
                 activity.runOnUiThread {
                     if (!stopped.get()) {
                         events.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)

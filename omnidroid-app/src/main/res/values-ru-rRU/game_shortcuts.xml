@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">Кнопки быстрого доступа на экране</string>
+    <string name="game_shortcut_quick_save">Быстрое сохранение</string>
+    <string name="game_shortcut_quick_load">Быстрая загрузка</string>
+    <string name="game_shortcut_quick_load_hold">Быстрая загрузка (удерживать)</string>
+    <string name="game_shortcut_hold_to_load">Удерживайте для загрузки</string>
+    <string name="game_shortcut_rewind">Перемотка</string>
+</resources>

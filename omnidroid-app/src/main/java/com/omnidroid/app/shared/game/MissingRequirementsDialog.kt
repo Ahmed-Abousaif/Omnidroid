@@ -19,8 +19,8 @@ internal fun showMissingRequirementsDialog(
     val item = unfulfilled.firstOrNull() ?: return
     showOmnidroidDialog(
         activity = activity,
-        title = descriptor.title,
-        message = item.description,
+        title = activity.getString(descriptor.title),
+        message = activity.getString(item.description),
         actions =
             listOf(
                 OmnidroidDialogAction(activity.getString(android.R.string.cancel), DialogActionRole.Cancel),

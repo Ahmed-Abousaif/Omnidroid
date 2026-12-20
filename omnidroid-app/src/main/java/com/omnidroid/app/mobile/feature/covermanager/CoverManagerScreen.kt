@@ -55,6 +55,7 @@ import coil.size.Size
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeColor
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
@@ -370,7 +371,7 @@ private fun CoverIssueRow(game: Game, onMatch: () -> Unit, onLocal: () -> Unit) 
                 AsyncImage(CoverUtils.coverData(game), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(game.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(isolatedText(game.displayName), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(GameSystem.findById(game.systemId).shortTitleResId), style = MaterialTheme.typography.labelSmall, color = chromeColors.muted)
             }
             IconButton(onClick = onMatch, modifier = Modifier.size(40.dp)) {

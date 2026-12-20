@@ -22,12 +22,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.gamedetails.PlayTimeStore
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.shared.library.GameStatsCache
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.db.dao.GamePlayStats
@@ -105,7 +108,7 @@ internal fun ConsoleGameStats(
     ) {
         ConsoleStatItem(
             icon = Icons.Outlined.SportsEsports,
-            text = "$sessionCount",
+            text = localizedNumber(sessionCount),
             tint = tint,
             hasShadow = hasShadow,
         )
@@ -117,7 +120,7 @@ internal fun ConsoleGameStats(
         )
         ConsoleStatItem(
             icon = Icons.Outlined.EmojiEvents,
-            text = "0/0",
+            text = "${localizedNumber(0)}/${localizedNumber(0)}",
             tint = tint,
             hasShadow = hasShadow,
         )
@@ -166,14 +169,15 @@ internal fun ConsoleStatItem(
     }
 }
 
+@Composable
 internal fun formatPlayTime(playTimeMs: Long): String {
-    if (playTimeMs <= 0L) return "0m"
+    if (playTimeMs <= 0L) return stringResource(R.string.play_time_short_minutes, 0)
     val hours = TimeUnit.MILLISECONDS.toHours(playTimeMs)
     val minutes = TimeUnit.MILLISECONDS.toMinutes(playTimeMs) % 60
     return when {
-        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
-        hours > 0 -> "${hours}h"
-        minutes > 0 -> "${minutes}m"
-        else -> "< 1m"
+        hours > 0 && minutes > 0 -> stringResource(R.string.play_time_short, hours, minutes)
+        hours > 0 -> stringResource(R.string.play_time_short_hours, hours)
+        minutes > 0 -> stringResource(R.string.play_time_short_minutes, minutes)
+        else -> stringResource(R.string.play_time_short_under_minute)
     }
 }

@@ -30,7 +30,9 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeContentColor
 import com.omnidroid.app.mobile.shared.compose.ui.chromeMutedContentColor
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.shared.ra.RaBadgeImage
 import com.omnidroid.lib.library.db.entity.RaGameCache
 import com.omnidroid.lib.ra.RaAchievement
@@ -269,7 +271,7 @@ internal fun ProfileRaAccountCard(
                     RaAccountStat(
                         modifier = Modifier.weight(1f),
                         label = stringResource(R.string.profile_ra_stat_unlocked),
-                        value = "${aggregate.totalUnlocked} / ${aggregate.totalCore}",
+                        value = "${localizedNumber(aggregate.totalUnlocked)} / ${localizedNumber(aggregate.totalCore)}",
                     )
                     RaAccountStat(
                         modifier = Modifier.weight(1f),
@@ -366,7 +368,7 @@ internal fun ProfileRaGameRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = game.title,
+                        text = isolatedText(game.title),
                         color = chromeContentColor,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         maxLines = 1,

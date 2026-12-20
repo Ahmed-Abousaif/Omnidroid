@@ -78,6 +78,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
@@ -85,6 +86,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeEdgeGap
 import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.mobile.shared.compose.ui.topBarTopInset
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
@@ -230,8 +232,9 @@ private fun Modifier.dockEdgeFade(
                     blendMode = BlendMode.DstIn,
                 )
             }
-            if (fadeStart()) mask(fromTransparent = true, start = 0f)
-            if (fadeEnd()) mask(fromTransparent = false, start = extent - length)
+            val mirrored = horizontal && layoutDirection == LayoutDirection.Rtl
+            if (if (mirrored) fadeEnd() else fadeStart()) mask(fromTransparent = true, start = 0f)
+            if (if (mirrored) fadeStart() else fadeEnd()) mask(fromTransparent = false, start = extent - length)
         }
 
 @Composable
@@ -438,7 +441,7 @@ internal fun BottomConsoleBar(
                     pinned = startupFilter == LibraryFilter.System(system),
                     onClick = { onFilterSelected(LibraryFilter.System(system)) },
                     onLongClick = { onConsoleLongClick(system) },
-                    label = if (selectedGameCount != null) "$title • $selectedGameCount" else title,
+                    label = if (selectedGameCount != null) "$title • ${localizedNumber(selectedGameCount)}" else title,
                     selectOnFocus = true,
                     selectedRequester = selectedRequester,
                 )

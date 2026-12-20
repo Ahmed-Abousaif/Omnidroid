@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_ps3_resolution_scale">Skala resolusi (perlu mulai ulang)</string>
+    <string name="setting_ps3_frame_limit">Batas frame</string>
+    <string name="value_ps3_frame_limit_0">Otomatis</string>
+    <string name="value_ps3_frame_limit_1">Asli PS3</string>
+    <string name="value_ps3_frame_limit_5">Mati</string>
+    <string name="value_ps3_vsync_0">Nonaktif</string>
+    <string name="value_ps3_vsync_1">Adaptif</string>
+    <string name="value_ps3_vsync_2">Penuh</string>
+    <string name="setting_ps3_anisotropic">Pemfilteran anisotropik</string>
+    <string name="value_ps3_anisotropic_0">Otomatis</string>
+    <string name="setting_ps3_output_scaling">Penskalaan output</string>
+    <string name="value_ps3_output_scaling_1">Terdekat</string>
+    <string name="setting_ps3_sharpening">Penajaman FSR</string>
+    <string name="setting_ps3_shader_mode">Kompilasi shader (perlu mulai ulang)</string>
+    <string name="value_ps3_shader_mode_0">Asinkron</string>
+    <string name="value_ps3_shader_mode_1">Sinkron</string>
+    <string name="value_ps3_shader_mode_2">Asinkron dengan interpreter</string>
+    <string name="setting_ps3_shader_precision">Presisi shader (perlu mulai ulang)</string>
+    <string name="value_ps3_shader_precision_0">Rendah</string>
+    <string name="value_ps3_shader_precision_1">Tinggi</string>
+    <string name="setting_ps3_msaa">Anti-aliasing (perlu mulai ulang)</string>
+    <string name="value_ps3_msaa_0">Otomatis</string>
+    <string name="value_ps3_msaa_1">Nonaktif</string>
+    <string name="setting_ps3_write_color_buffers">Tulis buffer warna (perlu mulai ulang)</string>
+    <string name="value_ps3_write_color_buffers_0">Nonaktif</string>
+    <string name="value_ps3_write_color_buffers_1">Aktif</string>
+    <string name="setting_ps3_write_depth_buffer">Tulis buffer kedalaman (perlu mulai ulang)</string>
+    <string name="value_ps3_write_depth_buffer_0">Nonaktif</string>
+    <string name="value_ps3_write_depth_buffer_1">Aktif</string>
+    <string name="setting_ps3_strict_rendering">Mode rendering ketat (perlu mulai ulang)</string>
+    <string name="value_ps3_strict_rendering_0">Nonaktif</string>
+    <string name="value_ps3_strict_rendering_1">Aktif</string>
+    <string name="setting_ps3_high_precision_depth">Buffer kedalaman presisi tinggi (perlu mulai ulang)</string>
+    <string name="value_ps3_high_precision_depth_0">Nonaktif</string>
+    <string name="value_ps3_high_precision_depth_1">Aktif</string>
+    <string name="setting_ps3_strict_texture_flushing">Pengosongan tekstur ketat (perlu mulai ulang)</string>
+    <string name="value_ps3_strict_texture_flushing_0">Nonaktif</string>
+    <string name="value_ps3_strict_texture_flushing_1">Aktif</string>
+    <string name="setting_ps3_disable_zcull">Nonaktifkan kueri oklusi ZCull</string>
+    <string name="value_ps3_disable_zcull_0">Nonaktif</string>
+    <string name="value_ps3_disable_zcull_1">Aktif</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="displays_title">Écrans</string>
+    <string name="displays_description">Affiche des statistiques ou l\'écran tactile de la console sur les écrans supplémentaires compatibles.</string>
+    <string name="displays_automatic">Afficher automatiquement</string>
+    <string name="displays_connecting">Recherche d\'écrans…</string>
+    <string name="displays_none">Aucun écran supplémentaire indépendant n\'est disponible. Certaines connexions TV ne permettent que la recopie d\'écran.</string>
+    <string name="displays_connection_settings">Paramètres de connexion</string>
+    <string name="displays_connection_help">Connectez un téléviseur ou un moniteur depuis les paramètres d\'affichage de votre appareil. La sortie indépendante dépend de l\'appareil et de la connexion.</string>
+    <string name="displays_show">Afficher</string>
+    <string name="displays_hide">Masquer</string>
+    <string name="displays_retry">Réessayer</string>
+    <string name="displays_status_showing">Écran supplémentaire actif</string>
+    <string name="displays_status_sleeping">L\'écran est en veille</string>
+    <string name="displays_status_hidden">Écran supplémentaire masqué</string>
+    <string name="displays_status_paused">En attente de l\'activation d\'Omnidroid</string>
+    <string name="displays_status_ready">Ouverture de l\'écran supplémentaire…</string>
+    <string name="displays_status_unavailable">La sortie indépendante n\'est pas disponible sur cet écran</string>
+    <string name="displays_welcome">Amusez-vous bien !</string>
+    <string name="displays_metrics">Statistiques</string>
+    <string name="displays_gamepad">Manette à l\'écran</string>
+    <string name="displays_mode_unavailable">%1$s, bientôt disponible</string>
+    <string name="displays_return_to_modes">Retour au second écran</string>
+    <string name="displays_return_to_console">Retour à l\'écran de jeu</string>
+    <string name="displays_metrics_fps">Fréquence d\'affichage</string>
+    <string name="displays_metrics_frame_time">Intervalle entre les images</string>
+    <string name="displays_metrics_battery">Batterie</string>
+    <string name="displays_metrics_memory">Mémoire de l\'appareil utilisée</string>
+    <string name="displays_metrics_idle">Lancez un jeu pour voir les statistiques de performances.</string>
+</resources>
