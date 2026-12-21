@@ -52,6 +52,20 @@ class GamePlaybackLifecycleTest {
     }
 
     @Test
+    fun capturesAgainOnEachLaterPause() {
+        val host = Host()
+        val playback = GamePlaybackLifecycle(host.lifecycle)
+        host.registry.currentState = Lifecycle.State.RESUMED
+        var captures = 0
+        playback.onBeforePause = { captures++ }
+
+        playback.onQuitPromptOpened()
+        playback.onQuitPromptClosed()
+        playback.onMenuOpened()
+        assertEquals(2, captures)
+    }
+
+    @Test
     fun returningFromAnotherAppStaysPausedUntilMenuIsDismissed() {
         val host = Host()
         val playback = GamePlaybackLifecycle(host.lifecycle)

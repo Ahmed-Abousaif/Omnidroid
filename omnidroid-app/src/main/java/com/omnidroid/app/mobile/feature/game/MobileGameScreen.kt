@@ -371,17 +371,20 @@ private fun GameScreenContent(
         }
 
         // GLSurfaceView releases its last buffer on pause. Request the copy before that
-        // happens and keep it until playback, not just the activity, resumes.
+        // happens and keep it until playback, not just the activity, resumes. The paused engine
+        // can't redraw after a resize or layout change, so the copy only shows where it was taken.
         val scope = rememberCoroutineScope()
         var capture by remember { mutableStateOf<Job?>(null) }
-        var pausedFrame by remember(retroView) { mutableStateOf<Bitmap?>(null) }
+        var pausedFrame by remember(retroView) { mutableStateOf<Pair<Rect, Bitmap>?>(null) }
         DisposableEffect(playback, retroView) {
             playback.onBeforePause = {
-                if (retroView != null && !viewModel.loadingState.value) {
+                val host = fullScreenPosition.value
+                val bounds = lastPresented
+                if (retroView != null && host != null && bounds != null) {
                     capture =
                         scope.launch(Dispatchers.Main, start = CoroutineStart.UNDISPATCHED) {
-                            val frame = captureGameScreen(retroView, lastPresented, PREVIEW_RESOLUTION)
-                            if (isActive) pausedFrame = frame
+                            val frame = captureGameScreen(retroView, bounds, PREVIEW_RESOLUTION)
+                            if (isActive && frame != null) pausedFrame = bounds.inside(host) to frame
                         }
                 }
             }
@@ -473,11 +476,14 @@ private fun GameScreenContent(
                 },
             )
 
-            pausedFrame?.let { frame ->
-                val image = remember(frame) { frame.asImageBitmap() }
-                Canvas(Modifier.fillMaxSize()) {
-                    val bounds = lastPresented?.inside(Rect(Offset.Zero, size))?.roundToIntRect() ?: return@Canvas
-                    drawImage(image, dstOffset = bounds.topLeft, dstSize = bounds.size)
+            pausedFrame?.let { (onScreen, frame) ->
+                val presented = lastPresented
+                if (presented != null && fullPos != null && presented.inside(fullPos) == onScreen) {
+                    val image = remember(frame) { frame.asImageBitmap() }
+                    Canvas(Modifier.fillMaxSize()) {
+                        val bounds = presented.inside(Rect(Offset.Zero, size)).roundToIntRect()
+                        drawImage(image, dstOffset = bounds.topLeft, dstSize = bounds.size)
+                    }
                 }
             }
 
