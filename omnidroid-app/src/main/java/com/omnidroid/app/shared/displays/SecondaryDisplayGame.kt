@@ -8,13 +8,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
-import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
-import com.omnidroid.app.shared.game.view.VulkanRetroView
 import com.omnidroid.app.shared.game.viewmodel.ConsoleScreenLayout
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
+import com.omnidroid.app.shared.performance.GameMetricsSampler
 import com.omnidroid.lib.library.CoreID
-import com.omnidroid.libretrodroid.LibretroDroid
 import timber.log.Timber
 import java.util.UUID
 
@@ -39,26 +37,25 @@ internal class SecondaryDisplayGame(
     private val handler = Handler(Looper.getMainLooper())
     private var split: ConsoleSplit? = null
     private var metricsRequested = false
-    private var profilingWasEnabled: Boolean? = null
+    private var profilingLease: GameMetricsSampler.Lease? = null
     private var stylusDown = false
     private val isPlaying get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     private val collectMetrics =
         object : Runnable {
             override fun run() {
-                val view = viewModel.retroGameView.retroGameView
-                val supportsProfiling = view is GLRetroGameViewWrapper || view is VulkanRetroView
+                val supportsProfiling = GameMetricsSampler.supportsProfiling(viewModel.retroGameView.retroGameView)
                 if (supportsProfiling && isPlaying && !viewModel.loadingState.value) {
-                    if (profilingWasEnabled == null) {
-                        profilingWasEnabled = LibretroDroid.isProfilingEnabled()
-                        LibretroDroid.setProfilingEnabled(true)
+                    if (profilingLease == null) {
+                        // The first window after switching profiling on is partial, so skip it.
+                        profilingLease = GameMetricsSampler.shared.acquire()
                     } else {
-                        publishMetrics(id, LibretroDroid.getProfilingStats())
+                        publishMetrics(id, GameMetricsSampler.shared.stats())
                     }
                 } else {
                     publishMetrics(id, null)
                 }
-                handler.postDelayed(this, 1000)
+                handler.postDelayed(this, GameMetricsSampler.SAMPLE_INTERVAL_MS)
             }
         }
 
@@ -90,8 +87,8 @@ internal class SecondaryDisplayGame(
         if (metrics) {
             collectMetrics.run()
         } else {
-            profilingWasEnabled?.let(LibretroDroid::setProfilingEnabled)
-            profilingWasEnabled = null
+            profilingLease?.close()
+            profilingLease = null
         }
     }
 
@@ -137,7 +134,13 @@ internal class SecondaryDisplayGame(
             if (current !== view) {
                 detach()
                 if (current != null) {
-                    if (current.setDualScreenOutputs(layout.mainRegion.toRect(), destination, layout.touchRegion.toRect())) {
+                    val splitApplied =
+                        current.setDualScreenOutputs(
+                            layout.mainRegion.toRect(),
+                            destination,
+                            layout.touchRegion.toRect(),
+                        )
+                    if (splitApplied) {
                         view = current
                         viewModel.setSecondaryConsoleLayout(layout)
                     } else {

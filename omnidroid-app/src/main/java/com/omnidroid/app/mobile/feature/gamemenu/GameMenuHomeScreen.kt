@@ -4,6 +4,7 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import android.view.InputDevice
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -239,6 +240,13 @@ fun GameMenuHomeScreen(
                 ) {
                     navController.navigateToRoute(GameMenuRoute.ON_SCREEN_SHORTCUTS)
                 }
+            }
+            MenuAction(
+                id = "performance-overlay",
+                titleRes = R.string.performance_overlay_title,
+                icon = { Icon(Icons.Outlined.Speed, contentDescription = null) },
+            ) {
+                navController.navigateToRoute(GameMenuRoute.PERFORMANCE_OVERLAY)
             }
             if (request.coreConfig.usesNintendoFaceButtons()) {
                 gamepads.forEach { device ->

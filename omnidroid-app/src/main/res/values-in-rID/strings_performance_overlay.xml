@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="performance_overlay_title">Overlay performa</string>
+    <string name="performance_overlay_fps">Kecepatan bingkai (FPS)</string>
+    <string name="performance_overlay_fps_summary">Ditampilkan di pojok kiri atas. Disembunyikan untuk emulator yang tidak dapat melaporkannya.</string>
+    <string name="performance_overlay_cpu_temperature">Suhu CPU</string>
+    <string name="performance_overlay_temperature_cpu">Perangkat ini menampilkan suhu CPU.</string>
+    <string name="performance_overlay_temperature_battery">Perangkat ini tidak membagikan suhu CPU, jadi suhu baterai yang ditampilkan, ditandai BAT.</string>
+    <string name="performance_overlay_temperature_unavailable">Perangkat ini tidak membagikan sensor suhu apa pun.</string>
+    <string name="performance_overlay_fps_value">%1$d FPS</string>
+    <string name="performance_overlay_cpu_value">%1$d °C</string>
+    <string name="performance_overlay_battery_value">BAT %1$d °C</string>
+</resources>

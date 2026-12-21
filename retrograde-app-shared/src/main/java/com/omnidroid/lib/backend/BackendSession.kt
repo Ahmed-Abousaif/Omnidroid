@@ -79,6 +79,12 @@ interface RewindableSession {
     fun setRewindEnabled(enabled: Boolean)
 }
 
+/** Engines that can tell how many frames they present, for the performance overlay. */
+interface FrameRateSession {
+    /** Frames per second since the last call, or null when the engine cannot tell right now. */
+    fun currentFps(): Double?
+}
+
 interface ScreenshotSession {
     suspend fun captureScreenshot(): Bitmap?
 }
