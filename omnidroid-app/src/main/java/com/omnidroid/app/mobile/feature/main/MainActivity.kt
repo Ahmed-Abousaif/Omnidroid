@@ -1014,8 +1014,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         if (!resumeCheckPending) return
         lifecycleScope.safeLaunch {
             if (!settingsManager.resumeLastGameOnLaunch()) return@safeLaunch
-            // The busy state starts idle until WorkManager reports, so read save syncs directly.
-            if (PendingOperationsMonitor(applicationContext).anySaveOperationInProgress().first()) return@safeLaunch
             val game =
                 retrogradeDb
                     .gameDao()
@@ -1023,6 +1021,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     .first()
                     .firstOrNull()
                     ?.takeIf { it.isAvailable } ?: return@safeLaunch
+            // The busy state starts idle until WorkManager reports, so read save syncs directly, just before launching.
+            if (PendingOperationsMonitor(applicationContext).anySaveOperationInProgress().first()) return@safeLaunch
             if (!resumeCheckPending) return@safeLaunch
             resumeCheckPending = false
             gameInteractor.onGamePlay(game)
