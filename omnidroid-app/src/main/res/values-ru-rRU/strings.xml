@@ -220,6 +220,8 @@
     <string name="app_update_up_to_date_body">У вас уже установлена последняя версия Omnidroid.</string>
     <string name="settings_title_enable_autosave">Автосохранение</string>
     <string name="settings_description_enable_autosave">Сохранять состояние при выходе из игры или её сворачивании и продолжать с него при запуске</string>
+    <string name="settings_title_resume_on_return">Продолжать при возврате</string>
+    <string name="settings_description_resume_on_return">Продолжать игру после переключения приложений или разблокировки устройства. Игры, которые вы поставили на паузу, остаются на паузе.</string>
     <string name="settings_title_confirm_game_menu_actions">Подтверждать перед потерей прогресса</string>
     <string name="settings_description_confirm_game_menu_actions">Спрашивать перед перезапуском, загрузкой состояния, перезаписью сохранения или выходом из игры, которую нельзя продолжить с того же места</string>
     <string name="settings_title_custom_save_directory">Своя папка сохранений</string>
