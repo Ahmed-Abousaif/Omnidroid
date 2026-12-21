@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="touch_customize_button_done">Listo</string>
+    <string name="touch_control_game_menu">Menú del juego</string>
+    <string name="touch_customize_title">Editar controles y pantalla</string>
+    <string name="touch_customize_button_done">Guardar</string>
+    <string name="touch_customize_button_save">Guardar</string>
     <string name="touch_customize_button_reset">Reiniciar</string>
-    <string name="touch_customize_info">Arrastra y pellizca los controles para cambiar la posición y el tamaño</string>
+    <string name="touch_customize_info">Arrastra y pellizca los controles para cambiar su posición y tamaño</string>
+    <string name="touch_customize_section_screen">Pantalla</string>
+    <string name="touch_customize_section_controls">Mando virtual</string>
+    <string name="touch_customize_screen_position">Posición de la pantalla</string>
+    <string name="touch_customize_opacity">Opacidad</string>
+    <string name="touch_customize_scale">Escala de los botones</string>
+    <string name="touch_customize_margin_x">Margen horizontal</string>
+    <string name="touch_customize_margin_y">Margen vertical</string>
+    <string name="touch_customize_rotation">Rotación</string>
+    <string name="touch_customize_dpad_8way">Cruceta de 8 direcciones</string>
+    <string name="touch_customize_dpad_as_analog">Cruceta analógica</string>
 </resources>

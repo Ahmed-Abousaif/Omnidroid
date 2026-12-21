@@ -13,7 +13,7 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Rebuilt every bundled game catalog without libretro thumbnail paths. The catalog builder no longer matches games against libretro's thumbnail repositories, and the 44 catalogs keep the same games while the bundled set shrinks from 9.8 MB to 9.0 MB. Catalogs are refreshed automatically on update.
 - Added a **DLC & Updates** tab to Nintendo Switch game details. It lists each update and DLC found for the game, with its version and title ID, and a switch to turn it on or off.
 - Added `.nsz` (compressed NSP) support for Nintendo Switch. Eden plays block-compressed NSZ files; solid-compressed ones are listed but not loaded.
-- Updated Nintendo Switch emulation to Eden's latest `master` ([`80b718a`](https://git.eden-emu.dev/eden-emu/eden/commit/80b718a6daa453d76eae3590282cb074c53b824b), 10 December 2026), which includes 57 upstream changes since the previous update.
+- Updated Nintendo Switch emulation to Eden's latest `master` ([`66dd750`](https://git.eden-emu.dev/eden-emu/eden/commit/66dd75087d4d148507c84179130379a35e0884e7), 15 December 2026), which includes 74 upstream changes since the previous update.
 - Fixed swapped Dreamcast face buttons on the on-screen pad. B, A, X, and Y now sit where they are on a real controller, and cores that change their frame rate or sample rate mid-game, such as in some cutscenes, now run at the new timing. ([#163](https://github.com/Ahmed-Abousaif/Omnidroid/issues/163), [#164](https://github.com/Ahmed-Abousaif/Omnidroid/pull/164), [@Reinschwert](https://github.com/Reinschwert))
 - Added **Match button labels**, a per-controller option in Settings > Input devices and the in-game menu. When it's on, the button labelled A presses A on Nintendo systems, which fixes swapped A/B and X/Y on 3DS with a physical controller. It's off by default; PlayStation and Sega systems always map by position. Controller input is also handled faster, buttons no longer stay stuck after a remap or when a controller disconnects, and battery or LED changes no longer restart the controller setup. ([#165](https://github.com/Ahmed-Abousaif/Omnidroid/pull/165))
 - Reduced on-screen pad overhead: pressing a button only redraws it, the pad's shadow cache no longer grows while editing touch controls, and touch and stylus routing no longer allocate on every event. ([#166](https://github.com/Ahmed-Abousaif/Omnidroid/pull/166))
@@ -66,6 +66,12 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Emulator downloads after a library scan show their size and real progress, in the notification and in the library, such as "Dolphin: 37% of 24 MB".
 - **Download on Wi-Fi only** now also covers an emulator a game needs to start. On mobile data, the game explains what it needs, with its size, instead of downloading it.
 - Updated 25 emulators to Libretro's latest builds, including Azahar for Nintendo 3DS and ARMSX2 for PlayStation 2. Citra, Azahar, and ARMSX2 now get the same weekly updates as the other Libretro emulators.
+- You can change Omnidroid's language in the app, under **Settings > Display > Language**, on every supported Android version. It starts in your phone's language, or in English if that language isn't available. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Omnidroid is now fully translated into Arabic, Spanish, Brazilian Portuguese, French, Russian, and Indonesian, which is a new language. Setup and error messages for PlayStation 3, PS Vita, and Nintendo Switch can now be translated too. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Arabic and Hebrew now use a right-to-left layout in the library, menus, sliders, and controller navigation. Touch controls and the game screen keep their usual sides. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Removed bundled library translations for languages Omnidroid doesn't offer, which makes up for most of the space the new translations take. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
+- Added Famicom Disk System support. `.fds` games appear with your NES games, the BIOS is installed automatically, and you can switch disk sides from the game menu. ([#189](https://github.com/Ahmed-Abousaif/Omnidroid/issues/189), [#194](https://github.com/Ahmed-Abousaif/Omnidroid/pull/194), [@xronin01](https://github.com/xronin01))
+- Fixed the screen flickering in every game at 0.5x speed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#192](https://github.com/Ahmed-Abousaif/Omnidroid/issues/192), [#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ### v3.6.5
 
@@ -329,14 +335,57 @@ Community requests, feature milestones, and bug reports from the community, orga
 ## In progress
 
 - **Adobe Flash game support.** Play `.swf` games directly in Omnidroid using a built-in emulator or compatible runtime. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
-- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Individual touch button customization.** Move each button anywhere on the screen and independently resize, recolor, hide, or remove it for the current game. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- **Custom virtual buttons and combinations.** Create, edit, and delete multiple custom buttons per game. Open the button selector by long-pressing a custom button or using a Customize control, then assign one input or a simultaneous combination such as R + B. ([#144](https://github.com/Ahmed-Abousaif/Omnidroid/issues/144), [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ---
 
 ## Up next
 
-Nothing is planned right now. Tick an item when it lands, then move it to **Completed** under its release.
+From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm). Tick an item when it lands, then move it to **Completed** under its release.
+
+**Bugs**
+
+- [x] Screen shaking and flickering at 0.5x speed ([#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193)).
+- [ ] Moving objects leave ghost trails at 0.5x speed. Check whether the flicker fix also resolved this.
+- [ ] Save state screenshots are cropped when the game screen is moved up or down, and in some games at the normal position.
+- [ ] Rewind is unavailable in many games even when it is enabled.
+- [ ] Different official games share the same cover, or have no cover.
+- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles.
+- [ ] Favorites are not always saved.
+- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14).
+
+**Features**
+
+- [ ] 1.5x game speed.
+- [ ] Choose whether the Rewind button sits at the top or bottom of the screen.
+- [ ] More touch button styles and shapes.
+- [ ] Adjust the vertical position of dual screens and the gap between them.
+- [x] Remove a game from the library without deleting its file.
+- [ ] Delete a game's ROM file from the device, after confirmation.
+- [ ] Long-press **Show All** to choose which systems appear.
+- [x] Sort the library by recently added.
+- [x] Show an emulator's download size before installing it.
+- [ ] Resume pending background tasks, such as library refreshes and cover downloads, when the internet returns, without opening the app.
+- [ ] Optional automatic achievement downloads, with system selection, an estimated size, and a permission prompt.
+- [ ] Small icons beside settings and control-editing options.
+- [ ] Keep the phone's navigation and hardware buttons usable in menus and while browsing games.
+- [ ] More frontend themes and layouts.
+- [x] Full Arabic language support ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195)).
+
+Added by the maintainer. Same rules: tick an item when it lands, then move it to **Completed** under its release.
+
+**Bugs**
+
+- [ ] Unlocked RetroAchievements are sometimes forgotten by the app. Store unlocks permanently so they survive restarts, rescans, and going offline.
+
+**Features**
+
+- [ ] Simplify the DS and 3DS layout switcher to two modes: both screens and top screen only. This replaces the current four-way toggle (dual, swapped dual, top only, bottom only).
+- [ ] Optional CPU temperature and FPS counters, shown as an overlay in the top-left corner of the game screen. Choose which ones to show, like the on-screen Speed, Rewind, and Quick Save shortcuts.
+- [ ] Nintendo 3DS `.cia` support.
+- [ ] Tilt controls for Game Boy Color games with a motion sensor, such as *Kirby Tilt 'n' Tumble* and *Command Master*, like the GBA motion controls.
+- [ ] Review how the files PlayStation 3 needs (firmware, PKGs, licenses) are presented, and make it clear what each one is and how to add it so games run.
 
 ---
 

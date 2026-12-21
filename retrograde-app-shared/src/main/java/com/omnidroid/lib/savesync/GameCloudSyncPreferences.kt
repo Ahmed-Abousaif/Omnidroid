@@ -49,6 +49,11 @@ class GameCloudSyncPreferences(
     }
 
     fun syncFileName(game: Game): String {
+        if (game.systemId == "psvita") {
+            return com.omnidroid.lib.library.scan.VitaContent
+                .read(context, android.net.Uri.parse(game.fileUri))
+                ?.let { "vita-${it.titleId}.srm" } ?: game.fileName
+        }
         if (game.systemId != "ps3") return game.fileName
         val info =
             com.omnidroid.lib.library.scan.Ps3Content

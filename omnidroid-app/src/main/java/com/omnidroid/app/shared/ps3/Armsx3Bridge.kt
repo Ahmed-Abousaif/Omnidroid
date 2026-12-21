@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.view.Surface
+import com.omnidroid.R
 import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.library.CoreID
 import timber.log.Timber
@@ -33,7 +34,7 @@ object Armsx3Bridge {
         val file = java.io.RandomAccessFile(File(baseDir(context), "session.lock"), "rw")
         try {
             val lock =
-                file.channel.tryLock() ?: error("PS3 data is in use. Finish the running game or installation first.")
+                file.channel.tryLock() ?: error(context.getString(R.string.native_error_data_in_use, "PS3"))
             return file to lock
         } catch (failure: Exception) {
             file.close()
@@ -61,17 +62,19 @@ object Armsx3Bridge {
     ) = operations.withLock {
         if (initialized) return@withLock
         check(Build.VERSION.SDK_INT >= 33 && "arm64-v8a" in Build.SUPPORTED_ABIS) {
-            "PS3 requires Android 13 or newer and an ARM64 device."
+            context.getString(R.string.ps3_error_device)
         }
         check(context.packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)) {
-            "PS3 requires a Vulkan-capable device."
+            context.getString(R.string.native_error_vulkan, "PS3")
         }
         val library = coreFile ?: CoreLibraryLocator.find(context, CoreID.ARMSX3)
-        check(library?.isFile == true && library.length() > 0) { "The ARMSX3 engine is not installed." }
+        check(library?.isFile == true && library.length() > 0) {
+            context.getString(R.string.native_error_engine_missing, "ARMSX3")
+        }
         // Check before loading: emulator static initializers may use ARMv8.2 instructions.
         val cpuFeatures =
             runCatching { File("/proc/cpuinfo").readLines() }
-                .getOrElse { error("Cannot verify the CPU features required for PS3 emulation.") }
+                .getOrElse { error(context.getString(R.string.ps3_error_cpu_unknown)) }
                 .filter { it.substringBefore(':').trim() == "Features" }
                 .map {
                     it
@@ -82,7 +85,7 @@ object Armsx3Bridge {
                 }
         val required = setOf("atomics", "asimdrdm", "fphp", "asimdhp", "asimddp")
         check(cpuFeatures.isNotEmpty() && cpuFeatures.all { it.containsAll(required) }) {
-            "PS3 requires an ARM64 CPU with LSE, RDM, FP16 and dot-product instructions."
+            context.getString(R.string.ps3_error_cpu_features)
         }
         System.load(library!!.absolutePath)
         Armsx3Native.cpuError()?.let { error(it) }
@@ -269,14 +272,14 @@ object Armsx3Bridge {
         uri: Uri,
     ): com.omnidroid.lib.library.scan.Ps3Content =
         operations.withLock {
-            check(initialized && !gameActive) { "Stop PS3 emulation before reading disc metadata." }
+            check(initialized && !gameActive) { context.getString(R.string.native_error_stop_first, "PS3") }
             ContentUri.refresh(context)
             var path =
                 when (uri.scheme) {
                     "file" -> requireNotNull(uri.path)
                     "content" ->
                         ContentUri.devicePathForDocument(uri)
-                            ?: error("Add the game's containing folder to your library again.")
+                            ?: error(context.getString(R.string.native_error_add_folder))
                     else -> uri.toString()
                 }
             if (path.endsWith("/PARAM.SFO", true)) path = path.substringBeforeLast('/')
@@ -289,7 +292,7 @@ object Armsx3Bridge {
             val id = json.optString("titleId")
             check(
                 id.matches(Regex("[A-Z]{4}[0-9]{5}")),
-            ) { "Could not read the PS3 disc. Check its files and disc key." }
+            ) { context.getString(R.string.ps3_error_disc) }
             val info =
                 com.omnidroid.lib.library.scan
                     .Ps3Content(id, json.optString("title", id), "DG")
@@ -306,7 +309,7 @@ object Armsx3Bridge {
     ): String =
         withDataAccess(context) {
             initialize(context)
-            check(!gameActive) { "Stop PS3 emulation before installing system files or content." }
+            check(!gameActive) { context.getString(R.string.native_error_stop_first, "PS3") }
             val name =
                 context.contentResolver
                     .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -316,30 +319,30 @@ object Armsx3Bridge {
                 val destination = File(baseDir(context), "config/data/redump").apply { mkdirs() }
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     File(destination, File(name).name).outputStream().use { input.copyTo(it) }
-                } ?: error("Cannot open the selected key.")
-                return@withDataAccess "Disc key imported"
+                } ?: error(context.getString(R.string.import_cannot_open))
+                return@withDataAccess context.getString(R.string.ps3_disc_key_imported)
             }
             if (operation == "key" && extension == "rap") {
                 val bytes =
                     context.contentResolver.openInputStream(uri)?.use { it.readNBytes(17) }
-                        ?: error("Cannot open the selected license.")
-                require(bytes.size == 16) { "A RAP license must contain exactly 16 bytes." }
+                        ?: error(context.getString(R.string.import_cannot_open))
+                require(bytes.size == 16) { context.getString(R.string.ps3_error_rap_size) }
                 val destination = File(baseDir(context), "config/dev_hdd0/home/00000001/exdata").apply { mkdirs() }
                 File(destination, File(name).name).writeBytes(bytes)
-                return@withDataAccess "Game license imported"
+                return@withDataAccess context.getString(R.string.ps3_license_imported)
             }
             val kind =
                 when (operation) {
                     "firmware" -> {
-                        require(extension == "pup") { "Select a .PUP firmware file." }
+                        require(extension == "pup") { context.getString(R.string.native_error_select_file, ".PUP") }
                         0
                     }
                     "package" -> {
-                        require(extension == "pkg") { "Select a .PKG package file." }
+                        require(extension == "pkg") { context.getString(R.string.native_error_select_file, ".PKG") }
                         1
                     }
-                    "key" -> error("Select a .RAP, .KEY or .DKEY file.")
-                    else -> error("Unknown PS3 installation action.")
+                    "key" -> error(context.getString(R.string.native_error_select_file, ".RAP, .KEY, .DKEY"))
+                    else -> error(context.getString(R.string.import_unsupported))
                 }
             val completion = CompletableFuture<String>()
             val id = Ps3HostCallbacks.register(progress, completion)
@@ -347,22 +350,25 @@ object Armsx3Bridge {
                 context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
                     if (!Armsx3Native.install(kind, descriptor.fd, id)) {
                         if (completion.isDone) completion.get()
-                        error("ARMSX3 could not install this file.")
+                        error(context.getString(R.string.native_error_install, "ARMSX3"))
                     }
-                } ?: error("Cannot open the selected file.")
+                } ?: error(context.getString(R.string.import_cannot_open))
                 completion.get()
             } finally {
                 Ps3HostCallbacks.remove(id)
             }
         }
 
-    fun bootError(code: Int): String =
+    fun bootError(
+        context: Context,
+        code: Int,
+    ): String =
         when (code) {
-            1 -> "The PS3 game path is invalid."
-            2 -> "The previous PS3 session is still shutting down."
-            3 -> "No PS3 game was found at this location."
-            4 -> "This PS3 content is incompatible with the installed engine."
-            5 -> "The PS3 game could not start. Check firmware, folder permission and game files."
-            else -> "PS3 could not start this game (error $code)."
+            1 -> context.getString(R.string.ps3_error_path)
+            2 -> context.getString(R.string.native_error_previous_session, "PS3")
+            3 -> context.getString(R.string.ps3_error_not_found)
+            4 -> context.getString(R.string.ps3_error_incompatible)
+            5 -> context.getString(R.string.native_error_boot, "PS3")
+            else -> context.getString(R.string.native_error_boot_code, "PS3", code)
         }
 }

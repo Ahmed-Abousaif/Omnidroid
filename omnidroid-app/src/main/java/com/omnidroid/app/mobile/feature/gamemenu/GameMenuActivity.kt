@@ -41,6 +41,7 @@ import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuScaffold
 import com.omnidroid.app.mobile.shared.compose.sidemenu.rememberSideMenuState
 import com.omnidroid.app.mobile.shared.compose.sidemenu.validateSideMenuDestinations
 import com.omnidroid.app.mobile.shared.compose.ui.AppTheme
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBar
 import com.omnidroid.app.mobile.shared.controller.ControllerHintBarRowHeight
 import com.omnidroid.app.mobile.shared.controller.ControllerHints
@@ -204,7 +205,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                             if (hardcoreActive) R.string.ra_menu_hardcore_badge else R.string.ra_menu_softcore_badge,
                         )
                     raSummary?.let { s ->
-                        "${s.numUnlockedAchievements}/${s.numCoreAchievements} • $badge"
+                        val unlocked = localizedNumber(s.numUnlockedAchievements)
+                        "$unlocked/${localizedNumber(s.numCoreAchievements)} • $badge"
                     } ?: raActiveGame?.title?.let { "$it ($badge)" }
                 }
             val hints =

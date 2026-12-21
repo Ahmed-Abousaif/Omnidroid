@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.storage.base.SettingValueState
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAppDarkTheme
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.compose.ui.horizontalStep
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Slider
@@ -222,6 +223,7 @@ fun OmnidroidSettingsSlider(
     // Like the clickable rows, take focus only from a controller or keyboard: in touch mode the page's
     // opening focus request would land here and leave the highlight on.
     val inputModeManager = LocalInputModeManager.current
+    val layoutDirection = LocalLayoutDirection.current
     Column(
         modifier =
             modifier
@@ -231,17 +233,9 @@ fun OmnidroidSettingsSlider(
                 .focusable(enabled, focusInteraction)
                 .onPreviewKeyEvent { event ->
                     if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (event.key) {
-                        Key.DirectionLeft -> {
-                            state.value = (state.value - stepSize).coerceIn(min, max)
-                            true
-                        }
-                        Key.DirectionRight -> {
-                            state.value = (state.value + stepSize).coerceIn(min, max)
-                            true
-                        }
-                        else -> false
-                    }
+                    val step = event.key.horizontalStep(layoutDirection)
+                    if (step != 0) state.value = (state.value + step * stepSize).coerceIn(min, max)
+                    step != 0
                 },
     ) {
         ListItem(

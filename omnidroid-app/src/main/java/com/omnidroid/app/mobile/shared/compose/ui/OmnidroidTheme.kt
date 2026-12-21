@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.omnidroid.R
 import com.omnidroid.app.utils.android.settings.stringPreferenceState
 
@@ -328,7 +330,13 @@ fun AppTheme(
         LocalAccentColor provides accent,
         LocalOnAccentColor provides accentPreset.onAccent(darkTheme),
     ) {
-        MaterialTheme(colorScheme = colorScheme) {
+        val typography =
+            if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+                MaterialTheme.typography.withoutLetterSpacing()
+            } else {
+                MaterialTheme.typography
+            }
+        MaterialTheme(colorScheme = colorScheme, typography = typography) {
             content()
         }
     }
@@ -339,7 +347,7 @@ object AppThemeMode {
     const val LIGHT = "light"
 }
 
-private fun Context.findComponentActivity(): ComponentActivity? {
+internal fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this
     while (current is ContextWrapper) {
         if (current is ComponentActivity) return current

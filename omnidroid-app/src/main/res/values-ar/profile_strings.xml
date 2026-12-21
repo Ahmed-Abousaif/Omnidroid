@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_sessions_tab">الجلسات</string>
+    <string name="profile_consoles_tab">المنصات</string>
+    <string name="profile_retro_achievements_tab">RetroAchievements</string>
+    <string name="profile_ra_account_loading">جارٍ مزامنة ملخص الحساب…</string>
+    <string name="profile_ra_signed_in_offline">تم تسجيل الدخول باسم %1$s</string>
+    <string name="profile_ra_not_signed_in_subtitle">سجّل الدخول من الإعدادات ← RetroAchievements لكسب الإنجازات ومزامنة النقاط.</string>
+    <string name="profile_ra_open_settings">فتح الإعدادات</string>
+    <string name="profile_ra_hardcore_pts">%1$s نقطة Hardcore</string>
+    <string name="profile_ra_softcore_pts">%1$s نقطة Softcore</string>
+    <string name="profile_ra_stat_unlocked">المفتوحة</string>
+    <string name="profile_ra_stat_points">نقاط المكتبة</string>
+    <string name="profile_ra_stat_games">الألعاب</string>
+    <string name="profile_ra_stat_mastered">أُتقن منها %1$d</string>
+    <string name="profile_ra_games_heading">الألعاب (%1$d)</string>
+    <string name="profile_ra_unlocked_heading">الإنجازات المفتوحة (%1$d)</string>
+    <string name="profile_ra_no_unlocked_yet">افتح الإنجازات في الألعاب المدعومة وستظهر هنا.</string>
+    <string name="profile_ra_no_games_yet">شغّل أي لعبة مدعومة بعد تسجيل الدخول لحفظ إنجازاتها وتتبّع ما فتحته منها هنا.</string>
+    <string name="profile_today">اليوم</string>
+    <string name="profile_yesterday">أمس</string>
+    <string name="profile_no_activity">لا توجد جلسات بعد</string>
+    <string name="profile_console_help">أضف منصة أو افحص ألعابها لفتحها في مجموعتك.</string>
+    <string name="profile_unlocked">مفتوحة</string>
+    <string name="profile_locked">لم تُفتح بعد</string>
+    <string name="profile_best_streak_days">الأفضل: %d يوم</string>
+    <string name="profile_save_tag">حفظ الاسم</string>
+    <string name="profile_choose_photo">اختيار صورة</string>
+    <string name="profile_open_game">عرض تفاصيل اللعبة</string>
+    <string name="profile_minutes">%d د</string>
+    <string name="profile_hours_minutes">%1$d س %2$d د</string>
+    <string name="profile_under_minute">أقل من دقيقة</string>
+    <plurals name="profile_days">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يومًا</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+    <plurals name="profile_latest_sessions">
+        <item quantity="zero">لا توجد جلسات</item>
+        <item quantity="one">آخر جلسة</item>
+        <item quantity="two">آخر جلستين</item>
+        <item quantity="few">آخر %d جلسات</item>
+        <item quantity="many">آخر %d جلسة</item>
+        <item quantity="other">آخر %d جلسة</item>
+    </plurals>
+</resources>

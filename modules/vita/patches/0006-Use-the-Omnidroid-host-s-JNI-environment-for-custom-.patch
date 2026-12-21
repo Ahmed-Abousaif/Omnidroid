@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:19:06 +0200
+Subject: [PATCH] Use the Omnidroid host's JNI environment for custom drivers
+
+---
+ vita3k/util/src/android_driver.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/vita3k/util/src/android_driver.cpp b/vita3k/util/src/android_driver.cpp
+index 54566401..cf0d1160 100644
+--- a/vita3k/util/src/android_driver.cpp
++++ b/vita3k/util/src/android_driver.cpp
+@@ -5,7 +5,13 @@
+ #include <util/fs.h>
+ #include <util/log.h>
+ 
++#ifdef OMNIDROID_ENGINE
++// SDL's JNI environment only exists under SDLActivity; the host attaches threads itself.
++#include <util/omnidroid_platform.h>
++#define SDL_GetAndroidJNIEnv omnidroid_platform::jni_env
++#else
+ #include <SDL3/SDL_system.h>
++#endif
+ #include <android/api-level.h>
+ #include <dlfcn.h>
+ #include <fcntl.h>

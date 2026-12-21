@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.omnidroid.BuildConfig
+import com.omnidroid.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -411,14 +412,17 @@ class GitHubAppUpdater(
         }
     }
 
-    private fun friendlyError(error: Throwable): String {
+    private fun friendlyError(error: Throwable): String? {
         val msg = error.message.orEmpty()
         return when {
-            msg.contains("rate limited", ignoreCase = true) -> msg
-            msg.contains("Unable to resolve host", ignoreCase = true) -> "Offline"
-            msg.contains("Failed to connect", ignoreCase = true) -> "Offline"
-            msg.isNotBlank() -> msg
-            else -> "Update check failed"
+            msg.contains("rate limited", ignoreCase = true) ->
+                appContext.getString(R.string.app_update_error_rate_limited)
+            msg.contains("Unable to resolve host", ignoreCase = true) ->
+                appContext.getString(R.string.app_update_error_offline)
+            msg.contains("Failed to connect", ignoreCase = true) ->
+                appContext.getString(R.string.app_update_error_offline)
+            // The dialog falls back to its own generic message.
+            else -> msg.ifBlank { null }
         }
     }
 }

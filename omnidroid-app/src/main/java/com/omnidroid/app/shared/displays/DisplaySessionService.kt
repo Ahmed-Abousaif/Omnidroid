@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.displays
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -10,11 +11,14 @@ import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
 import android.view.Surface
+import com.omnidroid.lib.android.AppLanguage
 import timber.log.Timber
 import java.util.UUID
 
 /** One main-process owner for all windows, even when gameplay lives in :game. */
 class DisplaySessionService : Service() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
+
     private val handler =
         Handler(Looper.getMainLooper()) { message ->
             receive(message)

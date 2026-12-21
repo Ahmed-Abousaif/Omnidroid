@@ -37,8 +37,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import coil.size.Size
@@ -148,9 +150,11 @@ internal fun LibraryPagedContent(
         }
         val padding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding)
         val arrangement = Arrangement.spacedBy(spacing)
-        // Nothing sits right of the games, so Right past the last column would let focus search jump up
+        // Nothing sits past the end of the games, so Right (Left in right-to-left) past the last column would let focus search jump up
         // to the top bar's buttons; focus stays on the game instead.
-        val gridModifier = Modifier.fillMaxSize().trapFocusExit { it == FocusDirection.Right }.focusGroup()
+        val towardsEnd =
+            if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Left else FocusDirection.Right
+        val gridModifier = Modifier.fillMaxSize().trapFocusExit { it == towardsEnd }.focusGroup()
         if (vertical) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(lanes),

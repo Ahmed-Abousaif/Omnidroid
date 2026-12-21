@@ -217,7 +217,7 @@ private fun BatteryStatusIcon(status: BatteryStatus) {
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(
-            text = "${status.percent}%",
+            text = stringResource(R.string.displays_metrics_percent, status.percent),
             style =
                 MaterialTheme.typography.labelSmall.copy(
                     fontSize = chromeTextSize(),

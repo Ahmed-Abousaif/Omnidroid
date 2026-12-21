@@ -48,6 +48,7 @@ import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.lib.core.SyncProgress
 
 enum class NotchOrientation {
@@ -287,7 +288,7 @@ fun SyncProgressNotch(
     val hasCount = (syncProgress?.current ?: 0) > 0 && (syncProgress?.total ?: 0) > 0
     val fullText =
         if (hasCount) {
-            "$displayText (${syncProgress!!.current}/${syncProgress.total})"
+            "$displayText (${localizedNumber(syncProgress!!.current)}/${localizedNumber(syncProgress.total)})"
         } else {
             displayText
         }
@@ -342,7 +343,6 @@ fun SyncProgressNotch(
                     MaterialTheme.typography.bodySmall.copy(
                         fontSize = (11 * scale).sp,
                         fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.2.sp,
                     ),
                 color = chromeColors.content.copy(alpha = 0.95f),
                 maxLines = 1,

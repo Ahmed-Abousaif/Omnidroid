@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_input_keyboard">Клавиатура</string>
+    <string name="game_input_keypad">Цифровая клавиатура</string>
+    <string name="game_input_hide">Скрыть</string>
+</resources>

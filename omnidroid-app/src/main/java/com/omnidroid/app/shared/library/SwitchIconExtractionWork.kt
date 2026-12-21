@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.NotificationsManager
 import com.omnidroid.app.shared.covers.CustomCoverManager
 import com.omnidroid.app.shared.switch_emu.EdenBridge
@@ -17,9 +18,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.utils.FileUtil
-import org.yuzu.yuzu_emu.utils.GameMetadata
 import timber.log.Timber
 
 @HiltWorker
@@ -59,12 +57,11 @@ class SwitchIconExtractionWork
 
             withContext(Dispatchers.IO) {
                 try {
-                    FileUtil.init(applicationContext)
-                    if (!NativeLibrary.isLoaded) {
+                    if (!EdenBridge.isLoaded) {
                         EdenBridge.initialize(applicationContext, coreFile)
                     }
 
-                    if (!NativeLibrary.isLoaded) {
+                    if (!EdenBridge.isLoaded) {
                         Timber.w("SwitchIconExtractionWork: Eden native library failed to load")
                         return@withContext
                     }
@@ -73,7 +70,7 @@ class SwitchIconExtractionWork
 
                     for ((index, game) in switchGames.withIndex()) {
                         progress.update(
-                            stepText = "Extracting icon: ${game.displayName}",
+                            stepText = applicationContext.getString(R.string.switch_icon_extracting, game.displayName),
                             current = index + 1,
                             total = switchGames.size,
                             isIndeterminate = false,
@@ -82,7 +79,10 @@ class SwitchIconExtractionWork
                         try {
                             val bytes =
                                 runCatching {
-                                    GameMetadata.getIcon(game.fileUri)
+                                    val icon = java.io.File(applicationContext.cacheDir, "switch-icon.jpg")
+                                    icon.delete()
+                                    EdenBridge.probe(game.fileUri, icon)
+                                    icon.takeIf { it.isFile }?.readBytes().also { icon.delete() }
                                 }.getOrNull()
 
                             if (bytes != null && bytes.isNotEmpty()) {

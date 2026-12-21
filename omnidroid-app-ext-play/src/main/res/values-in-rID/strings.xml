@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gdrive_sign_in_failed">Gagal Masuk dengan Google: %s (%s)</string>
+    <string name="gdrive_sign_in_success">Masuk ke Google sebagai %s</string>
+    <string name="gdrive_sign_out_success">Keluar dari Google</string>
+    <string name="gdrive_missing_play_services">Google Drive memerlukan Layanan Google Play yang tidak didukung di perangkat Anda</string>
+    <string name="gdrive_connected_summary">Ditautkan ke %s</string>
+    <string name="gdrive_connected_none_summary">Belum diatur</string>
+    <string name="gdrive_last_sync_completed">Sinkronisasi terakhir: %s</string>
+    <string name="save_sync_remote_usage">%1$s · %2$d file</string>
+    <string name="oauth_sign_in_success">Masuk sebagai %s</string>
+    <string name="oauth_sign_in_failed">Gagal masuk: %s</string>
+    <string name="dropbox_missing_app_key">Dropbox belum diatur. Tambahkan dropbox.app.key ke local.properties</string>
+    <string name="onedrive_missing_client_id">OneDrive belum diatur. Tambahkan onedrive.client.id ke local.properties</string>
+    <string name="game_loading_download_core">Mengunduh Core…</string>
+    <string name="installing_core_notification_title">Memperbarui Core dari Play</string>
+    <string name="installing_core_notification_message">Periksa aplikasi Google Play Store untuk melihat status saat ini</string>
+    <string name="game_loader_error_load_core">Core Libretro tidak dimuat. Pastikan perangkat terhubung ke internet dan coba jalankan game lagi. Jika masalah berlanjut, core ini mungkin tidak didukung di perangkat Anda.</string>
+</resources>

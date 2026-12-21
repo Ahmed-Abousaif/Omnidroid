@@ -150,7 +150,9 @@ class GameLoader(
                                     }
                                 }
                             }
-                        if (system.hasMultiDiskSupport) DiscPlaylist.addTo(appContext, files) else files
+                        // FCEUmm swaps Famicom Disk System sides itself and cannot open .m3u playlists.
+                        val usesPlaylist = system.hasMultiDiskSupport && system.id != SystemID.NES
+                        if (usesPlaylist) DiscPlaylist.addTo(appContext, files) else files
                     }.getOrElse {
                         when (it) {
                             is ArchiveException ->

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_ps3_resolution_scale">Échelle de résolution (redémarrage requis)</string>
+    <string name="setting_ps3_frame_limit">Limite d\'images</string>
+    <string name="value_ps3_frame_limit_1">Natif PS3</string>
+    <string name="value_ps3_frame_limit_5">Désactivé</string>
+    <string name="setting_ps3_vsync">Synchronisation verticale</string>
+    <string name="value_ps3_vsync_0">Désactivé</string>
+    <string name="value_ps3_vsync_1">Adaptatif</string>
+    <string name="value_ps3_vsync_2">Complet</string>
+    <string name="setting_ps3_anisotropic">Filtrage anisotrope</string>
+    <string name="value_ps3_anisotropic_0">Automatique</string>
+    <string name="setting_ps3_output_scaling">Mise à l\'échelle de la sortie</string>
+    <string name="value_ps3_output_scaling_0">Bilinéaire</string>
+    <string name="value_ps3_output_scaling_1">Au plus proche</string>
+    <string name="setting_ps3_sharpening">Netteté FSR</string>
+    <string name="setting_ps3_shader_mode">Compilation des shaders (redémarrage requis)</string>
+    <string name="value_ps3_shader_mode_0">Asynchrone</string>
+    <string name="value_ps3_shader_mode_1">Synchrone</string>
+    <string name="value_ps3_shader_mode_2">Asynchrone avec interpréteur</string>
+    <string name="setting_ps3_shader_precision">Précision des shaders (redémarrage requis)</string>
+    <string name="value_ps3_shader_precision_0">Basse</string>
+    <string name="value_ps3_shader_precision_1">Haute</string>
+    <string name="setting_ps3_msaa">Anticrénelage (redémarrage requis)</string>
+    <string name="value_ps3_msaa_1">Désactivé</string>
+    <string name="setting_ps3_write_color_buffers">Écrire les tampons de couleur (redémarrage requis)</string>
+    <string name="value_ps3_write_color_buffers_0">Désactivé</string>
+    <string name="value_ps3_write_color_buffers_1">Activé</string>
+    <string name="setting_ps3_write_depth_buffer">Écrire le tampon de profondeur (redémarrage requis)</string>
+    <string name="value_ps3_write_depth_buffer_0">Désactivé</string>
+    <string name="value_ps3_write_depth_buffer_1">Activé</string>
+    <string name="setting_ps3_strict_rendering">Mode de rendu strict (redémarrage requis)</string>
+    <string name="value_ps3_strict_rendering_0">Désactivé</string>
+    <string name="value_ps3_strict_rendering_1">Activé</string>
+    <string name="setting_ps3_high_precision_depth">Tampon de profondeur haute précision (redémarrage requis)</string>
+    <string name="value_ps3_high_precision_depth_0">Désactivé</string>
+    <string name="value_ps3_high_precision_depth_1">Activé</string>
+    <string name="setting_ps3_strict_texture_flushing">Vidage strict des textures (redémarrage requis)</string>
+    <string name="value_ps3_strict_texture_flushing_0">Désactivé</string>
+    <string name="value_ps3_strict_texture_flushing_1">Activé</string>
+    <string name="setting_ps3_disable_zcull">Désactiver les requêtes d\'occlusion ZCull</string>
+    <string name="value_ps3_disable_zcull_0">Désactivé</string>
+    <string name="value_ps3_disable_zcull_1">Activé</string>
+</resources>

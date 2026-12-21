@@ -73,6 +73,7 @@ import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuScaffold
 import com.omnidroid.app.mobile.shared.compose.sidemenu.openMenuPage
 import com.omnidroid.app.mobile.shared.compose.sidemenu.rememberSideMenuState
 import com.omnidroid.app.mobile.shared.compose.sidemenu.validateSideMenuDestinations
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidSmallGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
@@ -310,7 +311,7 @@ private fun ContextActionHeader(game: Game) {
                     .padding(start = 12.dp),
         ) {
             Text(
-                text = game.displayName,
+                text = isolatedText(game.displayName),
                 style =
                     MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.SemiBold,

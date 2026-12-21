@@ -57,6 +57,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
+import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.GameScreenPlacement
@@ -228,41 +229,44 @@ private fun ScreenSlider(
     val percentFormat = remember { NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 } }
     val percentage = percentFormat.format(value / 1000.0)
     Text("$label  $percentage", style = MaterialTheme.typography.bodyMedium)
-    Slider(
-        value = value.toFloat(),
-        valueRange = min.toFloat()..maxOf(min + 1, max).toFloat(),
-        onValueChange = { onChange(it.roundToInt().coerceIn(min, max)) },
-        enabled = enabled && max > min,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .controllerFocusGlow()
-                .semantics {
-                    contentDescription = label
-                    stateDescription = percentage
-                }.onPreviewKeyEvent { event ->
-                    when (event.key) {
-                        Key.DirectionUp, Key.DirectionDown ->
-                            if (event.type == KeyEventType.KeyDown) {
-                                val direction =
-                                    if (event.key ==
-                                        Key.DirectionUp
-                                    ) {
-                                        FocusDirection.Up
-                                    } else {
-                                        FocusDirection.Down
-                                    }
-                                focusManager.moveFocus(direction)
-                            }
-                        Key.DirectionLeft, Key.DirectionRight ->
-                            if (event.type == KeyEventType.KeyDown) {
-                                val direction = if (event.key == Key.DirectionLeft) -1 else 1
-                                val step = if (event.nativeKeyEvent.repeatCount >= 4) 10 else 1
-                                onChange((value + direction * step).coerceIn(min, max))
-                            }
-                        else -> return@onPreviewKeyEvent false
-                    }
-                    true
-                },
-    )
+    // Moving the slider right moves the picture right, so it is not mirrored.
+    LeftToRight {
+        Slider(
+            value = value.toFloat(),
+            valueRange = min.toFloat()..maxOf(min + 1, max).toFloat(),
+            onValueChange = { onChange(it.roundToInt().coerceIn(min, max)) },
+            enabled = enabled && max > min,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .controllerFocusGlow()
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = percentage
+                    }.onPreviewKeyEvent { event ->
+                        when (event.key) {
+                            Key.DirectionUp, Key.DirectionDown ->
+                                if (event.type == KeyEventType.KeyDown) {
+                                    val direction =
+                                        if (event.key ==
+                                            Key.DirectionUp
+                                        ) {
+                                            FocusDirection.Up
+                                        } else {
+                                            FocusDirection.Down
+                                        }
+                                    focusManager.moveFocus(direction)
+                                }
+                            Key.DirectionLeft, Key.DirectionRight ->
+                                if (event.type == KeyEventType.KeyDown) {
+                                    val direction = if (event.key == Key.DirectionLeft) -1 else 1
+                                    val step = if (event.nativeKeyEvent.repeatCount >= 4) 10 else 1
+                                    onChange((value + direction * step).coerceIn(min, max))
+                                }
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        true
+                    },
+        )
+    }
 }

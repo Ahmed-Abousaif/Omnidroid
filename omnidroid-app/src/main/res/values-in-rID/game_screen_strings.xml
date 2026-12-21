@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_screen_title">Layar game</string>
+    <string name="game_screen_default">Bawaan</string>
+    <string name="game_screen_full">Layar penuh</string>
+    <string name="game_screen_size">Ukuran</string>
+    <string name="game_screen_horizontal">Posisi horizontal</string>
+    <string name="game_screen_vertical">Posisi vertikal</string>
+    <string name="game_screen_margins">Aktifkan margin</string>
+    <string name="game_screen_left">Margin kiri</string>
+    <string name="game_screen_top">Margin atas</string>
+    <string name="game_screen_right">Margin kanan</string>
+    <string name="game_screen_bottom">Margin bawah</string>
+    <string name="game_screen_reset">Atur ulang</string>
+    <string name="game_screen_preview">Pratinjau</string>
+    <string name="game_screen_show_controls">Tampilkan kontrol</string>
+    <string name="game_screen_portrait">%1$s · Potret</string>
+    <string name="game_screen_landscape">%1$s · Lanskap</string>
+    <string name="game_screen_no_room">Perkecil ukuran agar layar punya lebih banyak ruang untuk digeser.</string>
+    <string name="game_screen_preview_outline">Pratinjau area game</string>
+</resources>

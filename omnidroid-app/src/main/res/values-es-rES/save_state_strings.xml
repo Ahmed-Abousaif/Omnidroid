@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">Autoguardado</string>
+    <string name="game_menu_save_new">Guardar en una ranura nueva</string>
+    <string name="game_menu_save_new_description">Crea un estado guardado adicional para este juego</string>
+    <string name="game_menu_states_retry">Reintentar</string>
+    <string name="game_menu_states_loading">Leyendo estados guardados…</string>
+    <string name="game_menu_states_load_failed">No se pudieron leer los estados guardados</string>
+    <string name="game_toast_save_state_failed">No se pudo guardar el estado. Inténtalo de nuevo.</string>
+    <string name="game_toast_save_state_saved">Estado guardado</string>
+    <string name="game_toast_autosave_load_failed">No se pudo cargar el autoguardado. El autoguardado existente se conservará durante esta sesión.</string>
+    <string name="game_toast_autosave_incompatible">Este autoguardado no es compatible con la versión actual del núcleo. Se conservará durante esta sesión.</string>
+    <string name="game_toast_quick_save_missing">Este juego aún no tiene guardado rápido</string>
+    <string name="game_save_failed_title">No se pudo guardar el juego</string>
+    <string name="game_save_failed_message">No se pudo guardar por completo tu último progreso. Reintenta, sigue jugando o sal sin guardar.</string>
+    <string name="game_quit_without_saving">Salir sin guardar</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="touch_control_game_menu">قائمة اللعبة</string>
+    <string name="touch_customize_title">تعديل عناصر التحكم والشاشة</string>
+    <string name="touch_customize_button_done">حفظ</string>
+    <string name="touch_customize_button_save">حفظ</string>
+    <string name="touch_customize_button_reset">إعادة ضبط</string>
+    <string name="touch_customize_info">اسحب عناصر التحكم أو قرّب إصبعيك لتغيير موضعها وحجمها</string>
+    <string name="touch_customize_section_screen">الشاشة</string>
+    <string name="touch_customize_section_controls">يد التحكم الافتراضية</string>
+    <string name="touch_customize_screen_position">موضع الشاشة</string>
+    <string name="touch_customize_opacity">العتامة</string>
+    <string name="touch_customize_scale">حجم الأزرار</string>
+    <string name="touch_customize_margin_x">الهامش الأفقي</string>
+    <string name="touch_customize_margin_y">الهامش الرأسي</string>
+    <string name="touch_customize_rotation">التدوير</string>
+    <string name="touch_customize_dpad_8way">أزرار اتجاهات بثمانية اتجاهات</string>
+    <string name="touch_customize_dpad_as_analog">أزرار اتجاهات تناظرية</string>
+</resources>

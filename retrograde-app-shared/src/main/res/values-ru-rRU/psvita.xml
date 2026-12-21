@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">Разрешение (нужен перезапуск)</string>
+    <string name="value_vita_resolution_0">Исходное (960×544)</string>
+    <string name="setting_vita_vsync">Вертикальная синхронизация</string>
+    <string name="value_vita_vsync_0">Вкл.</string>
+    <string name="value_vita_vsync_1">Выкл.</string>
+    <string name="setting_vita_anisotropic">Анизотропная фильтрация (нужен перезапуск)</string>
+    <string name="value_vita_anisotropic_0">Выкл.</string>
+    <string name="setting_vita_screen_filter">Фильтр экрана (нужен перезапуск)</string>
+    <string name="value_vita_screen_filter_0">Билинейная</string>
+    <string name="value_vita_screen_filter_1">Ближайший сосед</string>
+    <string name="value_vita_screen_filter_2">Бикубическая</string>
+    <string name="setting_vita_fps_hack">Режим 60 FPS (нужен перезапуск)</string>
+    <string name="value_vita_fps_hack_0">Выкл.</string>
+    <string name="value_vita_fps_hack_1">Вкл.</string>
+    <string name="setting_vita_touch_mode">Касания экрана передаются на</string>
+    <string name="value_vita_touch_mode_0">Переднюю сенсорную панель</string>
+    <string name="value_vita_touch_mode_1">Заднюю сенсорную панель</string>
+    <string name="value_vita_touch_mode_2">Обе панели</string>
+    <string name="setting_vita_shader_cache">Кэш шейдеров (нужен перезапуск)</string>
+    <string name="value_vita_shader_cache_0">Вкл.</string>
+    <string name="value_vita_shader_cache_1">Выкл.</string>
+    <string name="setting_vita_async_pipelines">Асинхронная компиляция конвейеров (нужен перезапуск)</string>
+    <string name="value_vita_async_pipelines_0">Выкл.</string>
+    <string name="value_vita_async_pipelines_1">Вкл.</string>
+    <string name="setting_vita_accurate_scheduling">Точное планирование потоков (нужен перезапуск)</string>
+    <string name="value_vita_accurate_scheduling_0">Вкл.</string>
+    <string name="value_vita_accurate_scheduling_1">Выкл.</string>
+    <string name="setting_vita_memory_mapping">Отображение памяти (нужен перезапуск)</string>
+    <string name="value_vita_memory_mapping_0">Таблица страниц</string>
+    <string name="value_vita_memory_mapping_1">Собственный буфер</string>
+    <string name="value_vita_memory_mapping_2">Двойной буфер</string>
+    <string name="setting_vita_high_accuracy">Рендеринг высокой точности (нужен перезапуск)</string>
+    <string name="value_vita_high_accuracy_0">Вкл.</string>
+    <string name="value_vita_high_accuracy_1">Выкл.</string>
+</resources>

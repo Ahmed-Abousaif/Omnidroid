@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="displays_title">Pantallas</string>
+    <string name="displays_description">Muestra métricas o la pantalla táctil de la consola en pantallas adicionales compatibles.</string>
+    <string name="displays_automatic">Mostrar automáticamente</string>
+    <string name="displays_connecting">Buscando pantallas…</string>
+    <string name="displays_none">No hay ninguna pantalla adicional independiente disponible. Algunas conexiones de TV solo permiten duplicar la pantalla.</string>
+    <string name="displays_connection_settings">Ajustes de conexión</string>
+    <string name="displays_connection_help">Conecta un televisor o monitor desde los ajustes de pantalla de tu dispositivo. La salida independiente depende del dispositivo y de la conexión.</string>
+    <string name="displays_show">Mostrar</string>
+    <string name="displays_hide">Ocultar</string>
+    <string name="displays_retry">Reintentar</string>
+    <string name="displays_status_showing">Pantalla adicional activa</string>
+    <string name="displays_status_sleeping">La pantalla está en reposo</string>
+    <string name="displays_status_hidden">Pantalla adicional oculta</string>
+    <string name="displays_status_paused">Esperando a que Omnidroid esté activo</string>
+    <string name="displays_status_ready">Abriendo la pantalla adicional…</string>
+    <string name="displays_status_unavailable">La salida independiente no está disponible en esta pantalla</string>
+    <string name="displays_welcome">¡Diviértete jugando!</string>
+    <string name="displays_metrics">Métricas</string>
+    <string name="displays_gamepad">Mando en pantalla</string>
+    <string name="displays_mode_unavailable">%1$s, próximamente</string>
+    <string name="displays_return_to_modes">Volver a la segunda pantalla</string>
+    <string name="displays_return_to_console">Volver a la pantalla del juego</string>
+    <string name="displays_metrics_fps">Frecuencia de presentación</string>
+    <string name="displays_metrics_frame_time">Intervalo entre fotogramas</string>
+    <string name="displays_metrics_battery">Batería</string>
+    <string name="displays_metrics_memory">Memoria del dispositivo en uso</string>
+    <string name="displays_metrics_idle">Inicia un juego para ver las métricas de rendimiento.</string>
+</resources>

@@ -168,7 +168,7 @@ class GamePadShortcutBindingActivity : RetrogradeComponentActivity() {
                                 stringResource(
                                     R.string.shortcut_binding_conflict_message,
                                     keysLabel,
-                                    pending.other.displayName(),
+                                    pending.other.displayName(context),
                                 ),
                             )
                         },

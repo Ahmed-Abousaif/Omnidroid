@@ -1,6 +1,7 @@
 package com.omnidroid.app.mobile.feature.settings.general
 
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.lib.library.db.entity.Game
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
+import com.omnidroid.app.shared.covers.CoverRefetch
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.library.LibraryPeriodicScanScheduler
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
@@ -35,7 +37,9 @@ import com.omnidroid.lib.R as LibR
 @Composable
 internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val wifiOnly = booleanPreferenceState(LibR.string.pref_key_background_wifi_only, true)
+    var confirmRefetch by remember { mutableStateOf(false) }
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_artwork,
@@ -44,6 +48,11 @@ internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> 
             titleRes = R.string.cover_manager_title,
             subtitleRes = R.string.cover_manager_description,
             onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
+        )
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.settings_title_refetch_covers,
+            subtitleRes = R.string.settings_description_refetch_covers,
+            onClick = { confirmRefetch = true },
         )
         OmnidroidSettingsSwitch(
             state = wifiOnly,
@@ -55,6 +64,38 @@ internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> 
             com.omnidroid.app.shared.library.ArtworkEnrichmentWork
                 .schedule(context, reset = true)
         }
+    }
+
+    if (confirmRefetch) {
+        OmnidroidDialog(
+            title = { Text(stringResource(R.string.settings_title_refetch_covers)) },
+            text = { Text(stringResource(R.string.settings_refetch_covers_message)) },
+            onDismissRequest = { confirmRefetch = false },
+            confirmButton = {
+                OmnidroidDialogButton(
+                    onClick = {
+                        confirmRefetch = false
+                        scope.launch {
+                            val count = CoverRefetch.refetchAutomaticCovers(context)
+                            val message =
+                                if (count == 0) {
+                                    context.getString(R.string.settings_refetch_covers_none)
+                                } else {
+                                    context.resources.getQuantityString(R.plurals.settings_refetch_covers_started, count, count)
+                                }
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_refetch_covers_confirm))
+                }
+            },
+            dismissButton = {
+                OmnidroidDialogButton(onClick = { confirmRefetch = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 
@@ -254,7 +295,7 @@ private fun HiddenGamesDialog(
         text = {
             games.forEach { game ->
                 OmnidroidSettingsMenuLink(
-                    title = { Text(game.displayName) },
+                    title = { Text(isolatedText(game.displayName)) },
                     subtitleRes = R.string.settings_hidden_games_show,
                     onClick = {
                         val application = context.applicationContext as OmnidroidApplication

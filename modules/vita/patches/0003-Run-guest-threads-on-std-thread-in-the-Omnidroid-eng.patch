@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:18:42 +0200
+Subject: [PATCH] Run guest threads on std::thread in the Omnidroid engine
+
+SDL_CreateThread on Android attaches each thread to SDL's JavaVM,
+which only exists under SDLActivity.
+---
+ vita3k/kernel/src/kernel.cpp | 25 ++++++++++++++++++++++++-
+ 1 file changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/vita3k/kernel/src/kernel.cpp b/vita3k/kernel/src/kernel.cpp
+index 7dcb3ec4..a1926de1 100644
+--- a/vita3k/kernel/src/kernel.cpp
++++ b/vita3k/kernel/src/kernel.cpp
+@@ -33,9 +33,15 @@
+ #include <util/lock_and_find.h>
+ #include <util/log.h>
+ 
++#ifdef OMNIDROID_ENGINE
++#include <pthread.h>
++#include <system_error>
++#include <thread>
++#else
+ #include <SDL3/SDL_error.h>
+ #include <SDL3/SDL_mutex.h>
+ #include <SDL3/SDL_thread.h>
++#endif
+ 
+ #include <chrono>
+ #include <fstream>
+@@ -68,7 +74,7 @@ struct ThreadParams {
+     SceUID thid = SCE_KERNEL_ERROR_ILLEGAL_THREAD_ID;
+ };
+ 
+-static int SDLCALL thread_function(void *data) {
++static int thread_function(void *data) {
+     assert(data != nullptr);
+     const ThreadParams params = *static_cast<const ThreadParams *>(data);
+     delete static_cast<ThreadParams *>(data);
+@@ -192,9 +198,24 @@ ThreadStatePtr KernelState::create_thread(MemState &mem, const char *name, Ptr<c
+     auto *params = new ThreadParams;
+     params->kernel = this;
+     params->thid = thread->id;
++#ifdef OMNIDROID_ENGINE
++    // SDL threads attach to SDL's own JavaVM, which the engine-only build never sets up.
++    bool host_thread = true;
++    try {
++        std::thread([params, name = thread->name]() {
++            pthread_setname_np(pthread_self(), name.substr(0, 15).c_str());
++            thread_function(params);
++        }).detach();
++    } catch (const std::system_error &error) {
++        host_thread = false;
++        LOG_ERROR("Failed to create the host thread for {}: {}", thread->name, error.what());
++    }
++    if (!host_thread) {
++#else
+     SDL_Thread *const host_thread = SDL_CreateThread(&thread_function, thread->name.c_str(), params);
+     if (!host_thread) {
+         LOG_ERROR("Failed to create the host thread for {}: {}", thread->name, SDL_GetError());
++#endif
+         delete params;
+         {
+             const std::lock_guard<std::mutex> lock(mutex);
+@@ -204,7 +225,9 @@ ThreadStatePtr KernelState::create_thread(MemState &mem, const char *name, Ptr<c
+         }
+         return nullptr;
+     }
++#ifndef OMNIDROID_ENGINE
+     SDL_DetachThread(host_thread);
++#endif
+ 
+     return thread;
+ }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_ps3_resolution_scale">مقياس الدقة (يتطلب إعادة التشغيل)</string>
+    <string name="setting_ps3_frame_limit">حد الإطارات</string>
+    <string name="value_ps3_frame_limit_0">تلقائي</string>
+    <string name="value_ps3_frame_limit_1">الأصلي لـ PS3</string>
+    <string name="value_ps3_frame_limit_5">إيقاف</string>
+    <string name="setting_ps3_vsync">المزامنة الرأسية</string>
+    <string name="value_ps3_vsync_0">معطلة</string>
+    <string name="value_ps3_vsync_1">تكيّفية</string>
+    <string name="value_ps3_vsync_2">كاملة</string>
+    <string name="setting_ps3_anisotropic">التصفية متباينة الخواص</string>
+    <string name="value_ps3_anisotropic_0">تلقائي</string>
+    <string name="setting_ps3_output_scaling">تحجيم الإخراج</string>
+    <string name="value_ps3_output_scaling_0">ثنائي الخطية</string>
+    <string name="value_ps3_output_scaling_1">الأقرب</string>
+    <string name="setting_ps3_sharpening">حدّة FSR</string>
+    <string name="setting_ps3_shader_mode">تجميع المظلِّلات (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_shader_mode_0">غير متزامن</string>
+    <string name="value_ps3_shader_mode_1">متزامن</string>
+    <string name="value_ps3_shader_mode_2">غير متزامن مع المفسّر</string>
+    <string name="setting_ps3_shader_precision">دقة المظلِّلات (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_shader_precision_0">منخفضة</string>
+    <string name="value_ps3_shader_precision_1">عالية</string>
+    <string name="value_ps3_shader_precision_2">فائقة</string>
+    <string name="setting_ps3_msaa">تنعيم الحواف (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_msaa_0">تلقائي</string>
+    <string name="value_ps3_msaa_1">معطل</string>
+    <string name="setting_ps3_write_color_buffers">كتابة مخازن الألوان (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_write_color_buffers_0">معطل</string>
+    <string name="value_ps3_write_color_buffers_1">مفعّل</string>
+    <string name="setting_ps3_write_depth_buffer">كتابة مخزن العمق (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_write_depth_buffer_0">معطل</string>
+    <string name="value_ps3_write_depth_buffer_1">مفعّل</string>
+    <string name="setting_ps3_strict_rendering">وضع العرض الصارم (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_strict_rendering_0">معطل</string>
+    <string name="value_ps3_strict_rendering_1">مفعّل</string>
+    <string name="setting_ps3_high_precision_depth">مخزن عمق عالي الدقة (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_high_precision_depth_0">معطل</string>
+    <string name="value_ps3_high_precision_depth_1">مفعّل</string>
+    <string name="setting_ps3_strict_texture_flushing">تفريغ صارم للأنسجة (يتطلب إعادة التشغيل)</string>
+    <string name="value_ps3_strict_texture_flushing_0">معطل</string>
+    <string name="value_ps3_strict_texture_flushing_1">مفعّل</string>
+    <string name="setting_ps3_disable_zcull">تعطيل استعلامات الحجب ZCull</string>
+    <string name="value_ps3_disable_zcull_0">معطل</string>
+    <string name="value_ps3_disable_zcull_1">مفعّل</string>
+</resources>

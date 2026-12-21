@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_system_title_dos">DOS (beta)</string>
+    <string name="game_system_title_3ds">Nintendo 3DS (beta)</string>
+    <string name="game_system_title_ps2">PlayStation 2 (beta)</string>
+    <string name="game_system_title_gamecube">GameCube (beta)</string>
+    <string name="game_system_title_wii">Wii (beta)</string>
+    <string name="game_system_title_dreamcast">Sega Dreamcast (beta)</string>
+    <string name="game_system_title_wii_u">Wii U (beta)</string>
+</resources>

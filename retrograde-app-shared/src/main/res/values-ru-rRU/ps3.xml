@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_ps3_resolution_scale">Масштаб разрешения (нужен перезапуск)</string>
+    <string name="setting_ps3_frame_limit">Ограничение кадров</string>
+    <string name="value_ps3_frame_limit_0">Авто</string>
+    <string name="value_ps3_frame_limit_1">Как на PS3</string>
+    <string name="value_ps3_frame_limit_5">Выкл.</string>
+    <string name="setting_ps3_vsync">Вертикальная синхронизация</string>
+    <string name="value_ps3_vsync_0">Отключено</string>
+    <string name="value_ps3_vsync_1">Адаптивная</string>
+    <string name="value_ps3_vsync_2">Полная</string>
+    <string name="setting_ps3_anisotropic">Анизотропная фильтрация</string>
+    <string name="value_ps3_anisotropic_0">Автоматически</string>
+    <string name="setting_ps3_output_scaling">Масштабирование вывода</string>
+    <string name="value_ps3_output_scaling_0">Билинейная</string>
+    <string name="value_ps3_output_scaling_1">Ближайший сосед</string>
+    <string name="setting_ps3_sharpening">Резкость FSR</string>
+    <string name="setting_ps3_shader_mode">Компиляция шейдеров (нужен перезапуск)</string>
+    <string name="value_ps3_shader_mode_0">Асинхронная</string>
+    <string name="value_ps3_shader_mode_1">Синхронная</string>
+    <string name="value_ps3_shader_mode_2">Асинхронная с интерпретатором</string>
+    <string name="setting_ps3_shader_precision">Точность шейдеров (нужен перезапуск)</string>
+    <string name="value_ps3_shader_precision_0">Низкое</string>
+    <string name="value_ps3_shader_precision_1">Высокое</string>
+    <string name="value_ps3_shader_precision_2">Ультра</string>
+    <string name="setting_ps3_msaa">Сглаживание (нужен перезапуск)</string>
+    <string name="value_ps3_msaa_0">Авто</string>
+    <string name="value_ps3_msaa_1">Отключено</string>
+    <string name="setting_ps3_write_color_buffers">Запись буферов цвета (нужен перезапуск)</string>
+    <string name="value_ps3_write_color_buffers_0">Отключено</string>
+    <string name="value_ps3_write_color_buffers_1">Включено</string>
+    <string name="setting_ps3_write_depth_buffer">Запись буфера глубины (нужен перезапуск)</string>
+    <string name="value_ps3_write_depth_buffer_0">Отключено</string>
+    <string name="value_ps3_write_depth_buffer_1">Включено</string>
+    <string name="setting_ps3_strict_rendering">Строгий режим рендеринга (нужен перезапуск)</string>
+    <string name="value_ps3_strict_rendering_0">Отключено</string>
+    <string name="value_ps3_strict_rendering_1">Включено</string>
+    <string name="setting_ps3_high_precision_depth">Буфер глубины высокой точности (нужен перезапуск)</string>
+    <string name="value_ps3_high_precision_depth_0">Отключено</string>
+    <string name="value_ps3_high_precision_depth_1">Включено</string>
+    <string name="setting_ps3_strict_texture_flushing">Строгий сброс текстур (нужен перезапуск)</string>
+    <string name="value_ps3_strict_texture_flushing_0">Отключено</string>
+    <string name="value_ps3_strict_texture_flushing_1">Включено</string>
+    <string name="setting_ps3_disable_zcull">Отключить запросы видимости ZCull</string>
+    <string name="value_ps3_disable_zcull_0">Отключено</string>
+    <string name="value_ps3_disable_zcull_1">Включено</string>
+</resources>

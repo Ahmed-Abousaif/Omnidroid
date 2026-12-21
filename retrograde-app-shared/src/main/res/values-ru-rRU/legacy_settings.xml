@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_a5200_bios">BIOS (перезапуск)</string>
+    <string name="setting_a5200_input_hack">Режим геймпада</string>
+    <string name="setting_a5200_analog_sensitivity">Чувствительность стика</string>
+    <string name="setting_atari800_system">Модель Atari (перезапуск)</string>
+    <string name="setting_atari800_internalbasic">Встроенный BASIC (перезапуск)</string>
+    <string name="setting_atari800_ntscpal">Видеостандарт</string>
+    <string name="setting_atari800_cassboot">Загрузка с кассеты (перезапуск)</string>
+    <string name="setting_yabasanshiro_resolution_mode">Внутреннее разрешение</string>
+    <string name="setting_yabasanshiro_frameskip">Пропуск кадров</string>
+    <string name="setting_yabasanshiro_system_language">Язык системы</string>
+    <string name="setting_opera_bios">BIOS (перезапуск)</string>
+    <string name="setting_opera_region">Регион</string>
+    <string name="setting_opera_high_resolution">Высокое разрешение</string>
+    <string name="setting_opera_active_devices">Активные геймпады</string>
+    <string name="setting_gearcoleco_timing">Частота обновления (перезапуск)</string>
+    <string name="setting_gearcoleco_mapper">Маппер картриджа (перезапуск)</string>
+    <string name="setting_vice_c64_model">Модель C64 (перезапуск)</string>
+    <string name="setting_vice_joyport">Порт джойстика</string>
+    <string name="setting_vice_autostart">Автозапуск</string>
+    <string name="setting_vice_vkbd_theme">Тема виртуальной клавиатуры</string>
+    <string name="setting_fmsx_video_mode">Видеостандарт</string>
+    <string name="setting_fmsx_hires">Высокое разрешение</string>
+    <string name="setting_fmsx_mapper_type_mode">Маппер картриджа</string>
+    <string name="setting_applewin_machine">Модель Apple II (перезапуск)</string>
+    <string name="setting_applewin_video_mode">Видеорежим</string>
+    <string name="setting_applewin_keyboard_type">Тип клавиатуры</string>
+    <string name="setting_virtualjaguar_pal">PAL (перезапуск)</string>
+    <string name="setting_virtualjaguar_bios">BIOS картриджа (перезапуск)</string>
+</resources>
