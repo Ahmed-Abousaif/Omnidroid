@@ -282,7 +282,9 @@ class AddConsoleViewModel(
                 }
             }
             check(cores.isNotEmpty()) { applicationContext.getString(R.string.consoles_emulator_unavailable) }
-            coreUpdater.downloadCores(applicationContext, cores)
+            // Companion cores (mGBA for Game Boy Color tilt games) come along, so those games play offline.
+            val companions = ConsoleManager.companionCoresFor(metaSystemID) - cores.toSet()
+            coreUpdater.downloadCores(applicationContext, cores + companions)
             check(cores.all { ConsoleManager.isCorePresent(applicationContext, it) }) {
                 applicationContext.getString(R.string.consoles_install_failed)
             }
@@ -307,7 +309,7 @@ class AddConsoleViewModel(
         runExclusive(metaSystemID, BusyAction.UNINSTALL_CORE) {
             val console = state.value.consoles.first { it.metaSystemID == metaSystemID }
             check(console.canUninstallCore) { applicationContext.getString(R.string.consoles_core_shared) }
-            val cores = ConsoleManager.coresFor(metaSystemID, coresSelection)
+            val cores = ConsoleManager.installCoresFor(metaSystemID, coresSelection)
             val remaining =
                 state.value.consoles
                     .filter { it.registeredOrHasGames && !it.manuallyUninstalled }
@@ -347,7 +349,7 @@ class AddConsoleViewModel(
         runExclusive(metaSystemID, BusyAction.REMOVE_CONSOLE) {
             val cores =
                 (
-                    ConsoleManager.coresFor(metaSystemID, coresSelection) +
+                    ConsoleManager.installCoresFor(metaSystemID, coresSelection) +
                         ConsoleManager.catalogCoresFor(metaSystemID)
                 ).distinct()
             val systemsWithGames =

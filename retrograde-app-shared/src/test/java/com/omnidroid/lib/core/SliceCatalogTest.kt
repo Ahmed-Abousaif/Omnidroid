@@ -1,6 +1,8 @@
 package com.omnidroid.lib.core
 
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
+import com.omnidroid.lib.library.SystemID
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -39,6 +41,8 @@ class SliceCatalogTest {
         GameSystem.all().forEach { system ->
             val slice = SliceCatalog.slices.firstOrNull { system.id.dbname in it.systems } ?: return@forEach
             system.systemCoreConfigs.forEach { config ->
+                // mGBA plays Game Boy Color tilt cartridges only; Gambatte, installed with it, brings the database.
+                if (config.coreID == CoreID.MGBA && system.id == SystemID.GBC) return@forEach
                 assertTrue(
                     "${system.id.dbname} missing from ${config.coreID.coreName}",
                     config.coreID.coreName in slice.cores,

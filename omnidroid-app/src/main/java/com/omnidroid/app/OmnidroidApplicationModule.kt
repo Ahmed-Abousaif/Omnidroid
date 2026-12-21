@@ -44,9 +44,11 @@ import com.omnidroid.ext.feature.core.CoreUpdaterImpl
 import com.omnidroid.ext.feature.review.ReviewManager
 import com.omnidroid.ext.feature.savesync.SaveSyncManagerImpl
 import com.omnidroid.lib.bios.BiosManager
+import com.omnidroid.lib.core.CoreOverrides
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.core.CoresSelection
+import com.omnidroid.lib.core.GameRomHeaderReader
 import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SliceInstallListener
 import com.omnidroid.lib.game.GameLoader
@@ -134,6 +136,9 @@ object OmnidroidActivityModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object OmnidroidApplicationModule {
+    /** Per-game answers that are cheap to lose: they are worked out again from the ROM. */
+    private const val CORE_OVERRIDES_PREFERENCES = "core_overrides"
+
     @Provides
     @Singleton
     fun libretroDBManager(
@@ -361,6 +366,21 @@ object OmnidroidApplicationModule {
 
     @Provides
     @Singleton
+    fun gameRomHeaderReader(storageProviderRegistry: Lazy<StorageProviderRegistry>) =
+        GameRomHeaderReader(storageProviderRegistry)
+
+    @Provides
+    @Singleton
+    fun coreOverrides(
+        @ApplicationContext context: Context,
+        gameRomHeaderReader: GameRomHeaderReader,
+    ) = CoreOverrides(
+        { context.getSharedPreferences(CORE_OVERRIDES_PREFERENCES, Context.MODE_PRIVATE) },
+        { game -> gameRomHeaderReader.read(game, CoreOverrides.HEADER_LENGTH) },
+    )
+
+    @Provides
+    @Singleton
     fun savesCoherencyEngine(
         savesManager: SavesManager,
         statesManager: StatesManager,
@@ -424,6 +444,7 @@ object OmnidroidApplicationModule {
         settingsManager: SettingsManager,
         gameCloudSyncPreferences: GameCloudSyncPreferences,
         inputDeviceManager: InputDeviceManager,
+        coreOverrides: CoreOverrides,
     ) = GameLauncher(
         coresSelection,
         gameLaunchTaskHandler,
@@ -431,6 +452,7 @@ object OmnidroidApplicationModule {
         settingsManager,
         gameCloudSyncPreferences,
         inputDeviceManager,
+        coreOverrides,
     )
 
     @Provides

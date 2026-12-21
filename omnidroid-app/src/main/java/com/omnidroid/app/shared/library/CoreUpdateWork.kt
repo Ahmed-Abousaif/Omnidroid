@@ -11,6 +11,7 @@ import com.omnidroid.app.utils.android.createSyncForegroundInfo
 import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.core.ConsoleInstallPreferences
 import com.omnidroid.lib.core.CoreLibraryLocator
+import com.omnidroid.lib.core.CoreOverrides
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoresSelection
 import com.omnidroid.lib.core.GithubCoreDownloader
@@ -115,17 +116,21 @@ class CoreUpdateWork
 
         private suspend fun requiredCores(): List<CoreID> {
             val systemsWithGames =
-                retrogradeDatabase.gameDao().selectSystems()
+                retrogradeDatabase
+                    .gameDao()
+                    .selectSystems()
                     .mapNotNull { systemId -> runCatching { GameSystem.findById(systemId) }.getOrNull() }
 
             val registeredSystems =
-                RegisteredSystemsStore(applicationContext).get()
+                RegisteredSystemsStore(applicationContext)
+                    .get()
                     .flatMap { it.systemIDs }
                     .mapNotNull { systemId -> runCatching { GameSystem.findById(systemId.dbname) }.getOrNull() }
 
             return requiredCoreIds(
                 systemsWithGames + registeredSystems,
                 ConsoleInstallPreferences(applicationContext).uninstalled(),
+                extraCoresFor = { CoreOverrides.companionCores(it.id) },
             ) { coresSelection.getCoreConfigForSystem(it).coreID }
         }
     }
@@ -137,10 +142,11 @@ class CoreUpdateWork
 internal suspend fun requiredCoreIds(
     systems: List<GameSystem>,
     uninstalled: Set<MetaSystemID>,
+    extraCoresFor: (GameSystem) -> List<CoreID> = { emptyList() },
     coreFor: suspend (GameSystem) -> CoreID,
 ): List<CoreID> =
     systems
         .distinctBy { it.id }
         .filter { it.metaSystemID() !in uninstalled }
-        .map { coreFor(it) }
+        .flatMap { listOf(coreFor(it)) + extraCoresFor(it) }
         .distinct()

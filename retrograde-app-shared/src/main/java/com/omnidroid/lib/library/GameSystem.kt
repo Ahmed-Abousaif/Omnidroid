@@ -803,6 +803,59 @@ data class GameSystem(
                                     0 to arrayListOf(ControllerConfigs.GB),
                                 ),
                         ),
+                        // Gambatte refuses MBC7 (tilt) cartridges, so CoreOverrides sends them here.
+                        SystemCoreConfig(
+                            CoreID.MGBA,
+                            exposedSettings =
+                                listOf(
+                                    ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
+                                    ExposedSetting(
+                                        "mgba_interframe_blending",
+                                        R.string.setting_mgba_interframe_blending,
+                                        arrayListOf(
+                                            ExposedSetting.Value(
+                                                "OFF",
+                                                R.string.value_mgba_interframe_blending_off,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "mix",
+                                                R.string.value_mgba_interframe_blending_mix,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "lcd_ghosting",
+                                                R.string.value_mgba_interframe_blending_lcd_ghosting,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "lcd_ghosting_fast",
+                                                R.string.value_mgba_interframe_blending_lcd_ghosting_fast,
+                                            ),
+                                        ),
+                                    ),
+                                    ExposedSetting(
+                                        "mgba_frameskip",
+                                        R.string.setting_mgba_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value(
+                                                "disabled",
+                                                R.string.value_mgba_frameskip_disabled,
+                                            ),
+                                            ExposedSetting.Value("auto", R.string.value_mgba_frameskip_auto),
+                                        ),
+                                    ),
+                                ),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
+                                    CoreVariable("mgba_gb_model", "Autodetect"),
+                                    CoreVariable("mgba_sgb_borders", "OFF"),
+                                ),
+                            rumbleSupported = true,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.GB),
+                                ),
+                        ),
                     ),
                     uniqueExtensions = listOf("gbc"),
                 ),
