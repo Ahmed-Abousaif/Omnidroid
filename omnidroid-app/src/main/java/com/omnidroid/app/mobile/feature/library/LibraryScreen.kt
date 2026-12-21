@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.collectAsState
@@ -43,6 +44,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.omnidroid.BuildConfig
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.LocalShowConsoleName
 import com.omnidroid.app.mobile.shared.compose.ui.homeChromeBackground
 import com.omnidroid.app.mobile.shared.compose.ui.hugDisplayCutout
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
@@ -319,42 +321,45 @@ private fun LibraryGames(
                                 },
                     ) {
                         val featured = continueGame.takeIf { showContinue }
-                        if (state.layout == LibraryLayout.CONSOLE) {
-                            ConsoleLibrary(
-                                modifier = Modifier.fillMaxSize(),
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                games = games,
-                                featured = featured,
-                                selection = consoleSelection,
-                                portrait = portrait,
-                                carouselStyle = state.carouselStyle,
-                                showControllerGlyph = requestInitialFocus,
-                                focusRequester = firstItemRequester,
-                                onOpenGame = onGameClick,
-                                onOpenContinueGame = onOpenContinueGame,
-                                onPlayGame = onContinueClick,
-                                onGameLongClick = onGameLongClick,
-                                onFavoriteToggle = onFavoriteToggle,
-                                onBackdropGameChange = onBackdropGameChange,
-                            )
-                        } else {
-                            key(state.filter, state.searchQuery, state.sort) {
-                                LibraryPagedContent(
-                                    games = games,
-                                    featured = featured,
-                                    layout = state.layout,
-                                    zoomDensity = state.zoomDensity,
-                                    listZoom = state.listZoom,
-                                    portrait = portrait,
+                        // One console's page names that console already; its cards leave it out.
+                        CompositionLocalProvider(LocalShowConsoleName provides (state.filter !is LibraryFilter.System)) {
+                            if (state.layout == LibraryLayout.CONSOLE) {
+                                ConsoleLibrary(
+                                    modifier = Modifier.fillMaxSize(),
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
-                                    firstItemRequester = firstItemRequester,
-                                    onGameClick = onGameClick,
-                                    onContinueClick = onContinueClick,
+                                    games = games,
+                                    featured = featured,
+                                    selection = consoleSelection,
+                                    portrait = portrait,
+                                    carouselStyle = state.carouselStyle,
+                                    showControllerGlyph = requestInitialFocus,
+                                    focusRequester = firstItemRequester,
+                                    onOpenGame = onGameClick,
+                                    onOpenContinueGame = onOpenContinueGame,
+                                    onPlayGame = onContinueClick,
                                     onGameLongClick = onGameLongClick,
-                                    scrollState = pagedScrollState,
+                                    onFavoriteToggle = onFavoriteToggle,
+                                    onBackdropGameChange = onBackdropGameChange,
                                 )
+                            } else {
+                                key(state.filter, state.searchQuery, state.sort) {
+                                    LibraryPagedContent(
+                                        games = games,
+                                        featured = featured,
+                                        layout = state.layout,
+                                        zoomDensity = state.zoomDensity,
+                                        listZoom = state.listZoom,
+                                        portrait = portrait,
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        firstItemRequester = firstItemRequester,
+                                        onGameClick = onGameClick,
+                                        onContinueClick = onContinueClick,
+                                        onGameLongClick = onGameLongClick,
+                                        scrollState = pagedScrollState,
+                                    )
+                                }
                             }
                         }
                     }

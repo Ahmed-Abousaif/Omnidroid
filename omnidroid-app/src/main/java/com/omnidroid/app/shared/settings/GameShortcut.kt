@@ -1,7 +1,10 @@
 package com.omnidroid.app.shared.settings
 
+import android.content.Context
 import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.annotation.StringRes
+import com.omnidroid.R
 import com.omnidroid.app.shared.input.InputKey
 
 data class GameShortcut(
@@ -34,16 +37,18 @@ data class GameShortcut(
     }
 }
 
-enum class GameShortcutType {
-    MENU,
-    QUICK_LOAD,
-    QUICK_SAVE,
-    TOGGLE_FAST_FORWARD,
+enum class GameShortcutType(
+    @StringRes private val labelRes: Int,
+) {
+    MENU(R.string.shortcut_type_menu),
+    QUICK_LOAD(R.string.game_shortcut_quick_load),
+    QUICK_SAVE(R.string.game_shortcut_quick_save),
+    TOGGLE_FAST_FORWARD(R.string.shortcut_type_fast_forward),
 
     /** Same as the on-screen layout button: DS/3DS dual -> swapped -> top -> bottom; Wii U TV <-> dual. */
-    CYCLE_SCREEN_LAYOUT,
-    HOLD_TO_REWIND,
+    CYCLE_SCREEN_LAYOUT(R.string.shortcut_type_screen_layout),
+    HOLD_TO_REWIND(R.string.rewind_hold),
     ;
 
-    fun displayName() = name.split('_').joinToString(" ") { it.lowercase().replaceFirstChar { it.uppercase() } }
+    fun displayName(context: Context): String = context.getString(labelRes)
 }

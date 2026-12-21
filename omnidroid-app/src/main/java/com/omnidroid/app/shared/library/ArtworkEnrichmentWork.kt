@@ -52,6 +52,7 @@ class ArtworkEnrichmentWork
             fun schedule(
                 context: Context,
                 reset: Boolean = false,
+                restart: Boolean = false,
             ) {
                 val settings = MetadataSettings(context.applicationContext)
                 val manager = WorkManager.getInstance(context.applicationContext)
@@ -65,7 +66,7 @@ class ArtworkEnrichmentWork
                 prefs.edit().putBoolean("artwork_scheduled_wifi_only", settings.wifiOnly).apply()
                 manager.enqueueUniqueWork(
                     NAME,
-                    if (changedNetwork) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                    if (changedNetwork || restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                     OneTimeWorkRequestBuilder<ArtworkEnrichmentWork>()
                         .setConstraints(
                             Constraints

@@ -147,12 +147,17 @@ enum class CoreID(
     SWITCH(
         "switch",
         "Eden",
-        "libyuzu-android.so",
+        "libomnidroid-eden.so",
     ),
     ARMSX3(
         "armsx3",
         "ARMSX3",
         "libomnidroid-armsx3.so",
+    ),
+    VITA3K(
+        "vita3k",
+        "Vita3K",
+        "libomnidroid-vita3k.so",
     ),
     OPENCDI("opencdi", "OpenCDi", "libopencdi_libretro_android.so"),
     A5200("a5200", "a5200", "liba5200_libretro_android.so"),
@@ -177,6 +182,7 @@ enum class CoreID(
                 YABASANSHIRO -> ManagedFirmwareAssetsManager(FirmwarePackage.SATURN)
                 GEARCOLECO -> ManagedFirmwareAssetsManager(FirmwarePackage.COLECOVISION)
                 FMSX -> ManagedFirmwareAssetsManager(FirmwarePackage.MSX)
+                FCEUMM -> ManagedFirmwareAssetsManager(FirmwarePackage.FDS)
                 GEARGRAFX, MEDNAFEN_PCE_FAST -> ManagedFirmwareAssetsManager(FirmwarePackage.PC_ENGINE_CD)
                 PPSSPP -> PPSSPPAssetsManager()
                 ARMSX2 -> PCEE2AssetsManager()

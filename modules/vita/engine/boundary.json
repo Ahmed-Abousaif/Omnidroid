@@ -1,0 +1,47 @@
+{
+  "profile": "omnidroid-engine-only",
+  "abi_version": 1,
+  "export_prefix": "Java_com_omnidroid_app_shared_vita_Vita3kNative_",
+  "exports": [
+    "open",
+    "initialize",
+    "boot",
+    "state",
+    "control",
+    "surface",
+    "displayRate",
+    "input",
+    "touch",
+    "sensor",
+    "setting",
+    "settings",
+    "probe",
+    "install",
+    "dialogResult",
+    "supportsSnapshots",
+    "stateSlot"
+  ],
+  "forbidden_sources": [
+    "vita3k/android/jni/",
+    "vita3k/gui-qt/",
+    "vita3k/main.cpp"
+  ],
+  "forbidden_symbols": [
+    "SDL_main",
+    "Java_org_vita3k_"
+  ],
+  "forbidden_package_paths": [
+    "org/vita3k/"
+  ],
+  "engine_targets": [
+    "omnidroid-vita-engine.dir"
+  ],
+  "unexported_symbols": [
+    "Java_org_libsdl_"
+  ],
+  "forbidden_libraries": [
+    "libvita3k.so",
+    "libSDL3.so",
+    "libmain.so"
+  ]
+}

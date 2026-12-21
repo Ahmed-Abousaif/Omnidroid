@@ -8,8 +8,7 @@ import android.content.Context
 import android.net.Uri
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.RequirementAction
-import org.yuzu.yuzu_emu.NativeLibrary
-import org.yuzu.yuzu_emu.utils.FileUtil
+import android.provider.OpenableColumns
 import timber.log.Timber
 import java.io.BufferedInputStream
 import java.io.File
@@ -17,6 +16,20 @@ import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 
 object RequirementImporter {
+    private fun displayName(
+        context: Context,
+        uri: Uri,
+    ): String {
+        if (uri.scheme == "content") {
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0)?.takeIf(String::isNotEmpty)?.let { name -> return name }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+    }
+
     data class ImportResult(
         val success: Boolean,
         val message: String? = null,
@@ -31,10 +44,13 @@ object RequirementImporter {
     ): ImportResult {
         return when (action) {
             is RequirementAction.BackendImport -> {
+                if (action.backendID == com.omnidroid.lib.backend.BackendID.VITA) {
+                    return importVita(context, uri, action, onProgress)
+                }
                 if (action.backendID !=
                     com.omnidroid.lib.backend.BackendID.PS3
                 ) {
-                    return ImportResult(false, "Unsupported installer")
+                    return ImportResult(false, context.getString(R.string.import_unsupported))
                 }
                 try {
                     val entry =
@@ -42,7 +58,7 @@ object RequirementImporter {
                             context,
                             Ps3InstallerDependencies::class.java,
                         )
-                    onProgress("Preparing PS3 engine…")
+                    onProgress(context.getString(R.string.import_preparing_engine, "PS3"))
                     entry.coreUpdater().downloadCores(context, listOf(com.omnidroid.lib.library.CoreID.ARMSX3))
                     val message =
                         com.omnidroid.app.shared.ps3.Armsx3Bridge.install(
@@ -65,9 +81,35 @@ object RequirementImporter {
             }
             is RequirementAction.FileImport -> importFile(context, uri, action)
             is RequirementAction.ArchiveImport -> importArchive(context, uri, action)
-            else -> ImportResult(false, "Unsupported action")
+            else -> ImportResult(false, context.getString(R.string.import_unsupported))
         }
     }
+
+    private suspend fun importVita(
+        context: Context,
+        uri: Uri,
+        action: RequirementAction.BackendImport,
+        onProgress: (String) -> Unit,
+    ): ImportResult =
+        try {
+            val entry =
+                dagger.hilt.android.EntryPointAccessors.fromApplication(
+                    context,
+                    Ps3InstallerDependencies::class.java,
+                )
+            onProgress(context.getString(R.string.import_preparing_engine, "PS Vita"))
+            entry.coreUpdater().downloadCores(context, listOf(com.omnidroid.lib.library.CoreID.VITA3K))
+            val message =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.omnidroid.app.shared.vita.Vita3kBridge.install(context, uri, action.operation, onProgress)
+                }
+            ImportResult(true, message)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Timber.e(failure, "PS Vita installation failed")
+            ImportResult(false, failure.cause?.message ?: failure.message)
+        }
 
     private fun importFile(
         context: Context,
@@ -75,8 +117,8 @@ object RequirementImporter {
         action: RequirementAction.FileImport,
     ): ImportResult {
         return try {
-            val filename = FileUtil.getFilename(uri)
-            val extension = FileUtil.getExtension(uri)
+            val filename = displayName(context, uri)
+            val extension = filename.substringAfterLast('.', "").lowercase()
 
             // If the user picked a zip file for an action that expects firmware/contents, route to archive import
             if (extension == "zip" && action.destinationDir.contains("registered")) {
@@ -99,7 +141,7 @@ object RequirementImporter {
                     stream.copyTo(out)
                 }
                 ImportResult(true, destFile.name)
-            } ?: ImportResult(false, "Cannot open stream")
+            } ?: ImportResult(false, context.getString(R.string.import_cannot_open))
         } catch (e: Exception) {
             Timber.e(e, "Error importing requirement file")
             ImportResult(false, e.message)
@@ -130,7 +172,7 @@ object RequirementImporter {
             partial.delete()
             return ImportResult(false, context.getString(R.string.settings_switch_keys_import_failed))
         }
-        runCatching { if (NativeLibrary.isLoaded) NativeLibrary.reloadKeys() }
+        EdenBridge.reloadKeys()
         return ImportResult(true, context.getString(R.string.settings_switch_keys_import_success))
     }
 
@@ -151,8 +193,8 @@ object RequirementImporter {
         action: RequirementAction.ArchiveImport,
     ): ImportResult {
         return try {
-            val filename = FileUtil.getFilename(uri)
-            val extension = FileUtil.getExtension(uri)
+            val filename = displayName(context, uri)
+            val extension = filename.substringAfterLast('.', "").lowercase()
 
             // If the user selected a single .nca file directly instead of a zip
             if (extension == "nca") {
@@ -163,13 +205,9 @@ object RequirementImporter {
                         stream.copyTo(out)
                     }
                     if (action.destinationDir.contains("switch")) {
-                        runCatching {
-                            if (NativeLibrary.isLoaded) {
-                                NativeLibrary.initializeSystem(true)
-                            }
-                        }
+                        EdenBridge.reloadSystem()
                     }
-                    return ImportResult(true, "1 file installed")
+                    return ImportResult(true, context.getString(R.string.import_file_count, 1))
                 }
             }
 
@@ -204,14 +242,14 @@ object RequirementImporter {
 
                 if (fileCount == 0) {
                     tempDir.deleteRecursively()
-                    return ImportResult(false, "No matching files found in archive")
+                    return ImportResult(false, context.getString(R.string.import_no_matching_files))
                 }
 
                 val targetDir = File(context.filesDir, action.destinationDir).apply { mkdirs() }
                 tempDir.copyRecursively(targetDir, overwrite = true)
                 tempDir.deleteRecursively()
-                ImportResult(true, "$fileCount files imported")
-            } ?: ImportResult(false, "Cannot open stream")
+                ImportResult(true, context.getString(R.string.import_file_count, fileCount))
+            } ?: ImportResult(false, context.getString(R.string.import_cannot_open))
         } catch (e: Exception) {
             Timber.e(e, "Error importing requirement archive")
             ImportResult(false, e.message)

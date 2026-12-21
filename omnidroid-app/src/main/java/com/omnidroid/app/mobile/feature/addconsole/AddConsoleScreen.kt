@@ -86,6 +86,7 @@ fun AddConsoleScreen(
     initialConsole: MetaSystemID? = null,
     selectionRequest: Int = 0,
     onSelectionConsumed: () -> Unit = {},
+    onOpenLibrary: ((MetaSystemID) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshStatus() }
@@ -102,6 +103,7 @@ fun AddConsoleScreen(
         initialConsole = initialConsole,
         selectionRequest = selectionRequest,
         onSelectionConsumed = onSelectionConsumed,
+        onOpenLibrary = onOpenLibrary,
     )
 }
 
@@ -119,6 +121,7 @@ internal fun ConsoleManagementContent(
     initialConsole: MetaSystemID? = null,
     selectionRequest: Int = 0,
     onSelectionConsumed: () -> Unit = {},
+    onOpenLibrary: ((MetaSystemID) -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedId by rememberSaveable { mutableStateOf(initialConsole) }
@@ -307,6 +310,7 @@ internal fun ConsoleManagementContent(
                     onRefreshAssets = { onRefreshAssets(selected.metaSystemID) },
                     recoveryRequested = selected.metaSystemID == recoveryConsole,
                     onUninstallCore = { confirmation = ConsoleConfirmation(selected, ConfirmAction.UNINSTALL_CORE) },
+                    onOpenLibrary = onOpenLibrary?.let { open -> { open(selected.metaSystemID) } },
                     modifier = Modifier.weight(1f).fillMaxHeight().testTag("console-detail"),
                     focusRequester = detailFocus,
                 )

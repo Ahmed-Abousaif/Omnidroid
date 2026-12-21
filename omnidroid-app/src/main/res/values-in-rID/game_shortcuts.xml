@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">Pintasan di layar</string>
+    <string name="game_shortcut_quick_save">Simpan Cepat</string>
+    <string name="game_shortcut_quick_load">Muat Cepat</string>
+    <string name="game_shortcut_quick_load_hold">Muat Cepat (tahan)</string>
+    <string name="game_shortcut_hold_to_load">Tahan untuk memuat</string>
+    <string name="game_shortcut_rewind">Putar balik</string>
+</resources>

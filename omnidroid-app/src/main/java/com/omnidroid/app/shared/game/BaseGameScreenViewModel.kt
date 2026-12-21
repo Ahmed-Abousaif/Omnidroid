@@ -289,7 +289,8 @@ class BaseGameScreenViewModel(
         gameLoader: GameLoader,
     ) {
         val descriptor = requireNotNull(ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID))
-        retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
+        val loadingMessage = appContext.getString(R.string.game_loading_console, descriptor.displayName)
+        retroGameView.setLoadingForNative(loadingMessage)
         try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 gameLoader.ensureCoreDownloaded(
@@ -298,7 +299,7 @@ class BaseGameScreenViewModel(
                     retroGameView::setCoreDownloadProgress,
                 )
             }
-            retroGameView.setLoadingForNative("Loading ${descriptor.displayName}…")
+            retroGameView.setLoadingForNative(loadingMessage)
             val runtime = requireNotNull(ConsoleBackendRegistry.getRuntime(activity, descriptor.id))
             runtime.prepare(activity, game, systemCoreConfig).getOrThrow()
             retroGameView.setReadyForNative()
@@ -309,7 +310,9 @@ class BaseGameScreenViewModel(
             sideEffects.requestFailureFinish(retroGameView.getErrorMessage(failure.error), failure.error)
         } catch (failure: Exception) {
             Timber.e(failure, "Failed to load native backend")
-            sideEffects.requestFailureFinish(failure.message ?: "Failed to load ${descriptor.displayName}")
+            sideEffects.requestFailureFinish(
+                failure.message ?: appContext.getString(R.string.native_error_load, descriptor.displayName),
+            )
         }
     }
 

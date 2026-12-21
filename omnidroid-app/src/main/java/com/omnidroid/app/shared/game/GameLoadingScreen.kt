@@ -43,9 +43,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.lib.library.GameSystem
@@ -108,7 +110,7 @@ internal fun GameLoadingScreen(
                             .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = 16.dp),
                 ) {
                     Text(
-                        text = game.displayName,
+                        text = isolatedText(game.displayName),
                         color = Color.White,
                         fontSize = if (compact) 14.sp else 16.sp,
                         lineHeight = if (compact) 18.sp else 20.sp,
@@ -199,13 +201,14 @@ private fun DrawScope.drawLoadingBar(
     end: Float,
 ) {
     val cornerRadius = CornerRadius(size.height / 2f)
+    val left = if (layoutDirection == LayoutDirection.Rtl) 1f - end else start
     drawRoundRect(
         color = accent.copy(alpha = 0.18f),
         cornerRadius = cornerRadius,
     )
     drawRoundRect(
         color = accent,
-        topLeft = Offset(size.width * start, 0f),
+        topLeft = Offset(size.width * left, 0f),
         size = Size(size.width * (end - start), size.height),
         cornerRadius = cornerRadius,
     )

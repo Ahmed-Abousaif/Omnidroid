@@ -231,7 +231,7 @@ class Ps3BackendSession(
                 }
                 setAudioMuted(muted)
                 val result = Armsx3Bridge.boot(game.fileUri)
-                if (result != 0) error(Armsx3Bridge.bootError(result))
+                if (result != 0) error(Armsx3Bridge.bootError(activity, result))
                 activity.runOnUiThread {
                     if (!stopped.get()) {
                         events.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)

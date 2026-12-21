@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 15:38:05 +0200
+Subject: [PATCH] Read files without SDL's Android asset fallback in the
+ Omnidroid engine
+
+---
+ vita3k/util/src/fs_utils.cpp | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/vita3k/util/src/fs_utils.cpp b/vita3k/util/src/fs_utils.cpp
+index b2f8196d..bfb75b18 100644
+--- a/vita3k/util/src/fs_utils.cpp
++++ b/vita3k/util/src/fs_utils.cpp
+@@ -57,6 +57,27 @@ void dump_data(const fs::path &path, const void *data, const std::streamsize siz
+         of.close();
+     }
+ }
++#ifdef OMNIDROID_ENGINE
++// SDL_IOFromFile on Android falls back to SDLActivity's asset manager when a file is
++// missing, which only exists under SDLActivity. The engine's assets are plain files.
++template <typename T>
++static bool read_data(const fs::path &path, std::vector<T> &data) {
++    data.clear();
++    fs::ifstream file(path, std::ios::binary | std::ios::ate);
++    if (!file)
++        return false;
++    const std::streamoff size = file.tellg();
++    if (size <= 0)
++        return false;
++    data.resize(static_cast<size_t>(size));
++    file.seekg(0);
++    if (!file.read(reinterpret_cast<char *>(data.data()), size)) {
++        data.clear();
++        return false;
++    }
++    return true;
++}
++#else
+ template <typename T>
+ static bool read_data(const fs::path &path, std::vector<T> &data) {
+     data.clear();
+@@ -85,6 +106,7 @@ static bool read_data(const fs::path &path, std::vector<T> &data) {
+     SDL_CloseIO(file);
+     return true;
+ }
++#endif
+ 
+ bool read_data(const fs::path &path, std::vector<uint8_t> &data) { return read_data<uint8_t>(path, data); }
+ bool read_data(const fs::path &path, std::vector<int8_t> &data) { return read_data<int8_t>(path, data); }

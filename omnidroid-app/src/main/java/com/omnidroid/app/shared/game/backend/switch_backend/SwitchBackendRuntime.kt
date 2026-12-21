@@ -6,6 +6,7 @@ package com.omnidroid.app.shared.game.backend.switch_backend
 import android.app.Activity
 import android.view.ViewGroup
 import androidx.preference.PreferenceManager
+import com.omnidroid.R
 import com.omnidroid.app.shared.switch_emu.EdenBridge
 import com.omnidroid.lib.backend.ConsoleBackendRuntime
 import com.omnidroid.lib.backend.switch_backend.SwitchBackendDescriptor
@@ -15,7 +16,6 @@ import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.scan.SwitchContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.yuzu.yuzu_emu.utils.GameMetadata
 import timber.log.Timber
 import java.io.IOException
 
@@ -30,7 +30,7 @@ class SwitchBackendRuntime(
         withContext(Dispatchers.IO) {
             runCatching {
                 val context = activity.applicationContext
-                check(EdenBridge.awaitStop()) { "The previous Switch session is still stopping" }
+                check(EdenBridge.awaitStop()) { context.getString(R.string.native_error_previous_session, "Switch") }
                 EdenBridge.initialize(context)
                 try {
                     EdenBridge.synchronizeSaves(context, restore = true)
@@ -44,8 +44,7 @@ class SwitchBackendRuntime(
     /** Hands Eden the game's enabled updates and DLC, found by the library scan. */
     private fun registerAddons(game: Game) {
         val gamePath = EdenBridge.launchPath(game.fileUri)
-        val programId = runCatching { GameMetadata.getProgramId(gamePath) }.getOrNull()
-        val titleId = programId?.let(SwitchContent::hexFromDecimal)
+        val titleId = EdenBridge.probe(gamePath)?.optString("titleId")?.takeIf { it.isNotEmpty() }
         val addons =
             runCatching {
                 val dao = database().switchContentDao()
@@ -57,7 +56,7 @@ class SwitchBackendRuntime(
                 .getOrDefault(emptyList())
         EdenBridge.registerContent(
             gamePath,
-            programId?.takeIf { titleId != null },
+            titleId,
             addons.map { EdenBridge.launchPath(it.fileUri) },
         )
     }

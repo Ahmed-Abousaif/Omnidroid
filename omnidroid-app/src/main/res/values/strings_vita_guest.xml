@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vita_guest_message_title">PlayStation Vita</string>
+    <string name="vita_guest_savedata_title">PS Vita save data</string>
+</resources>

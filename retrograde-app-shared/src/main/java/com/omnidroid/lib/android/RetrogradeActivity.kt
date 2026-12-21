@@ -19,6 +19,12 @@
 
 package com.omnidroid.lib.android
 
+import android.content.Context
 import androidx.fragment.app.FragmentActivity
 
-abstract class RetrogradeActivity : FragmentActivity()
+abstract class RetrogradeActivity : FragmentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.attachTo(this)
+    }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="touch_control_game_menu">Menu game</string>
+    <string name="touch_customize_title">Edit Kontrol &amp; Layar</string>
+    <string name="touch_customize_button_done">Simpan</string>
+    <string name="touch_customize_button_save">Simpan</string>
+    <string name="touch_customize_button_reset">Atur ulang</string>
+    <string name="touch_customize_info">Seret dan cubit kontrol untuk mengubah posisi dan ukurannya</string>
+    <string name="touch_customize_section_screen">Layar</string>
+    <string name="touch_customize_section_controls">Pengontrol Virtual</string>
+    <string name="touch_customize_screen_position">Posisi Layar</string>
+    <string name="touch_customize_opacity">Opasitas</string>
+    <string name="touch_customize_scale">Skala Tombol</string>
+    <string name="touch_customize_margin_x">Margin Horizontal</string>
+    <string name="touch_customize_margin_y">Margin Vertikal</string>
+    <string name="touch_customize_rotation">Rotasi</string>
+    <string name="touch_customize_dpad_8way">D-Pad 8 arah</string>
+    <string name="touch_customize_dpad_as_analog">D-Pad analog</string>
+</resources>

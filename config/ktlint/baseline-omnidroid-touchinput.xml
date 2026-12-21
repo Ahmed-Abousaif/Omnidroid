@@ -31,10 +31,6 @@
         <error line="29" column="186" source="standard:argument-list-wrapping" />
         <error line="29" column="188" source="standard:function-literal" />
     </file>
-    <file name="src/main/java/com/omnidroid/touchinput/radial/layouts/BaseLayout.kt">
-        <error line="51" column="17" source="standard:chain-method-continuation" />
-        <error line="83" column="17" source="standard:chain-method-continuation" />
-    </file>
     <file name="src/main/java/com/omnidroid/touchinput/radial/layouts/DOS.kt">
         <error line="36" column="23" source="standard:function-literal" />
         <error line="36" column="24" source="standard:wrapping" />
@@ -295,7 +291,6 @@
         <error line="78" column="188" source="standard:function-literal" />
     </file>
     <file name="src/main/java/com/omnidroid/touchinput/radial/layouts/Wii.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
         <error line="174" column="32" source="standard:argument-list-wrapping" />
         <error line="174" column="61" source="standard:argument-list-wrapping" />
         <error line="174" column="65" source="standard:binary-expression-wrapping" />
@@ -338,10 +333,6 @@
         <error line="140" column="14" source="standard:function-expression-body" />
         <error line="147" column="14" source="standard:function-expression-body" />
         <error line="155" column="40" source="standard:function-expression-body" />
-    </file>
-    <file name="src/main/java/com/omnidroid/touchinput/radial/settings/TouchControllerID.kt">
-        <error line="3" column="1" source="standard:import-ordering" />
-        <error line="116" column="54" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/touchinput/radial/settings/TouchControllerSettingsManager.kt">
         <error line="14" column="38" source="standard:class-signature" />

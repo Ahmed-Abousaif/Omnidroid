@@ -1,11 +1,13 @@
 package com.omnidroid.ext.feature.savesync
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import com.omnidroid.ext.R
+import com.omnidroid.lib.android.AppLanguage
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import timber.log.Timber
 
@@ -26,6 +28,11 @@ abstract class OAuthPkceActivity : Activity() {
         code: String,
         verifier: String,
     ): OAuthTokens
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.attachTo(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

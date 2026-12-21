@@ -73,6 +73,7 @@ private fun DisplayAppearanceSettings() {
             titleRes = R.string.settings_title_accent_color,
             subtitleRes = R.string.settings_description_accent_color,
         )
+        AppLanguageSetting()
     }
 }
 

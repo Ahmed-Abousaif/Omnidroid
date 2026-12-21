@@ -39,11 +39,13 @@ import com.omnidroid.app.mobile.shared.compose.ui.GameCardInfoStyle
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
 import com.omnidroid.app.mobile.shared.compose.ui.LocalAdaptiveLayout
+import com.omnidroid.app.mobile.shared.compose.ui.LocalShowConsoleName
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameCard
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
 import com.omnidroid.app.mobile.shared.compose.ui.gameFocusGlow
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.controller.reportControllerGame
 import com.omnidroid.lib.library.db.entity.Game
 
@@ -149,7 +151,7 @@ internal fun LibraryGameRow(
                         .padding(horizontal = 12.dp),
             ) {
                 Text(
-                    text = game.displayName,
+                    text = isolatedText(game.displayName),
                     style =
                         MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,
@@ -161,6 +163,7 @@ internal fun LibraryGameRow(
                 LibraryGameSubtext(
                     game = game,
                     modifier = Modifier.padding(top = 2.dp),
+                    showConsoleName = LocalShowConsoleName.current,
                 )
             }
             // Same pills as the grid covers, in the row's panel colours.

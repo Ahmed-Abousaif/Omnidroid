@@ -66,7 +66,9 @@ fun BiosScreen(
                             Toast
                                 .makeText(
                                     context,
-                                    result.message ?: if (result.success) "Import complete" else "Import failed",
+                                    result.message ?: context.getString(
+                                        if (result.success) R.string.import_complete else R.string.import_failed,
+                                    ),
                                     Toast.LENGTH_LONG,
                                 ).show()
                             return@launch
@@ -149,7 +151,7 @@ fun BiosScreen(
                         is RequirementAction.BackendImport,
                         -> {
                             if (importProgress != null) return@RequirementSection
-                            importProgress = "Select a file…"
+                            importProgress = context.getString(R.string.import_select_file)
                             currentImportAction = action
                             keysPickerLauncher.launch(arrayOf("*/*"))
                         }
@@ -177,7 +179,7 @@ private fun RequirementSection(
     onAction: (RequirementItem) -> Unit,
 ) {
     OmnidroidSettingsGroup(
-        title = { Text(text = descriptor.title) },
+        title = { Text(text = stringResource(descriptor.title)) },
     ) {
         descriptor.items.forEach { item ->
             val status by produceState<Pair<Boolean, String?>?>(null, item.id, revision) {
@@ -189,7 +191,7 @@ private fun RequirementSection(
             val isFulfilled = status?.first == true
             val statusSummary = status?.second
             OmnidroidSettingsMenuLink(
-                title = { Text(text = item.title) },
+                title = { Text(text = stringResource(item.title)) },
                 subtitle = {
                     Text(
                         text =
@@ -289,7 +291,7 @@ fun BiosEntry(
     detected: Boolean,
 ) {
     OmnidroidSettingsMenuLink(
-        title = { Text(text = bios.description) },
+        title = { Text(text = bios.displayDescription(LocalContext.current)) },
         subtitle = { Text(text = bios.displayName()) },
         enabled = detected,
         onClick = { },

@@ -12,9 +12,11 @@ import com.omnidroid.app.shared.covers.CustomCoverManager
 import com.omnidroid.lib.core.ConsoleInstallPreferences
 import com.omnidroid.lib.core.ConsoleManager
 import com.omnidroid.lib.core.CoreAssets
+import com.omnidroid.lib.core.CoreLibraryLocator
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoresSelection
 import com.omnidroid.lib.core.MetadataSliceInstaller
+import com.omnidroid.lib.core.SliceSizeStore
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.MetaSystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
@@ -84,6 +86,10 @@ class AddConsoleViewModel(
         val canUninstallCore: Boolean = coreInstalled && !coreBundled && registeredOrHasGames,
         /** What installing the emulator downloads, or null when it is installed or the size is unknown. */
         val downloadBytes: Long? = null,
+        /** Space the installed emulator files take, or null when none are installed. */
+        val coreBytes: Long? = null,
+        /** Space the installed game databases take; estimated for ones imported before sizes were kept. */
+        val databaseBytes: Long? = null,
     ) {
         val hasDatabase: Boolean get() = installedDatabaseCount > 0
         val databaseAvailable: Boolean get() = expectedDatabaseCount > 0
@@ -174,6 +180,16 @@ class AddConsoleViewModel(
             val installedMeta = library.registered + withGames
             val manuallyUninstalled = installPreferences.uninstalled()
             val slicesById = library.slices.associateBy { it.sliceId }
+            // Older imports have no recorded size: share the merged database's size out by rows.
+            val totalRows = library.slices.sumOf { it.rows.toLong() }
+            val sharedDatabaseBytes = libretroDb.databaseFileBytes()
+            fun sliceBytes(slice: InstalledSlice): Long? =
+                SliceSizeStore.get(applicationContext, slice.sliceId)
+                    ?: if (totalRows > 0L && sharedDatabaseBytes > 0L) {
+                        sharedDatabaseBytes * slice.rows / totalRows
+                    } else {
+                        null
+                    }
 
             UiState(
                 consoles =
@@ -218,6 +234,17 @@ class AddConsoleViewModel(
                                         CoreAssets.isReady(applicationContext, it)
                                     },
                                 canUninstallCore = coreInstalled && !coreBundled,
+                                coreBytes =
+                                    selectedCores
+                                        .takeIf { coreInstalled }
+                                        ?.mapNotNull { CoreLibraryLocator.find(applicationContext, it)?.length() }
+                                        ?.takeIf { it.isNotEmpty() }
+                                        ?.sum(),
+                                databaseBytes =
+                                    installedRelated
+                                        .mapNotNull(::sliceBytes)
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.sum(),
                                 downloadBytes =
                                     selectedCores
                                         .filterNot { ConsoleManager.isCorePresent(applicationContext, it) }

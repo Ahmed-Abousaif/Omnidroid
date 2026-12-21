@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">Resolusi (perlu mulai ulang)</string>
+    <string name="value_vita_resolution_0">Asli (960×544)</string>
+    <string name="value_vita_vsync_0">Nyala</string>
+    <string name="value_vita_vsync_1">Mati</string>
+    <string name="setting_vita_anisotropic">Pemfilteran anisotropik (perlu mulai ulang)</string>
+    <string name="value_vita_anisotropic_0">Mati</string>
+    <string name="setting_vita_screen_filter">Filter layar (perlu mulai ulang)</string>
+    <string name="value_vita_screen_filter_1">Terdekat</string>
+    <string name="value_vita_screen_filter_2">Bikubik</string>
+    <string name="setting_vita_fps_hack">Modifikasi 60 FPS (perlu mulai ulang)</string>
+    <string name="value_vita_fps_hack_0">Mati</string>
+    <string name="value_vita_fps_hack_1">Nyala</string>
+    <string name="setting_vita_touch_mode">Sentuhan layar diteruskan ke</string>
+    <string name="value_vita_touch_mode_0">Panel sentuh depan</string>
+    <string name="value_vita_touch_mode_1">Panel sentuh belakang</string>
+    <string name="value_vita_touch_mode_2">Kedua panel</string>
+    <string name="setting_vita_shader_cache">Cache shader (perlu mulai ulang)</string>
+    <string name="value_vita_shader_cache_0">Nyala</string>
+    <string name="value_vita_shader_cache_1">Mati</string>
+    <string name="setting_vita_async_pipelines">Kompilasi pipeline asinkron (perlu mulai ulang)</string>
+    <string name="value_vita_async_pipelines_0">Mati</string>
+    <string name="value_vita_async_pipelines_1">Nyala</string>
+    <string name="setting_vita_accurate_scheduling">Penjadwalan thread akurat (perlu mulai ulang)</string>
+    <string name="value_vita_accurate_scheduling_0">Nyala</string>
+    <string name="value_vita_accurate_scheduling_1">Mati</string>
+    <string name="setting_vita_memory_mapping">Pemetaan memori (perlu mulai ulang)</string>
+    <string name="value_vita_memory_mapping_0">Tabel halaman</string>
+    <string name="value_vita_memory_mapping_1">Buffer asli</string>
+    <string name="value_vita_memory_mapping_2">Buffer ganda</string>
+    <string name="setting_vita_high_accuracy">Rendering akurasi tinggi (perlu mulai ulang)</string>
+    <string name="value_vita_high_accuracy_0">Nyala</string>
+    <string name="value_vita_high_accuracy_1">Mati</string>
+</resources>

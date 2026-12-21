@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cdi_pad_speed">Kecepatan</string>
+    <string name="cdi_cursor_boost">Dorongan</string>
+</resources>

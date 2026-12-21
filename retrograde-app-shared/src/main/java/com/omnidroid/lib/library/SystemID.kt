@@ -38,6 +38,7 @@ enum class SystemID(
     WII_U("wiiu"),
     SWITCH("switch"),
     PS3("ps3"),
+    PSVITA("psvita"),
     ATARI5200("atari5200"),
     ATARI800("atari800"),
     SATURN("saturn"),

@@ -96,6 +96,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -104,6 +105,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.AppTopBar
@@ -115,6 +117,7 @@ import com.omnidroid.app.mobile.shared.compose.ui.chromePill
 import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.chromeTextSize
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.mobile.shared.controller.ControllerHints
 import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
@@ -376,7 +379,7 @@ private fun LibrarySearchRow(
                     displayedTitleId?.let { titleId ->
                         val title = stringResource(titleId)
                         Text(
-                            text = displayedGameCount?.let { "$title ($it)" } ?: title,
+                            text = displayedGameCount?.let { "$title (${localizedNumber(it)})" } ?: title,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = chromeColors.content,
                             maxLines = 1,
@@ -559,6 +562,9 @@ private fun LibrarySortMenu(
             if (mode == InputMode.Keyboard) runCatching { menu.selected.requestFocus() }
         }
     }
+    // The menu lines up with the button's outer edge and grows out of that corner.
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val growFrom = TransformOrigin(if (rightToLeft) 0f else 1f, 0f)
     Layout(
         modifier =
             Modifier
@@ -575,10 +581,10 @@ private fun LibrarySortMenu(
                 visibleState = visibility,
                 enter =
                     fadeIn(tween(120)) +
-                        scaleIn(tween(120), initialScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)),
+                        scaleIn(tween(120), initialScale = 0.92f, transformOrigin = growFrom),
                 exit =
                     fadeOut(tween(90)) +
-                        scaleOut(tween(90), targetScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)),
+                        scaleOut(tween(90), targetScale = 0.92f, transformOrigin = growFrom),
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -618,7 +624,13 @@ private fun LibrarySortMenu(
             scrim.place(0, 0)
             if (panel != null) {
                 val maxX = (constraints.maxWidth - panel.width - edge).coerceAtLeast(edge)
-                val x = ((menu.anchor.right - origin.x).roundToInt() - panel.width).coerceIn(edge, maxX)
+                val aligned =
+                    if (rightToLeft) {
+                        (menu.anchor.left - origin.x).roundToInt()
+                    } else {
+                        (menu.anchor.right - origin.x).roundToInt() - panel.width
+                    }
+                val x = aligned.coerceIn(edge, maxX)
                 val y = (menu.anchor.bottom - origin.y).roundToInt() + gap
                 panel.place(x, y)
             }

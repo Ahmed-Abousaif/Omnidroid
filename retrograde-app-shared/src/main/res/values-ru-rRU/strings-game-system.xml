@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_system_title_dos">DOS (бета)</string>
+    <string name="game_system_title_3ds">Nintendo 3DS (бета)</string>
+    <string name="game_system_title_ps2">PlayStation 2 (бета)</string>
+    <string name="game_system_title_gamecube">GameCube (бета)</string>
+    <string name="game_system_title_wii">Wii (бета)</string>
+    <string name="game_system_title_dreamcast">Sega Dreamcast (бета)</string>
+    <string name="game_system_title_wii_u">Wii U (бета)</string>
+    <string name="game_system_title_arcade">Аркады</string>
+</resources>
