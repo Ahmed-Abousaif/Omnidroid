@@ -13,8 +13,12 @@ internal fun EmulationSettings(
     onNavigateSubscreen: (SettingsSubscreen) -> Unit,
 ) {
     OmnidroidSettingsGroup {
-        OmnidroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_rewind_enabled, false),
+        com.omnidroid.app.utils.android.settings.OmnidroidSettingsSwitch(
+            state =
+                com.omnidroid.app.utils.android.settings.booleanPreferenceState(
+                    R.string.pref_key_rewind_enabled,
+                    false,
+                ),
             titleRes = R.string.rewind_enable,
             subtitleRes = R.string.rewind_settings_hint,
         )
