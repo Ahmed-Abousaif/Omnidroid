@@ -35,6 +35,7 @@ import com.omnidroid.app.shared.ra.RaAchievementCard
 import com.omnidroid.app.shared.ra.RaGameSummaryHeader
 import com.omnidroid.app.shared.ra.RaLeaderboardCard
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.ra.RetroAchievementsEngine
 
 @Composable
@@ -54,6 +55,11 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
                 emptyList()
             }
         }
+    val localUnlocks by remember(activeGame?.id) {
+        coordinator.observeLocalUnlocks(activeGame?.id ?: 0)
+    }.collectAsState(initial = emptyList())
+    val coreDisplay =
+        remember(coreBuckets, localUnlocks) { RaUnlockMerge.display(coreBuckets, localUnlocks) }
     val unofficialBuckets =
         remember(activeGame?.id, summary) {
             if (engine.isModuleLoaded()) {
@@ -157,13 +163,14 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
         GameMenuCardSection(
             id = "ra-core-achievements",
             titleRes = R.string.ra_menu_core_section,
-            items = coreBuckets.flatMap { it.achievements },
+            items = coreDisplay.buckets.flatMap { it.achievements },
         ) { ach ->
             RaAchievementCard(
                 achievement = ach,
                 useHardcoreRarity = coordinator.hardcorePolicy.isHardcoreActive,
                 dimLockedBadge = true,
                 containerColor = cardContainerColor,
+                pendingSync = ach.id in coreDisplay.pendingIds,
             )
         }
 

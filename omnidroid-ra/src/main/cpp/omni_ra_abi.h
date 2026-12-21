@@ -316,6 +316,20 @@ typedef struct LibretroDroidNativeHooks {
   void (*on_before_unload)(void* userdata);
 } LibretroDroidNativeHooks;
 
+/* ABI 1.1 (optional; resolved with dlsym and absent from 1.0 modules):
+ *
+ *   omni_ra_async_t* omni_ra_begin_award_achievement(
+ *       omni_ra_t* ra, uint32_t achievement_id, int32_t hardcore, const char* game_hash,
+ *       uint32_t seconds_since_unlock, omni_ra_async_cb_t cb, void* cb_userdata);
+ *
+ * Builds rcheevos' award request (rc_api_init_award_achievement_request, with
+ * seconds_since_unlock) for the logged-in user and sends it through host.http_request.
+ * cb gets OMNI_RA_OK when the server accepted the unlock or already had it. Omnidroid
+ * always passes hardcore = 0: delayed unlocks are never submitted as Hardcore. */
+typedef omni_ra_async_t* (*omni_ra_begin_award_achievement_fn)(
+    omni_ra_t* ra, uint32_t achievement_id, int32_t hardcore, const char* game_hash,
+    uint32_t seconds_since_unlock, omni_ra_async_cb_t cb, void* cb_userdata);
+
 #ifdef __cplusplus
 }
 #endif

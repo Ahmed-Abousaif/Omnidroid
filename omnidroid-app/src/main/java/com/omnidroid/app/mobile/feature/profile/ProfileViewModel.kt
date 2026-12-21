@@ -148,13 +148,17 @@ class ProfileViewModel(
             }
             .launchIn(viewModelScope)
 
-        retrogradeDb
-            .raGameCacheDao()
-            .observeAll()
-            .onEach { entries ->
+        kotlinx.coroutines.flow
+            .combine(
+                retrogradeDb.raGameCacheDao().observeAll(),
+                retrogradeDb.raUnlockDao().observeAll(null),
+                retrogradeDb.raGameCacheDao().observeLinks(),
+            ) { entries, unlocks, links -> Triple(entries, unlocks, links) }
+            .onEach { (entries, unlocks, links) ->
+                val username = raCoordinator?.dataUsername()
                 val aggregate =
                     withContext(Dispatchers.Default) {
-                        aggregateProfileRetroAchievements(entries)
+                        aggregateProfileRetroAchievements(entries, unlocks, links, username)
                     }
                 _uiState.update { current ->
                     current.copy(raAggregate = aggregate)

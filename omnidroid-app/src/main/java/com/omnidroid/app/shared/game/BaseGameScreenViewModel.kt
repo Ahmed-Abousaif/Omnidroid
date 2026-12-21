@@ -537,7 +537,11 @@ class BaseGameScreenViewModel(
                             gameLoaded = true,
                             hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
                         )
-                        raCoordinator.persistGameCache(game.id, raGame)
+                        raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
+                        raCoordinator.syncPendingUnlocks()
+                        if (raCoordinator.takeCasualSaveNotice() > 0) {
+                            sideEffects.showToast(appContext.getString(R.string.ra_offline_saved_as_casual))
+                        }
                     }.onFailure { err ->
                         Timber.w(err, "RetroAchievements identify/load failed for %s", game.title)
                     }
@@ -588,7 +592,7 @@ class BaseGameScreenViewModel(
                     -> {
                         val info: RaGameInfo? = raCoordinator.engine.activeGame.value
                         if (info != null) {
-                            runCatching { raCoordinator.persistGameCache(game.id, info) }
+                            runCatching { raCoordinator.persistGameCache(game, info) }
                         }
                     }
                     is RetroAchievementsEvent.Disconnected -> {
@@ -683,7 +687,7 @@ class BaseGameScreenViewModel(
                     fileOpenDelegate = prepared.openDelegate,
                 ).onSuccess { raGame ->
                     hardcorePolicy.updateSession(hardcoreUnavailableReason = raGame.hardcoreUnavailableReason)
-                    raCoordinator.persistGameCache(game.id, raGame)
+                    raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
                 }
         }
     }

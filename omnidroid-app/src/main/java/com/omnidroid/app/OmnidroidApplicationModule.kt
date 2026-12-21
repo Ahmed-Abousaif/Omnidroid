@@ -55,7 +55,6 @@ import com.omnidroid.lib.library.OmnidroidLibrary
 import com.omnidroid.lib.library.SliceStampStore
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.dao.GameSearchDao
-import com.omnidroid.lib.library.db.dao.Migrations
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.ra.HardcorePolicy
@@ -149,24 +148,12 @@ object OmnidroidApplicationModule {
         // Games record sessions from the :game process; refresh the library's live queries.
         .enableMultiInstanceInvalidation()
         .addCallback(GameSearchDao.CALLBACK)
-        .addMigrations(
-            GameSearchDao.MIGRATION,
-            Migrations.VERSION_8_9,
-            Migrations.VERSION_9_10,
-            Migrations.VERSION_10_11,
-            Migrations.VERSION_11_12,
-            Migrations.VERSION_12_13,
-            Migrations.VERSION_13_14,
-            Migrations.VERSION_14_15,
-            Migrations.VERSION_15_16,
-            Migrations.VERSION_16_17,
-            Migrations.VERSION_17_18,
-            Migrations.VERSION_18_19,
-            Migrations.VERSION_19_20,
-            Migrations.VERSION_20_21,
-            Migrations.VERSION_21_22,
-            Migrations.VERSION_22_23,
-        ).fallbackToDestructiveMigration()
+        .addMigrations(*RetrogradeDatabase.MIGRATIONS)
+        // Only a downgrade may rebuild the database: a missing upgrade migration must fail loudly
+        // instead of silently wiping the library and RetroAchievements unlocks.
+        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+        // Databases older than the first migration (7) predate this fork and were always rebuilt.
+        .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4, 5, 6)
         .build()
 
     @Provides

@@ -10,7 +10,6 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
-import com.omnidroid.lib.library.db.dao.Migrations
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metadata.ArcadeResolution
 import com.omnidroid.lib.library.metadata.GameMetadata
@@ -430,14 +429,8 @@ class OmnidroidLibraryManualMatchTest {
         val upgraded =
             Room
                 .databaseBuilder(context, RetrogradeDatabase::class.java, name)
-                .addMigrations(
-                    Migrations.VERSION_17_18,
-                    Migrations.VERSION_18_19,
-                    Migrations.VERSION_19_20,
-                    Migrations.VERSION_20_21,
-                    Migrations.VERSION_21_22,
-                    Migrations.VERSION_22_23,
-                ).allowMainThreadQueries()
+                .addMigrations(*RetrogradeDatabase.MIGRATIONS)
+                .allowMainThreadQueries()
                 .build()
         try {
             val legacy = upgraded.gameDao().selectByIdBlocking(1)!!

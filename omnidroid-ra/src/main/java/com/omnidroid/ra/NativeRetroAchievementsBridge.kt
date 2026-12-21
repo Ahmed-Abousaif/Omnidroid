@@ -1,5 +1,7 @@
 package com.omnidroid.ra
 
+import com.omnidroid.lib.ra.RaAwardRequests
+import com.omnidroid.lib.ra.RaAwardResult
 import com.omnidroid.lib.ra.RaFileOpenDelegate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +17,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal interface NativeBridgeCallbacks {
+    /** The server answered an achievement award request (live or resubmitted). */
+    fun onAwardResponse(result: RaAwardResult) = Unit
+
     fun onAsyncCompleted(
         token: Long,
         result: Int,
@@ -111,6 +116,22 @@ internal class NativeRetroAchievementsBridge(
             } catch (t: Throwable) {
                 Timber.w(t, "RA HTTP request unexpected failure")
                 status = OMNI_RA_HTTP_CLIENT_ERROR
+            }
+            RaAwardRequests.parseRequest(url, postData)?.let { award ->
+                val (accepted, error) = RaAwardRequests.parseResponse(status, bytes)
+                runCatching {
+                    callbacks.onAwardResponse(
+                        RaAwardResult(
+                            username = award.username,
+                            achievementId = award.achievementId,
+                            hardcore = award.hardcore,
+                            gameHash = award.gameHash,
+                            accepted = accepted,
+                            error = error,
+                            httpStatus = status,
+                        ),
+                    )
+                }.onFailure { Timber.w(it, "RA award observer failed") }
             }
             if (bridgeLoaded.get()) {
                 nativeHttpComplete(requestId, status, bytes)
@@ -275,6 +296,16 @@ internal class NativeRetroAchievementsBridge(
     ): Array<Array<String>>?
 
     external fun nativeGetLeaderboards(grouping: Int): Array<Array<String>>?
+
+    external fun nativeHasAwardAchievement(): Boolean
+
+    external fun nativeBeginAwardAchievement(
+        token: Long,
+        achievementId: Int,
+        hardcore: Boolean,
+        gameHash: String,
+        secondsSinceUnlock: Int,
+    )
 
     external fun nativeGetLibraryName(): String?
 

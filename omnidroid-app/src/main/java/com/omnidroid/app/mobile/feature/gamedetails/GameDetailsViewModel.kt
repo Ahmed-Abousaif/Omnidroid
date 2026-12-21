@@ -14,9 +14,11 @@ import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.RaGameCache
 import com.omnidroid.lib.library.db.entity.SwitchContentFile
+import com.omnidroid.lib.ra.RaUnlockMerge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,8 @@ class GameDetailsViewModel(
     private val settingsManager: SettingsManager,
     gameId: Int,
     initialGame: Game? = null,
+    /** The signed-in RA account (lower-case), or null; picks whose achievements to show. */
+    private val raUsername: () -> String? = { null },
 ) : ViewModel() {
     class Factory(
         private val appContext: Context,
@@ -43,9 +47,10 @@ class GameDetailsViewModel(
         private val settingsManager: SettingsManager,
         private val gameId: Int,
         private val initialGame: Game? = null,
+        private val raUsername: () -> String? = { null },
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            GameDetailsViewModel(appContext, retrogradeDb, settingsManager, gameId, initialGame) as T
+            GameDetailsViewModel(appContext, retrogradeDb, settingsManager, gameId, initialGame, raUsername) as T
     }
 
     data class UiState(
@@ -55,6 +60,8 @@ class GameDetailsViewModel(
         val sessionCount: Int = 0,
         val playingTrailer: Boolean = false,
         val raCache: RaGameCache? = null,
+        /** [raCache] with unlocks recorded on this device laid over it. */
+        val raDisplay: RaUnlockMerge.Display? = null,
     )
 
     /** Updates and DLC found next to a Switch game; null for other systems. */
@@ -112,10 +119,9 @@ class GameDetailsViewModel(
             playTimeStore.observe(gameId),
             retrogradeDb.gameSessionDao().observeStatsForGame(gameId),
             playingTrailerFlow,
-            retrogradeDb
-                .raGameCacheDao()
-                .observeByGameId(gameId),
-        ) { game, metadata, legacyPlayTimeMs, sessionStats, playingTrailer, raCache ->
+            raDetailsFlow(gameId),
+        ) { game, metadata, legacyPlayTimeMs, sessionStats, playingTrailer, ra ->
+            val (raCache, raDisplay) = ra
             val totalPlayTimeMs = maxOf(sessionStats.totalDurationMs, legacyPlayTimeMs)
             val sessionCount = maxOf(sessionStats.sessionCount, if (totalPlayTimeMs > 0L) 1 else 0)
             UiState(
@@ -125,6 +131,7 @@ class GameDetailsViewModel(
                 sessionCount = sessionCount,
                 playingTrailer = playingTrailer,
                 raCache = raCache,
+                raDisplay = raDisplay,
             )
         }.stateIn(
             viewModelScope,
@@ -135,6 +142,36 @@ class GameDetailsViewModel(
                 sessionCount = if (playTimeStore.get(gameId) > 0L) 1 else 0,
             ),
         )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun raDetailsFlow(gameId: Int): Flow<Pair<RaGameCache?, RaUnlockMerge.Display?>> =
+        retrogradeDb
+            .gameDao()
+            .observeById(gameId)
+            .filterNotNull()
+            .map { it.fileUri }
+            .distinctUntilChanged()
+            .flatMapLatest { fileUri ->
+                val user = raUsername()
+                retrogradeDb
+                    .raGameCacheDao()
+                    .observeForGame(gameId, fileUri, user)
+                    .flatMapLatest { cache ->
+                        if (cache == null) {
+                            flowOf(null to null)
+                        } else {
+                            retrogradeDb.raUnlockDao().observeForGame(user, cache.raGameId).map { unlocks ->
+                                cache to
+                                    RaUnlockMerge.display(
+                                        buckets = RaUnlockMerge.decodeAchievements(cache.achievementsJson),
+                                        unlocks = unlocks,
+                                        cachedNumUnlocked = cache.numUnlockedAchievements,
+                                        cachedPointsUnlocked = cache.pointsUnlocked,
+                                    )
+                            }
+                        }
+                    }
+            }
 
     init {
         viewModelScope.launch {
