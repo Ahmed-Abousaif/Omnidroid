@@ -373,6 +373,20 @@ From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by
 - [ ] More frontend themes and layouts.
 - [x] Full Arabic language support ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195)).
 
+Added by the maintainer. Same rules: tick an item when it lands, then move it to **Completed** under its release.
+
+**Bugs**
+
+- [ ] Unlocked RetroAchievements are sometimes forgotten by the app. Store unlocks permanently so they survive restarts, rescans, and going offline.
+
+**Features**
+
+- [ ] Simplify the DS and 3DS layout switcher to two modes: both screens and top screen only. This replaces the current four-way toggle (dual, swapped dual, top only, bottom only).
+- [ ] Optional CPU temperature and FPS counters, shown as an overlay in the top-left corner of the game screen. Choose which ones to show, like the on-screen Speed, Rewind, and Quick Save shortcuts.
+- [ ] Nintendo 3DS `.cia` support.
+- [ ] Tilt controls for Game Boy Color games with a motion sensor, such as *Kirby Tilt 'n' Tumble* and *Command Master*, like the GBA motion controls.
+- [ ] Review how the files PlayStation 3 needs (firmware, PKGs, licenses) are presented, and make it clear what each one is and how to add it so games run.
+
 ---
 
 ## Other open items
