@@ -46,48 +46,124 @@ class Ps3BackendDescriptor : ConsoleBackendDescriptor {
                         title = R.string.requirement_ps3_firmware_title,
                         description = R.string.requirement_ps3_firmware_description,
                         isFulfilled = { firmwareInstalled(it) },
-                        statusSummary = {
-                            if (firmwareInstalled(it)) {
-                                val version =
-                                    it
-                                        .getSharedPreferences(
-                                            "ps3",
-                                            Context.MODE_PRIVATE,
-                                        ).getString("firmware_version", null)
+                        statusSummary = { context ->
+                            if (firmwareInstalled(context)) {
+                                val version = firmwareVersion(context)
                                 if (version.isNullOrBlank()) {
-                                    it.getString(R.string.requirement_installed)
+                                    context.getString(R.string.requirement_installed)
                                 } else {
-                                    it.getString(R.string.requirement_installed_version, version)
+                                    context.getString(R.string.requirement_installed_version, version)
                                 }
                             } else {
-                                it.getString(R.string.requirement_ps3_firmware_missing)
+                                context.getString(R.string.requirement_ps3_firmware_missing)
                             }
                         },
-                        action = RequirementAction.BackendImport(BackendID.PS3, "firmware", listOf("pup")),
+                        action = RequirementAction.BackendImport(BackendID.PS3, OPERATION_FIRMWARE, listOf("pup")),
                     ),
+                    // The optional items say what has been added and never pretend to be done.
                     RequirementItem(
                         id = "ps3_package",
-                        title = R.string.requirement_install_content_title,
+                        title = R.string.requirement_ps3_package_title,
                         description = R.string.requirement_ps3_package_description,
                         severity = RequirementSeverity.OPTIONAL,
-                        isFulfilled = { true },
-                        statusSummary = { it.getString(R.string.requirement_ps3_package_status) },
-                        action = RequirementAction.BackendImport(BackendID.PS3, "package", listOf("pkg")),
+                        isFulfilled = { installedTitleCount(it) > 0 },
+                        statusSummary = {
+                            countSummary(it, installedTitleCount(it), R.string.requirement_ps3_installed_count)
+                        },
+                        action =
+                            RequirementAction.BackendImport(
+                                BackendID.PS3,
+                                OPERATION_PACKAGE,
+                                listOf("pkg"),
+                                allowsMultiple = true,
+                            ),
                     ),
                     RequirementItem(
                         id = "ps3_license",
-                        title = R.string.requirement_ps3_license_title,
-                        description = R.string.requirement_ps3_license_description,
+                        title = R.string.requirement_ps3_rap_title,
+                        description = R.string.requirement_ps3_rap_description,
                         severity = RequirementSeverity.OPTIONAL,
-                        isFulfilled = { true },
-                        statusSummary = { it.getString(R.string.requirement_ps3_license_status) },
-                        action = RequirementAction.BackendImport(BackendID.PS3, "key", listOf("rap", "key", "dkey")),
+                        isFulfilled = { Ps3Files.licenses(it.filesDir).isNotEmpty() },
+                        statusSummary = {
+                            countSummary(
+                                it,
+                                Ps3Files.licenses(it.filesDir).size,
+                                R.string.requirement_ps3_imported_count,
+                            )
+                        },
+                        action = licenseAction(),
+                    ),
+                    RequirementItem(
+                        id = "ps3_disc_key",
+                        title = R.string.requirement_ps3_disc_key_title,
+                        description = R.string.requirement_ps3_disc_key_description,
+                        severity = RequirementSeverity.OPTIONAL,
+                        isFulfilled = { Ps3Files.discKeys(it.filesDir).isNotEmpty() },
+                        statusSummary = {
+                            countSummary(
+                                it,
+                                Ps3Files.discKeys(it.filesDir).size,
+                                R.string.requirement_ps3_imported_count,
+                            )
+                        },
+                        action = discKeyAction(),
                     ),
                 ),
         )
 
     companion object {
-        fun firmwareInstalled(context: Context) =
-            File(context.filesDir, "ps3/config/dev_flash/vsh/module/vsh.self").isFile
+        const val OPERATION_FIRMWARE = "firmware"
+        const val OPERATION_PACKAGE = "package"
+        const val OPERATION_LICENSE = "license"
+        const val OPERATION_DISC_KEY = "disckey"
+
+        /** Accepted for older picker intents that mixed licenses and disc keys. */
+        const val OPERATION_KEY = "key"
+
+        /** [contentId], when known, is the license a game asked for. */
+        fun licenseAction(contentId: String? = null) =
+            RequirementAction.BackendImport(
+                BackendID.PS3,
+                OPERATION_LICENSE,
+                listOf("rap", "zip"),
+                allowsMultiple = contentId == null,
+                target = contentId,
+            )
+
+        /** [isoBaseName], when known, is the name the key is saved under so the engine finds it. */
+        fun discKeyAction(isoBaseName: String? = null) =
+            RequirementAction.BackendImport(
+                BackendID.PS3,
+                OPERATION_DISC_KEY,
+                listOf("dkey", "key", "zip"),
+                allowsMultiple = isoBaseName == null,
+                target = isoBaseName,
+            )
+
+        fun firmwareInstalled(context: Context) = Ps3Files.firmwareInstalled(context.filesDir)
+
+        private fun firmwareVersion(context: Context): String? =
+            context
+                .getSharedPreferences("ps3", Context.MODE_PRIVATE)
+                .getString("firmware_version", null)
+                ?.takeIf { it.isNotBlank() }
+                ?: Ps3Files.firmwareVersion(context.filesDir)
+
+        private fun installedTitleCount(context: Context) =
+            Ps3Files
+                .installedGamesDir(context.filesDir)
+                .listFiles()
+                .orEmpty()
+                .count { File(it, "PARAM.SFO").isFile }
+
+        private fun countSummary(
+            context: Context,
+            count: Int,
+            countText: Int,
+        ) = if (count == 0) {
+            context.getString(R.string.requirement_ps3_not_needed)
+        } else {
+            context.getString(countText, count)
+        }
     }
 }

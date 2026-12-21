@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">فقط إذا احتاجته لعبة</string>
+    <string name="ps3_imported_files_title">تراخيص PS3 ومفاتيح الأقراص</string>
+    <string name="ps3_imported_license">ترخيص · انقر للإزالة</string>
+    <string name="ps3_imported_disc_key">مفتاح قرص · انقر للإزالة</string>
+    <string name="ps3_remove_file_title">إزالة %1$s؟</string>
+    <string name="ps3_remove_file_message">لن تعمل الألعاب التي تحتاج إلى هذا الملف حتى تضيفه مرة أخرى.</string>
+    <string name="ps3_remove_action">إزالة</string>
+    <string name="ps3_remove_failed">تعذّرت إزالة %1$s</string>
+    <string name="ps3_licenses_imported_count">التراخيص المستوردة: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">مفاتيح الأقراص المستوردة: %1$d</string>
+    <string name="ps3_files_skipped_count">الملفات المتخطاة: %1$d</string>
+    <string name="ps3_warning_rap_name">لا يبدو %1$s معرّف محتوى. تجد الألعاب الترخيص من اسمه، لذا أعد تسميته بمعرّف المحتوى الذي تحتاجه اللعبة، مثل UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s ليس ترخيصًا: حجم ملف ‎.rap هو 16 بايت بالضبط.</string>
+    <string name="ps3_error_disc_key_format">%1$s ليس مفتاح قرص. مفتاح القرص هو 32 حرفًا ست عشريًا (‎.dkey) أو 16 بايت (‎.key).</string>
+    <string name="ps3_error_not_key_file">%1$s ليس ملف ‎.rap أو ‎.dkey أو ‎.key.</string>
+    <string name="ps3_disc_key_saved_as">حُفظ مفتاح القرص باسم %1$s. يُستخدم لملف ISO الذي يحمل الاسم نفسه.</string>
+    <string name="ps3_boot_disc_key_title">مفتاح القرص مطلوب</string>
+    <string name="ps3_boot_missing_disc_key">تعذّر تشغيل صورة القرص هذه. على الأرجح أنها مشفّرة: أضف مفتاح القرص الخاص بها (‎.dkey أو ‎.key) وشغّل اللعبة مرة أخرى.</string>
+    <string name="ps3_boot_wrong_disc_key">تعذّر تشغيل صورة القرص هذه بمفتاح القرص %1$s. قد يكون هذا المفتاح لقرص آخر أو لإصدار آخر من هذه اللعبة. أضف المفتاح الصحيح ليحل محله.</string>
+    <string name="ps3_boot_license_title">الترخيص مطلوب</string>
+    <string name="ps3_boot_missing_license">تحتاج هذه اللعبة إلى ترخيصها %1$s.rap. أضف ملف ‎.rap وشغّل اللعبة مرة أخرى.</string>
+    <string name="ps3_add_disc_key">إضافة مفتاح القرص</string>
+    <string name="ps3_add_license">إضافة ترخيص</string>
+</resources>

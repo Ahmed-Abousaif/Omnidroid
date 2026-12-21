@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_ps3_firmware_description">تحتاج ألعاب PS3 إلى ملف تحديث نظام PS3 الرسمي PS3UPDAT.PUP. نزّله من موقع PlayStation (ابحث عن «تحديث برنامج نظام PS3»)، ثم اختره هنا.</string>
+    <string name="requirement_ps3_firmware_missing">غير مثبّت. اختر PS3UPDAT.PUP</string>
+    <string name="requirement_ps3_package_title">لعبة أو تحديث أو محتوى إضافي (‎.pkg)</string>
+    <string name="requirement_ps3_package_description">يثبّت حزمة PS3. تظهر الألعاب المثبّتة في مكتبتك تلقائيًا. ألعاب الأقراص الموجودة في مجلد أو ملف ISO لا تحتاج إلى ذلك.</string>
+    <string name="requirement_ps3_rap_title">ترخيص لعبة رقمية (‎.rap)</string>
+    <string name="requirement_ps3_rap_description">مطلوب لألعاب PSN المثبّتة من ملف ‎.pkg. يجب أن يكون اسم كل ملف هو معرّف محتوى اللعبة، مثل UP0001-NPUB30162_00-0000000000000001.rap. يمكنك اختيار عدة ملفات أو ملف ZIP.</string>
+    <string name="requirement_ps3_disc_key_title">مفتاح القرص (‎.dkey أو ‎.key)</string>
+    <string name="requirement_ps3_disc_key_description">مطلوب لصور أقراص ISO المشفّرة. يجب أن يحمل كل مفتاح اسم ملف ISO الخاص به، مثل Game.iso وGame.dkey. يمكنك اختيار عدة ملفات أو ملف ZIP.</string>
+    <string name="requirement_ps3_not_needed">غير مطلوب لمعظم الألعاب</string>
+    <string name="requirement_ps3_installed_count">المثبّت: %1$d</string>
+    <string name="requirement_ps3_imported_count">المستورد: %1$d</string>
+</resources>

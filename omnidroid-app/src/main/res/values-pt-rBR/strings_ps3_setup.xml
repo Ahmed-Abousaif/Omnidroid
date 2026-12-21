@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">Só se um jogo precisar</string>
+    <string name="ps3_imported_files_title">Licenças e chaves de disco do PS3</string>
+    <string name="ps3_imported_license">Licença · toque para remover</string>
+    <string name="ps3_imported_disc_key">Chave do disco · toque para remover</string>
+    <string name="ps3_remove_file_title">Remover %1$s?</string>
+    <string name="ps3_remove_file_message">Os jogos que precisam deste arquivo não vão iniciar até você adicioná-lo de novo.</string>
+    <string name="ps3_remove_action">Remover</string>
+    <string name="ps3_remove_failed">Não foi possível remover %1$s</string>
+    <string name="ps3_licenses_imported_count">Licenças importadas: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">Chaves de disco importadas: %1$d</string>
+    <string name="ps3_files_skipped_count">Arquivos ignorados: %1$d</string>
+    <string name="ps3_warning_rap_name">%1$s não parece um ID de conteúdo. Os jogos encontram uma licença pelo nome, então renomeie-a para o ID de conteúdo que o jogo precisa, como UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s não é uma licença: um arquivo .rap tem exatamente 16 bytes.</string>
+    <string name="ps3_error_disc_key_format">%1$s não é uma chave de disco. Uma chave de disco tem 32 caracteres hexadecimais (.dkey) ou 16 bytes (.key).</string>
+    <string name="ps3_error_not_key_file">%1$s não é um arquivo .rap, .dkey ou .key.</string>
+    <string name="ps3_disc_key_saved_as">Chave do disco salva como %1$s. Ela é usada para a ISO com o mesmo nome.</string>
+    <string name="ps3_boot_disc_key_title">Chave do disco necessária</string>
+    <string name="ps3_boot_missing_disc_key">Esta imagem de disco não pôde iniciar. Provavelmente está criptografada: adicione a chave do disco (.dkey ou .key) e inicie o jogo de novo.</string>
+    <string name="ps3_boot_wrong_disc_key">Esta imagem de disco não pôde iniciar com a chave do disco %1$s. Essa chave pode ser de outro disco ou de outra versão deste jogo. Adicione a chave certa para substituí-la.</string>
+    <string name="ps3_boot_license_title">Licença necessária</string>
+    <string name="ps3_boot_missing_license">Este jogo precisa da licença %1$s.rap. Adicione o arquivo .rap e inicie o jogo de novo.</string>
+    <string name="ps3_add_disc_key">Adicionar chave do disco</string>
+    <string name="ps3_add_license">Adicionar licença</string>
+</resources>

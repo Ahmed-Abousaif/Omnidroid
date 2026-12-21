@@ -231,7 +231,12 @@ class Ps3BackendSession(
                 }
                 setAudioMuted(muted)
                 val result = Armsx3Bridge.boot(game.fileUri)
-                if (result != 0) error(Armsx3Bridge.bootError(activity, result))
+                if (result != 0) {
+                    throw Ps3BootFailure(
+                        Armsx3Bridge.bootError(activity, result),
+                        Armsx3Bridge.bootProblem(activity, result, game.fileName, game.fileUri),
+                    )
+                }
                 activity.runOnUiThread {
                     if (!stopped.get()) {
                         events.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)
@@ -243,13 +248,19 @@ class Ps3BackendSession(
                 Timber.e(failure, "PS3 boot failed")
                 activity.runOnUiThread {
                     if (!stopped.get()) {
-                        android.widget.Toast
-                            .makeText(
-                                activity,
-                                failure.message,
-                                android.widget.Toast.LENGTH_LONG,
-                            ).show()
-                        onExit(-1)
+                        val problem = (failure as? Ps3BootFailure)?.problem
+                        if (problem != null) {
+                            // Offer to add the missing file instead of only naming the failure.
+                            showPs3BootProblemDialog(activity, problem) { onExit(-1) }
+                        } else {
+                            android.widget.Toast
+                                .makeText(
+                                    activity,
+                                    failure.message,
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            onExit(-1)
+                        }
                     }
                 }
             }
