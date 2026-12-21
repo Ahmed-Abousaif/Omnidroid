@@ -1008,7 +1008,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     /**
      * Settings > Startup: go straight back into the last game, once per launcher open. Pausing, a
-     * new intent or a game result clears [resumeCheckPending], which abandons a lookup in flight.
+     * new intent or an activity result clears [resumeCheckPending], which abandons a lookup in flight.
      */
     private fun resumeLastGameIfRequested() {
         if (!resumeCheckPending) return
@@ -1135,11 +1135,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         data: Intent?,
     ) {
         super.onActivityResult(requestCode, resultCode, data)
+        // Coming back from a game or a picker (even into a recreated activity) is not a launcher open.
+        resumeCheckPending = false
 
         when (requestCode) {
             BaseGameActivity.REQUEST_PLAY_GAME -> {
-                // Coming back from a game (even into a recreated activity) never resumes it again.
-                resumeCheckPending = false
                 lifecycleScope.safeLaunch {
                     gameLaunchTaskHandler.handleGameFinish(
                         this@MainActivity,
