@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import com.omnidroid.lib.library.ThreeDsTitles
 import com.omnidroid.lib.saves.CustomSaveStorage
 import com.omnidroid.lib.saves.Ps2MemoryCards
 import com.omnidroid.lib.savesync.CloudSaveFolder
@@ -396,14 +397,15 @@ class SaveBackupManager(
     companion object {
         private const val SETTINGS = "settings.json"
 
-        // Some cores put generated shader caches in their save data trees.
+        // Some cores put generated shader caches in their save data trees. 3DS updates and DLC installed
+        // from CIA files live there too; they are game data that can be installed again, not saves.
         private val shaderCachePaths =
             listOf(
                 "Azahar/shaders",
                 "Cemu/cache/shaderCache",
                 "Citra/shaders",
                 "PSP/SYSTEM/CACHE",
-            )
+            ) + ThreeDsTitles.addonFolders("Azahar")
 
         fun suggestedFileName(): String {
             val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())

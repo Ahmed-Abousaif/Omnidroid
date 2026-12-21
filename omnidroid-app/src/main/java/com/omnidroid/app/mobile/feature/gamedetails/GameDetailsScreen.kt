@@ -146,6 +146,10 @@ fun GameDetailsScreen(
 ) {
     val state = viewModel.state.collectAsState().value
     val switchAddons = viewModel.switchAddons.collectAsState().value
+    val threeDsAddons =
+        viewModel.threeDsAddons.state
+            .collectAsState()
+            .value
     val game = state.game
 
     var showNameDialog by remember { mutableStateOf(false) }
@@ -307,6 +311,8 @@ fun GameDetailsScreen(
                     onTabSelected = { selectedTab = it },
                     switchAddons = switchAddons,
                     onAddonToggle = viewModel::setAddonEnabled,
+                    threeDsAddons = threeDsAddons,
+                    onThreeDsAddonToggle = viewModel.threeDsAddons::setInstalled,
                     onEditName = {
                         nameDraft = game.customName ?: game.title
                         showNameDialog = true
@@ -634,12 +640,15 @@ private fun GameDetailsInfo(
     onTabSelected: (GameDetailsTab) -> Unit,
     switchAddons: GameDetailsViewModel.SwitchAddonsState?,
     onAddonToggle: (SwitchContentFile, Boolean) -> Unit,
+    threeDsAddons: ThreeDsAddons.State?,
+    onThreeDsAddonToggle: (ThreeDsAddons.Addon, Boolean) -> Unit,
     onEditName: () -> Unit,
 ) {
     val context = LocalContext.current
+    val hasAddons = switchAddons != null || threeDsAddons != null
     val tabs =
-        remember(switchAddons != null) {
-            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || switchAddons != null }
+        remember(hasAddons) {
+            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || hasAddons }
         }
     val shownTab = selectedTab.takeIf { it in tabs } ?: GameDetailsTab.Info
     val systemName = remember(game.id) { GameUtils.getGameSubtitle(context, game) }
@@ -686,6 +695,12 @@ private fun GameDetailsInfo(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     state = switchAddons,
                     onToggle = onAddonToggle,
+                )
+            } else if (shownTab == GameDetailsTab.Addons && threeDsAddons != null) {
+                ThreeDsAddonsContent(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    state = threeDsAddons,
+                    onToggle = onThreeDsAddonToggle,
                 )
             } else {
                 GameDetailsInfoContent(
@@ -823,7 +838,7 @@ private fun GameDetailsAddonsContent(
     }
 }
 
-private val ADDON_FILE_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
+internal val ADDON_FILE_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
 
 @Composable
 private fun SwitchAddonRow(

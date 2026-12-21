@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cia_error_encrypted">Ce CIA est chiffré. Déchiffrez-le d\'abord.</string>
+    <string name="cia_error_not_a_game">Ce CIA est une mise à jour ou un DLC, pas un jeu. Installez-le depuis l\'onglet « DLC et mises à jour » du jeu.</string>
+    <string name="cia_error_invalid">Impossible de lire ce CIA. Il est peut-être endommagé ou incomplet.</string>
+</resources>

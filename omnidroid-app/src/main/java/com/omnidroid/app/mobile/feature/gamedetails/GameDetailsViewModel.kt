@@ -101,6 +101,16 @@ class GameDetailsViewModel(
         }
     }
 
+    /** Updates and DLC CIAs for a 3DS game; its state is null for other systems. */
+    val threeDsAddons =
+        ThreeDsAddons(
+            appContext,
+            retrogradeDb,
+            viewModelScope,
+            retrogradeDb.gameDao().observeById(gameId).filterNotNull(),
+            initialGame,
+        )
+
     private val playTimeStore = PlayTimeStore(appContext)
     private val metadataFlow = MutableStateFlow(GameRemoteMetadata())
     private val playingTrailerFlow = MutableStateFlow(false)

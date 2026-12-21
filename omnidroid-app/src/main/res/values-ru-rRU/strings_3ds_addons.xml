@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threeds_addons_hint">Включите обновление или DLC, чтобы установить его на эмулируемую SD-карту. Игра будет использовать его при следующем запуске.</string>
+    <string name="threeds_addons_empty">Обновления и DLC для этой игры не найдены в папках вашей библиотеки. Устанавливать можно только расшифрованные файлы CIA.</string>
+    <string name="threeds_addons_title_unknown">Не удалось прочитать ID этой игры, поэтому её обновления и DLC не удаётся с ней сопоставить.</string>
+    <string name="threeds_addon_update">Обновление</string>
+    <string name="threeds_addon_dlc">DLC</string>
+    <string name="threeds_addon_installed">Установлено</string>
+    <string name="threeds_addon_installed_version">Установлена %1$s</string>
+    <string name="threeds_addon_failed">Не удалось установить %1$s. Убедитесь, что файл расшифрован и на устройстве достаточно места.</string>
+</resources>
