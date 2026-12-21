@@ -648,11 +648,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun displaySaveFailureDialog() {
         if (isFinishing || isDestroyed) return
+        playbackLifecycle.onQuitPromptOpened()
         showOmnidroidDialog(
             activity = this,
             title = getString(R.string.game_save_failed_title),
             message = getString(R.string.game_save_failed_message),
             forceDark = true,
+            onDismiss = { playbackLifecycle.onQuitPromptClosed() },
             actions = listOf(
                 OmnidroidDialogAction(getString(R.string.cancel), DialogActionRole.Cancel),
                 OmnidroidDialogAction(getString(R.string.game_quit_without_saving), DialogActionRole.Destructive) {
