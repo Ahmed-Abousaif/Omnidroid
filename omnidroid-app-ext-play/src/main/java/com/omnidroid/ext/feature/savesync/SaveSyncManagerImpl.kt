@@ -33,16 +33,16 @@ import java.util.UUID
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
-    private val snapshotStore = SyncSnapshotStore(appContext)
-    private val conflictStore = ConflictStore(appContext)
-    private val stateStore = ProviderSyncStateStore(appContext)
     private val providers: List<CloudSaveProvider> =
         listOf(
             GoogleDriveCloudSaveProvider(appContext),
             OneDriveCloudSaveProvider(appContext),
             DropboxCloudSaveProvider(appContext),
-        )
+        ),
+) : SaveSyncManager() {
+    private val snapshotStore = SyncSnapshotStore(appContext)
+    private val conflictStore = ConflictStore(appContext)
+    private val stateStore = ProviderSyncStateStore(appContext)
 
     override fun getProvider(): String =
         providers.filter { it.isConfigured() }.joinToString(", ") { it.displayName }
@@ -172,8 +172,8 @@ class SaveSyncManagerImpl(
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
         val uploads = mutableListOf<PendingUpload>()
-
-        folders.forEach { folder ->
+        val errors = mutableListOf<Exception>()
+        folders.forEach(errors) { folder ->
             val localRoot = localRoot(folder)
             val remoteMap = provider.listRemote(folder).associateBy { it.relativePath }
             val localMap = buildLocalFileMap(localRoot)
@@ -182,7 +182,7 @@ class SaveSyncManagerImpl(
                     .filter { shouldInclude(it, folder, request) }
                     .toSet()
 
-            keys.forEach { relativePath ->
+            keys.forEach(errors) { relativePath ->
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
@@ -207,12 +207,12 @@ class SaveSyncManagerImpl(
             }
         }
 
-        uploads.forEach { upload ->
+        uploads.forEach(errors) { upload ->
             val uploaded = provider.upload(upload.folder, upload.local, upload.relativePath, upload.existing)
             snapshot[snapshotKey(upload.folder, upload.relativePath)] = snapshotFrom(upload.local, uploaded)
         }
-
         snapshotStore.save(provider.id, snapshot)
+        errors.firstOrNull()?.let { throw it }
         return createdConflicts
     }
 
@@ -374,6 +374,19 @@ class SaveSyncManagerImpl(
         val relativePath: String,
         val existing: RemoteSaveFile?,
     )
+
+    /** Runs [action] on each item; one that fails is logged and kept in [errors], and the rest still run. */
+    private inline fun <T> Iterable<T>.forEach(
+        errors: MutableList<Exception>,
+        action: (T) -> Unit,
+    ) = forEach {
+        try {
+            action(it)
+        } catch (e: Exception) {
+            Timber.e(e, "Error syncing $it")
+            errors += e
+        }
+    }
 
     companion object {
         private val SYNC_LOCK = Object()

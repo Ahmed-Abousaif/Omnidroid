@@ -147,7 +147,7 @@ class GoogleDriveCloudSaveProvider(
         dest: File,
     ) {
         if (remote.size == 0L) return
-        val token = getAuthToken() ?: return
+        val token = getAuthToken() ?: throw IllegalStateException("Google Drive is not configured")
         dest.parentFile?.mkdirs()
         Timber.i("Downloading Drive file to $dest")
 
