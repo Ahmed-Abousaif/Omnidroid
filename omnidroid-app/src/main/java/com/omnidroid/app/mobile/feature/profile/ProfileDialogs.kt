@@ -21,6 +21,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogTextField
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 
 @Composable
 internal fun EditProfileTagDialog(
@@ -40,7 +41,10 @@ internal fun EditProfileTagDialog(
                 onValueChange = { tag = it.take(UserProfileStore.MAX_TAG_LENGTH) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.profile_tag_hint)) },
-                supportingText = { Text("${tag.length} / ${UserProfileStore.MAX_TAG_LENGTH}") },
+                supportingText = {
+                    val limit = localizedNumber(UserProfileStore.MAX_TAG_LENGTH)
+                    Text("${localizedNumber(tag.length)} / $limit")
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),

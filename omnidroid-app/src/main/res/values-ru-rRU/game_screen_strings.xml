@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_screen_title">Экран игры</string>
+    <string name="game_screen_default">По умолчанию</string>
+    <string name="game_screen_full">Полный экран</string>
+    <string name="game_screen_size">Размер</string>
+    <string name="game_screen_horizontal">Положение по горизонтали</string>
+    <string name="game_screen_vertical">Положение по вертикали</string>
+    <string name="game_screen_margins">Включить отступы</string>
+    <string name="game_screen_left">Отступ слева</string>
+    <string name="game_screen_top">Отступ сверху</string>
+    <string name="game_screen_right">Отступ справа</string>
+    <string name="game_screen_bottom">Отступ снизу</string>
+    <string name="game_screen_reset">Сбросить</string>
+    <string name="game_screen_preview">Просмотр</string>
+    <string name="game_screen_show_controls">Показать управление</string>
+    <string name="game_screen_portrait">%1$s · Книжная</string>
+    <string name="game_screen_landscape">%1$s · Альбомная</string>
+    <string name="game_screen_no_room">Уменьшите размер, чтобы экрану было куда двигаться.</string>
+    <string name="game_screen_preview_outline">Предпросмотр области игры</string>
+</resources>

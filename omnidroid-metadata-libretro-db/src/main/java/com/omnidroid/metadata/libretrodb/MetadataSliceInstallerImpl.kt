@@ -6,6 +6,7 @@ import com.omnidroid.lib.core.GithubCoreDownloader
 import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SliceCatalog
 import com.omnidroid.lib.core.SliceInstallListener
+import com.omnidroid.lib.core.SliceSizeStore
 import com.omnidroid.lib.core.SyncProgressTracker
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.metadata.libretrodb.db.LibretroDatabase
@@ -268,6 +269,7 @@ class MetadataSliceInstallerImpl(
             }
             database.invalidationTracker.refreshVersionsAsync()
         }
+        SliceSizeStore.record(context, slice.id, sqlite.length())
         sqlite.delete()
     }
 

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_sessions_tab">Sessões</string>
+    <string name="profile_retro_achievements_tab">RetroAchievements</string>
+    <string name="profile_ra_account_loading">Sincronizando o resumo da conta…</string>
+    <string name="profile_ra_signed_in_offline">Conectado como %1$s</string>
+    <string name="profile_ra_not_signed_in_subtitle">Entre em Configurações → RetroAchievements para ganhar conquistas e sincronizar pontos.</string>
+    <string name="profile_ra_open_settings">Abrir configurações</string>
+    <string name="profile_ra_hardcore_pts">%1$s pts Hardcore</string>
+    <string name="profile_ra_softcore_pts">%1$s pts Softcore</string>
+    <string name="profile_ra_stat_unlocked">Desbloqueados</string>
+    <string name="profile_ra_stat_points">Pts da biblioteca</string>
+    <string name="profile_ra_stat_games">Jogos</string>
+    <string name="profile_ra_stat_mastered">%1$d dominados</string>
+    <string name="profile_ra_games_heading">Jogos (%1$d)</string>
+    <string name="profile_ra_unlocked_heading">Conquistas desbloqueadas (%1$d)</string>
+    <string name="profile_ra_no_unlocked_yet">Desbloqueie conquistas em jogos compatíveis e elas aparecerão aqui.</string>
+    <string name="profile_ra_no_games_yet">Abra qualquer jogo compatível com a conta conectada para guardar as conquistas dele e acompanhar aqui o que você desbloquear.</string>
+    <string name="profile_today">Hoje</string>
+    <string name="profile_yesterday">Ontem</string>
+    <string name="profile_no_activity">Nenhuma sessão ainda</string>
+    <string name="profile_console_help">Adicione um console ou verifique os jogos dele para desbloqueá-lo na sua coleção.</string>
+    <string name="profile_unlocked">Desbloqueados</string>
+    <string name="profile_locked">Ainda não desbloqueado</string>
+    <string name="profile_best_streak_days">Recorde: %d dias</string>
+    <string name="profile_save_tag">Salvar apelido</string>
+    <string name="profile_choose_photo">Escolher uma foto</string>
+    <string name="profile_open_game">Ver detalhes do jogo</string>
+    <plurals name="profile_days">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <plurals name="profile_latest_sessions">
+        <item quantity="one">Última sessão</item>
+        <item quantity="many">Últimas %d sessões</item>
+        <item quantity="other">Últimas %d sessões</item>
+    </plurals>
+</resources>

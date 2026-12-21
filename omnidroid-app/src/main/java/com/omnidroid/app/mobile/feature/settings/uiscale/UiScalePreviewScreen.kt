@@ -224,7 +224,11 @@ fun UiScalePreviewScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "${UiScaleHelper.percentageForStep(currentStep)}%",
+                    text =
+                        stringResource(
+                            R.string.displays_metrics_percent,
+                            UiScaleHelper.percentageForStep(currentStep),
+                        ),
                     style =
                         MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.Bold,

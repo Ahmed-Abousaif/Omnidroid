@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps3_guest_yes">Sim</string>
+    <string name="ps3_guest_no">Não</string>
+    <string name="ps3_guest_savedata_title">Dados salvos do PS3</string>
+    <string name="ps3_guest_new_savedata">Criar dados salvos</string>
+</resources>

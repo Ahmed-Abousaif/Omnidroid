@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.storage.base.SettingValueState
 import com.omnidroid.R
+import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
@@ -87,7 +88,7 @@ private fun ControlsOnScreenGroup(
             subtitleRes = R.string.settings_description_virtual_pad_opacity,
             valueText = { value ->
                 Text(
-                    text = value.toString(),
+                    text = localizedNumber(value),
                     style = MaterialTheme.typography.titleMedium,
                 )
             },
@@ -105,7 +106,7 @@ private fun ControlsOnScreenGroup(
             titleRes = R.string.settings_title_tilt_sensitivity,
             valueText = { value ->
                 Text(
-                    text = value.toString(),
+                    text = localizedNumber(value),
                     style = MaterialTheme.typography.titleMedium,
                 )
             },
@@ -144,7 +145,7 @@ private fun ControlsRumbleGroup(touchFeedbackOn: Boolean) {
             subtitleRes = R.string.settings_description_vibration_intensity,
             valueText = { value ->
                 Text(
-                    text = value.toString(),
+                    text = localizedNumber(value),
                     style = MaterialTheme.typography.titleMedium,
                 )
             },

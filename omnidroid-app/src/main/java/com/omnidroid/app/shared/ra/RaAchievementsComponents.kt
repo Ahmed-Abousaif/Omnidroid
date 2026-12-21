@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeMutedContentColor
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaLeaderboard
-import java.util.Locale
 
 @Composable
 fun RaGameSummaryHeader(
@@ -128,24 +128,20 @@ fun RaAchievementCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val points = stringResource(R.string.ra_points_label, achievement.points)
                     Text(
-                        text = achievement.title,
+                        text = isolatedText(achievement.title),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text =
-                            if (unlocked) {
-                                "${achievement.points} pts • ${stringResource(R.string.ra_unlocked_label)}"
-                            } else {
-                                "${achievement.points} pts"
-                            },
+                        text = if (unlocked) "$points • ${stringResource(R.string.ra_unlocked_label)}" else points,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (unlocked) libraryAccentColor else chromeMutedContentColor,
                     )
                 }
                 Text(
-                    text = achievement.description,
+                    text = isolatedText(achievement.description),
                     style = MaterialTheme.typography.bodySmall,
                     color = chromeMutedContentColor,
                 )
@@ -161,9 +157,8 @@ fun RaAchievementCard(
                 if (showRarity) {
                     Text(
                         text =
-                            String.format(
-                                Locale.US,
-                                stringResource(R.string.ra_rarity_label),
+                            stringResource(
+                                R.string.ra_rarity_label,
                                 if (useHardcoreRarity) achievement.rarityHardcore else achievement.rarity,
                             ),
                         style = MaterialTheme.typography.labelSmall,
@@ -204,7 +199,7 @@ fun RaLeaderboardCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = leaderboard.title,
+                    text = isolatedText(leaderboard.title),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.weight(1f),
                 )
@@ -217,7 +212,7 @@ fun RaLeaderboardCard(
                 }
             }
             Text(
-                text = leaderboard.description,
+                text = isolatedText(leaderboard.description),
                 style = MaterialTheme.typography.bodySmall,
                 color = chromeMutedContentColor,
             )

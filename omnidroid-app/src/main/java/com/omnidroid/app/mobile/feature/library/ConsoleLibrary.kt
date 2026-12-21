@@ -85,6 +85,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +93,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.offset
@@ -99,10 +101,13 @@ import androidx.paging.compose.LazyPagingItems
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.GameCoverOrigin
 import com.omnidroid.app.mobile.shared.compose.ui.LibraryGameCardAspectRatio
+import com.omnidroid.app.mobile.shared.compose.ui.LocalShowConsoleName
 import com.omnidroid.app.mobile.shared.compose.ui.OmnidroidGameImage
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
 import com.omnidroid.app.mobile.shared.compose.ui.chromeSelectionTint
 import com.omnidroid.app.mobile.shared.compose.ui.gameCoverSharedBounds
+import com.omnidroid.app.mobile.shared.compose.ui.horizontalStep
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.selectionGlow
@@ -291,6 +296,7 @@ internal fun ConsoleLibrary(
             state.animateTo(scope, index)
         }
     }
+    val layoutDirection = LocalLayoutDirection.current
     val playSelected: () -> Unit = {
         items.gameAt(state.selectedIndex)?.let(onPlayGame)
     }
@@ -312,7 +318,10 @@ internal fun ConsoleLibrary(
                     if (!focusState.isFocused) navigation?.setFocusedGame(null)
                 }
                 // Keys from the action buttons must not move the carousel.
-                .onKeyEvent { event -> hasFocus && handleCarouselKey(event, state, scope, playSelected, focusActions) }
+                .onKeyEvent { event ->
+                    hasFocus &&
+                        handleCarouselKey(event, layoutDirection, state, scope, playSelected, focusActions)
+                }
                 .focusable(),
     ) {
         CompositionLocalProvider(LocalConsoleActionFocus provides actionFocus) {
@@ -360,6 +369,7 @@ private val LocalConsoleActionFocus = staticCompositionLocalOf<ConsoleActionFocu
 
 private fun handleCarouselKey(
     event: KeyEvent,
+    layoutDirection: LayoutDirection,
     state: ConsoleCarouselState,
     scope: CoroutineScope,
     onConfirm: () -> Unit,
@@ -369,14 +379,10 @@ private fun handleCarouselKey(
         // Only counts as handled when focus reaches the buttons; otherwise focus moves on as before.
         Key.DirectionDown -> event.type == KeyEventType.KeyDown && onDown()
         // At either end the key is left unconsumed so focus can move on to the console rail.
-        Key.DirectionLeft -> {
-            if (event.type != KeyEventType.KeyDown || state.targetIndex <= 0) return false
-            state.animateTo(scope, state.targetIndex - 1)
-            true
-        }
-        Key.DirectionRight -> {
-            if (event.type != KeyEventType.KeyDown || state.targetIndex >= state.itemCount - 1) return false
-            state.animateTo(scope, state.targetIndex + 1)
+        Key.DirectionLeft, Key.DirectionRight -> {
+            val target = state.targetIndex + event.key.horizontalStep(layoutDirection)
+            if (event.type != KeyEventType.KeyDown || target !in 0 until state.itemCount) return false
+            state.animateTo(scope, target)
             true
         }
         Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> {
@@ -391,17 +397,20 @@ private fun Modifier.carouselDrag(
     state: ConsoleCarouselState,
     scope: CoroutineScope,
     stepPx: Float,
+    layoutDirection: LayoutDirection,
 ): Modifier =
-    pointerInput(state, stepPx) {
+    pointerInput(state, stepPx, layoutDirection) {
+        // Dragging the cards towards the start brings up the next one.
+        val forward = if (layoutDirection == LayoutDirection.Rtl) 1f else -1f
         val tracker = VelocityTracker()
         detectHorizontalDragGestures(
             onDragStart = { tracker.resetTracking() },
-            onDragEnd = { state.fling(scope, -tracker.calculateVelocity().x / stepPx) },
+            onDragEnd = { state.fling(scope, forward * tracker.calculateVelocity().x / stepPx) },
             onDragCancel = { state.fling(scope, 0f) },
         ) { change, dragAmount ->
             tracker.addPosition(change.uptimeMillis, change.position)
             change.consume()
-            state.dragBy(-dragAmount / stepPx)
+            state.dragBy(forward * dragAmount / stepPx)
         }
     }
 
@@ -488,7 +497,7 @@ private fun ConsoleScrollCarousel(
                 Modifier
                     .fillMaxSize()
                     .clipToBounds()
-                    .carouselDrag(state, scope, stepPx),
+                    .carouselDrag(state, scope, stepPx, LocalLayoutDirection.current),
             content = {
                 for (index in first..last) {
                     key(items.keyAt(index)) {
@@ -578,11 +587,11 @@ private fun ConsoleScrollCarousel(
                 )
             layout(constraints.maxWidth, constraints.maxHeight) {
                 cards.forEach { (index, placeable) ->
-                    placeable.place(xOf(index).roundToInt(), top, zIndex = focusAt(index))
+                    placeable.placeRelative(xOf(index).roundToInt(), top, zIndex = focusAt(index))
                 }
                 val infoOffsetX = if (centerSelected) (metrics.infoWidth.roundToPx() - info.width) / 2 else 0
                 val infoOffsetY = if (metrics.infoBelow) 0 else metrics.infoHeight.roundToPx() - info.height
-                info.place(metrics.infoX.roundToPx() + infoOffsetX, metrics.infoY.roundToPx() + infoOffsetY)
+                info.placeRelative(metrics.infoX.roundToPx() + infoOffsetX, metrics.infoY.roundToPx() + infoOffsetY)
             }
         }
     }
@@ -621,13 +630,15 @@ private fun ConsoleScrollCard(
             // Decode at the selected card's size, not the 160dp default (blurry when enlarged).
             decodeWidth = renderWidth,
         )
-        ConsoleSystemBanner(
-            game = game,
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer { alpha = 1f - focus() },
-        )
+        if (LocalShowConsoleName.current) {
+            ConsoleSystemBanner(
+                game = game,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = 1f - focus() },
+            )
+        }
     }
 }
 
@@ -704,7 +715,7 @@ private fun ConsoleGameInfoPanel(
     ) {
         // Weighted so a long title gives up lines instead of squeezing the action buttons.
         ConsoleRotatingTitle(
-            text = game.displayName,
+            text = isolatedText(game.displayName),
             style =
                 (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
                     .copy(
@@ -775,7 +786,7 @@ private fun ConsoleFlipCarousel(
                 Modifier
                     .fillMaxSize()
                     .clipToBounds()
-                    .carouselDrag(state, scope, stepPx),
+                    .carouselDrag(state, scope, stepPx, LocalLayoutDirection.current),
             content = {
                 for (index in first..last) {
                     key(items.keyAt(index)) {
@@ -824,6 +835,7 @@ private fun ConsoleFlipCarousel(
             val near = metrics.nearSpacing.toPx()
             val far = metrics.farSpacing.toPx()
             val camera = 10f * density
+            val forward = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
             val coverMeasurables = if (portrait) measurables.dropLast(1) else measurables
             val cards = coverMeasurables.map { it.measure(Constraints.fixed(cardW, cardH)) }
             val actions =
@@ -841,12 +853,12 @@ private fun ConsoleFlipCarousel(
                     val nearPart = magnitude.coerceAtMost(1f)
                     val farPart = (magnitude - 1f).coerceAtLeast(0f)
                     placeable.placeWithLayer(left, top, zIndex = -magnitude) {
-                        translationX = sign(distance) * (nearPart * near + farPart * far)
+                        translationX = forward * sign(distance) * (nearPart * near + farPart * far)
                         val scale = (1f - 0.08f * nearPart - 0.07f * farPart).coerceAtLeast(0.55f)
                         scaleX = scale
                         scaleY = scale
                         // Side cards turn their inner edge away, cover-flow style.
-                        rotationY = -distance.coerceIn(-1f, 1f) * PORTRAIT_MAX_ROTATION
+                        rotationY = -forward * distance.coerceIn(-1f, 1f) * PORTRAIT_MAX_ROTATION
                         cameraDistance = camera
                         alpha = (3.7f - magnitude).coerceIn(0f, 1f)
                     }
@@ -894,12 +906,12 @@ private fun ConsoleFlipCard(
                 // subcomposition per card), not the 160dp default that is blurry on large cards.
                 decodeWidth = cardWidth,
             )
-            ConsoleSystemChip(
-                game = game,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart),
-            )
+            if (LocalShowConsoleName.current) {
+                ConsoleSystemChip(
+                    game = game,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
             ConsoleFlipCaption(game, focus, Modifier.align(Alignment.BottomCenter))
         }
         Box(
@@ -929,7 +941,7 @@ private fun ConsoleFlipCaption(game: Game, focus: () -> Float, modifier: Modifie
                 ).padding(start = 14.dp, end = 14.dp, top = 56.dp, bottom = 16.dp),
     ) {
         ConsoleRotatingTitle(
-            text = game.displayName.uppercase(),
+            text = isolatedText(game.displayName.uppercase()),
             style =
                 MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.ExtraBold,

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_vita_resolution">Resolución (requiere reiniciar)</string>
+    <string name="value_vita_resolution_0">Nativa (960×544)</string>
+    <string name="setting_vita_vsync">Sincronización vertical</string>
+    <string name="value_vita_vsync_0">Activado</string>
+    <string name="value_vita_vsync_1">Desactivado</string>
+    <string name="setting_vita_anisotropic">Filtrado anisotrópico (requiere reiniciar)</string>
+    <string name="value_vita_anisotropic_0">Desactivado</string>
+    <string name="setting_vita_screen_filter">Filtro de pantalla (requiere reiniciar)</string>
+    <string name="value_vita_screen_filter_0">Bilineal</string>
+    <string name="value_vita_screen_filter_1">Más cercano</string>
+    <string name="value_vita_screen_filter_2">Bicúbico</string>
+    <string name="setting_vita_fps_hack">Modificación de 60 FPS (requiere reiniciar)</string>
+    <string name="value_vita_fps_hack_0">Desactivado</string>
+    <string name="value_vita_fps_hack_1">Activado</string>
+    <string name="setting_vita_touch_mode">Los toques en pantalla van a</string>
+    <string name="value_vita_touch_mode_0">Panel táctil frontal</string>
+    <string name="value_vita_touch_mode_1">Panel táctil trasero</string>
+    <string name="value_vita_touch_mode_2">Ambos paneles</string>
+    <string name="setting_vita_shader_cache">Caché de sombreadores (requiere reiniciar)</string>
+    <string name="value_vita_shader_cache_0">Activado</string>
+    <string name="value_vita_shader_cache_1">Desactivado</string>
+    <string name="setting_vita_async_pipelines">Compilación asíncrona de pipelines (requiere reiniciar)</string>
+    <string name="value_vita_async_pipelines_0">Desactivado</string>
+    <string name="value_vita_async_pipelines_1">Activado</string>
+    <string name="setting_vita_accurate_scheduling">Planificación precisa de hilos (requiere reiniciar)</string>
+    <string name="value_vita_accurate_scheduling_0">Activado</string>
+    <string name="value_vita_accurate_scheduling_1">Desactivado</string>
+    <string name="setting_vita_memory_mapping">Mapeo de memoria (requiere reiniciar)</string>
+    <string name="value_vita_memory_mapping_0">Tabla de páginas</string>
+    <string name="value_vita_memory_mapping_1">Búfer nativo</string>
+    <string name="value_vita_memory_mapping_2">Doble búfer</string>
+    <string name="setting_vita_high_accuracy">Renderizado de alta precisión (requiere reiniciar)</string>
+    <string name="value_vita_high_accuracy_0">Activado</string>
+    <string name="value_vita_high_accuracy_1">Desactivado</string>
+</resources>

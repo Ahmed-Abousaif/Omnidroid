@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_screen_title">Pantalla del juego</string>
+    <string name="game_screen_default">Predeterminado</string>
+    <string name="game_screen_full">Pantalla completa</string>
+    <string name="game_screen_size">Tamaño</string>
+    <string name="game_screen_horizontal">Posición horizontal</string>
+    <string name="game_screen_vertical">Posición vertical</string>
+    <string name="game_screen_margins">Activar márgenes</string>
+    <string name="game_screen_left">Margen izquierdo</string>
+    <string name="game_screen_top">Margen superior</string>
+    <string name="game_screen_right">Margen derecho</string>
+    <string name="game_screen_bottom">Margen inferior</string>
+    <string name="game_screen_reset">Restablecer</string>
+    <string name="game_screen_preview">Vista previa</string>
+    <string name="game_screen_show_controls">Mostrar controles</string>
+    <string name="game_screen_portrait">%1$s · Vertical</string>
+    <string name="game_screen_landscape">%1$s · Horizontal</string>
+    <string name="game_screen_no_room">Reduce el tamaño para que la pantalla tenga más espacio para moverse.</string>
+    <string name="game_screen_preview_outline">Vista previa del área del juego</string>
+</resources>

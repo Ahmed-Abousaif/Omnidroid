@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">Sauvegarde automatique</string>
+    <string name="game_menu_save_new">Sauvegarder dans un nouvel emplacement</string>
+    <string name="game_menu_save_new_description">Crée une sauvegarde instantanée supplémentaire pour ce jeu</string>
+    <string name="game_menu_states_retry">Réessayer</string>
+    <string name="game_menu_states_loading">Lecture des sauvegardes instantanées…</string>
+    <string name="game_menu_states_load_failed">Impossible de lire les sauvegardes instantanées</string>
+    <string name="game_toast_save_state_failed">Impossible de créer la sauvegarde instantanée. Réessayez.</string>
+    <string name="game_toast_save_state_saved">Sauvegarde instantanée créée</string>
+    <string name="game_toast_autosave_load_failed">Impossible de charger la sauvegarde automatique. La sauvegarde existante sera conservée pendant cette session.</string>
+    <string name="game_toast_autosave_incompatible">Cette sauvegarde automatique n\'est pas compatible avec la version actuelle du noyau. Elle sera conservée pendant cette session.</string>
+    <string name="game_toast_quick_save_missing">Aucune sauvegarde rapide pour ce jeu</string>
+    <string name="game_save_failed_title">Impossible de sauvegarder le jeu</string>
+    <string name="game_save_failed_message">Votre dernière progression n\'a pas pu être entièrement sauvegardée. Réessayez, continuez à jouer ou quittez sans sauvegarder.</string>
+    <string name="game_quit_without_saving">Quitter sans sauvegarder</string>
+</resources>

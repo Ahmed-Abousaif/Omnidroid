@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">اختصارات على الشاشة</string>
+    <string name="game_shortcut_quick_save">حفظ سريع</string>
+    <string name="game_shortcut_quick_load">تحميل سريع</string>
+    <string name="game_shortcut_quick_load_hold">تحميل سريع (ضغط مطوّل)</string>
+    <string name="game_shortcut_hold_to_load">اضغط مطوّلًا للتحميل</string>
+    <string name="game_shortcut_rewind">ترجيع</string>
+</resources>

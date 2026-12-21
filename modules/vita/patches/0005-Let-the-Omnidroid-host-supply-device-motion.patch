@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:18:59 +0200
+Subject: [PATCH] Let the Omnidroid host supply device motion
+
+With host_sensors set, motion support is not probed through SDL and
+samples arrive from the host's Android sensor listener.
+---
+ vita3k/motion/include/motion/state.h |  4 ++++
+ vita3k/motion/src/motion.cpp         | 10 ++++++++++
+ 2 files changed, 14 insertions(+)
+
+diff --git a/vita3k/motion/include/motion/state.h b/vita3k/motion/include/motion/state.h
+index 4b4a7d6b..a0bf3745 100644
+--- a/vita3k/motion/include/motion/state.h
++++ b/vita3k/motion/include/motion/state.h
+@@ -53,6 +53,10 @@ struct MotionState {
+     uint64_t last_updated_accel_timestamp = 0;
+ 
+     bool has_device_motion_support = false;
++#ifdef OMNIDROID_ENGINE
++    // The Omnidroid host delivers Android sensor samples itself; SDL sensors are unused.
++    bool host_sensors = false;
++#endif
+     bool is_sampling = false;
+     bool synthetic_tilt = false;
+     Util::Vec3f synthetic_rotation;
+diff --git a/vita3k/motion/src/motion.cpp b/vita3k/motion/src/motion.cpp
+index 9c68f863..13aa85a4 100644
+--- a/vita3k/motion/src/motion.cpp
++++ b/vita3k/motion/src/motion.cpp
+@@ -38,6 +38,12 @@ static void detect_device_motion_support(MotionState &state) {
+     state.device_accel_id = 0;
+     state.device_gyro_id = 0;
+ 
++#ifdef OMNIDROID_ENGINE
++    if (state.host_sensors) {
++        state.has_device_motion_support = true;
++        return;
++    }
++#endif
+     int num_sensors;
+     auto sensors_id = SDL_GetSensors(&num_sensors);
+     if (!sensors_id || (num_sensors <= 0)) {
+@@ -113,6 +119,10 @@ void MotionState::start_sensor_sampling() {
+     is_sampling = true;
+     if (!has_device_motion_support)
+         return;
++#ifdef OMNIDROID_ENGINE
++    if (host_sensors)
++        return;
++#endif
+ 
+     const auto open_sensor = [](SDL_SensorPtr &sensor, uint32_t sensor_id, const char *name) {
+         if (sensor_id == 0) {

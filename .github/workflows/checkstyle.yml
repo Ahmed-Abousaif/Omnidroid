@@ -65,7 +65,8 @@ jobs:
         ctest --test-dir build-rar-host --output-on-failure
 
     - name: Check Kotlin formatting
-      run: ./gradlew ktlintCheck --no-daemon
+      # --continue: report every module's violations in one run, not just the first.
+      run: ./gradlew ktlintCheck --continue --no-daemon
 
     - name: Compile app sources
       # One complete frontend variant checks Kotlin/resources without rebuilding native

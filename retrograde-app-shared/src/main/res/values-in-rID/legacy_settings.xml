@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_a5200_bios">BIOS (mulai ulang)</string>
+    <string name="setting_a5200_input_hack">Mode pengontrol</string>
+    <string name="setting_a5200_analog_sensitivity">Sensitivitas analog</string>
+    <string name="setting_atari800_system">Model Atari (mulai ulang)</string>
+    <string name="setting_atari800_internalbasic">BASIC internal (mulai ulang)</string>
+    <string name="setting_atari800_ntscpal">Standar video</string>
+    <string name="setting_atari800_cassboot">Boot dari kaset (mulai ulang)</string>
+    <string name="setting_yabasanshiro_resolution_mode">Resolusi internal</string>
+    <string name="setting_yabasanshiro_frameskip">Lewati frame</string>
+    <string name="setting_yabasanshiro_system_language">Bahasa sistem</string>
+    <string name="setting_opera_bios">BIOS (mulai ulang)</string>
+    <string name="setting_opera_region">Wilayah</string>
+    <string name="setting_opera_high_resolution">Resolusi tinggi</string>
+    <string name="setting_opera_active_devices">Pengontrol aktif</string>
+    <string name="setting_gearcoleco_timing">Laju penyegaran (mulai ulang)</string>
+    <string name="setting_gearcoleco_mapper">Mapper kartrid (mulai ulang)</string>
+    <string name="setting_vice_c64_model">Model C64 (mulai ulang)</string>
+    <string name="setting_vice_joyport">Port joystick</string>
+    <string name="setting_vice_autostart">Mulai otomatis</string>
+    <string name="setting_vice_vkbd_theme">Tema keyboard virtual</string>
+    <string name="setting_fmsx_video_mode">Standar video</string>
+    <string name="setting_fmsx_hires">Resolusi tinggi</string>
+    <string name="setting_fmsx_mapper_type_mode">Mapper kartrid</string>
+    <string name="setting_applewin_machine">Model Apple II (mulai ulang)</string>
+    <string name="setting_applewin_video_mode">Mode video</string>
+    <string name="setting_applewin_keyboard_type">Jenis keyboard</string>
+    <string name="setting_virtualjaguar_pal">PAL (mulai ulang)</string>
+    <string name="setting_virtualjaguar_bios">BIOS kartrid (mulai ulang)</string>
+</resources>

@@ -3,6 +3,7 @@ package com.omnidroid.app
 import android.annotation.SuppressLint
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Resources
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.startup.AppInitializer
 import androidx.work.Configuration
@@ -18,6 +19,7 @@ import com.omnidroid.app.shared.startup.MainProcessInitializer
 import com.omnidroid.app.utils.android.isMainProcess
 import com.omnidroid.archive.ArchiveExtractor
 import com.omnidroid.ext.feature.context.ContextHandler
+import com.omnidroid.lib.android.AppLanguage
 import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.backend.libretro.LibretroBackendDescriptor
 import com.omnidroid.lib.backend.switch_backend.SwitchBackendDescriptor
@@ -86,6 +88,10 @@ class OmnidroidApplication :
             com.omnidroid.lib.backend.ps3
                 .Ps3BackendDescriptor(),
         )
+        ConsoleBackendRegistry.registerDescriptor(
+            com.omnidroid.lib.backend.vita
+                .VitaBackendDescriptor(),
+        )
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.SWITCH) {
             com.omnidroid.app.shared.game.backend.switch_backend
                 .SwitchBackendRuntime { retrogradeDb }
@@ -93,6 +99,10 @@ class OmnidroidApplication :
         ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.PS3) {
             com.omnidroid.app.shared.game.backend.ps3
                 .Ps3BackendRuntime()
+        }
+        ConsoleBackendRegistry.registerRuntimeFactory(com.omnidroid.lib.backend.BackendID.VITA) {
+            com.omnidroid.app.shared.game.backend.vita
+                .VitaBackendRuntime()
         }
 
         if (isMainProcess()) {
@@ -109,6 +119,14 @@ class OmnidroidApplication :
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         ContextHandler.attachBaseContext(base)
+        AppLanguage.selected(base)
+    }
+
+    override fun getResources(): Resources = AppLanguage.applicationResources(baseContext, super.getResources())
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLanguage.onConfigurationChanged()
     }
 
     override fun newImageLoader(): ImageLoader = CoverUtils.buildImageLoader(applicationContext)

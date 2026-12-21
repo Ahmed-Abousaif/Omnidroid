@@ -1,6 +1,7 @@
 package com.omnidroid.lib.backend
 
 import android.content.Context
+import androidx.annotation.StringRes
 
 enum class RequirementSeverity {
     REQUIRED,
@@ -38,8 +39,8 @@ sealed class RequirementAction {
 
 data class RequirementItem(
     val id: String,
-    val title: String,
-    val description: String,
+    @StringRes val title: Int,
+    @StringRes val description: Int,
     val severity: RequirementSeverity = RequirementSeverity.REQUIRED,
     val isFulfilled: (Context) -> Boolean,
     val statusSummary: ((Context) -> String)? = null,
@@ -47,6 +48,6 @@ data class RequirementItem(
 )
 
 data class RequirementDescriptor(
-    val title: String,
+    @StringRes val title: Int,
     val items: List<RequirementItem>,
 )

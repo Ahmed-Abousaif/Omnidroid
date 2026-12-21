@@ -686,8 +686,23 @@ class OmnidroidLibrary(
             } else {
                 null
             }
+        val vitaInfo =
+            if (system == SystemID.PSVITA) {
+                // The scan already read the title from the archive; reuse it instead of decoding again.
+                val scanned =
+                    key?.takeIf { it.type == MetadataKeyType.SERIAL && nativeTitle != null }?.let {
+                        com.omnidroid.lib.library.scan.VitaContent(it.value, nativeTitle!!, "gd").also { info ->
+                            com.omnidroid.lib.library.scan.VitaContent
+                                .cache(directoriesManager.context, primary.uri, info)
+                        }
+                    }
+                scanned ?: com.omnidroid.lib.library.scan.VitaContent
+                    .read(directoriesManager.context, primary.uri)
+            } else {
+                null
+            }
         val fallbackTitle =
-            nativeTitle ?: nativeInfo?.title ?: archiveEntry
+            nativeTitle ?: nativeInfo?.title ?: vitaInfo?.title ?: archiveEntry
                 ?.substringAfterLast('/')
                 ?.substringAfterLast('\\')
                 ?.substringBeforeLast('.')

@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="touch_customize_button_done">Готово</string>
+    <string name="touch_control_game_menu">Меню игры</string>
+    <string name="touch_customize_title">Настроить управление и экран</string>
+    <string name="touch_customize_button_done">Сохранить</string>
+    <string name="touch_customize_button_save">Сохранить</string>
     <string name="touch_customize_button_reset">Сброс</string>
-    <string name="touch_customize_info">Настройте положение и размер кнопок при помощи перетаскивания и щипков</string>
+    <string name="touch_customize_info">Перетаскивайте элементы и сводите пальцы, чтобы менять их положение и размер</string>
+    <string name="touch_customize_section_screen">Экран</string>
+    <string name="touch_customize_section_controls">Виртуальный геймпад</string>
+    <string name="touch_customize_screen_position">Положение экрана</string>
+    <string name="touch_customize_opacity">Непрозрачность</string>
+    <string name="touch_customize_scale">Размер кнопок</string>
+    <string name="touch_customize_margin_x">Горизонтальный отступ</string>
+    <string name="touch_customize_margin_y">Вертикальный отступ</string>
+    <string name="touch_customize_rotation">Поворот</string>
+    <string name="touch_customize_dpad_8way">Крестовина на 8 направлений</string>
+    <string name="touch_customize_dpad_as_analog">Аналоговая крестовина</string>
 </resources>

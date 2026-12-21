@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_autosave">Salvamento automático</string>
+    <string name="game_menu_save_new">Salvar em um novo espaço</string>
+    <string name="game_menu_save_new_description">Cria um estado salvo adicional para este jogo</string>
+    <string name="game_menu_states_retry">Tentar novamente</string>
+    <string name="game_menu_states_loading">Lendo estados salvos…</string>
+    <string name="game_menu_states_load_failed">Não foi possível ler os estados salvos</string>
+    <string name="game_toast_save_state_failed">Não foi possível salvar o estado. Tente novamente.</string>
+    <string name="game_toast_save_state_saved">Estado salvo</string>
+    <string name="game_toast_autosave_load_failed">Não foi possível carregar o salvamento automático. O existente será mantido nesta sessão.</string>
+    <string name="game_toast_autosave_incompatible">Este salvamento automático não é compatível com a versão atual do núcleo. Ele será mantido nesta sessão.</string>
+    <string name="game_toast_quick_save_missing">Ainda não há salvamento rápido deste jogo</string>
+    <string name="game_save_failed_title">Não foi possível salvar o jogo</string>
+    <string name="game_save_failed_message">Não foi possível salvar totalmente seu último progresso. Tente novamente, continue jogando ou saia sem salvar.</string>
+    <string name="game_quit_without_saving">Sair sem salvar</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.game
 
+import com.omnidroid.app.mobile.shared.compose.ui.LanguageDirection
+import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
 import kotlin.coroutines.resume
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -143,6 +145,16 @@ import kotlin.math.roundToInt
 
 @Composable
 fun MobileGameScreen(
+    viewModel: BaseGameScreenViewModel,
+    playback: GamePlaybackLifecycle,
+    onCloseSettingsEditor: () -> Unit,
+) {
+    // The left pad stays on the left whatever the language; menus opened over the game follow it.
+    LeftToRight { GameScreenContent(viewModel, playback, onCloseSettingsEditor) }
+}
+
+@Composable
+private fun GameScreenContent(
     viewModel: BaseGameScreenViewModel,
     playback: GamePlaybackLifecycle,
     onCloseSettingsEditor: () -> Unit,
@@ -537,19 +549,21 @@ fun MobileGameScreen(
         }
 
         if (touchControlsEditorOpen && editorOrientation == orientation) {
-            MenuEditTouchControls(
-                controllerConfig = currentControllerConfig,
-                touchControllerSettings = touchControllerSettings.takeIf { isVisible },
-                defaultOpacity = globalPadOpacity,
-                tiltConfiguration = tiltConfiguration.value,
-                onChange = { touchControlsDraft = it },
-                onSave = { tilt ->
-                    touchControlsDraft?.let(viewModel::updateTouchControllerSettings)
-                    tilt?.let(viewModel::changeTiltConfiguration)
-                    onCloseSettingsEditor()
-                },
-                onCancel = onCloseSettingsEditor,
-            )
+            LanguageDirection {
+                MenuEditTouchControls(
+                    controllerConfig = currentControllerConfig,
+                    touchControllerSettings = touchControllerSettings.takeIf { isVisible },
+                    defaultOpacity = globalPadOpacity,
+                    tiltConfiguration = tiltConfiguration.value,
+                    onChange = { touchControlsDraft = it },
+                    onSave = { tilt ->
+                        touchControlsDraft?.let(viewModel::updateTouchControllerSettings)
+                        tilt?.let(viewModel::changeTiltConfiguration)
+                        onCloseSettingsEditor()
+                    },
+                    onCancel = onCloseSettingsEditor,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -592,20 +606,22 @@ fun MobileGameScreen(
                     if (draft.usesDefaultArea || safeArea == null) area else area.intersect(safeArea)
                 }
             val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect) }
-            GameScreenEditor(
-                consoleName = stringResource(viewModel.system.titleResId),
-                landscape = isLandscape,
-                settings = draft,
-                placement = draftPlacement,
-                preview = preview,
-                onChange = { draft = it },
-                onSave = {
-                    viewModel.gameScreenPreferences.save(orientation, draft)
-                    savedScreenSettings = draft
-                    onCloseSettingsEditor()
-                },
-                onCancel = onCloseSettingsEditor,
-            )
+            LanguageDirection {
+                GameScreenEditor(
+                    consoleName = stringResource(viewModel.system.titleResId),
+                    landscape = isLandscape,
+                    settings = draft,
+                    placement = draftPlacement,
+                    preview = preview,
+                    onChange = { draft = it },
+                    onSave = {
+                        viewModel.gameScreenPreferences.save(orientation, draft)
+                        savedScreenSettings = draft
+                        onCloseSettingsEditor()
+                    },
+                    onCancel = onCloseSettingsEditor,
+                )
+            }
         }
 
         if (isLoading) {

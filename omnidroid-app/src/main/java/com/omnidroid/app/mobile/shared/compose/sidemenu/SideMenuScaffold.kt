@@ -58,9 +58,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
@@ -192,11 +194,12 @@ fun SideMenuScaffold(
                 }
             }
         } else {
+            val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
             AnimatedVisibility(
                 visibleState = transition,
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it },
-                exit = slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it },
+                enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it * towardsEnd },
+                exit = slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it * towardsEnd },
             ) {
                 Surface(
                     modifier = Modifier.fillMaxHeight().width(sideMenuWidth(maxWidth.value).dp),

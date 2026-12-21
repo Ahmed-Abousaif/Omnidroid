@@ -1,0 +1,4 @@
+OMNIDROID_VITA_1 {
+    global: Java_com_omnidroid_app_shared_vita_Vita3kNative_*;
+    local: *;
+};

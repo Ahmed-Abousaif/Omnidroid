@@ -49,6 +49,7 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogTextField
+import com.omnidroid.app.mobile.shared.compose.ui.isolatedText
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.ManagedCover
 import com.omnidroid.app.shared.metadata.MetadataRepository
@@ -262,7 +263,7 @@ fun CoverSearchDialog(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = candidate.title,
+                                text = isolatedText(candidate.title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 3,
@@ -339,7 +340,7 @@ private fun CoverCandidateCard(
                 contentScale = ContentScale.Fit,
             )
             Text(
-                text = candidate.title,
+                text = isolatedText(candidate.title),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,

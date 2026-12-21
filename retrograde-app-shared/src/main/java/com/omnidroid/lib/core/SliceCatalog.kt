@@ -55,6 +55,7 @@ object SliceCatalog {
             Slice("dos", listOf("dos"), listOf("dosbox_pure")),
             Slice("ps2", listOf("ps2"), listOf("armsx2")),
             Slice("ps3", listOf("ps3"), listOf("armsx3"), published = false),
+            Slice("psvita", listOf("psvita"), listOf("vita3k"), published = false),
             Slice("gamecube", listOf("gamecube"), listOf("dolphin")),
             Slice("wii", listOf("wii"), listOf("dolphin")),
             Slice("wiiu", listOf("wiiu"), listOf("cemu")),
@@ -107,6 +108,7 @@ object SliceCatalog {
             "psx" -> "PlayStation"
             "ps2" -> "PlayStation 2"
             "ps3" -> "PlayStation 3"
+            "psvita" -> "PlayStation Vita"
             "psp" -> "PSP"
             "nds" -> "Nintendo DS"
             "3ds" -> "Nintendo 3DS"

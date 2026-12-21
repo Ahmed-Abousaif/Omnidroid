@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.omnidroid.R
+import com.omnidroid.lib.android.AppLanguage
 import kotlin.math.roundToInt
 
 internal enum class SecondaryDisplayMode { CHOOSER, METRICS, CONSOLE }
@@ -320,7 +321,7 @@ internal class SecondaryDisplayPresentation(
     onSurface: (Surface?) -> Unit,
     onTouch: (Int, Float, Float) -> Unit,
 ) : Presentation(context, display) {
-    val content = SecondaryDisplayContent(this.context, onToggle, onSurface, onTouch)
+    val content = SecondaryDisplayContent(AppLanguage.wrap(this.context), onToggle, onSurface, onTouch)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

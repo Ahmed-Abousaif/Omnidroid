@@ -41,6 +41,7 @@ object CoreAssets {
                 CoreID.GEARCOLECO,
                 CoreID.GEARGRAFX,
                 CoreID.FMSX,
+                CoreID.FCEUMM,
             )
 
     internal fun assetCore(coreID: CoreID): CoreID =

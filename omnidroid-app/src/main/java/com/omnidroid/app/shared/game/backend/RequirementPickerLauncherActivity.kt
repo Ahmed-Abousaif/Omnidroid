@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.omnidroid.R
 import com.omnidroid.lib.android.RetrogradeComponentActivity
 import com.omnidroid.lib.backend.RequirementAction
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ class RequirementPickerLauncherActivity : RetrogradeComponentActivity() {
 
                 val status =
                     android.widget.TextView(this).apply {
-                        text = "Installing…"
+                        text = getString(R.string.import_installing)
                         setPadding(40, 40, 40, 40)
                     }
                 setContentView(
@@ -68,7 +69,9 @@ class RequirementPickerLauncherActivity : RetrogradeComponentActivity() {
                     Toast
                         .makeText(
                             this@RequirementPickerLauncherActivity,
-                            result.message ?: if (result.success) "Import complete" else "Import failed",
+                            result.message ?: getString(
+                                if (result.success) R.string.import_complete else R.string.import_failed,
+                            ),
                             Toast.LENGTH_LONG,
                         ).show()
                     finish()

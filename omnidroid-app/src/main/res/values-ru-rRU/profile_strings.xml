@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_sessions_tab">Сеансы</string>
+    <string name="profile_consoles_tab">Консоли</string>
+    <string name="profile_retro_achievements_tab">RetroAchievements</string>
+    <string name="profile_ra_account_loading">Синхронизация данных аккаунта…</string>
+    <string name="profile_ra_signed_in_offline">Вы вошли как %1$s</string>
+    <string name="profile_ra_not_signed_in_subtitle">Войдите в разделе Настройки → RetroAchievements, чтобы получать достижения и синхронизировать очки.</string>
+    <string name="profile_ra_open_settings">Открыть настройки</string>
+    <string name="profile_ra_hardcore_pts">%1$s очк. Hardcore</string>
+    <string name="profile_ra_softcore_pts">%1$s очк. Softcore</string>
+    <string name="profile_ra_stat_unlocked">Открыто</string>
+    <string name="profile_ra_stat_points">Очки библиотеки</string>
+    <string name="profile_ra_stat_games">Игры</string>
+    <string name="profile_ra_stat_mastered">Освоено: %1$d</string>
+    <string name="profile_ra_games_heading">Игры (%1$d)</string>
+    <string name="profile_ra_unlocked_heading">Открытые достижения (%1$d)</string>
+    <string name="profile_ra_no_unlocked_yet">Открывайте достижения в поддерживаемых играх, и они появятся здесь.</string>
+    <string name="profile_ra_no_games_yet">Запустите любую поддерживаемую игру, войдя в аккаунт, чтобы сохранить её достижения и следить за ними здесь.</string>
+    <string name="profile_today">Сегодня</string>
+    <string name="profile_yesterday">Вчера</string>
+    <string name="profile_no_activity">Сеансов пока нет</string>
+    <string name="profile_console_help">Добавьте консоль или просканируйте её игры, чтобы открыть её в коллекции.</string>
+    <string name="profile_unlocked">Открыто</string>
+    <string name="profile_locked">Ещё не открыто</string>
+    <string name="profile_best_streak_days">Рекорд (дней): %d</string>
+    <string name="profile_save_tag">Сохранить ник</string>
+    <string name="profile_choose_photo">Выбрать фото</string>
+    <string name="profile_open_game">Сведения об игре</string>
+    <string name="profile_minutes">%d мин</string>
+    <string name="profile_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="profile_under_minute">&lt; 1 мин</string>
+    <plurals name="profile_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="profile_latest_sessions">
+        <item quantity="one">Последний %d сеанс</item>
+        <item quantity="few">Последние %d сеанса</item>
+        <item quantity="many">Последние %d сеансов</item>
+        <item quantity="other">Последние %d сеанса</item>
+    </plurals>
+</resources>

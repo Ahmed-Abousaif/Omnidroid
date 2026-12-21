@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_menu_on_screen_shortcuts">Raccourcis à l\'écran</string>
+    <string name="game_shortcut_quick_save">Sauvegarde rapide</string>
+    <string name="game_shortcut_quick_load">Chargement rapide</string>
+    <string name="game_shortcut_quick_load_hold">Chargement rapide (maintenir)</string>
+    <string name="game_shortcut_hold_to_load">Maintenir pour charger</string>
+    <string name="game_shortcut_rewind">Rembobiner</string>
+</resources>

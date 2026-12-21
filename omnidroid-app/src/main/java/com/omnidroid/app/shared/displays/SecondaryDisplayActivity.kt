@@ -14,6 +14,7 @@ import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
 import com.omnidroid.app.shared.displays.DisplayClient.Companion.currentDisplayId
+import com.omnidroid.lib.android.AppLanguage
 
 /** Fallback only for displays on which Android allows independent activities. */
 class SecondaryDisplayActivity : Activity() {
@@ -54,6 +55,11 @@ class SecondaryDisplayActivity : Activity() {
 
             override fun onNullBinding(name: ComponentName) = finishAndRemoveTask()
         }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.attachTo(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

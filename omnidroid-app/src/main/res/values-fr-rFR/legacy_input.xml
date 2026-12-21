@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_input_keyboard">Clavier</string>
+    <string name="game_input_keypad">Pavé numérique</string>
+    <string name="game_input_hide">Masquer</string>
+</resources>

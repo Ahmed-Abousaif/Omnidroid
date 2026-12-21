@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -57,7 +58,7 @@ fun SettingsScreen(
 
     val cacheState by viewModel.cacheState.collectAsState()
 
-    var section by remember { mutableStateOf(SettingsSection.LIBRARY) }
+    var section by rememberSaveable { mutableStateOf(SettingsSection.LIBRARY) }
     var path by remember { mutableStateOf(SettingsBackStack<SettingsSubscreen>()) }
     val activeSubscreen = path.current
     var pendingContentFocus by remember { mutableStateOf(true) }

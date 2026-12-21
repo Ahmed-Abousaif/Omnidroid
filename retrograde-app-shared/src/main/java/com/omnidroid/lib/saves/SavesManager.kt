@@ -147,12 +147,21 @@ class SavesManager(
                     ?: error("Could not identify this PS3 game's save directory.")
             return "ps3-${info.titleId}.srm"
         }
+        if (game.systemId == "psvita") {
+            val info =
+                com.omnidroid.lib.library.scan.VitaContent.read(
+                    directoriesManager.context,
+                    android.net.Uri.parse(game.fileUri),
+                )
+                    ?: error("Could not identify this PS Vita game's save directory.")
+            return "vita-${info.titleId}.srm"
+        }
         return "${game.fileName.substringBeforeLast(".")}.srm"
     }
 
     /** Battery-save naming used by standalone emulators */
     private fun getLegacySaveRAMFileName(game: Game): String? =
-        if (game.systemId == "ps3") {
+        if (game.systemId == "ps3" || game.systemId == "psvita") {
             null
         } else {
             "${game.fileName.substringBeforeLast(".")}.sav"

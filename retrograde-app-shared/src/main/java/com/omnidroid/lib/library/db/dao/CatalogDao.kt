@@ -31,6 +31,21 @@ abstract class CatalogDao {
         afterId: Int,
     ): List<Game>
 
+    /** Games whose cover the app picks itself: not set by hand and not matched by hand. */
+    @Query(
+        "SELECT id FROM games WHERE isAvailable = 1 AND isManualMatch = 0 AND (customCoverPath IS NULL OR customCoverOrigin = 'embedded')",
+    )
+    abstract suspend fun automaticGameIds(): List<Int>
+
+    @Query("DELETE FROM artwork_attempts")
+    abstract suspend fun clearArtworkAttempts()
+
+    /** Makes unmatched games ask the catalog again and matched ones look for newer artwork. */
+    @Query(
+        "UPDATE catalog_lookups SET assetRetryAt = 0, retryAt = CASE WHEN state = 'matched' THEN retryAt ELSE 0 END",
+    )
+    abstract suspend fun resetLookupRetries()
+
     @Query("SELECT * FROM catalog_lookups WHERE lookupKey = :key")
     abstract suspend fun lookup(key: String): CatalogLookup?
 

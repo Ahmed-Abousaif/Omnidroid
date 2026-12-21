@@ -54,6 +54,11 @@ enum class FirmwarePackage(
             "KANJI.ROM" to FirmwareFile(131072L, "febe8782b466d7c3b16de6d104826b34"),
         ),
     ),
+    FDS(
+        "fds",
+        "094f5d2606498a1b",
+        mapOf("disksys.rom" to FirmwareFile(8192L, "ca30b50f880eb660a320674ed365ef7a")),
+    ),
 }
 
 /** Verified firmware is staged, published and owned separately from user imports. */

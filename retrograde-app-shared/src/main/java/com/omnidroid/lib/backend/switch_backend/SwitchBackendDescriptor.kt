@@ -1,6 +1,7 @@
 package com.omnidroid.lib.backend.switch_backend
 
 import android.content.Context
+import com.omnidroid.lib.R
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendID
 import com.omnidroid.lib.backend.ConsoleBackendDescriptor
@@ -38,19 +39,20 @@ class SwitchBackendDescriptor : ConsoleBackendDescriptor {
 
     override fun requirementsFor(config: SystemCoreConfig): RequirementDescriptor {
         return RequirementDescriptor(
-            title = "Nintendo Switch System Files",
+            title = R.string.requirement_switch_title,
             items = listOf(
                 RequirementItem(
                     id = "prod_keys",
-                    title = "Decryption Keys (prod.keys)",
-                    description = "Required to decrypt Switch games.",
+                    title = R.string.requirement_switch_keys_title,
+                    description = R.string.requirement_switch_keys_description,
                     severity = RequirementSeverity.REQUIRED,
                     isFulfilled = SwitchKeys::isInstalled,
                     statusSummary = { context ->
                         when {
-                            SwitchKeys.isInstalled(context) -> "Installed"
-                            SwitchKeys.file(context).exists() -> "Not a valid prod.keys file - Tap to choose another"
-                            else -> "Missing - Tap to select file"
+                            SwitchKeys.isInstalled(context) -> context.getString(R.string.requirement_installed)
+                            SwitchKeys.file(context).exists() ->
+                                context.getString(R.string.requirement_switch_keys_invalid)
+                            else -> context.getString(R.string.requirement_switch_keys_missing)
                         }
                     },
                     action = RequirementAction.FileImport(
@@ -62,8 +64,8 @@ class SwitchBackendDescriptor : ConsoleBackendDescriptor {
                 ),
                 RequirementItem(
                     id = "switch_firmware",
-                    title = "System Firmware",
-                    description = "Optional. Some Switch games require system firmware to run or render correctly.",
+                    title = R.string.requirement_switch_firmware_title,
+                    description = R.string.requirement_switch_firmware_description,
                     severity = RequirementSeverity.RECOMMENDED,
                     isFulfilled = { context ->
                         val fwDir = File(context.filesDir, "switch/nand/system/Contents/registered")
@@ -73,9 +75,9 @@ class SwitchBackendDescriptor : ConsoleBackendDescriptor {
                         val fwDir = File(context.filesDir, "switch/nand/system/Contents/registered")
                         val ncas = if (fwDir.exists()) fwDir.listFiles { _, name -> name.endsWith(".nca", ignoreCase = true) } else null
                         if (!ncas.isNullOrEmpty()) {
-                            "Installed (${ncas.size} files)"
+                            context.getString(R.string.requirement_switch_firmware_installed, ncas.size)
                         } else {
-                            "Not installed (Optional) - Tap to select firmware (.zip)"
+                            context.getString(R.string.requirement_switch_firmware_missing)
                         }
                     },
                     action = RequirementAction.ArchiveImport(

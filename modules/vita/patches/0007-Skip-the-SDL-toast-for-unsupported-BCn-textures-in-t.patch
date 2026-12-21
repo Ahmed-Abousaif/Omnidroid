@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Omnidroid <omnidroid@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 14:19:19 +0200
+Subject: [PATCH] Skip the SDL toast for unsupported BCn textures in the
+ Omnidroid engine
+
+---
+ vita3k/renderer/src/texture/replacement.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/vita3k/renderer/src/texture/replacement.cpp b/vita3k/renderer/src/texture/replacement.cpp
+index 52cb2a7b..3f39139b 100644
+--- a/vita3k/renderer/src/texture/replacement.cpp
++++ b/vita3k/renderer/src/texture/replacement.cpp
+@@ -511,7 +511,7 @@ bool TextureCache::import_configure_texture() {
+ 
+         if (gxm::is_bcn_format(base_format) && !support_dxt) {
+             LOG_ERROR_ONCE("BCn textures are not supported by this device");
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) && !defined(OMNIDROID_ENGINE)
+             // this issue is most likely to happen on android
+             SDL_ShowAndroidToast("BCn textures are not supported by this device!", 1, -1, 0, 0);
+ #endif
