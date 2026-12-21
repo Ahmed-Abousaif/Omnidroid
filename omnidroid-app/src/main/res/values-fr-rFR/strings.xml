@@ -352,6 +352,8 @@
     <string name="settings_section_startup">Démarrage</string>
     <string name="settings_title_startup_destination">Écran de démarrage</string>
     <string name="settings_description_startup_destination">Ce qu\'Omnidroid affiche à l\'ouverture</string>
+    <string name="settings_title_resume_last_game_on_launch">Reprendre le dernier jeu</string>
+    <string name="settings_description_resume_last_game_on_launch">Au démarrage, Omnidroid ouvre directement le dernier jeu auquel vous avez joué. Quittez le jeu pour accéder à votre bibliothèque.</string>
     <string name="settings_startup_full_library">Bibliothèque complète</string>
     <string name="settings_startup_favorites">Favoris</string>
     <string name="settings_action_set_startup">Définir comme écran de démarrage</string>

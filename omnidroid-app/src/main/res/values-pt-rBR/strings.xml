@@ -353,6 +353,8 @@
     <string name="settings_section_startup">Inicialização</string>
     <string name="settings_title_startup_destination">Tela inicial</string>
     <string name="settings_description_startup_destination">O que o Omnidroid mostra ao abrir</string>
+    <string name="settings_title_resume_last_game_on_launch">Continuar o último jogo</string>
+    <string name="settings_description_resume_last_game_on_launch">Ao iniciar, o Omnidroid abre direto o último jogo que você jogou. Saia do jogo para ir à sua biblioteca.</string>
     <string name="settings_startup_full_library">Biblioteca completa</string>
     <string name="settings_startup_favorites">Favoritos</string>
     <string name="settings_action_set_startup">Definir como tela inicial</string>

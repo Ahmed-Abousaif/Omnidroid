@@ -363,6 +363,8 @@
     <string name="settings_section_startup">بدء التشغيل</string>
     <string name="settings_title_startup_destination">شاشة البداية</string>
     <string name="settings_description_startup_destination">ما يعرضه Omnidroid عند فتحه</string>
+    <string name="settings_title_resume_last_game_on_launch">استئناف آخر لعبة</string>
+    <string name="settings_description_resume_last_game_on_launch">عند بدء تشغيل Omnidroid، يفتح مباشرةً آخر لعبة لعبتها. اخرج من اللعبة للوصول إلى مكتبتك.</string>
     <string name="settings_startup_full_library">المكتبة كاملة</string>
     <string name="settings_startup_favorites">المفضلة</string>
     <string name="settings_action_set_startup">تعيين كشاشة البداية</string>
