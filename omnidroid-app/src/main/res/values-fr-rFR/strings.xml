@@ -147,6 +147,15 @@
         <item quantity="many">Récupération des jaquettes de %1$d jeux</item>
         <item quantity="other">Récupération des jaquettes de %1$d jeux</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Jaquettes depuis un dossier</string>
+    <string name="settings_description_covers_from_folder">Utilise des images nommées d\'après vos fichiers de jeu, comme les jaquettes de RetroArch. Les jaquettes que vous avez définies ou associées à la main sont conservées.</string>
+    <string name="settings_covers_from_folder_none">Aucune nouvelle jaquette dans ce dossier</string>
+    <string name="settings_covers_from_folder_no_picker">Cet appareil n\'a pas de sélecteur de dossiers</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="one">Jaquette ajoutée à %1$d jeu</item>
+        <item quantity="many">Jaquettes ajoutées à %1$d jeux</item>
+        <item quantity="other">Jaquettes ajoutées à %1$d jeux</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Effacer</string>
     <string name="settings_unavailable_while_indexing">Indisponible pendant l\'analyse de la bibliothèque</string>
     <string name="settings_description_clear_missing_games">Retire définitivement les jeux dont les fichiers ne sont plus dans le dossier de la bibliothèque.</string>

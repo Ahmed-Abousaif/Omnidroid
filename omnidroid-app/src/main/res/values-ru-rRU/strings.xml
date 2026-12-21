@@ -152,6 +152,16 @@
         <item quantity="many">Обновляются обложки %1$d игр</item>
         <item quantity="other">Обновляются обложки %1$d игры</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Обложки из папки</string>
+    <string name="settings_description_covers_from_folder">Использовать изображения с именами файлов ваших игр, например обложки RetroArch. Обложки, заданные или сопоставленные вручную, сохранятся.</string>
+    <string name="settings_covers_from_folder_none">В этой папке нет новых обложек</string>
+    <string name="settings_covers_from_folder_no_picker">На этом устройстве нет средства выбора папок</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="one">Добавлена %1$d обложка</item>
+        <item quantity="few">Добавлены %1$d обложки</item>
+        <item quantity="many">Добавлено %1$d обложек</item>
+        <item quantity="other">Добавлено %1$d обложки</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Очистить</string>
     <string name="settings_unavailable_while_indexing">Недоступно во время сканирования библиотеки</string>
     <string name="settings_description_clear_missing_games">Окончательно убрать игры, файлов которых больше нет в папке библиотеки.</string>

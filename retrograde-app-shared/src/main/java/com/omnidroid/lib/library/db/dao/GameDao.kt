@@ -156,6 +156,16 @@ interface GameDao {
     @Query("DELETE FROM games WHERE id = :id AND isManualMatch = 0")
     fun deleteAutomaticMatch(id: Int): Int
 
+    /** Sets a user cover unless the game's cover was set or matched by hand. Returns 0 when nothing changed. */
+    @Query(
+        "UPDATE games SET customCoverPath = :path, customCoverOrigin = 'user' WHERE id = :id AND isManualMatch = 0 " +
+            "AND (customCoverPath IS NULL OR customCoverOrigin = 'embedded')",
+    )
+    suspend fun setCoverIfAutomatic(
+        id: Int,
+        path: String,
+    ): Int
+
     @Update
     suspend fun update(game: Game)
 
