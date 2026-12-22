@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">Only if a game needs it</string>
+    <string name="ps3_imported_files_title">PS3 licenses and disc keys</string>
+    <string name="ps3_imported_license">License · tap to remove</string>
+    <string name="ps3_imported_disc_key">Disc key · tap to remove</string>
+    <string name="ps3_remove_file_title">Remove %1$s?</string>
+    <string name="ps3_remove_file_message">Games that need this file won’t start until you add it again.</string>
+    <string name="ps3_remove_action">Remove</string>
+    <string name="ps3_remove_failed">Couldn’t remove %1$s</string>
+    <string name="ps3_licenses_imported_count">Licenses imported: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">Disc keys imported: %1$d</string>
+    <string name="ps3_files_skipped_count">Files skipped: %1$d</string>
+    <string name="ps3_warning_rap_name">%1$s doesn’t look like a content ID. Games find a license by its name, so rename it to the content ID the game needs, like UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s isn’t a license: a .rap file is exactly 16 bytes.</string>
+    <string name="ps3_error_disc_key_format">%1$s isn’t a disc key. A disc key is 32 hexadecimal characters (.dkey) or 16 bytes (.key).</string>
+    <string name="ps3_error_not_key_file">%1$s isn’t a .rap, .dkey or .key file.</string>
+    <string name="ps3_disc_key_saved_as">Disc key saved as %1$s. It’s used for the ISO with the same name.</string>
+    <string name="ps3_boot_disc_key_title">Disc key needed</string>
+    <string name="ps3_boot_missing_disc_key">This disc image couldn’t start. It’s probably encrypted: add its disc key (.dkey or .key) and start the game again.</string>
+    <string name="ps3_boot_wrong_disc_key">This disc image couldn’t start with the disc key %1$s. That key may belong to another disc or another version of this game. Add the right key to replace it.</string>
+    <string name="ps3_boot_license_title">License needed</string>
+    <string name="ps3_boot_missing_license">This game needs its license, %1$s.rap. Add the .rap file and start the game again.</string>
+    <string name="ps3_add_disc_key">Add disc key</string>
+    <string name="ps3_add_license">Add license</string>
+</resources>

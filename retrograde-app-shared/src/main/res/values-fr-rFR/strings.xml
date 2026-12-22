@@ -257,13 +257,6 @@
     <string name="requirement_install_content_title">Installer un jeu, une mise à jour ou un DLC</string>
     <string name="requirement_ps3_title">Fichiers système PlayStation 3</string>
     <string name="requirement_ps3_firmware_title">Firmware système PS3</string>
-    <string name="requirement_ps3_firmware_description">Installez la mise à jour du firmware de votre PS3 (.PUP).</string>
-    <string name="requirement_ps3_firmware_missing">Manquant - sélectionnez un firmware .PUP</string>
-    <string name="requirement_ps3_package_description">Installez un paquet PS3 (.PKG).</string>
-    <string name="requirement_ps3_package_status">Sélectionnez un fichier .PKG</string>
-    <string name="requirement_ps3_license_title">Importer une licence de jeu ou une clé de disque</string>
-    <string name="requirement_ps3_license_description">Importez votre fichier .RAP, .KEY ou .DKEY lorsqu\'un jeu l\'exige.</string>
-    <string name="requirement_ps3_license_status">Sélectionnez une licence ou une clé</string>
     <string name="requirement_switch_title">Fichiers système Nintendo Switch</string>
     <string name="requirement_switch_keys_title">Clés de déchiffrement (prod.keys)</string>
     <string name="requirement_switch_keys_description">Nécessaires pour déchiffrer les jeux Switch.</string>

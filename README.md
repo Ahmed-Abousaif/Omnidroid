@@ -121,6 +121,22 @@ Most retro consoles run immediately without external BIOS files. For systems tha
 - **Philips CD-i (Beta):** ARM64/ARMv7 devices. Add `cdi220b.rom` (recommended) or `cdi200.rom` to your scanned library for BIOS import. Digital Video titles also require `vmpega.rom`. Load `.cue`/`.bin`, `.iso`, or `.chd` discs; Dreamcast retains the `.cdi` file extension. Touch controls include pointer movement, buttons 1/2/1+2, pad speed and cursor boost.
 - **Other BIOS files** (PlayStation, Nintendo DS, GBA, and more): choose **Settings → Emulation → BIOS & system files → Add BIOS files** and pick the files, or a ZIP that contains them. You can also leave them in your games folder, where a library scan finds them.
 
+#### Setting up PS3
+
+**Device:** Android 13 or newer, a 64-bit ARM (ARM64) CPU with the ARMv8.2 features LSE atomics, RDM, FP16 and dot-product, and Vulkan. Omnidroid checks these before starting the emulator and tells you if the device falls short.
+
+**Firmware (required):** PS3 games need the official PS3 system update file, `PS3UPDAT.PUP`. Download it from PlayStation's website (search for "PS3 system software update"), then choose it under **Settings → Emulation → BIOS & system files → PS3 System Firmware**. The installed version is shown there.
+
+**Games** come in three forms. Each needs something different:
+
+| Format | How to add it | What else it needs |
+| --- | --- | --- |
+| **Folder** (a disc copied as files, with `PS3_GAME/PARAM.SFO`) | Put the folder in your games folder; the library scan finds it. | Nothing. |
+| **ISO** disc image (`.iso`) | Put the file in your games folder. | Encrypted (Redump) ISOs need their **disc key** (`.dkey` or `.key`). The key must have the same name as the ISO, e.g. `Game.iso` and `Game.dkey`. Decrypted ISOs need nothing. |
+| **PKG** package (`.pkg`, games, updates and DLC) | **BIOS & system files → Game, update or DLC (.pkg)**. Installed games appear in the library on their own. | PSN games need their **license** (`.rap`), named after the game's content ID, e.g. `UP0001-NPUB30162_00-0000000000000001.rap`. Free titles need nothing. |
+
+Add licenses and disc keys under **BIOS & system files**: you can pick several files at once, or a ZIP of them. They're listed there afterwards, and tapping one removes it. If a game won't start because its disc key or license is missing, Omnidroid says which one and offers **Add disc key** or **Add license**; the file you pick is saved under the name the game looks for.
+
 ### 4. Controller Setup
 
 - **Physical Gamepads:** Plug in via USB or pair via Bluetooth (Xbox, PlayStation DualShock/DualSense, Nintendo Switch Pro, 8BitDo, and integrated handheld controls). Key mappings are applied automatically.
