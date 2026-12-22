@@ -20,6 +20,8 @@ object GameShortcut {
     /** Launchers shape adaptive icons themselves, and may cut off all but the middle 72 of 108 parts. */
     private const val ICON_SIZE = 432
 
+    fun id(gameId: Int) = "game-$gameId"
+
     fun isSupported(context: Context) = ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 
     /** Asks the launcher, which asks the player. Returns false when it can't. */
@@ -29,7 +31,7 @@ object GameShortcut {
     ): Boolean {
         val shortcut =
             ShortcutInfoCompat
-                .Builder(context, "game-${game.id}")
+                .Builder(context, id(game.id))
                 .setShortLabel(game.displayName)
                 .setIcon(icon(context, game))
                 .setIntent(MainActivity.playIntent(context, game.id, loadSave = true).setAction(Intent.ACTION_VIEW))

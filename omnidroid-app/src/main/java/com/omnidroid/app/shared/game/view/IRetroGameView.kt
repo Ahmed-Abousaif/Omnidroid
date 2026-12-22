@@ -29,6 +29,9 @@ interface IRetroGameView : DefaultLifecycleObserver {
     /** Applied image bounds in normalized coordinates relative to [asView]. */
     val presentationBounds: Rect? get() = null
 
+    /** The last viewport asked for, or null when none was set or the view doesn't keep it. */
+    val gameViewport: GameViewport? get() = null
+
     fun applyGameViewport(
         viewport: GameViewport,
         onApplied: (Rect) -> Unit,

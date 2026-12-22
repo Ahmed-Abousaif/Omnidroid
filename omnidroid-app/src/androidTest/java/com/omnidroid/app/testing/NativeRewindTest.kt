@@ -7,6 +7,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.omnidroid.app.shared.game.rewind.GameRewindController
 import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
+import com.omnidroid.lib.library.RewindConfig
 import com.omnidroid.lib.ra.HardcorePolicy
 import com.omnidroid.lib.ra.NoopRetroAchievementsEngine
 import com.omnidroid.lib.ra.RetroAchievementsEngine
@@ -66,7 +67,7 @@ class NativeRewindTest {
             }
             context.lifecycle.addObserver(raw)
         }
-        val rewind = GameRewindController(true, { true }, {
+        val rewind = GameRewindController(RewindConfig(), 48L * 1024 * 1024, { true }, {
             target.getGLRetroEvents().filterIsInstance<GLRetroView.GLRetroEvents.FrameRendered>().first(); Unit
         }, { target }, policy, engine, scope, lock)
         try {

@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">Включить перемотку</string>
-    <string name="rewind_settings_hint">Хранит до 30 секунд истории на поддерживаемых классических системах. Занимает до 48 МБ памяти; отключено в режиме Hardcore.</string>
+    <string name="rewind_settings_hint">Хранит до 30 секунд игры, к которым можно вернуться. Работает на 8- и 16-битных консолях, Game Boy, Game Boy Advance и похожих портативных системах, Mega-CD, 32X, PlayStation и в аркадах FBNeo. Отключено в режиме Hardcore.</string>
     <string name="rewind_hold">Удерживайте для перемотки</string>
+    <string name="rewind_off_not_supported">На этой консоли перемотка недоступна.</string>
+    <string name="rewind_off_setting">Перемотка выключена. Включите её в меню игры.</string>
+    <string name="rewind_off_recording">Запись ещё идёт. Перемотка скоро будет готова.</string>
+    <string name="rewind_off_low_memory">Недостаточно памяти для перемотки в этой игре.</string>
+    <string name="rewind_off_too_slow">Перемотка отключена, так как замедляла эту игру.</string>
+    <string name="rewind_off_failed">Перемотка отключена: не удалось сохранить состояние этой игры.</string>
+    <string name="rewind_button_position">Положение кнопки перемотки</string>
+    <string name="rewind_button_position_top">Сверху</string>
+    <string name="rewind_button_position_bottom">Снизу</string>
     <string name="game_speed">Скорость</string>
     <string name="game_cycle_speed">Изменить скорость</string>
     <string name="game_speed_slow">Медленно</string>
     <string name="game_speed_normal">Обычная</string>
+    <string name="game_speed_quick">Ускоренно</string>
     <string name="game_speed_fast">Быстро</string>
     <string name="game_speed_faster">Быстрее</string>
     <string name="game_speed_fastest">Максимум</string>

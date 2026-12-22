@@ -14,8 +14,9 @@ object GamesFolderAccess {
         folder: Uri,
     ) {
         if (isSavesFolder(context, folder) || folder in GamesFolders(context).trees) return
-        runCatching {
-            context.contentResolver.releasePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Folders picked before games could be deleted have no write access, so release each on its own.
+        listOf(Intent.FLAG_GRANT_WRITE_URI_PERMISSION, Intent.FLAG_GRANT_READ_URI_PERMISSION).forEach { access ->
+            runCatching { context.contentResolver.releasePersistableUriPermission(folder, access) }
         }
     }
 

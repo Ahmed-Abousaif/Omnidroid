@@ -73,6 +73,7 @@ data class GameSystem(
             sg1000: Boolean = false,
         ) = SystemCoreConfig(
             CoreID.GEARSYSTEM,
+            rewind = RewindConfig(),
             defaultSettings =
                 if (sg1000) listOf(CoreVariable("gearsystem_system", "SG-1000 / Multivision")) else emptyList(),
             controllerConfigs =
@@ -86,6 +87,7 @@ data class GameSystem(
         private fun picoDriveConfig(cd: Boolean = false) =
             SystemCoreConfig(
                 CoreID.PICODRIVE,
+                rewind = RewindConfig(),
                 controllerConfigs =
                     hashMapOf(
                         0 to arrayListOf(ControllerConfigs.GENESIS_6.copy(libretroDescriptor = null, libretroId = 1)),
@@ -118,6 +120,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             coreID = CoreID.STELLA,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -164,6 +167,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.FCEUMM,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -200,6 +204,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.SNES9X,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.SNES),
@@ -371,6 +376,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -446,6 +452,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -558,6 +565,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -659,6 +667,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -690,6 +699,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GAMBATTE,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     gambatteSmoothSound,
@@ -749,6 +759,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GAMBATTE,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     gambatteSmoothSound,
@@ -806,6 +817,7 @@ data class GameSystem(
                         // Gambatte refuses MBC7 (tilt) cartridges, so CoreOverrides sends them here.
                         SystemCoreConfig(
                             CoreID.MGBA,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
@@ -867,6 +879,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MGBA,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
@@ -1136,6 +1149,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.PCSX_REARMED,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to
@@ -1329,6 +1343,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.FBNEO,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -1463,6 +1478,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.PROSYSTEM,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.ATARI7800),
@@ -1480,6 +1496,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.HANDY,
+                            rewind = RewindConfig(),
                             requiredBIOSFiles =
                                 listOf(
                                     "lynxboot.img",
@@ -1544,6 +1561,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_NGP,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NGP),
@@ -1560,6 +1578,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_NGP,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NGP),
@@ -1576,6 +1595,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_WSWAN,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.WS_LANDSCAPE, ControllerConfigs.WS_PORTRAIT),
@@ -1618,6 +1638,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_WSWAN,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.WS_LANDSCAPE, ControllerConfigs.WS_PORTRAIT),
@@ -2680,6 +2701,8 @@ data class GameSystem(
                     supportedExtensions = listOf("xci", "nsp", "nsz", "nso", "nca"),
                     hasMultiDiskSupport = false,
                     hasTouchScreen = true,
+                    // The engine has no call to change its speed.
+                    fastForwardSupport = false,
                 ),
             ) + LegacySystems.all()
 
@@ -2701,6 +2724,7 @@ data class GameSystem(
             cd: Boolean = false,
         ) = SystemCoreConfig(
             core,
+            rewind = RewindConfig(),
             requiredBIOSFiles = if (cd) listOf("syscard3.pce") else emptyList(),
             controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.PCE)),
         )

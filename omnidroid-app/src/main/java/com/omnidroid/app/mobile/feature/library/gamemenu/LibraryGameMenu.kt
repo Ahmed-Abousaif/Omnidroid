@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.Image
@@ -83,6 +84,7 @@ import com.omnidroid.app.mobile.shared.controller.ControllerHints
 import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.shared.covers.CoverUtils
+import com.omnidroid.app.shared.library.GameDeletion
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
@@ -100,6 +102,7 @@ fun LibraryGameMenu(
     retrogradeDb: RetrogradeDatabase,
     saveSyncSupported: Boolean,
     gamepadConnected: Boolean,
+    deletion: GameDeletion,
     actions: LibraryGameMenuActions,
 ) {
     var retained by remember { mutableStateOf<Game?>(null) }
@@ -129,6 +132,7 @@ fun LibraryGameMenu(
         val game = observed?.takeIf { it.id == sessionGame.id } ?: sessionGame
         var nameDraft by remember { mutableStateOf<String?>(null) }
         var searchCover by remember { mutableStateOf(false) }
+        var confirmDelete by remember { mutableStateOf(false) }
         val parentController = LocalControllerNavigation.current
         val controller = remember { ControllerNavigationState() }
         val hints = ControllerHints.standard(stringResource(R.string.controller_hint_select), stringResource(R.string.controller_hint_back))
@@ -147,6 +151,7 @@ fun LibraryGameMenu(
                 when {
                     nameDraft != null -> nameDraft = null
                     searchCover -> searchCover = false
+                    confirmDelete -> Unit
                     currentRoute != rootPage.route -> navController.popBackStack()
                     else -> menu.closeThen()
                 }
@@ -171,6 +176,7 @@ fun LibraryGameMenu(
                                 onPlay = { menu.closeThen { latestActions.play(game) } },
                                 onRestart = { menu.closeThen { latestActions.restart(game) } },
                                 onNavigate = { navController.openMenuPage(it) },
+                                onDelete = { confirmDelete = true },
                             )
                         }
                         composable(appearancePage.route) {
@@ -195,6 +201,17 @@ fun LibraryGameMenu(
                     onFixFullMatch = { latestActions.fixMatch(game, it) },
                 )
             }
+            if (confirmDelete) {
+                DeleteGameDialog(
+                    game,
+                    deletion,
+                    onDismiss = { confirmDelete = false },
+                    onDeleted = { savesLeft ->
+                        confirmDelete = false
+                        latestActions.deleted(game, savesLeft)
+                    },
+                )
+            }
             nameDraft?.let { draft ->
                 OmnidroidDialog(
                     width = DialogWidth.Input,
@@ -213,7 +230,7 @@ fun LibraryGameMenu(
 @Composable
 private fun LibraryGameMenuRoot(
     game: Game, syncSupported: Boolean, actions: LibraryGameMenuActions,
-    onPlay: () -> Unit, onRestart: () -> Unit, onNavigate: (SideMenuDestination) -> Unit,
+    onPlay: () -> Unit, onRestart: () -> Unit, onNavigate: (SideMenuDestination) -> Unit, onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
     val speeds = remember(context) { GameFrameSpeedPreferences(context) }
@@ -254,6 +271,15 @@ private fun LibraryGameMenuRoot(
             MenuAction("hide", titleRes = R.string.game_hide,
                 icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
             ) { actions.hide(game) }
+        }
+        MenuSection("delete", visible = GameDeletion.isAvailable(game)) {
+            val color = MaterialTheme.colorScheme.error
+            MenuAction(
+                "delete-file",
+                title = { Text(stringResource(R.string.game_delete_file), color = color) },
+                icon = { Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = color) },
+                onClick = onDelete,
+            )
         }
     }
 }

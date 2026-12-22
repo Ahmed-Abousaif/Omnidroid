@@ -50,10 +50,12 @@ import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.shared.GameMenuContract
 import com.omnidroid.app.shared.coreoptions.OmnidroidCoreOption
+import com.omnidroid.app.shared.game.rewind.RewindUnavailable
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.omnidroiddevice.OmnidroidInputDeviceGamePad
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.app.shared.ra.messageRes
 import com.omnidroid.common.kotlin.serializable
 import com.omnidroid.lib.android.RetrogradeComponentActivity
 import com.omnidroid.lib.library.GameSystem
@@ -139,6 +141,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                 currentDisk =
                     extras?.getInt(GameMenuContract.EXTRA_CURRENT_DISK, 0) ?: 0,
                 rewindSupported = extras?.getBoolean(GameMenuContract.EXTRA_REWIND_SUPPORTED, false) ?: false,
+                rewindUnavailable =
+                    extras?.getString(GameMenuContract.EXTRA_REWIND_UNAVAILABLE)?.let(RewindUnavailable::valueOf),
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
                 tiltSensorSupported = extras?.getBoolean(GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED, false) ?: false,
@@ -184,6 +188,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
             val raSessionState by hardcorePolicy.sessionState.collectAsState()
             val raActiveGame by raCoordinator.engine.activeGame.collectAsState()
             val raSummary by raCoordinator.engine.activeSummary.collectAsState()
+            val raLoadStatus by raCoordinator.loadStatus.collectAsState()
+            val raReady = raSessionState.moduleLoaded && raSessionState.loggedIn
             val hardcoreActive = raSessionState.isHardcoreActive && raCoordinator.engine.isModuleLoaded()
             val raResolution =
                 remember(gameMenuRequest.game.systemId, gameMenuRequest.coreConfig.coreID) {
@@ -245,11 +251,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                     onCommand = { requestClose(it) },
                                     saveSyncSupported = saveSyncManager.isSupported(),
                                     raVisible =
-                                        raSessionState.moduleLoaded &&
-                                            raSessionState.loggedIn &&
-                                            raResolution?.supported == true,
+                                        raResolution?.supported == true && (raReady || raLoadStatus.problem != null),
+                                    raReady = raReady,
                                     hardcoreActive = hardcoreActive,
-                                    raSummarySubtitle = raSummaryText,
+                                    raSummarySubtitle =
+                                        raLoadStatus.messageRes()?.let { stringResource(it) } ?: raSummaryText,
                                     gamepads = enabledGamepads,
                                 )
                             }
