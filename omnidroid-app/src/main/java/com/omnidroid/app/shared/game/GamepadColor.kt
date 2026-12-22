@@ -13,7 +13,7 @@ import com.omnidroid.touchinput.radial.ui.PadButtonShape
  * - [DEFAULT]: the see-through gray pad.
  * - [ACCENT]: the app's accent colour (Display > Accent color).
  * - [BLACK]: high-contrast outlined black pad.
- * - [OUTLINE]: borders only.
+ * - [OUTLINE]: a border over a light shade.
  * - [SOLID]: nearly opaque, for bright games.
  * - [CLASSIC]: the console's own button colours.
  *
