@@ -71,7 +71,12 @@ class DeleteGameFileTest {
         val second = place.create("Game (Track 2).bin", "two!")
         val neighbor = place.create("Game 2.bin", "other")
         val gdi =
-            place.create("Game.gdi", "2\n1 0 4 2352 \"Game (Track 1).bin\" 0\n2 9 0 2352 \"Game (Track 2).bin\" 0")
+            // Track 3 is listed but not there, which must not stop the rest from being deleted.
+            place.create(
+                "Game.gdi",
+                "3\n1 0 4 2352 \"Game (Track 1).bin\" 0\n2 9 0 2352 \"Game (Track 2).bin\" 0\n" +
+                    "3 18 0 2352 \"Game (Track 3).bin\" 0",
+            )
         val id = add(gdi, "dreamcast")
 
         val plan = deleter.plan(id) as DeletePlan.Ready
