@@ -13,9 +13,14 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_SINGLE_TOP
 
 /**
- * Pure next-state logic for the DS/3DS screen-layout cycle:
- * dual -> dual swapped (bottom screen first) -> top only -> bottom only -> dual.
- * Any other value (e.g. a hybrid layout picked in core options) counts as dual.
+ * Pure next-state logic for the DS/3DS screen-layout switcher (on-screen button and gamepad
+ * shortcut). It toggles between two states only:
+ * both screens (top above / left of bottom, never swapped, matching the current orientation)
+ * <-> top screen only.
+ *
+ * Any other value (bottom only, swapped, hybrid... picked in the in-game core options) counts as
+ * "not top only", so the next press goes to top only. The core options themselves still offer
+ * every layout; only the switcher is simplified.
  */
 internal object ScreenLayoutCycle {
     fun isMelonDsDsSwappedDual(layout: String?): Boolean =
@@ -30,22 +35,43 @@ internal object ScreenLayoutCycle {
         }
 
     fun nextMelonDsDs(current: String?, isLandscape: Boolean): String =
-        when {
-            isMelonDsDsSwappedDual(current) -> MELONDSDS_SINGLE_TOP
-            current == MELONDSDS_SINGLE_TOP -> MELONDSDS_SINGLE_BOTTOM
-            current == MELONDSDS_SINGLE_BOTTOM -> melonDsDsDual(isLandscape, swapped = false)
-            else -> melonDsDsDual(isLandscape, swapped = true)
+        if (current == MELONDSDS_SINGLE_TOP) {
+            melonDsDsDual(isLandscape, swapped = false)
+        } else {
+            MELONDSDS_SINGLE_TOP
         }
 
-    /** Returns the next (layout, swap) pair; swap picks which screen is primary. */
-    fun nextCitra(layout: String?, swap: String?, isLandscape: Boolean): Pair<String, String> {
-        val dual = if (isLandscape) CITRA_DUAL_LANDSCAPE else CITRA_DUAL_PORTRAIT
-        val swapped = swap == CITRA_SWAP_BOTTOM
-        return when {
-            layout == CITRA_SINGLE && swapped -> dual to CITRA_SWAP_TOP
-            layout == CITRA_SINGLE -> CITRA_SINGLE to CITRA_SWAP_BOTTOM
-            swapped -> CITRA_SINGLE to CITRA_SWAP_TOP
-            else -> dual to CITRA_SWAP_BOTTOM
+    /** Returns the next (layout, swap) pair; swap is always `Top` so the top screen is primary. */
+    fun nextCitra(layout: String?, swap: String?, isLandscape: Boolean): Pair<String, String> =
+        if (layout == CITRA_SINGLE) {
+            citraDual(isLandscape) to CITRA_SWAP_TOP
+        } else {
+            CITRA_SINGLE to CITRA_SWAP_TOP
         }
-    }
+
+    /**
+     * One-time migration for layouts the old four-state switcher produced and the two-state one
+     * no longer does: bottom only and swapped dual become unswapped dual for [isLandscape].
+     * Returns null when [current] needs no change.
+     */
+    fun migrateMelonDsDs(current: String?, isLandscape: Boolean): String? =
+        when (current) {
+            MELONDSDS_SINGLE_BOTTOM, MELONDSDS_DUAL_PORTRAIT_SWAPPED, MELONDSDS_DUAL_LANDSCAPE_SWAPPED ->
+                melonDsDsDual(isLandscape, swapped = false)
+            else -> null
+        }
+
+    /**
+     * Citra/Azahar counterpart of [migrateMelonDsDs]: single screen + swap `Bottom` (bottom only)
+     * becomes unswapped dual, and any other layout with swap `Bottom` (swapped dual) gets swap
+     * `Top`. Returns null when nothing needs to change.
+     */
+    fun migrateCitra(layout: String?, swap: String?, isLandscape: Boolean): Pair<String, String>? =
+        when {
+            swap != CITRA_SWAP_BOTTOM -> null
+            layout == CITRA_SINGLE || layout == null -> citraDual(isLandscape) to CITRA_SWAP_TOP
+            else -> layout to CITRA_SWAP_TOP
+        }
+
+    private fun citraDual(isLandscape: Boolean): String = if (isLandscape) CITRA_DUAL_LANDSCAPE else CITRA_DUAL_PORTRAIT
 }
