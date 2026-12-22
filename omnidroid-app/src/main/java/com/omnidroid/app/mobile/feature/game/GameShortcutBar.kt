@@ -2,11 +2,13 @@ package com.omnidroid.app.mobile.feature.game
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -19,7 +21,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadButtonShape
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
@@ -184,13 +186,15 @@ internal fun ShortcutIcon(
     active: Boolean = false,
 ) {
     val background = if (active) libraryAccentColor.copy(alpha = 0.62f) else Color(0x701B1B22)
+    val shape = rememberGamepadButtonShape()
     Box(
         modifier =
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .then(modifier)
-                .drawBehind { drawCircle(background, radius = 18.dp.toPx()) },
+                .padding(6.dp)
+                .background(background, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

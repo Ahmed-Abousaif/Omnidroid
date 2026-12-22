@@ -400,10 +400,21 @@
 
     <string name="settings_title_virtual_pad_opacity">Virtual controller opacity</string>
     <string name="settings_description_virtual_pad_opacity">Lower values make the virtual controller see-through</string>
-    <string name="settings_title_gamepad_color">Gamepad color</string>
+    <string name="settings_title_gamepad_style">Gamepad style</string>
     <string name="gamepad_color_default">Gray</string>
     <string name="gamepad_color_accent">Accent</string>
     <string name="gamepad_color_black">Black</string>
+    <string name="gamepad_color_outline">Outline</string>
+    <string name="gamepad_color_solid">Solid</string>
+    <string name="gamepad_color_classic">Classic colors</string>
+    <string name="settings_description_gamepad_style">Classic colors uses the console\'s own button colors. Consoles with plain buttons stay gray.</string>
+    <string name="settings_title_gamepad_shape">Button shape</string>
+    <string name="gamepad_shape_round">Round</string>
+    <string name="gamepad_shape_rounded_square">Rounded square</string>
+    <string name="gamepad_shape_squircle">Squircle</string>
+    <string name="settings_title_gamepad_dpad_look">D-pad look</string>
+    <string name="gamepad_dpad_dial">Dial</string>
+    <string name="gamepad_dpad_arrows">Separate arrows</string>
 
 
     <string name="settings_section_startup">Startup</string>

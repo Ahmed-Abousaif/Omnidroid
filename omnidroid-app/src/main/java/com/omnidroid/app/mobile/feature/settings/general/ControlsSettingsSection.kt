@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.storage.base.SettingValueState
 import com.omnidroid.R
 import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
-import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.tv.shared.TVHelper
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsGroup
 import com.omnidroid.app.utils.android.settings.OmnidroidSettingsMenuLink
@@ -93,7 +92,7 @@ private fun ControlsOnScreenGroup(
                 )
             },
         )
-        GamepadColorChoice()
+        GamepadLookSettings(Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         OmnidroidSettingsSlider(
             state =
                 intPreferenceState(
@@ -166,19 +165,4 @@ private fun ControlsGamepadsGroup(
             onClick = { onNavigateSubscreen(SettingsSubscreen.INPUT_DEVICES) },
         )
     }
-}
-
-/** Gamepad colour: the default gray pad, accent colour, or high-contrast black. */
-@Composable
-private fun GamepadColorChoice() {
-    OmnidroidSettingsSegmented(
-        state = indexPreferenceState(R.string.pref_key_gamepad_color, GamepadColor.DEFAULT, GamepadColor.keys),
-        items =
-            listOf(
-                stringResource(R.string.gamepad_color_default),
-                stringResource(R.string.gamepad_color_accent),
-                stringResource(R.string.gamepad_color_black),
-            ),
-        titleRes = R.string.settings_title_gamepad_color,
-    )
 }

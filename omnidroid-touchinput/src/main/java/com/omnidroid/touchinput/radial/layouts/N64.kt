@@ -16,6 +16,7 @@ import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonR
 import com.omnidroid.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
+import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
 import com.omnidroid.touchinput.radial.ui.OmnidroidCrossForegroundAlternate
 import gg.padkit.PadKitScope
 import gg.padkit.ids.Id
@@ -30,7 +31,13 @@ fun PadKitScope.N64Left(
     BaseLayoutLeft(
         settings = settings,
         modifier = modifier,
-        primaryDial = { OmnidroidControlCross(id = Id.DiscreteDirection(ComposeTouchLayouts.MOTION_SOURCE_DPAD), allowDiagonals = settings.allowDiagonals, dpadStyle = settings.dpadStyle) },
+        primaryDial = {
+            OmnidroidControlCross(
+                id = Id.DiscreteDirection(ComposeTouchLayouts.MOTION_SOURCE_DPAD),
+                allowDiagonals = settings.allowDiagonals,
+                dpadStyle = settings.dpadStyle,
+            )
+        },
         secondaryDials = {
             SecondaryAnalogLeft()
             SecondaryButtonL()
@@ -79,6 +86,8 @@ fun PadKitScope.N64Right(
                         .radialScale(2.0f),
                 id = Id.DiscreteDirection(ComposeTouchLayouts.MOTION_SOURCE_RIGHT_STICK),
                 allowDiagonals = false,
+                // The C buttons are buttons, so the D-pad look doesn't apply to them.
+                background = { OmnidroidControlBackground() },
                 foreground = { OmnidroidCrossForegroundAlternate(it) },
             )
             SecondaryButtonMenu(settings)

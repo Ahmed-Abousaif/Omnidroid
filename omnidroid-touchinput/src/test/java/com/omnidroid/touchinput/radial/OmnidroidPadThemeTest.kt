@@ -2,6 +2,8 @@ package com.omnidroid.touchinput.radial
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.omnidroid.touchinput.radial.settings.TouchControllerID
+import com.omnidroid.touchinput.radial.ui.PadButtonShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,6 +51,29 @@ class OmnidroidPadThemeTest {
         assertEquals(accentColor.copy(alpha = 0.75f), theme.foregroundFill(pressed = true))
 
         assertEquals(onAccent.copy(alpha = 0.65f), theme.icons(pressed = false))
+    }
+
+    @Test
+    fun `defaults are round buttons on a dial without console colours`() {
+        val theme = OmnidroidPadTheme()
+        assertEquals(OmnidroidPadTheme.gray(), theme)
+        assertEquals(PadButtonShape.ROUND, theme.buttonShape)
+        assertEquals(DpadLook.DIAL, theme.dpadLook)
+        assertNull(theme.buttonColors)
+    }
+
+    @Test
+    fun `classic colours only the buttons that have one on the console`() {
+        val theme = OmnidroidPadTheme.classic(ConsoleButtonColors.forController(TouchControllerID.N64))
+        val colors = checkNotNull(theme.buttonColors)
+        val a = checkNotNull(colors.find("A", null))
+
+        assertEquals(a.fill.copy(alpha = 0.65f), theme.foregroundFill(pressed = false, colors = a))
+        assertNull(colors.find("R", null))
+        assertNull(colors.find(null, null))
+        assertEquals(OmnidroidPadTheme.gray().foregroundFill(false), theme.foregroundFill(false))
+        assertNull(ConsoleButtonColors.forController(TouchControllerID.GENESIS_3).find("A", null))
+        assertNull(ConsoleButtonColors.forController(null).find("A", null))
     }
 
     @Test

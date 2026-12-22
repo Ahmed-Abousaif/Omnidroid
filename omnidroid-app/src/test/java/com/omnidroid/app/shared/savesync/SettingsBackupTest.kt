@@ -31,6 +31,12 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun `the gamepad look is backed up`() {
+        val names = listOf("gamepad_color", "gamepad_shape", "gamepad_dpad_look")
+        assertEquals(names, names.filter(SettingsBackup::isIncluded))
+    }
+
+    @Test
     fun `settings return with their types, except those changed here`() {
         val source = preferences("source")
         source

@@ -1,5 +1,8 @@
 package com.omnidroid.app.mobile.feature.game
 
+import com.omnidroid.app.mobile.feature.settings.general.GamepadLookSettings
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadLookUndo
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadTheme
 import com.omnidroid.app.mobile.shared.compose.ui.LanguageDirection
 import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
 import android.graphics.Bitmap
@@ -93,15 +96,12 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
-import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
-import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
 import com.omnidroid.app.shared.game.GameViewport
-import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.shared.game.fitGameScreen
 import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.placeIn
@@ -113,7 +113,6 @@ import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Compan
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.app.shared.ra.RaOverlayHost
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
-import com.omnidroid.app.utils.android.settings.stringPreferenceState
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
@@ -185,17 +184,7 @@ private fun GameScreenContent(
         }
         val touchControllerSettings = touchControlsDraft ?: touchControllerSettingsState.value
         val padOpacity = resolvePadOpacity(touchControllerSettings?.opacity, globalPadOpacity)
-        val gamepadColor =
-            stringPreferenceState(
-                id = com.omnidroid.R.string.pref_key_gamepad_color,
-                default = GamepadColor.DEFAULT,
-            ).value
-        val currentAccent = libraryAccentColor
-        val currentOnAccent = onLibraryAccentColor
-        val padTheme =
-            remember(gamepadColor, currentAccent, currentOnAccent) {
-                GamepadColor.padTheme(gamepadColor, currentAccent, currentOnAccent)
-            }
+        val padTheme = rememberGamepadTheme(controllerConfigState.value?.touchControllerID)
         val currentControllerConfig = controllerConfigState.value
 
         // DS/3DS showing one screen fill the display with pads overlaid (like PSP) instead of
@@ -722,11 +711,16 @@ private fun MenuEditTouchControls(
     var tiltEnabled by remember { mutableStateOf(tiltConfiguration != TiltConfiguration.Disabled) }
     var selectedTiltMode by remember { mutableStateOf(tiltConfiguration) }
     val tiltMode = selectedTiltMode.takeIf { it in tiltModes } ?: tiltModes.firstOrNull()
+    val undoLook = rememberGamepadLookUndo()
+    val cancel = {
+        undoLook()
+        onCancel()
+    }
     OmnidroidDialog(
-        onDismissRequest = onCancel,
+        onDismissRequest = cancel,
         width = DialogWidth.Standard,
         dismissButton = {
-            OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+            OmnidroidDialogButton(onClick = cancel) { Text(stringResource(android.R.string.cancel)) }
             if (touchControllerSettings != null) {
                 OmnidroidDialogButton(
                     onClick = {
@@ -846,6 +840,7 @@ private fun MenuEditTouchControls(
                         )
                     }
                 }
+                GamepadLookSettings()
             }
         },
     )
