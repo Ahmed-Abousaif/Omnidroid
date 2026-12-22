@@ -47,6 +47,9 @@ class VulkanRetroView(
     override var presentationBounds: Rect? = null
         private set
 
+    override var gameViewport: GameViewport? = null
+        private set
+
     private val retroEventsSubject = MutableSharedFlow<GLRetroView.GLRetroEvents>(extraBufferCapacity = 64)
     // An error can come before anything listens for it.
     private val errorsSubject = MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 16)
@@ -90,9 +93,11 @@ class VulkanRetroView(
         viewport: GameViewport,
         onApplied: (Rect) -> Unit,
     ) {
+        gameViewport = viewport
         val rect = viewport.bounds
         val apply = {
             runCatching {
+                LibretroDroid.setScreenParts(viewport.screenPartValues())
                 val bounds =
                     LibretroDroid.setPresentationViewport(
                         rect.left,

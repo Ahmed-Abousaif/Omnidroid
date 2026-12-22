@@ -327,6 +327,37 @@ class TouchScreenLayoutController(
         )
     }
 
+    /**
+     * Where both screens are in the current layout, or null when it shows one screen or when the
+     * places are not known.
+     */
+    internal fun getScreenSplit(orientation: TouchControllerSettingsManager.Orientation): DualScreenSplit? {
+        fun setting(key: String) =
+            sharedPreferences.getString(CoreVariablesManager.computeSharedPreferenceKey(key, systemId.dbname), null)
+
+        fun split(isLandscape: Boolean) = ConsoleScreenLayout.forDesktop(coreId, isLandscape)?.split
+
+        return when (coreId) {
+            CoreID.MELONDS_DS ->
+                when (setting(MELONDSDS_LAYOUT_KEY)) {
+                    MELONDSDS_DUAL_PORTRAIT -> split(isLandscape = false)
+                    MELONDSDS_DUAL_PORTRAIT_SWAPPED -> split(isLandscape = false)?.swapped()
+                    MELONDSDS_DUAL_LANDSCAPE -> split(isLandscape = true)
+                    MELONDSDS_DUAL_LANDSCAPE_SWAPPED -> split(isLandscape = true)?.swapped()
+                    else -> null
+                }
+            CoreID.CITRA, CoreID.AZAHAR ->
+                when (setting(CITRA_LAYOUT_KEY).takeIf { setting(CITRA_SWAP_KEY) != CITRA_SWAP_BOTTOM }) {
+                    CITRA_DUAL_PORTRAIT -> split(isLandscape = false)
+                    CITRA_DUAL_LANDSCAPE -> split(isLandscape = true)
+                    else -> null
+                }
+            CoreID.CEMU ->
+                split(orientation.isLandscape()).takeIf { CemuScreenLayout.isDual(setting(CEMU_VIEW_KEY)) }
+            else -> null
+        }
+    }
+
     private fun updateCemuOrientation(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val layout = CemuScreenLayout.nativeLayout(orientation == TouchControllerSettingsManager.Orientation.LANDSCAPE)
         val key = CoreVariablesManager.computeSharedPreferenceKey(CEMU_LAYOUT_KEY, systemId.dbname)
