@@ -13,6 +13,7 @@ import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaCredentialStore
 import com.omnidroid.lib.ra.RaGameInfo
 import com.omnidroid.lib.ra.RaInstalledModule
+import com.omnidroid.lib.ra.RaLoadStatus
 import com.omnidroid.lib.ra.RaModuleDeliveryStatus
 import com.omnidroid.lib.ra.RaModuleLoadStatus
 import com.omnidroid.lib.ra.RaModuleManager
@@ -26,6 +27,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +59,16 @@ class RetroAchievementsCoordinator(
 
     init {
         startUnlockObservers()
+    }
+
+    private val _loadStatus = MutableStateFlow(RaLoadStatus())
+
+    /** What happened when the running game's achievements were loaded. */
+    val loadStatus: StateFlow<RaLoadStatus> = _loadStatus.asStateFlow()
+
+    fun reportLoad(status: RaLoadStatus) {
+        _loadStatus.value = status
+        if (status.problem != null) Timber.w("RetroAchievements load: %s", status)
     }
 
     @Volatile
@@ -190,6 +204,16 @@ class RetroAchievementsCoordinator(
     suspend fun syncSettingsToEngine() {
         if (!engine.isModuleLoaded()) return
         engine.applySettings(settingsManager.raSettings())
+    }
+
+    /**
+     * Turns Hardcore off in the engine when this session didn't start with it. Otherwise a setting
+     * changed outside the game would earn Hardcore unlocks without the session's restrictions.
+     */
+    suspend fun matchHardcoreToSession() {
+        if (engine.isHardcoreEffective.value && !hardcorePolicy.isHardcoreActive) {
+            engine.applySettings(settingsManager.raSettings().copy(hardcore = false))
+        }
     }
 
     suspend fun setHardcorePreference(enabled: Boolean) {

@@ -35,6 +35,8 @@ import com.omnidroid.app.shared.ra.RaAchievementCard
 import com.omnidroid.app.shared.ra.RaGameSummaryHeader
 import com.omnidroid.app.shared.ra.RaLeaderboardCard
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.app.shared.ra.messageRes
+import com.omnidroid.lib.ra.RaLoadProblem
 import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.ra.RetroAchievementsEngine
 
@@ -44,6 +46,7 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
     val activeGame by engine.activeGame.collectAsState()
     val summary by engine.activeSummary.collectAsState()
     val richPresence by engine.richPresence.collectAsState()
+    val loadStatus by coordinator.loadStatus.collectAsState()
     val sessionState by coordinator.hardcorePolicy.sessionState.collectAsState()
     val cardContainerColor = chromeColors.content.copy(alpha = 0.05f)
 
@@ -77,23 +80,23 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
             }
         }
 
-    var memoryDumpText by remember { mutableStateOf<String?>(null) }
+    var diagnosticsText by remember { mutableStateOf<String?>(null) }
 
-    memoryDumpText?.let { dump ->
+    diagnosticsText?.let { report ->
         OmnidroidDialog(
             width = DialogWidth.Expanded,
-            onDismissRequest = { memoryDumpText = null },
+            onDismissRequest = { diagnosticsText = null },
             title = { Text(stringResource(R.string.ra_menu_diagnostics_title)) },
             text = {
                 SelectionContainer {
                     Text(
-                        text = dump,
+                        text = report,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     )
                 }
             },
             confirmButton = {
-                OmnidroidDialogButton(onClick = { memoryDumpText = null }) {
+                OmnidroidDialogButton(onClick = { diagnosticsText = null }) {
                     Text(stringResource(R.string.settings_action_close))
                 }
             },
@@ -103,20 +106,24 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
     SideMenuPage("game-achievements") {
         MenuSection("ra-summary") {
             val gameInfo = activeGame
+            val loadMessage = loadStatus.messageRes()
             if (gameInfo == null) {
                 MenuAction(
                     id = "ra-empty",
                     title = { Text(stringResource(R.string.ra_menu_achievements)) },
                     subtitle = {
-                        Text(
-                            stringResource(
-                                if (!sessionState.coreSupported && sessionState.raEnabled) {
+                        val message =
+                            loadMessage
+                                ?: if (!sessionState.coreSupported && sessionState.raEnabled) {
                                     R.string.ra_menu_core_unsupported
                                 } else {
                                     R.string.ra_menu_no_active_game
-                                },
-                            ),
-                        )
+                                }
+                        val details =
+                            loadStatus.hash
+                                ?.let { stringResource(R.string.ra_load_hash, it) }
+                                ?: loadStatus.errorMessage.takeIf { loadStatus.problem == RaLoadProblem.FAILED }
+                        Text(listOfNotNull(stringResource(message), details).joinToString("\n"))
                     },
                     icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
                 ) {}
@@ -147,16 +154,22 @@ fun GameMenuAchievementsScreen(coordinator: RetroAchievementsCoordinator) {
                     richPresence = richPresence,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
+                if (loadMessage != null) {
+                    Text(
+                        text = stringResource(loadMessage),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
             }
 
-            if (engine.isModuleLoaded()) {
-                MenuAction(
-                    id = "ra-diagnostics",
-                    titleRes = R.string.ra_menu_diagnostics_button,
-                    icon = { Icon(Icons.Outlined.BugReport, contentDescription = null) },
-                ) {
-                    memoryDumpText = engine.dumpMemoryRegions()
-                }
+            MenuAction(
+                id = "ra-diagnostics",
+                titleRes = R.string.ra_menu_diagnostics_button,
+                icon = { Icon(Icons.Outlined.BugReport, contentDescription = null) },
+            ) {
+                val memory = if (engine.isModuleLoaded()) engine.dumpMemoryRegions() else "Module not loaded"
+                diagnosticsText = "${loadStatus.describe()}\n\n$memory"
             }
         }
 

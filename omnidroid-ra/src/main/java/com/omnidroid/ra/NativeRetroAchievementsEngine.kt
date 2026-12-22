@@ -3,6 +3,7 @@ package com.omnidroid.ra
 import com.omnidroid.lib.ra.RA_SERVER_WARNING_ID
 import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaAchievementBucket
+import com.omnidroid.lib.ra.RaApiException
 import com.omnidroid.lib.ra.RaAwardResult
 import com.omnidroid.lib.ra.RaDelayedUnlockUnsupportedException
 import com.omnidroid.lib.ra.RaFileOpenDelegate
@@ -242,7 +243,9 @@ class NativeRetroAchievementsEngine(
                 _activeGame.value = null
                 _activeSummary.value = null
                 _richPresence.value = ""
-                Result.failure(RaApiException(code, err.ifBlank { "Game identify failed ($code)" }))
+                // rcheevos keeps the hash of a game that the server doesn't know.
+                val hash = bridge.nativeGetGameInfo()?.getOrNull(3)?.takeIf { it.isNotBlank() }
+                Result.failure(RaApiException(code, err.ifBlank { "Game identify failed ($code)" }, hash))
             }
         }
 
@@ -674,8 +677,3 @@ class NativeRetroAchievementsEngine(
         const val SUPPORTED_ABI_MAJOR = 1
     }
 }
-
-class RaApiException(
-    val code: Int,
-    override val message: String,
-) : Exception(message)
