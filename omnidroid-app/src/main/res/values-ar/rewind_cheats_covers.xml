@@ -7,6 +7,7 @@
     <string name="game_cycle_speed">تغيير السرعة</string>
     <string name="game_speed_slow">بطيئة</string>
     <string name="game_speed_normal">عادية</string>
+    <string name="game_speed_quick">معجّلة</string>
     <string name="game_speed_fast">سريعة</string>
     <string name="game_speed_faster">أسرع</string>
     <string name="game_speed_fastest">الأسرع</string>

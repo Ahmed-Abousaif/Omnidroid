@@ -2680,6 +2680,8 @@ data class GameSystem(
                     supportedExtensions = listOf("xci", "nsp", "nsz", "nso", "nca"),
                     hasMultiDiskSupport = false,
                     hasTouchScreen = true,
+                    // The engine has no call to change its speed.
+                    fastForwardSupport = false,
                 ),
             ) + LegacySystems.all()
 

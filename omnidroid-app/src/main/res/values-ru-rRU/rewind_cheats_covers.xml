@@ -7,6 +7,7 @@
     <string name="game_cycle_speed">Изменить скорость</string>
     <string name="game_speed_slow">Медленно</string>
     <string name="game_speed_normal">Обычная</string>
+    <string name="game_speed_quick">Ускоренно</string>
     <string name="game_speed_fast">Быстро</string>
     <string name="game_speed_faster">Быстрее</string>
     <string name="game_speed_fastest">Максимум</string>

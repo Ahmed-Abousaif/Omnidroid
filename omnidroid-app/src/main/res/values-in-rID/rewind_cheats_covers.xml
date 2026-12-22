@@ -6,6 +6,7 @@
     <string name="game_speed">Kecepatan</string>
     <string name="game_cycle_speed">Ubah kecepatan</string>
     <string name="game_speed_slow">Lambat</string>
+    <string name="game_speed_quick">Agak cepat</string>
     <string name="game_speed_fast">Cepat</string>
     <string name="game_speed_faster">Lebih cepat</string>
     <string name="game_speed_fastest">Tercepat</string>
