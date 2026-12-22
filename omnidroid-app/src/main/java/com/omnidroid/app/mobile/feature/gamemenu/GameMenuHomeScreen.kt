@@ -41,6 +41,7 @@ fun GameMenuHomeScreen(
     onCommand: (InGameMenuCommand) -> Unit,
     saveSyncSupported: Boolean = false,
     raVisible: Boolean = false,
+    raReady: Boolean = true,
     hardcoreActive: Boolean = false,
     raSummarySubtitle: String? = null,
     gamepads: List<InputDevice> = emptyList(),
@@ -170,6 +171,7 @@ fun GameMenuHomeScreen(
                 id = "ra-hardcore",
                 titleRes = R.string.ra_hardcore_title,
                 value = hardcoreActive,
+                enabled = raReady,
                 icon = { Icon(Icons.Outlined.EmojiEvents, contentDescription = null) },
             ) { desired ->
                 confirmHardcoreValue = desired

@@ -249,6 +249,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                     saveSyncSupported = saveSyncManager.isSupported(),
                                     raVisible =
                                         raResolution?.supported == true && (raReady || raLoadStatus.problem != null),
+                                    raReady = raReady,
                                     hardcoreActive = hardcoreActive,
                                     raSummarySubtitle =
                                         raLoadStatus.messageRes()?.let { stringResource(it) } ?: raSummaryText,
