@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.game.OnScreenShortcut
+import com.omnidroid.app.mobile.feature.game.RewindButtonPosition
 import com.omnidroid.app.mobile.shared.compose.gamemenu.CloudSaveMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.FrameSpeedMenuChoice
 import com.omnidroid.app.mobile.shared.compose.gamemenu.MenuDrawableIcon
@@ -29,8 +30,10 @@ import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuOption
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuSection
 import com.omnidroid.app.mobile.shared.compose.sidemenu.MenuToggle
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuPage
+import com.omnidroid.app.shared.game.rewind.RewindUnavailable
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
+import com.omnidroid.app.utils.android.settings.stringPreferenceState
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 
@@ -179,20 +182,22 @@ fun GameMenuHomeScreen(
             if (request.fastForwardSupported) {
                 FrameSpeedMenuChoice(request.frameSpeed) { onCommand(InGameMenuCommand.Speed(it)) }
             }
-            if (request.rewindSupported) {
-                val enabled =
-                    com.omnidroid.app.utils.android.settings.booleanPreferenceState(
-                        R.string.pref_key_rewind_enabled,
-                        false,
-                    )
-                MenuToggle(
-                    "rewind-enabled",
-                    titleRes = R.string.rewind_enable,
-                    value = enabled.value,
-                    enabled = !hardcoreActive,
-                ) {
-                    enabled.value = it
-                }
+            val rewindEnabled = booleanPreferenceState(R.string.pref_key_rewind_enabled, false)
+            val rewindReason =
+                rewindMenuReason(
+                    request.rewindSupported,
+                    hardcoreActive,
+                    rewindEnabled.value,
+                    request.rewindUnavailable,
+                )
+            MenuToggle(
+                "rewind-enabled",
+                titleRes = R.string.rewind_enable,
+                value = rewindEnabled.value && request.rewindSupported,
+                enabled = request.rewindSupported && !hardcoreActive,
+                subtitle = rewindReason?.let { reason -> { Text(stringResource(reason.messageRes)) } },
+            ) {
+                rewindEnabled.value = it
             }
             MenuAction(
                 "cheats",
@@ -329,10 +334,34 @@ internal fun GameMenuShortcutsScreen(request: GameMenuRequest) {
                         },
                     value = pinned.value,
                 ) { pinned.value = it }
+                if (shortcut == OnScreenShortcut.REWIND && pinned.value) {
+                    val position = stringPreferenceState(R.string.pref_key_rewind_button_position)
+                    MenuChoice(
+                        id = "rewind-position",
+                        titleRes = R.string.rewind_button_position,
+                        options = RewindButtonPosition.entries.map { MenuOption(it, stringResource(it.titleRes)) },
+                        value = RewindButtonPosition.fromPreference(position.value),
+                    ) { position.value = it.preferenceValue }
+                }
             }
         }
     }
 }
+
+/** What to say under the Rewind switch, or null when there is nothing to explain. */
+internal fun rewindMenuReason(
+    supported: Boolean,
+    hardcore: Boolean,
+    switchedOn: Boolean,
+    reasonInGame: RewindUnavailable?,
+): RewindUnavailable? =
+    when {
+        !supported -> RewindUnavailable.NOT_SUPPORTED
+        hardcore -> RewindUnavailable.HARDCORE
+        // Just switched on, so it starts recording when the menu closes.
+        !switchedOn || reasonInGame == RewindUnavailable.TURNED_OFF -> null
+        else -> reasonInGame
+    }
 
 private fun SystemCoreConfig.usesNintendoFaceButtons(): Boolean =
     controllerConfigs.values.any { configs -> configs.any { it.nintendoFaceButtons } }
