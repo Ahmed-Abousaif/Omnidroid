@@ -3507,7 +3507,7 @@
         <error line="614" column="1" source="standard:no-blank-line-before-rbrace" />
         <error line="616" column="1" source="standard:no-blank-line-before-rbrace" />
         <error line="640" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="658" column="23" source="standard:multiline-expression-wrapping" />
+        <error line="657" column="23" source="standard:multiline-expression-wrapping" />
         <error line="663" column="39" source="standard:argument-list-wrapping" />
         <error line="663" column="49" source="standard:argument-list-wrapping" />
         <error line="663" column="80" source="standard:argument-list-wrapping" />
@@ -3688,13 +3688,13 @@
         <error line="763" column="116" source="standard:argument-list-wrapping" />
         <error line="763" column="120" source="standard:max-line-length" />
         <error line="763" column="122" source="standard:argument-list-wrapping" />
-        <error line="832" column="59" source="standard:chain-method-continuation" />
-        <error line="832" column="70" source="standard:argument-list-wrapping" />
-        <error line="832" column="80" source="standard:chain-method-continuation" />
-        <error line="832" column="91" source="standard:argument-list-wrapping" />
-        <error line="832" column="121" source="standard:argument-list-wrapping" />
-        <error line="832" column="121" source="standard:max-line-length" />
-        <error line="832" column="122" source="standard:argument-list-wrapping" />
+        <error line="834" column="59" source="standard:chain-method-continuation" />
+        <error line="834" column="70" source="standard:argument-list-wrapping" />
+        <error line="834" column="80" source="standard:chain-method-continuation" />
+        <error line="834" column="91" source="standard:argument-list-wrapping" />
+        <error line="834" column="121" source="standard:argument-list-wrapping" />
+        <error line="834" column="121" source="standard:max-line-length" />
+        <error line="834" column="122" source="standard:argument-list-wrapping" />
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/game/ExternalLaunchIntentBuilder.kt">
         <error line="19" column="17" source="standard:function-signature" />
@@ -3893,60 +3893,60 @@
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/game/view/VulkanRetroView.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="51" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="188" column="33" source="standard:function-signature" />
-        <error line="188" column="56" source="standard:function-signature" />
-        <error line="188" column="69" source="standard:function-signature" />
-        <error line="188" column="81" source="standard:function-signature" />
-        <error line="188" column="92" source="standard:function-signature" />
-        <error line="308" column="31" source="standard:function-signature" />
-        <error line="308" column="44" source="standard:function-signature" />
-        <error line="308" column="58" source="standard:function-signature" />
-        <error line="308" column="67" source="standard:function-signature" />
-        <error line="312" column="34" source="standard:function-signature" />
-        <error line="312" column="47" source="standard:function-signature" />
-        <error line="312" column="57" source="standard:function-signature" />
-        <error line="312" column="67" source="standard:function-signature" />
-        <error line="312" column="76" source="standard:function-signature" />
-        <error line="318" column="24" source="standard:multiline-expression-wrapping" />
-        <error line="337" column="43" source="standard:function-signature" />
-        <error line="337" column="56" source="standard:function-signature" />
-        <error line="337" column="67" source="standard:function-signature" />
-        <error line="345" column="74" source="standard:function-expression-body" />
-        <error line="351" column="35" source="standard:function-signature" />
-        <error line="351" column="53" source="standard:function-signature" />
-        <error line="351" column="80" source="standard:function-signature" />
-        <error line="351" column="91" source="standard:function-expression-body" />
-        <error line="357" column="73" source="standard:function-expression-body" />
-        <error line="363" column="34" source="standard:function-signature" />
-        <error line="363" column="52" source="standard:function-signature" />
-        <error line="363" column="79" source="standard:function-signature" />
-        <error line="363" column="90" source="standard:function-expression-body" />
-        <error line="376" column="52" source="standard:statement-wrapping" />
-        <error line="376" column="79" source="standard:statement-wrapping" />
-        <error line="376" column="85" source="standard:statement-wrapping" />
-        <error line="378" column="27" source="standard:function-signature" />
-        <error line="378" column="39" source="standard:function-signature" />
-        <error line="378" column="57" source="standard:function-signature" />
-        <error line="378" column="71" source="standard:function-signature" />
-        <error line="378" column="98" source="standard:function-signature" />
-        <error line="384" column="51" source="standard:function-expression-body" />
-        <error line="394" column="70" source="standard:function-expression-body" />
-        <error line="400" column="67" source="standard:function-expression-body" />
-        <error line="406" column="29" source="standard:function-signature" />
-        <error line="406" column="41" source="standard:function-signature" />
-        <error line="406" column="68" source="standard:function-signature" />
-        <error line="412" column="36" source="standard:function-signature" />
-        <error line="412" column="47" source="standard:function-signature" />
-        <error line="412" column="64" source="standard:function-signature" />
-        <error line="416" column="62" source="standard:function-expression-body" />
-        <error line="453" column="42" source="standard:function-signature" />
-        <error line="453" column="71" source="standard:function-signature" />
-        <error line="453" column="86" source="standard:function-signature" />
-        <error line="486" column="1" source="standard:no-empty-first-line-in-class-body" />
-        <error line="512" column="30" source="standard:function-signature" />
-        <error line="512" column="42" source="standard:function-signature" />
-        <error line="512" column="53" source="standard:function-signature" />
+        <error line="54" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="193" column="33" source="standard:function-signature" />
+        <error line="193" column="56" source="standard:function-signature" />
+        <error line="193" column="69" source="standard:function-signature" />
+        <error line="193" column="81" source="standard:function-signature" />
+        <error line="193" column="92" source="standard:function-signature" />
+        <error line="313" column="31" source="standard:function-signature" />
+        <error line="313" column="44" source="standard:function-signature" />
+        <error line="313" column="58" source="standard:function-signature" />
+        <error line="313" column="67" source="standard:function-signature" />
+        <error line="317" column="34" source="standard:function-signature" />
+        <error line="317" column="47" source="standard:function-signature" />
+        <error line="317" column="57" source="standard:function-signature" />
+        <error line="317" column="67" source="standard:function-signature" />
+        <error line="317" column="76" source="standard:function-signature" />
+        <error line="323" column="24" source="standard:multiline-expression-wrapping" />
+        <error line="342" column="43" source="standard:function-signature" />
+        <error line="342" column="56" source="standard:function-signature" />
+        <error line="342" column="67" source="standard:function-signature" />
+        <error line="350" column="74" source="standard:function-expression-body" />
+        <error line="356" column="35" source="standard:function-signature" />
+        <error line="356" column="53" source="standard:function-signature" />
+        <error line="356" column="80" source="standard:function-signature" />
+        <error line="356" column="91" source="standard:function-expression-body" />
+        <error line="362" column="73" source="standard:function-expression-body" />
+        <error line="368" column="34" source="standard:function-signature" />
+        <error line="368" column="52" source="standard:function-signature" />
+        <error line="368" column="79" source="standard:function-signature" />
+        <error line="368" column="90" source="standard:function-expression-body" />
+        <error line="381" column="52" source="standard:statement-wrapping" />
+        <error line="381" column="79" source="standard:statement-wrapping" />
+        <error line="381" column="85" source="standard:statement-wrapping" />
+        <error line="383" column="27" source="standard:function-signature" />
+        <error line="383" column="39" source="standard:function-signature" />
+        <error line="383" column="57" source="standard:function-signature" />
+        <error line="383" column="71" source="standard:function-signature" />
+        <error line="383" column="98" source="standard:function-signature" />
+        <error line="389" column="51" source="standard:function-expression-body" />
+        <error line="399" column="70" source="standard:function-expression-body" />
+        <error line="405" column="67" source="standard:function-expression-body" />
+        <error line="411" column="29" source="standard:function-signature" />
+        <error line="411" column="41" source="standard:function-signature" />
+        <error line="411" column="68" source="standard:function-signature" />
+        <error line="417" column="36" source="standard:function-signature" />
+        <error line="417" column="47" source="standard:function-signature" />
+        <error line="417" column="64" source="standard:function-signature" />
+        <error line="421" column="62" source="standard:function-expression-body" />
+        <error line="458" column="42" source="standard:function-signature" />
+        <error line="458" column="71" source="standard:function-signature" />
+        <error line="458" column="86" source="standard:function-signature" />
+        <error line="491" column="1" source="standard:no-empty-first-line-in-class-body" />
+        <error line="517" column="30" source="standard:function-signature" />
+        <error line="517" column="42" source="standard:function-signature" />
+        <error line="517" column="53" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/shared/game/viewmodel/CemuScreenLayout.kt">
         <error line="3" column="30" source="standard:class-signature" />

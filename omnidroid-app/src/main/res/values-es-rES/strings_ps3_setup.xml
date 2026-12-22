@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">Solo si un juego lo necesita</string>
+    <string name="ps3_imported_files_title">Licencias y claves de disco de PS3</string>
+    <string name="ps3_imported_license">Licencia · toca para quitar</string>
+    <string name="ps3_imported_disc_key">Clave de disco · toca para quitar</string>
+    <string name="ps3_remove_file_title">¿Quitar %1$s?</string>
+    <string name="ps3_remove_file_message">Los juegos que necesitan este archivo no se iniciarán hasta que lo vuelvas a añadir.</string>
+    <string name="ps3_remove_action">Quitar</string>
+    <string name="ps3_remove_failed">No se pudo quitar %1$s</string>
+    <string name="ps3_licenses_imported_count">Licencias importadas: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">Claves de disco importadas: %1$d</string>
+    <string name="ps3_files_skipped_count">Archivos omitidos: %1$d</string>
+    <string name="ps3_warning_rap_name">%1$s no parece un ID de contenido. Los juegos encuentran una licencia por su nombre, así que cámbiale el nombre al ID de contenido que necesita el juego, por ejemplo UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s no es una licencia: un archivo .rap tiene exactamente 16 bytes.</string>
+    <string name="ps3_error_disc_key_format">%1$s no es una clave de disco. Una clave de disco tiene 32 caracteres hexadecimales (.dkey) o 16 bytes (.key).</string>
+    <string name="ps3_error_not_key_file">%1$s no es un archivo .rap, .dkey ni .key.</string>
+    <string name="ps3_disc_key_saved_as">Clave de disco guardada como %1$s. Se usa para la ISO con el mismo nombre.</string>
+    <string name="ps3_boot_disc_key_title">Se necesita la clave de disco</string>
+    <string name="ps3_boot_missing_disc_key">Esta imagen de disco no se pudo iniciar. Probablemente está cifrada: añade su clave de disco (.dkey o .key) e inicia el juego de nuevo.</string>
+    <string name="ps3_boot_wrong_disc_key">Esta imagen de disco no se pudo iniciar con la clave de disco %1$s. Esa clave puede ser de otro disco o de otra versión de este juego. Añade la clave correcta para reemplazarla.</string>
+    <string name="ps3_boot_license_title">Se necesita la licencia</string>
+    <string name="ps3_boot_missing_license">Este juego necesita su licencia, %1$s.rap. Añade el archivo .rap e inicia el juego de nuevo.</string>
+    <string name="ps3_add_disc_key">Añadir clave de disco</string>
+    <string name="ps3_add_license">Añadir licencia</string>
+</resources>

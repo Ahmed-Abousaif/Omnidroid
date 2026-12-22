@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gbc_tilt_notice">This game is played by tilting your device. Hold it flat, screen facing up, to keep still.</string>
+    <string name="gbc_tilt_notice_no_sensor">This game is played by tilting, but this device has no motion sensor. Tilt with a controller\'s right stick instead.</string>
+</resources>

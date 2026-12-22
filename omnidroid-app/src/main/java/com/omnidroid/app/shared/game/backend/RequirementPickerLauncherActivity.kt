@@ -22,70 +22,85 @@ import timber.log.Timber
 class RequirementPickerLauncherActivity : RetrogradeComponentActivity() {
     private val pickerLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-            if (uri != null) {
-                val destDirRel = intent.getStringExtra(EXTRA_DESTINATION_DIR) ?: "requirements"
-                val destFileName = intent.getStringExtra(EXTRA_DESTINATION_FILE_NAME)
-                val isArchive = intent.getBooleanExtra(EXTRA_IS_ARCHIVE, false)
-                val backend = intent.getStringExtra(EXTRA_BACKEND)
-                val action =
-                    if (backend != null) {
-                        RequirementAction.BackendImport(
-                            com.omnidroid.lib.backend
-                                .BackendID(backend),
-                            intent.getStringExtra(EXTRA_OPERATION) ?: "firmware",
-                            emptyList(),
-                        )
-                    } else if (isArchive) {
-                        RequirementAction.ArchiveImport(
-                            destinationDir = destDirRel,
-                            fileFilterPattern = intent.getStringExtra(EXTRA_FILTER_PATTERN) ?: ".*\\.nca$",
-                        )
-                    } else {
-                        RequirementAction.FileImport(
-                            destinationDir = destDirRel,
-                            destinationFileName = destFileName,
-                        )
-                    }
-
-                val status =
-                    android.widget.TextView(this).apply {
-                        text = getString(R.string.import_installing)
-                        setPadding(40, 40, 40, 40)
-                    }
-                setContentView(
-                    android.widget.LinearLayout(this).apply {
-                        orientation = android.widget.LinearLayout.VERTICAL
-                        addView(android.widget.ProgressBar(this@RequirementPickerLauncherActivity))
-                        addView(status)
-                    },
-                )
-                lifecycleScope.launch {
-                    val result =
-                        withContext(Dispatchers.IO) {
-                            RequirementImporter.import(applicationContext, uri, action) { message ->
-                                runOnUiThread { status.text = message }
-                            }
-                        }
-                    Toast
-                        .makeText(
-                            this@RequirementPickerLauncherActivity,
-                            result.message ?: getString(
-                                if (result.success) R.string.import_complete else R.string.import_failed,
-                            ),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    finish()
-                }
-            } else {
-                finish()
-            }
+            onPicked(listOfNotNull(uri))
         }
+
+    private val multiplePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+            onPicked(uris)
+        }
+
+    private fun onPicked(uris: List<Uri>) {
+        if (uris.isEmpty()) {
+            finish()
+            return
+        }
+        val destDirRel = intent.getStringExtra(EXTRA_DESTINATION_DIR) ?: "requirements"
+        val destFileName = intent.getStringExtra(EXTRA_DESTINATION_FILE_NAME)
+        val isArchive = intent.getBooleanExtra(EXTRA_IS_ARCHIVE, false)
+        val backend = intent.getStringExtra(EXTRA_BACKEND)
+        val action =
+            if (backend != null) {
+                RequirementAction.BackendImport(
+                    com.omnidroid.lib.backend
+                        .BackendID(backend),
+                    intent.getStringExtra(EXTRA_OPERATION) ?: "firmware",
+                    emptyList(),
+                    allowsMultiple = intent.getBooleanExtra(EXTRA_MULTIPLE, false),
+                    target = intent.getStringExtra(EXTRA_TARGET),
+                )
+            } else if (isArchive) {
+                RequirementAction.ArchiveImport(
+                    destinationDir = destDirRel,
+                    fileFilterPattern = intent.getStringExtra(EXTRA_FILTER_PATTERN) ?: ".*\\.nca$",
+                )
+            } else {
+                RequirementAction.FileImport(
+                    destinationDir = destDirRel,
+                    destinationFileName = destFileName,
+                )
+            }
+
+        val status =
+            android.widget.TextView(this).apply {
+                text = getString(R.string.import_installing)
+                setPadding(40, 40, 40, 40)
+            }
+        setContentView(
+            android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                addView(android.widget.ProgressBar(this@RequirementPickerLauncherActivity))
+                addView(status)
+            },
+        )
+        lifecycleScope.launch {
+            val result =
+                withContext(Dispatchers.IO) {
+                    RequirementImporter.importAll(applicationContext, uris, action) { message ->
+                        runOnUiThread { status.text = message }
+                    }
+                }
+            Toast
+                .makeText(
+                    this@RequirementPickerLauncherActivity,
+                    result.message ?: getString(
+                        if (result.success) R.string.import_complete else R.string.import_failed,
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+            finish()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             try {
-                pickerLauncher.launch(arrayOf("*/*"))
+                if (intent.getBooleanExtra(EXTRA_MULTIPLE, false)) {
+                    multiplePickerLauncher.launch(arrayOf("*/*"))
+                } else {
+                    pickerLauncher.launch(arrayOf("*/*"))
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Error launching file picker")
                 finish()
@@ -100,6 +115,8 @@ class RequirementPickerLauncherActivity : RetrogradeComponentActivity() {
         private const val EXTRA_FILTER_PATTERN = "extra_filter_pattern"
         private const val EXTRA_BACKEND = "extra_backend"
         private const val EXTRA_OPERATION = "extra_operation"
+        private const val EXTRA_MULTIPLE = "extra_multiple"
+        private const val EXTRA_TARGET = "extra_target"
 
         fun launch(
             context: Context,
@@ -128,6 +145,8 @@ class RequirementPickerLauncherActivity : RetrogradeComponentActivity() {
                         is RequirementAction.BackendImport -> {
                             putExtra(EXTRA_BACKEND, action.backendID.value)
                             putExtra(EXTRA_OPERATION, action.operation)
+                            putExtra(EXTRA_MULTIPLE, action.allowsMultiple)
+                            putExtra(EXTRA_TARGET, action.target)
                         }
                         is RequirementAction.FileImport -> {
                             putExtra(EXTRA_DESTINATION_DIR, action.destinationDir)

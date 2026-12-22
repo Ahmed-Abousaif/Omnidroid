@@ -14,6 +14,10 @@ sealed class RequirementAction {
         val backendID: BackendID,
         val operation: String,
         val acceptedExtensions: List<String>,
+        /** Lets the picker take several files at once. */
+        val allowsMultiple: Boolean = false,
+        /** What the file is for, when known: e.g. the ISO a disc key must be named after. */
+        val target: String? = null,
     ) : RequirementAction()
 
     data class FileImport(

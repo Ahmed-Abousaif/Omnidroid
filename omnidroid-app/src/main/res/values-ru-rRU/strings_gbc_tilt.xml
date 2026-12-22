@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gbc_tilt_notice">В эту игру играют, наклоняя устройство. Держите его горизонтально экраном вверх, чтобы стоять на месте.</string>
+    <string name="gbc_tilt_notice_no_sensor">В эту игру играют наклоном, но в этом устройстве нет датчика движения. Наклоняйте правым стиком контроллера.</string>
+</resources>

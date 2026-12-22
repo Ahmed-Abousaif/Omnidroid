@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">Activar rebobinado</string>
-    <string name="rewind_settings_hint">Conserva hasta 30 segundos de historial en las consolas clásicas compatibles. Usa hasta 48 MB de memoria; se desactiva en el modo Hardcore.</string>
+    <string name="rewind_settings_hint">Guarda hasta 30 segundos de juego para volver atrás. Funciona en consolas de 8 y 16 bits, Game Boy, Game Boy Advance y portátiles similares, Mega-CD, 32X, PlayStation y juegos arcade de FBNeo. Desactivado en el modo Hardcore.</string>
     <string name="rewind_hold">Mantén pulsado para rebobinar</string>
+    <string name="rewind_off_not_supported">El rebobinado no está disponible en esta consola.</string>
+    <string name="rewind_off_setting">El rebobinado está desactivado. Actívalo en el menú del juego.</string>
+    <string name="rewind_off_recording">Aún se está grabando. El rebobinado estará listo en un momento.</string>
+    <string name="rewind_off_low_memory">No hay memoria suficiente para rebobinar en este juego.</string>
+    <string name="rewind_off_too_slow">El rebobinado se desactivó porque ralentizaba este juego.</string>
+    <string name="rewind_off_failed">El rebobinado se desactivó porque no se pudo guardar el estado de este juego.</string>
+    <string name="rewind_button_position">Posición del botón de rebobinar</string>
+    <string name="rewind_button_position_top">Arriba</string>
+    <string name="rewind_button_position_bottom">Abajo</string>
     <string name="game_speed">Velocidad</string>
     <string name="game_cycle_speed">Cambiar velocidad</string>
     <string name="game_speed_slow">Lenta</string>
+    <string name="game_speed_quick">Ágil</string>
     <string name="game_speed_fast">Rápida</string>
     <string name="game_speed_faster">Más rápida</string>
     <string name="game_speed_fastest">Máxima</string>

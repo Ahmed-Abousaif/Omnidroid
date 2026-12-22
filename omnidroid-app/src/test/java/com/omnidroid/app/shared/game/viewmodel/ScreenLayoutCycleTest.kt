@@ -12,19 +12,22 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_SINGLE_BOTTOM
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_SINGLE_TOP
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScreenLayoutCycleTest {
-    private fun melonCycle(start: String?, isLandscape: Boolean, steps: Int = 5): List<String> {
+    private fun melonCycle(start: String?, isLandscape: Boolean, steps: Int = 4): List<String> {
         var layout = start
         return List(steps) {
             ScreenLayoutCycle.nextMelonDsDs(layout, isLandscape).also { layout = it }
         }
     }
 
-    private fun citraCycle(start: Pair<String?, String?>, isLandscape: Boolean, steps: Int = 5): List<Pair<String, String>> {
+    private fun citraCycle(
+        start: Pair<String?, String?>,
+        isLandscape: Boolean,
+        steps: Int = 4,
+    ): List<Pair<String, String>> {
         var state = start
         return List(steps) {
             ScreenLayoutCycle.nextCitra(state.first, state.second, isLandscape).also { state = it }
@@ -32,73 +35,118 @@ class ScreenLayoutCycleTest {
     }
 
     @Test
-    fun melonDsCyclesFourStatesInLandscape() {
+    fun melonDsTogglesDualAndTopInLandscape() {
         assertEquals(
-            listOf(
-                MELONDSDS_DUAL_LANDSCAPE_SWAPPED,
-                MELONDSDS_SINGLE_TOP,
-                MELONDSDS_SINGLE_BOTTOM,
-                MELONDSDS_DUAL_LANDSCAPE,
-                MELONDSDS_DUAL_LANDSCAPE_SWAPPED,
-            ),
+            listOf(MELONDSDS_SINGLE_TOP, MELONDSDS_DUAL_LANDSCAPE, MELONDSDS_SINGLE_TOP, MELONDSDS_DUAL_LANDSCAPE),
             melonCycle(MELONDSDS_DUAL_LANDSCAPE, isLandscape = true),
         )
     }
 
     @Test
-    fun melonDsCyclesFourStatesInPortrait() {
+    fun melonDsTogglesDualAndTopInPortrait() {
         assertEquals(
-            listOf(
-                MELONDSDS_DUAL_PORTRAIT_SWAPPED,
-                MELONDSDS_SINGLE_TOP,
-                MELONDSDS_SINGLE_BOTTOM,
-                MELONDSDS_DUAL_PORTRAIT,
-                MELONDSDS_DUAL_PORTRAIT_SWAPPED,
-            ),
+            listOf(MELONDSDS_SINGLE_TOP, MELONDSDS_DUAL_PORTRAIT, MELONDSDS_SINGLE_TOP, MELONDSDS_DUAL_PORTRAIT),
             melonCycle(MELONDSDS_DUAL_PORTRAIT, isLandscape = false),
         )
     }
 
     @Test
-    fun melonDsTreatsUnsetAndOtherLayoutsAsDual() {
-        assertEquals(MELONDSDS_DUAL_LANDSCAPE_SWAPPED, ScreenLayoutCycle.nextMelonDsDs(null, isLandscape = true))
-        assertEquals(MELONDSDS_DUAL_PORTRAIT_SWAPPED, ScreenLayoutCycle.nextMelonDsDs("hybrid-top", isLandscape = false))
+    fun melonDsTopOnlyReturnsToDualForCurrentOrientation() {
+        val top = MELONDSDS_SINGLE_TOP
+        assertEquals(MELONDSDS_DUAL_LANDSCAPE, ScreenLayoutCycle.nextMelonDsDs(top, isLandscape = true))
+        assertEquals(MELONDSDS_DUAL_PORTRAIT, ScreenLayoutCycle.nextMelonDsDs(top, isLandscape = false))
     }
 
     @Test
-    fun melonDsSwappedDualFollowsOrientation() {
-        assertTrue(ScreenLayoutCycle.isMelonDsDsSwappedDual(MELONDSDS_DUAL_PORTRAIT_SWAPPED))
-        assertTrue(ScreenLayoutCycle.isMelonDsDsSwappedDual(MELONDSDS_DUAL_LANDSCAPE_SWAPPED))
-        assertFalse(ScreenLayoutCycle.isMelonDsDsSwappedDual(MELONDSDS_DUAL_LANDSCAPE))
-        assertEquals(MELONDSDS_DUAL_LANDSCAPE_SWAPPED, ScreenLayoutCycle.melonDsDsDual(isLandscape = true, swapped = true))
-        assertEquals(MELONDSDS_DUAL_PORTRAIT_SWAPPED, ScreenLayoutCycle.melonDsDsDual(isLandscape = false, swapped = true))
+    fun melonDsAnyOtherLayoutGoesToTopOnly() {
+        listOf(
+            null,
+            "hybrid-top",
+            MELONDSDS_SINGLE_BOTTOM,
+            MELONDSDS_DUAL_PORTRAIT_SWAPPED,
+            MELONDSDS_DUAL_LANDSCAPE_SWAPPED,
+        ).forEach { layout ->
+            assertEquals(MELONDSDS_SINGLE_TOP, ScreenLayoutCycle.nextMelonDsDs(layout, isLandscape = true))
+            assertEquals(MELONDSDS_SINGLE_TOP, ScreenLayoutCycle.nextMelonDsDs(layout, isLandscape = false))
+        }
     }
 
     @Test
-    fun citraCyclesFourStatesInLandscape() {
+    fun citraTogglesDualAndTopInLandscape() {
         assertEquals(
             listOf(
-                CITRA_DUAL_LANDSCAPE to CITRA_SWAP_BOTTOM,
                 CITRA_SINGLE to CITRA_SWAP_TOP,
-                CITRA_SINGLE to CITRA_SWAP_BOTTOM,
                 CITRA_DUAL_LANDSCAPE to CITRA_SWAP_TOP,
-                CITRA_DUAL_LANDSCAPE to CITRA_SWAP_BOTTOM,
+                CITRA_SINGLE to CITRA_SWAP_TOP,
+                CITRA_DUAL_LANDSCAPE to CITRA_SWAP_TOP,
             ),
             citraCycle(CITRA_DUAL_LANDSCAPE to CITRA_SWAP_TOP, isLandscape = true),
         )
     }
 
     @Test
-    fun citraCyclesFourStatesInPortraitFromUnsetPrefs() {
+    fun citraTogglesDualAndTopInPortraitFromUnsetPrefs() {
         assertEquals(
             listOf(
-                CITRA_DUAL_PORTRAIT to CITRA_SWAP_BOTTOM,
                 CITRA_SINGLE to CITRA_SWAP_TOP,
-                CITRA_SINGLE to CITRA_SWAP_BOTTOM,
                 CITRA_DUAL_PORTRAIT to CITRA_SWAP_TOP,
-                CITRA_DUAL_PORTRAIT to CITRA_SWAP_BOTTOM,
+                CITRA_SINGLE to CITRA_SWAP_TOP,
+                CITRA_DUAL_PORTRAIT to CITRA_SWAP_TOP,
             ),
             citraCycle(null to null, isLandscape = false),
         )
+    }
+
+    @Test
+    fun citraLegacyStatesLeaveViaTheTwoStateCycle() {
+        // Bottom only -> unswapped dual; swapped dual -> top only.
+        assertEquals(
+            CITRA_DUAL_LANDSCAPE to CITRA_SWAP_TOP,
+            ScreenLayoutCycle.nextCitra(CITRA_SINGLE, CITRA_SWAP_BOTTOM, isLandscape = true),
+        )
+        assertEquals(
+            CITRA_SINGLE to CITRA_SWAP_TOP,
+            ScreenLayoutCycle.nextCitra(CITRA_DUAL_PORTRAIT, CITRA_SWAP_BOTTOM, isLandscape = false),
+        )
+    }
+
+    @Test
+    fun melonDsMigratesLegacyLayoutsToUnswappedDual() {
+        val legacyLayouts =
+            listOf(MELONDSDS_SINGLE_BOTTOM, MELONDSDS_DUAL_PORTRAIT_SWAPPED, MELONDSDS_DUAL_LANDSCAPE_SWAPPED)
+        legacyLayouts.forEach { legacy ->
+            assertEquals(MELONDSDS_DUAL_LANDSCAPE, ScreenLayoutCycle.migrateMelonDsDs(legacy, isLandscape = true))
+            assertEquals(MELONDSDS_DUAL_PORTRAIT, ScreenLayoutCycle.migrateMelonDsDs(legacy, isLandscape = false))
+        }
+    }
+
+    @Test
+    fun melonDsKeepsLayoutsTheSwitcherStillProduces() {
+        listOf(null, MELONDSDS_SINGLE_TOP, MELONDSDS_DUAL_PORTRAIT, MELONDSDS_DUAL_LANDSCAPE, "hybrid-top").forEach {
+            assertNull(ScreenLayoutCycle.migrateMelonDsDs(it, isLandscape = true))
+        }
+    }
+
+    @Test
+    fun citraMigratesBottomOnlyAndSwappedDual() {
+        assertEquals(
+            CITRA_DUAL_LANDSCAPE to CITRA_SWAP_TOP,
+            ScreenLayoutCycle.migrateCitra(CITRA_SINGLE, CITRA_SWAP_BOTTOM, isLandscape = true),
+        )
+        assertEquals(
+            CITRA_DUAL_PORTRAIT to CITRA_SWAP_TOP,
+            ScreenLayoutCycle.migrateCitra(CITRA_SINGLE, CITRA_SWAP_BOTTOM, isLandscape = false),
+        )
+        assertEquals(
+            CITRA_DUAL_PORTRAIT to CITRA_SWAP_TOP,
+            ScreenLayoutCycle.migrateCitra(CITRA_DUAL_PORTRAIT, CITRA_SWAP_BOTTOM, isLandscape = false),
+        )
+    }
+
+    @Test
+    fun citraKeepsStatesTheSwitcherStillProduces() {
+        assertNull(ScreenLayoutCycle.migrateCitra(CITRA_SINGLE, CITRA_SWAP_TOP, isLandscape = true))
+        assertNull(ScreenLayoutCycle.migrateCitra(CITRA_DUAL_LANDSCAPE, CITRA_SWAP_TOP, isLandscape = true))
+        assertNull(ScreenLayoutCycle.migrateCitra(null, null, isLandscape = false))
     }
 }

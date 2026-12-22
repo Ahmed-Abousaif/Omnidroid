@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">إعادة ضبط مركز الإمالة</string>
+    <string name="tilt_recenter_description">اعتبار طريقة إمساكك للجهاز الآن وضعًا مستويًا</string>
+    <string name="tilt_recentered">أُعيد ضبط مركز الإمالة</string>
+    <string name="tilt_recenter_unavailable">لا يوجد مستشعر حركة لإعادة ضبطه</string>
+    <string name="tilt_recenter_stick">الإمالة تأتي من العصا اليمنى، فلا يوجد ما يُعاد ضبطه</string>
+    <string name="tilt_with_right_stick">الإمالة بالعصا اليمنى</string>
+</resources>

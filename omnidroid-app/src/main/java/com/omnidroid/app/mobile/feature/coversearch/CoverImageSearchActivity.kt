@@ -229,8 +229,7 @@ class CoverImageSearchActivity : RetrogradeComponentActivity() {
                         this@CoverImageSearchActivity,
                     ).saveCustomCover(game.id, Uri.fromFile(file))
                 val dao = (application as OmnidroidApplication).retrogradeDb.gameDao()
-                val current = dao.selectById(game.id) ?: throw IOException("Game is no longer in the library")
-                dao.update(current.copy(customCoverPath = path, customCoverOrigin = "user"))
+                if (dao.setCustomCover(game.id, path) == 0) throw IOException("Game is no longer in the library")
                 setResult(RESULT_OK)
                 finish()
             } catch (

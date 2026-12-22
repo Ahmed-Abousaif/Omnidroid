@@ -103,7 +103,27 @@ interface RetroAchievementsEngine {
 
     fun getLoadedLibraryVersion(): String?
 
+    /** Every award request the server answered, including the engine's own live submissions. */
+    val awardResults: SharedFlow<RaAwardResult>
+        get() = NO_AWARD_RESULTS
+
+    /** True when the loaded module can resubmit unlocks from an earlier session. */
+    fun supportsDelayedUnlocks(): Boolean = false
+
+    /**
+     * Sends an unlock earned in an earlier session. Always submitted as Casual: delayed unlocks are
+     * never sent as Hardcore. Fails with [RaDelayedUnlockUnsupportedException] on modules without
+     * `omni_ra_begin_award_achievement`.
+     */
+    suspend fun submitDelayedUnlock(
+        achievementId: Int,
+        gameHash: String,
+        secondsSinceUnlock: Long,
+    ): Result<Unit> = Result.failure(RaDelayedUnlockUnsupportedException())
+
     companion object {
+        val NO_AWARD_RESULTS: SharedFlow<RaAwardResult> = MutableSharedFlow<RaAwardResult>().asSharedFlow()
+
         const val ACHIEVEMENT_CATEGORY_CORE = 1
         const val ACHIEVEMENT_CATEGORY_UNOFFICIAL = 2
         const val ACHIEVEMENT_CATEGORY_CORE_AND_UNOFFICIAL = 3

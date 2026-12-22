@@ -24,6 +24,6 @@ fun OmnidroidControlButton(
         modifier = modifier.padding(theme.padding),
         id = id,
         foreground = { OmnidroidButtonForeground(pressed = it, icon = icon, label = label) },
-        background = { OmnidroidControlBackground() },
+        background = { OmnidroidControlBackground(outline = theme.buttonShape.outline) },
     )
 }

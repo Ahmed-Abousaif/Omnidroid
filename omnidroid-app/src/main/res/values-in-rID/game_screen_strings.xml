@@ -6,6 +6,7 @@
     <string name="game_screen_size">Ukuran</string>
     <string name="game_screen_horizontal">Posisi horizontal</string>
     <string name="game_screen_vertical">Posisi vertikal</string>
+    <string name="game_screen_gap">Jarak antarlayar</string>
     <string name="game_screen_margins">Aktifkan margin</string>
     <string name="game_screen_left">Margin kiri</string>
     <string name="game_screen_top">Margin atas</string>
@@ -14,6 +15,7 @@
     <string name="game_screen_reset">Atur ulang</string>
     <string name="game_screen_preview">Pratinjau</string>
     <string name="game_screen_show_controls">Tampilkan kontrol</string>
+    <string name="game_screen_drag_hint">Seret gambar untuk memindahkannya.</string>
     <string name="game_screen_portrait">%1$s · Potret</string>
     <string name="game_screen_landscape">%1$s · Lanskap</string>
     <string name="game_screen_no_room">Perkecil ukuran agar layar punya lebih banyak ruang untuk digeser.</string>

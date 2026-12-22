@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.metadata
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.CoverUtils
 import com.omnidroid.app.shared.covers.CustomCoverManager
@@ -16,6 +17,8 @@ import com.omnidroid.lib.library.metadata.catalog.CatalogImages
 import com.omnidroid.lib.library.metadata.catalog.CatalogKeys
 import com.omnidroid.lib.library.metadata.catalog.CatalogResolution
 import com.omnidroid.lib.library.metadata.catalog.CompactItem
+import com.omnidroid.lib.library.scan.MetadataKey
+import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.metadata.libretrodb.CoverSearchResult
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -160,6 +163,48 @@ class MetadataRepository
             return dao.identity(game.id) ?: value
         }
 
+        /**
+         * Titles used to be compared so loosely that "Mega Man 2" could be saved as "Mega Man". Goes
+         * over the saved title matches once per console and corrects the ones that were wrong.
+         */
+        suspend fun recheckTitles() {
+            // Without a console's title data every game would look unmatched, so it waits for that.
+            val due = local.sliceStamps().keys - settings.recheckedSystems
+            for (system in due) {
+                for (identity in dao.matchedByTitle(system)) recheckTitle(identity)
+                settings.recheckedSystems += system
+            }
+        }
+
+        private suspend fun recheckTitle(saved: GameIdentity) {
+            val fileTitle = saved.alternateTitle ?: return
+            val game = database.gameDao().selectById(saved.gameId) ?: return
+            // The file name also has the region, which picks between copies of the same game.
+            val fileName = game.fileName.substringAfterLast('/').substringBeforeLast('.')
+            val source = fileName.takeIf { CatalogKeys.normalize(it) == CatalogKeys.normalize(fileTitle) } ?: fileTitle
+            val key =
+                saved.keyValue?.let { value ->
+                    MetadataKeyType.entries.find { it.name == saved.keyType }?.let { MetadataKey(it, value) }
+                }
+            val described = local.describe(saved.system, source, key, game.fileSize ?: 0)
+            val name = described.name?.takeIf { described.matchMethod != "filename" } ?: fileTitle
+            val title = CatalogKeys.cleanTitle(name)
+            if (CatalogKeys.normalize(title) == CatalogKeys.normalize(saved.title)) return
+            val corrected =
+                saved.copy(
+                    identityKey = CatalogKeys.fingerprint(saved.system, title, saved.keyType, saved.keyValue),
+                    lookupKey = CatalogKeys.lookup(saved.system, title),
+                    title = title,
+                    alternateTitle = fileTitle.takeIf { CatalogKeys.normalize(it) != CatalogKeys.normalize(title) },
+                    region = CatalogKeys.region(described.rawTitle ?: fileName),
+                    matchMethod = described.matchMethod,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            // A title that no longer comes from the wrong match is left as it is.
+            val shown = game.title.takeIf { CatalogKeys.normalize(it) == CatalogKeys.normalize(saved.title) }
+            dao.correctTitle(saved, corrected, shown.orEmpty(), name)
+        }
+
         private fun decode(lookup: CatalogLookup?): CatalogResolution? =
             lookup?.let {
                 runCatching { client.json.decodeFromString<CatalogResolution>(it.payload) }.getOrNull()
@@ -200,7 +245,7 @@ class MetadataRepository
                 val cached = lookup(identity)
                 val result = decode(cached)
                 if (result?.state == "matched") {
-                    result.match?.let { apply(game, identity, it) }
+                    if (result.match?.let { apply(game, identity, it) } == true) retry = true
                 } else if (cached == null || cached.retryAt <= System.currentTimeMillis()) {
                     pending += game to identity
                 } else if (cached.state == "retry") {
@@ -229,7 +274,8 @@ class MetadataRepository
                     val results = fetch(requests)
                     if (results.any { it.state == "retry" }) retry = true
                     for ((game, identity) in due) {
-                        results.find { it.key == identity.lookupKey }?.match?.let { apply(game, identity, it) }
+                        val match = results.find { it.key == identity.lookupKey }?.match ?: continue
+                        if (apply(game, identity, match)) retry = true
                     }
                 }
             }
@@ -338,44 +384,44 @@ class MetadataRepository
             )
         }
 
+        /** Returns whether the cover could not be downloaded for now, and is worth another try. */
         private suspend fun apply(
             game: Game,
             identity: GameIdentity,
             match: CatalogGame,
-        ) {
+        ): Boolean {
             // Counted once per install, whatever supplied the match.
             match.catalogId?.let { dao.queueReport(CatalogReported(it)) }
             val artwork = match.artwork("cover", identity.region)
-            if (artwork == null) {
-                refreshArtwork(game, identity, match)
-                return
-            }
-            if (!CoverUtils.isAllowedRemoteCoverUrl(artwork.url)) return
+            if (artwork == null) return refreshArtwork(game, identity, match)
+            if (!CoverUtils.isAllowedRemoteCoverUrl(artwork.url)) return false
             if (cache.ensureGrid(game.id, artwork.url) == null) {
-                if (cache.failure(artwork.url)?.state == "missing") refreshArtwork(game, identity, match)
-                return
+                // A cover that doesn't exist would fail again, so look for another one instead.
+                val isMissing = cache.failure(artwork.url)?.state == "missing"
+                return !isMissing || refreshArtwork(game, identity, match)
             }
             dao.applyArtwork(
                 GameArtwork(game.id, identity.identityKey, artwork.provider ?: match.provider, artwork.url),
             )
             match.developer?.takeIf { it.isNotBlank() }?.let { dao.fillDeveloper(game.id, identity.identityKey, it) }
+            return false
         }
 
         private suspend fun refreshArtwork(
             game: Game,
             identity: GameIdentity,
             match: CatalogGame,
-        ) {
-            val row = dao.lookup(identity.lookupKey) ?: return
+        ): Boolean {
+            val row = dao.lookup(identity.lookupKey) ?: return false
             val now = System.currentTimeMillis()
-            if (match.fetchedAt >= now - 86_400_000 || row.retryAt > now || row.assetRetryAt > now) return
-            locks.getOrPut("asset:${identity.lookupKey}") { Mutex() }.withLock {
-                val current = dao.lookup(identity.lookupKey) ?: return@withLock
-                if (current.assetRetryAt > System.currentTimeMillis()) return@withLock
+            if (match.fetchedAt >= now - 86_400_000 || row.retryAt > now || row.assetRetryAt > now) return false
+            return locks.getOrPut("asset:${identity.lookupKey}") { Mutex() }.withLock {
+                val current = dao.lookup(identity.lookupKey) ?: return@withLock false
+                if (current.assetRetryAt > System.currentTimeMillis()) return@withLock false
                 // A failed/unchanged asset refresh does not start a loop across duplicate ROMs.
                 dao.putLookup(current.copy(assetRetryAt = now + 7 * 86_400_000L))
                 // Refresh by catalog ID: no names are sent again.
-                val catalogId = match.catalogId ?: return@withLock
+                val catalogId = match.catalogId ?: return@withLock false
                 val refreshed =
                     try {
                         client.details(catalogId, refresh = true)?.match
@@ -383,13 +429,13 @@ class MetadataRepository
                         throw cancelled
                     } catch (_: Exception) {
                         null
-                    } ?: return@withLock
+                    } ?: return@withLock false
                 saveMatch(identity.lookupKey, refreshed)
                 val replacement = refreshed.artwork("cover", identity.region)
                 val previous = match.artwork("cover", identity.region)
                 val updated = dao.lookup(identity.lookupKey)
                 if (updated != null) dao.putLookup(updated.copy(assetRetryAt = now + 7 * 86_400_000L))
-                if (replacement != null && replacement.url != previous?.url) apply(game, identity, refreshed)
+                replacement != null && replacement.url != previous?.url && apply(game, identity, refreshed)
             }
         }
 
@@ -425,10 +471,7 @@ class MetadataRepository
                 )
                 full.developer?.takeIf { it.isNotBlank() }?.let { developer ->
                     if (game.isManualMatch) {
-                        val latest = database.gameDao().selectById(game.id)
-                        if (latest != null && latest.developer.isNullOrBlank()) {
-                            database.gameDao().update(latest.copy(developer = developer))
-                        }
+                        database.gameDao().fillDeveloper(game.id, developer)
                     } else {
                         dao.fillDeveloper(game.id, id.identityKey, developer)
                     }
@@ -452,16 +495,20 @@ class MetadataRepository
             val current = database.gameDao().selectById(game.id) ?: game
             // Tell the catalog which game the user picked, described by the original scan.
             val confirmedMatch = catalogMatch?.let { selectOnServer(current, it) ?: it }
+            // The server can take a while, so start from the row as it is now, not as it was before.
             val updatedGame =
-                current.copy(
-                    title = newTitle ?: current.title,
-                    coverFrontUrl = newCoverUrl,
-                    developer = confirmedMatch?.developer?.takeIf { it.isNotBlank() } ?: current.developer,
-                    customCoverPath = null,
-                    customName = if (newTitle != null) null else current.customName,
-                    isManualMatch = true,
-                )
-            database.gameDao().update(updatedGame)
+                database.withTransaction {
+                    val latest = database.gameDao().selectById(game.id) ?: return@withTransaction null
+                    latest
+                        .copy(
+                            title = newTitle ?: latest.title,
+                            coverFrontUrl = newCoverUrl,
+                            developer = confirmedMatch?.developer?.takeIf { it.isNotBlank() } ?: latest.developer,
+                            customCoverPath = null,
+                            customName = if (newTitle != null) null else latest.customName,
+                            isManualMatch = true,
+                        ).also { database.gameDao().update(it) }
+                } ?: return
             val identity = identity(updatedGame)
             if (confirmedMatch == null) {
                 dao.deleteArtwork(updatedGame.id)
@@ -478,10 +525,7 @@ class MetadataRepository
                         saveManualCatalogMatch(updatedGame, identity, newCoverUrl, hydrated)
                         val hydratedDeveloper = hydrated.developer?.takeIf { it.isNotBlank() }
                         if (hydratedDeveloper != null) {
-                            val latest = database.gameDao().selectById(updatedGame.id)
-                            if (latest != null && latest.developer != hydratedDeveloper) {
-                                database.gameDao().update(latest.copy(developer = hydratedDeveloper))
-                            }
+                            database.gameDao().setDeveloper(updatedGame.id, hydratedDeveloper)
                         }
                     }
                 }

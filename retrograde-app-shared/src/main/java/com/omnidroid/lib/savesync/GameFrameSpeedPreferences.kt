@@ -9,12 +9,12 @@ import kotlin.math.abs
 /** Game speed multipliers offered to the player. Speeds below 1 are slow motion. */
 object GameSpeed {
     const val NORMAL = 1f
-    val PRESETS = listOf(0.5f, 1f, 2f, 4f, 8f)
+    val PRESETS = listOf(0.5f, 1f, 1.5f, 2f, 4f, 8f)
 
     /** The matching preset, or [NORMAL] when [speed] is not one. */
     fun sanitize(speed: Float): Float = PRESETS.firstOrNull { abs(it - speed) < 0.01f } ?: NORMAL
 
-    /** "0.5", "1", "2"… without a trailing ".0". */
+    /** "0.5", "1", "1.5"… without a trailing ".0". */
     fun format(speed: Float): String = if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()
 
     private val CYCLE = listOf(1f, 2f, 4f)

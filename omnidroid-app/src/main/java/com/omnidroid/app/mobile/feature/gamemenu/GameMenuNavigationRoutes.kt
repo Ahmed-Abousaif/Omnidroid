@@ -49,6 +49,11 @@ enum class GameMenuRoute(
         titleId = R.string.game_menu_on_screen_shortcuts,
         parent = HOME,
     ),
+    PERFORMANCE_OVERLAY(
+        route = "performance-overlay",
+        titleId = R.string.performance_overlay_title,
+        parent = HOME,
+    ),
     CHEATS(route = "cheats", titleId = R.string.cheats_title, parent = HOME),
     ACHIEVEMENTS(
         route = "achievements",

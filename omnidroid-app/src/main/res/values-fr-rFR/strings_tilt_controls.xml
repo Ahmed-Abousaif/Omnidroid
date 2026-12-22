@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Recentrer l\'inclinaison</string>
+    <string name="tilt_recenter_description">Considérer la façon dont vous tenez l\'appareil comme horizontale</string>
+    <string name="tilt_recentered">Inclinaison recentrée</string>
+    <string name="tilt_recenter_unavailable">Aucun capteur de mouvement à recentrer</string>
+    <string name="tilt_recenter_stick">L\'inclinaison vient du stick droit, il n\'y a rien à recentrer</string>
+    <string name="tilt_with_right_stick">Incliner avec le stick droit</string>
+</resources>

@@ -306,8 +306,13 @@ object Armsx3Bridge {
         uri: Uri,
         operation: String,
         progress: (String) -> Unit,
-    ): String =
-        withDataAccess(context) {
+    ): String {
+        if (operation in keyOperations) {
+            val result = Ps3KeyImporter.import(context, listOf(uri), operation)
+            check(result.success) { result.message }
+            return result.message
+        }
+        return withDataAccess(context) {
             initialize(context)
             check(!gameActive) { context.getString(R.string.native_error_stop_first, "PS3") }
             val name =
@@ -315,22 +320,6 @@ object Armsx3Bridge {
                     .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: uri.lastPathSegment.orEmpty()
             val extension = name.substringAfterLast('.', "").lowercase()
-            if (operation == "key" && extension in setOf("key", "dkey")) {
-                val destination = File(baseDir(context), "config/data/redump").apply { mkdirs() }
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    File(destination, File(name).name).outputStream().use { input.copyTo(it) }
-                } ?: error(context.getString(R.string.import_cannot_open))
-                return@withDataAccess context.getString(R.string.ps3_disc_key_imported)
-            }
-            if (operation == "key" && extension == "rap") {
-                val bytes =
-                    context.contentResolver.openInputStream(uri)?.use { it.readNBytes(17) }
-                        ?: error(context.getString(R.string.import_cannot_open))
-                require(bytes.size == 16) { context.getString(R.string.ps3_error_rap_size) }
-                val destination = File(baseDir(context), "config/dev_hdd0/home/00000001/exdata").apply { mkdirs() }
-                File(destination, File(name).name).writeBytes(bytes)
-                return@withDataAccess context.getString(R.string.ps3_license_imported)
-            }
             val kind =
                 when (operation) {
                     "firmware" -> {
@@ -341,7 +330,6 @@ object Armsx3Bridge {
                         require(extension == "pkg") { context.getString(R.string.native_error_select_file, ".PKG") }
                         1
                     }
-                    "key" -> error(context.getString(R.string.native_error_select_file, ".RAP, .KEY, .DKEY"))
                     else -> error(context.getString(R.string.import_unsupported))
                 }
             val completion = CompletableFuture<String>()
@@ -358,6 +346,53 @@ object Armsx3Bridge {
                 Ps3HostCallbacks.remove(id)
             }
         }
+    }
+
+    /** Licenses and disc keys are only checked and copied; the engine isn't needed. */
+    val keyOperations =
+        setOf(
+            com.omnidroid.lib.backend.ps3.Ps3BackendDescriptor.OPERATION_LICENSE,
+            com.omnidroid.lib.backend.ps3.Ps3BackendDescriptor.OPERATION_DISC_KEY,
+            com.omnidroid.lib.backend.ps3.Ps3BackendDescriptor.OPERATION_KEY,
+        )
+
+    /**
+     * Explains a failed boot that a missing disc key or license would cause. The engine reports
+     * both as its generic failure (5), so this looks at the game's files instead.
+     */
+    fun bootProblem(
+        context: Context,
+        code: Int,
+        fileName: String,
+        fileUri: String,
+    ): com.omnidroid.lib.backend.ps3.Ps3Files.BootProblem? {
+        if (code != 5) return null
+        val header = runCatching { ebootHeader(fileUri) }.getOrNull()
+        return com.omnidroid.lib.backend.ps3.Ps3Files
+            .diagnoseBootFailure(context.filesDir, fileName, header)
+    }
+
+    /** Reads the start of a local game's EBOOT.BIN, e.g. a game installed from a PKG. */
+    private fun ebootHeader(fileUri: String): ByteArray? {
+        val uri = Uri.parse(fileUri)
+        if (uri.scheme != "file") return null
+        val path = File(uri.path ?: return null)
+        val folder = if (path.name.equals("PARAM.SFO", ignoreCase = true)) path.parentFile else path
+        val eboot =
+            listOf("USRDIR/EBOOT.BIN", "PS3_GAME/USRDIR/EBOOT.BIN")
+                .map { File(folder, it) }
+                .firstOrNull { it.isFile } ?: return null
+        val header = ByteArray(com.omnidroid.lib.backend.ps3.Ps3Files.EBOOT_HEADER_BYTES)
+        var size = 0
+        eboot.inputStream().use { input ->
+            while (size < header.size) {
+                val read = input.read(header, size, header.size - size)
+                if (read < 0) break
+                size += read
+            }
+        }
+        return header.copyOf(size)
+    }
 
     fun bootError(
         context: Context,

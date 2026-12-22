@@ -6,23 +6,34 @@ import com.omnidroid.BuildConfig
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.DataFile
-import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.library.db.entity.RaUnlock
 import com.omnidroid.lib.ra.HardcorePolicy
+import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaCredentialStore
 import com.omnidroid.lib.ra.RaGameInfo
 import com.omnidroid.lib.ra.RaInstalledModule
+import com.omnidroid.lib.ra.RaLoadStatus
 import com.omnidroid.lib.ra.RaModuleDeliveryStatus
 import com.omnidroid.lib.ra.RaModuleLoadStatus
 import com.omnidroid.lib.ra.RaModuleManager
+import com.omnidroid.lib.ra.RaUnlockLedger
+import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.ra.RaUpdateCheckOutcome
 import com.omnidroid.lib.ra.RaUserInfo
 import com.omnidroid.lib.ra.RetroAchievementsEngine
+import com.omnidroid.lib.ra.RetroAchievementsEvent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import timber.log.Timber
 import javax.inject.Singleton
 
@@ -42,7 +53,23 @@ class RetroAchievementsCoordinator(
     private val sharedPreferences: SharedPreferences,
 ) {
     private val loadMutex = Mutex()
-    private val json = Json { encodeDefaults = true }
+    private val unlockSyncMutex = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ledger = RaUnlockLedger(database.raGameCacheDao(), database.raUnlockDao(), engine)
+
+    init {
+        startUnlockObservers()
+    }
+
+    private val _loadStatus = MutableStateFlow(RaLoadStatus())
+
+    /** What happened when the running game's achievements were loaded. */
+    val loadStatus: StateFlow<RaLoadStatus> = _loadStatus.asStateFlow()
+
+    fun reportLoad(status: RaLoadStatus) {
+        _loadStatus.value = status
+        if (status.problem != null) Timber.w("RetroAchievements load: %s", status)
+    }
 
     @Volatile
     private var loadedModule: RaInstalledModule? = null
@@ -139,6 +166,7 @@ class RetroAchievementsCoordinator(
             if (!sharedPreferences.getBoolean(keyEnabled, false)) {
                 sharedPreferences.edit().putBoolean(keyEnabled, true).apply()
             }
+            scope.launch { syncPendingUnlocks() }
         }
         return loginRes
     }
@@ -158,10 +186,12 @@ class RetroAchievementsCoordinator(
             if (user.token.isNotBlank() && user.token != creds.token) {
                 credentialStore.saveToken(user.username, user.token)
             }
+            scope.launch { syncPendingUnlocks() }
         }
         return res
     }
 
+    /** Signs out. Cached achievements and recorded unlocks are kept per account. */
     fun logout() {
         runCatching { engine.logout() }
         credentialStore.clear()
@@ -174,6 +204,16 @@ class RetroAchievementsCoordinator(
     suspend fun syncSettingsToEngine() {
         if (!engine.isModuleLoaded()) return
         engine.applySettings(settingsManager.raSettings())
+    }
+
+    /**
+     * Turns Hardcore off in the engine when this session didn't start with it. Otherwise a setting
+     * changed outside the game would earn Hardcore unlocks without the session's restrictions.
+     */
+    suspend fun matchHardcoreToSession() {
+        if (engine.isHardcoreEffective.value && !hardcorePolicy.isHardcoreActive) {
+            engine.applySettings(settingsManager.raSettings().copy(hardcore = false))
+        }
     }
 
     suspend fun setHardcorePreference(enabled: Boolean) {
@@ -189,34 +229,95 @@ class RetroAchievementsCoordinator(
             database.dataFileDao().selectDataFilesForGame(gameId)
         }
 
+    /** Username the RA data on screen belongs to, lower-case; null when signed out. */
+    fun dataUsername(): String? = savedUsername()?.let(RaUnlockLedger::normalize)?.takeIf { it.isNotEmpty() }
+
+    /**
+     * Merges the engine's current view of [game] into the stored cache (never losing unlocks).
+     * [fromServerLoad] marks state that came straight from the server on a game load.
+     */
     suspend fun persistGameCache(
-        gameId: Int,
+        game: Game,
         gameInfo: RaGameInfo,
+        fromServerLoad: Boolean = false,
     ) = withContext(Dispatchers.IO) {
-        val summary = engine.activeSummary.value
-        val achievements = engine.getAchievements()
-        val leaderboards = engine.getLeaderboards()
-        val rp = engine.richPresence.value
-        val entry =
-            RaGameCache(
-                gameId = gameId,
-                raGameId = gameInfo.id,
-                consoleId = gameInfo.consoleId,
-                raHash = gameInfo.hash,
-                title = gameInfo.title,
-                badgeUrl = gameInfo.badgeUrl,
-                numCoreAchievements = summary?.numCoreAchievements ?: 0,
-                numUnlockedAchievements = summary?.numUnlockedAchievements ?: 0,
-                pointsCore = summary?.pointsCore ?: 0,
-                pointsUnlocked = summary?.pointsUnlocked ?: 0,
-                beatenTime = summary?.beatenTime ?: 0L,
-                completedTime = summary?.completedTime ?: 0L,
-                richPresence = rp,
-                achievementsJson = json.encodeToString(achievements),
-                leaderboardsJson = json.encodeToString(leaderboards),
-                updatedAt = System.currentTimeMillis(),
-            )
-        database.raGameCacheDao().upsert(entry)
+        ledger.persistGameCache(
+            username = dataUsername(),
+            gameId = game.id,
+            gameFileUri = game.fileUri,
+            gameInfo = gameInfo,
+            summary = engine.activeSummary.value,
+            achievements = engine.getAchievements(),
+            leaderboards = engine.getLeaderboards(),
+            richPresence = engine.richPresence.value,
+            fromServerLoad = fromServerLoad,
+        )
+    }
+
+    /** Unlocks recorded on this device for [raGameId], for the signed-in account. */
+    fun observeLocalUnlocks(raGameId: Int): Flow<List<RaUnlock>> =
+        database.raUnlockDao().observeForGame(dataUsername() ?: "", raGameId)
+
+    /** Resubmits unlocks from earlier sessions that never reached the server (as Casual). */
+    suspend fun syncPendingUnlocks() =
+        withContext(Dispatchers.IO) {
+            unlockSyncMutex.withLock {
+                val user = dataUsername() ?: return@withLock
+                val outcome =
+                    runCatching { ledger.resubmitPending(user) }
+                        .onFailure { Timber.w(it, "RA pending unlock resubmission failed") }
+                        .getOrNull()
+                if (outcome?.unsupported == true) {
+                    Timber.i("RA module cannot resubmit delayed unlocks; they stay pending")
+                }
+            }
+        }
+
+    /**
+     * How many Hardcore unlocks were saved as Casual since the player was last told; marks them
+     * told. Shown once as "Earned offline, saved as Casual".
+     */
+    suspend fun takeCasualSaveNotice(): Int =
+        withContext(Dispatchers.IO) {
+            unlockSyncMutex.withLock { ledger.takeCasualSaveNotice(dataUsername()) }
+        }
+
+    private fun startUnlockObservers() {
+        scope.launch {
+            engine.events.collect { event ->
+                if (event !is RetroAchievementsEvent.AchievementTriggered) return@collect
+                runCatching { recordTriggered(event.achievement) }
+                    .onFailure { Timber.w(it, "Failed to record RA unlock %d", event.achievement.id) }
+            }
+        }
+        scope.launch {
+            engine.awardResults.collect { result ->
+                runCatching { ledger.onAwardResult(result, engine.activeGame.value?.id ?: 0) }
+                    .onFailure { Timber.w(it, "Failed to store RA award result") }
+            }
+        }
+    }
+
+    private suspend fun recordTriggered(achievement: RaAchievement) {
+        val user = engine.getUserInfo()?.username ?: return
+        if (settingsManager.raSettings().spectatorMode) return
+        val game = engine.activeGame.value ?: return
+        val category =
+            engine
+                .getAchievements()
+                .asSequence()
+                .flatMap { it.achievements.asSequence() }
+                .firstOrNull { it.id == achievement.id }
+                ?.category
+        // Unofficial achievements are never sent to the server.
+        if (category != null && category != RaUnlockMerge.CATEGORY_CORE) return
+        ledger.recordTriggered(
+            username = user,
+            achievementId = achievement.id,
+            hardcore = (achievement.unlocked and RaUnlockMerge.UNLOCKED_HARDCORE) != 0,
+            raGameId = game.id,
+            gameHash = game.hash,
+        )
     }
 
     companion object {

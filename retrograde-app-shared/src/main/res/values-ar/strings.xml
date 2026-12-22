@@ -252,13 +252,6 @@
     <string name="requirement_install_content_title">تثبيت لعبة أو تحديث أو محتوى إضافي</string>
     <string name="requirement_ps3_title">ملفات نظام PlayStation 3</string>
     <string name="requirement_ps3_firmware_title">البرنامج الثابت لـ PS3</string>
-    <string name="requirement_ps3_firmware_description">ثبّت تحديث البرنامج الثابت لـ PS3 (‎.PUP).</string>
-    <string name="requirement_ps3_firmware_missing">مفقود - اختر ملف برنامج ثابت ‎.PUP</string>
-    <string name="requirement_ps3_package_description">ثبّت حزمة PS3 (‎.PKG).</string>
-    <string name="requirement_ps3_package_status">اختر ملف ‎.PKG</string>
-    <string name="requirement_ps3_license_title">استيراد ترخيص اللعبة أو مفتاح القرص</string>
-    <string name="requirement_ps3_license_description">استورد ملف ‎.RAP أو ‎.KEY أو ‎.DKEY عندما تتطلبه اللعبة.</string>
-    <string name="requirement_ps3_license_status">اختر ترخيصًا أو مفتاحًا</string>
     <string name="requirement_switch_title">ملفات نظام Nintendo Switch</string>
     <string name="requirement_switch_keys_title">مفاتيح فك التشفير (prod.keys)</string>
     <string name="requirement_switch_keys_description">مطلوبة لفك تشفير ألعاب Switch.</string>

@@ -340,4 +340,82 @@ object Migrations {
                 database.execSQL("ALTER TABLE `games` ADD COLUMN `isHidden` INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+    /**
+     * RetroAchievements data no longer depends on game rows. `ra_game_cache` lost its cascading
+     * foreign key to `games` (rescans and re-matching deleted achievements with the game) and is
+     * keyed by RA account and RA game; `ra_game_links` maps library files to RA games; and
+     * `ra_unlocks` keeps every unlock earned on this device until the server has it.
+     *
+     * Existing cache rows are copied with an empty username (the old table didn't record one).
+     * When two library games pointed at the same RA game, the most recently updated row wins.
+     */
+    val VERSION_23_24: Migration =
+        object : Migration(23, 24) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                val cacheColumns = """`username` TEXT NOT NULL, `raGameId` INTEGER NOT NULL, `consoleId` INTEGER NOT NULL,
+                    `raHash` TEXT NOT NULL, `title` TEXT NOT NULL, `badgeUrl` TEXT NOT NULL,
+                    `numCoreAchievements` INTEGER NOT NULL, `numUnlockedAchievements` INTEGER NOT NULL,
+                    `pointsCore` INTEGER NOT NULL, `pointsUnlocked` INTEGER NOT NULL,
+                    `beatenTime` INTEGER NOT NULL, `completedTime` INTEGER NOT NULL,
+                    `richPresence` TEXT NOT NULL, `achievementsJson` TEXT NOT NULL,
+                    `leaderboardsJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`username`, `raGameId`)"""
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `ra_game_links` (
+                    `gameFileUri` TEXT NOT NULL, `gameId` INTEGER NOT NULL, `raGameId` INTEGER NOT NULL,
+                    `raHash` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`gameFileUri`))""",
+                )
+                if (columnsOf(database, "ra_game_cache").contains("gameId")) {
+                    database.execSQL("CREATE TABLE IF NOT EXISTS `ra_game_cache_new` ($cacheColumns)")
+                    database.execSQL(
+                        """INSERT OR REPLACE INTO `ra_game_cache_new` (`username`, `raGameId`, `consoleId`, `raHash`,
+                        `title`, `badgeUrl`, `numCoreAchievements`, `numUnlockedAchievements`, `pointsCore`,
+                        `pointsUnlocked`, `beatenTime`, `completedTime`, `richPresence`, `achievementsJson`,
+                        `leaderboardsJson`, `updatedAt`)
+                        SELECT '', `raGameId`, `consoleId`, `raHash`, `title`, `badgeUrl`, `numCoreAchievements`,
+                        `numUnlockedAchievements`, `pointsCore`, `pointsUnlocked`, `beatenTime`, `completedTime`,
+                        `richPresence`, `achievementsJson`, `leaderboardsJson`, `updatedAt`
+                        FROM `ra_game_cache` WHERE `raGameId` > 0 ORDER BY `updatedAt` ASC""",
+                    )
+                    database.execSQL(
+                        """INSERT OR REPLACE INTO `ra_game_links` (`gameFileUri`, `gameId`, `raGameId`, `raHash`, `updatedAt`)
+                        SELECT g.`fileUri`, c.`gameId`, c.`raGameId`, c.`raHash`, c.`updatedAt`
+                        FROM `ra_game_cache` c JOIN `games` g ON g.`id` = c.`gameId`
+                        WHERE c.`raGameId` > 0 ORDER BY c.`updatedAt` ASC""",
+                    )
+                    database.execSQL("DROP TABLE `ra_game_cache`")
+                    database.execSQL("ALTER TABLE `ra_game_cache_new` RENAME TO `ra_game_cache`")
+                } else {
+                    // No old cache to convert (or it already has the new shape).
+                    database.execSQL("CREATE TABLE IF NOT EXISTS `ra_game_cache` ($cacheColumns)")
+                }
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_ra_game_links_gameId` ON `ra_game_links` (`gameId`)")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_ra_game_links_raGameId` ON `ra_game_links` (`raGameId`)",
+                )
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `ra_unlocks` (
+                    `username` TEXT NOT NULL, `achievementId` INTEGER NOT NULL, `hardcore` INTEGER NOT NULL,
+                    `raGameId` INTEGER NOT NULL, `gameHash` TEXT NOT NULL, `unlockedAt` INTEGER NOT NULL,
+                    `submitted` INTEGER NOT NULL, `submittedAt` INTEGER,
+                    `savedAsCasual` INTEGER NOT NULL DEFAULT 0, `casualNoticeShown` INTEGER NOT NULL DEFAULT 0,
+                    `attempts` INTEGER NOT NULL DEFAULT 0, `lastError` TEXT,
+                    PRIMARY KEY(`username`, `achievementId`, `hardcore`))""",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_ra_unlocks_username_raGameId` ON `ra_unlocks` (`username`, `raGameId`)",
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_ra_unlocks_submitted` ON `ra_unlocks` (`submitted`)")
+            }
+        }
+
+    private fun columnsOf(
+        database: SupportSQLiteDatabase,
+        table: String,
+    ): Set<String> =
+        database.query("PRAGMA table_info(`$table`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(nameIndex)) }
+        }
 }
