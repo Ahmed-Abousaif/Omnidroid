@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define OMNI_RA_ABI_VERSION_MAJOR 1u
-#define OMNI_RA_ABI_VERSION_MINOR 0u
+#define OMNI_RA_ABI_VERSION_MINOR 1u
 #define OMNI_RA_MAKE_ABI_VERSION(major, minor) ((((uint32_t)(major)) << 16) | ((uint32_t)(minor) & 0xFFFFu))
 #define OMNI_RA_ABI_MAJOR(ver) (((uint32_t)(ver)) >> 16)
 #define OMNI_RA_ABI_MINOR(ver) (((uint32_t)(ver)) & 0xFFFFu)

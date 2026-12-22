@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.app.shared.game.MotionControls
 import com.omnidroid.app.shared.game.MicrophoneAccess
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import android.os.SystemClock
@@ -248,6 +249,7 @@ class GameViewModelRetroGameView(
         if (systemCoreConfig.coreID == CoreID.MGBA) {
             runCatching {
                 LibretroDroidBridge.enableMotionSensors(retroView.asView(), lifecycle.lifecycle)
+                MotionControls.applyStickMode(context)
             }.onFailure { Timber.w(it, "Could not enable GBA motion sensors") }
         }
 

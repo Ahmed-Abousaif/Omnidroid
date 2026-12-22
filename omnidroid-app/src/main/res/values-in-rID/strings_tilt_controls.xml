@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Atur ulang titik tengah kemiringan</string>
+    <string name="tilt_recenter_description">Anggap posisi Anda memegang perangkat sekarang sebagai datar</string>
+    <string name="tilt_recentered">Titik tengah kemiringan diatur ulang</string>
+    <string name="tilt_recenter_unavailable">Tidak ada sensor gerak untuk diatur ulang</string>
+    <string name="tilt_recenter_stick">Kemiringan berasal dari stik kanan, jadi tidak ada yang perlu diatur ulang</string>
+    <string name="tilt_with_right_stick">Miringkan dengan stik kanan</string>
+</resources>
