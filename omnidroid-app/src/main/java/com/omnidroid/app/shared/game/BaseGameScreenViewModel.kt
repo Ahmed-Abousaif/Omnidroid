@@ -24,6 +24,7 @@ import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.cheats.GameCheatsController
 import com.omnidroid.app.shared.game.backend.libretro.LibretroBackendSession
 import com.omnidroid.app.shared.game.rewind.GameRewindController
+import com.omnidroid.app.shared.game.rewind.RewindMemory
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelInput
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
@@ -231,11 +232,15 @@ class BaseGameScreenViewModel(
     val loadingState = MutableStateFlow(false)
 
     private val sessionMutationLock = Mutex()
+    private val rewindConfig =
+        systemCoreConfig.rewind?.takeIf {
+            systemCoreConfig.statesSupported &&
+                ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID)?.id == BackendID.LIBRETRO
+        }
     val rewind =
         GameRewindController(
-            system.id in GameRewindController.SYSTEMS &&
-                systemCoreConfig.statesSupported &&
-                ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID)?.id == BackendID.LIBRETRO,
+            rewindConfig,
+            rewindConfig?.let { RewindMemory.limitBytes(it, appContext) } ?: 0L,
             { settingsManager.rewindEnabled() },
             { retroGameView.getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }; Unit },
             { retroGameView.retroGameView },
@@ -665,6 +670,11 @@ class BaseGameScreenViewModel(
         getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
         loadingState.first { !it }
         touchControls.showMenuHint()
+    }
+
+    /** Says why the greyed-out Rewind button doesn't work. */
+    fun explainRewind() {
+        rewind.unavailableReason()?.let { sideEffects.showToast(appContext.getString(it.messageRes)) }
     }
 
     fun holdTouchRewind(pressed: Boolean) {

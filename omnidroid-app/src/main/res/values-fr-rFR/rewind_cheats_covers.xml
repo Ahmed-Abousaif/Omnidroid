@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">Activer le rembobinage</string>
-    <string name="rewind_settings_hint">Conserve jusqu\'à 30 secondes d\'historique sur les consoles classiques compatibles. Utilise jusqu\'à 48 Mo de mémoire ; désactivé en mode Hardcore.</string>
+    <string name="rewind_settings_hint">Garde jusqu\'à 30 secondes de jeu pour revenir en arrière. Fonctionne sur les consoles 8 et 16 bits, Game Boy, Game Boy Advance et portables similaires, Mega-CD, 32X, PlayStation et les jeux d\'arcade FBNeo. Désactivé en mode Hardcore.</string>
     <string name="rewind_hold">Maintenir pour rembobiner</string>
+    <string name="rewind_off_not_supported">Le rembobinage n\'est pas disponible sur cette console.</string>
+    <string name="rewind_off_setting">Le rembobinage est désactivé. Activez-le dans le menu du jeu.</string>
+    <string name="rewind_off_recording">Enregistrement en cours. Le rembobinage sera prêt dans un instant.</string>
+    <string name="rewind_off_low_memory">Pas assez de mémoire pour le rembobinage dans ce jeu.</string>
+    <string name="rewind_off_too_slow">Rembobinage désactivé, car il ralentissait ce jeu.</string>
+    <string name="rewind_off_failed">Rembobinage désactivé, car l\'état de ce jeu n\'a pas pu être enregistré.</string>
+    <string name="rewind_button_position">Position du bouton de rembobinage</string>
+    <string name="rewind_button_position_top">En haut</string>
+    <string name="rewind_button_position_bottom">En bas</string>
     <string name="game_speed">Vitesse</string>
     <string name="game_cycle_speed">Changer la vitesse</string>
     <string name="game_speed_slow">Lente</string>

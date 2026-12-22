@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">Ativar retrocesso</string>
-    <string name="rewind_settings_hint">Guarda até 30 segundos de histórico nos sistemas clássicos compatíveis. Usa até 48 MB de memória; desativado no modo Hardcore.</string>
+    <string name="rewind_settings_hint">Guarda até 30 segundos de jogo para voltar atrás. Funciona em consoles de 8 e 16 bits, Game Boy, Game Boy Advance e portáteis semelhantes, Mega-CD, 32X, PlayStation e jogos de arcade FBNeo. Desativado no modo Hardcore.</string>
     <string name="rewind_hold">Segure para retroceder</string>
+    <string name="rewind_off_not_supported">O retrocesso não está disponível neste console.</string>
+    <string name="rewind_off_setting">O retrocesso está desligado. Ative-o no menu do jogo.</string>
+    <string name="rewind_off_recording">Ainda gravando. O retrocesso estará pronto em instantes.</string>
+    <string name="rewind_off_low_memory">Não há memória suficiente para o retrocesso neste jogo.</string>
+    <string name="rewind_off_too_slow">O retrocesso foi desativado porque deixava este jogo lento.</string>
+    <string name="rewind_off_failed">O retrocesso foi desativado porque não foi possível salvar o estado deste jogo.</string>
+    <string name="rewind_button_position">Posição do botão de retroceder</string>
+    <string name="rewind_button_position_top">Em cima</string>
+    <string name="rewind_button_position_bottom">Embaixo</string>
     <string name="game_speed">Velocidade</string>
     <string name="game_cycle_speed">Mudar velocidade</string>
     <string name="game_speed_slow">Lenta</string>

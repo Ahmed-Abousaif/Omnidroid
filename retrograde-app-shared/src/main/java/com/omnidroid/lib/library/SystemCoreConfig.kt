@@ -30,4 +30,6 @@ data class SystemCoreConfig(
     val supportedOnlyArchitectures: Set<String>? = null,
     val supportsMicrophone: Boolean = false,
     val autoSaveSupported: Boolean = true,
+    /** Null when the core's save states are too large or too slow for rewind, or it has none. */
+    val rewind: RewindConfig? = null,
 ) : Serializable

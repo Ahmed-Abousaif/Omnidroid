@@ -25,8 +25,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -252,20 +255,22 @@ private fun GameScreenContent(
                 touchControlsVisibleState.value
 
         val isLoading by viewModel.loadingState.collectAsState(true)
-        val pinnedShortcuts =
-            if (isVisible) {
-                OnScreenShortcut.entries.filter { shortcut ->
-                    val supported =
-                        shortcut.isSupported(
-                            viewModel.systemCoreConfig.statesSupported,
-                            viewModel.rewind.supported,
-                            viewModel.system.fastForwardSupport,
-                        )
-                    supported && shortcut.pinPreference().value
-                }
-            } else {
-                emptyList()
-            }
+        val shortcutPlacement =
+            ShortcutPlacement.of(
+                pinned =
+                    OnScreenShortcut.entries.filter { shortcut ->
+                        val supported =
+                            shortcut.isSupported(
+                                viewModel.systemCoreConfig.statesSupported,
+                                viewModel.rewind.supported,
+                                viewModel.system.fastForwardSupport,
+                            )
+                        supported && shortcut.pinPreference().value
+                    },
+                touchControlsVisible = isVisible,
+                rewindPosition = RewindButtonPosition.preference(),
+            )
+        val pinnedShortcuts = shortcutPlacement.bar
         val hasPinnedShortcuts = pinnedShortcuts.isNotEmpty()
         val quickLoadPressed =
             if (OnScreenShortcut.QUICK_LOAD in pinnedShortcuts) {
@@ -571,6 +576,34 @@ private fun GameScreenContent(
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
+            if (shortcutPlacement.rewindAtBottom && !editorOpen && !touchControlsEditorOpen) {
+                // Portrait controls end the game's area early, which puts the button right above them.
+                val controlsHeight =
+                    with(density) {
+                        val screenBottom = fullPos?.bottom ?: 0f
+                        (screenBottom - (gameArea?.bottom ?: screenBottom)).coerceAtLeast(0f).toDp()
+                    }
+                val aboveControls = !isLandscape && isVisible
+                // A finger held in the gesture area would leave the game.
+                val screenEdges =
+                    WindowInsets.displayCutout
+                        .union(WindowInsets.mandatorySystemGestures)
+                        .only(WindowInsetsSides.Bottom)
+                val showsRestoreTab = viewModel.hasTouchScreen && forceHidePadsState.value
+                RewindButton(
+                    viewModel = viewModel,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .then(
+                                if (aboveControls) {
+                                    Modifier.padding(bottom = controlsHeight)
+                                } else {
+                                    Modifier.windowInsetsPadding(screenEdges)
+                                },
+                            ).padding(bottom = if (showsRestoreTab) RESTORE_TAB_CLEARANCE else 4.dp),
+                )
+            }
             LegacyInputPanel(
                 viewModel.system.id,
                 retroViewState.value,
@@ -616,6 +649,9 @@ private fun GameScreenContent(
 
 private const val PREVIEW_RESOLUTION = 960
 private const val BOUNDS_TIMEOUT_MS = 1_000L
+
+/** Keeps the Rewind button above the tab that brings the touch controls back. */
+private val RESTORE_TAB_CLEARANCE = 40.dp
 
 /** The part of the picture inside [viewport], or all of it when the engine can't say yet. */
 private fun Rect.visibleIn(viewport: GameViewport): Rect =

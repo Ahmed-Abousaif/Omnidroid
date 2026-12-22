@@ -50,6 +50,7 @@ import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.shared.GameMenuContract
 import com.omnidroid.app.shared.coreoptions.OmnidroidCoreOption
+import com.omnidroid.app.shared.game.rewind.RewindUnavailable
 import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.omnidroiddevice.OmnidroidInputDeviceGamePad
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
@@ -139,6 +140,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                 currentDisk =
                     extras?.getInt(GameMenuContract.EXTRA_CURRENT_DISK, 0) ?: 0,
                 rewindSupported = extras?.getBoolean(GameMenuContract.EXTRA_REWIND_SUPPORTED, false) ?: false,
+                rewindUnavailable =
+                    extras?.getString(GameMenuContract.EXTRA_REWIND_UNAVAILABLE)?.let(RewindUnavailable::valueOf),
                 editTouchControlsSupported =
                     extras?.getBoolean(GameMenuContract.EXTRA_EDIT_TOUCH_CONTROLS_SUPPORTED, true) ?: true,
                 tiltSensorSupported = extras?.getBoolean(GameMenuContract.EXTRA_TILT_SENSOR_SUPPORTED, false) ?: false,
