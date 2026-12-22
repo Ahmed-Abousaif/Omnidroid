@@ -28,4 +28,18 @@ class MetadataSettings
             set(value) {
                 prefs.edit().putInt("metadata_enrichment_cursor", value).apply()
             }
+
+        /** Some covers failed in the current pass over the library, so it has to run again. */
+        var coversLeft: Boolean
+            get() = prefs.getBoolean("metadata_covers_left", false)
+            set(value) {
+                prefs.edit().putBoolean("metadata_covers_left", value).apply()
+            }
+
+        /** Consoles whose saved titles were compared with the stricter title matching. */
+        var recheckedSystems: Set<String>
+            get() = prefs.getStringSet("metadata_rechecked_systems", null).orEmpty().toSet()
+            set(value) {
+                prefs.edit().putStringSet("metadata_rechecked_systems", value).apply()
+            }
     }

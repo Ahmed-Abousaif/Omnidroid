@@ -383,6 +383,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         ),
                 )
             val libraryState = libraryViewModel.state.collectAsState().value
+            val waitingFor by libraryViewModel.waitingFor.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -930,6 +931,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     modifier = Modifier.fillMaxSize(),
                     bottomPadding = padding.calculateBottomPadding(),
                     syncProgress = libraryState.syncProgress,
+                    waitingFor = waitingFor.takeIf { currentRoute == MainRoute.HOME },
                     gamepadConnected = gamepadConnected,
                     onRandomPressed = {
                         scope.launch { libraryViewModel.randomGame()?.let(openGameDetails) }

@@ -26,6 +26,8 @@
     <string name="discover">اكتشف</string>
     <string name="rescan">إعادة الفحص</string>
     <string name="library_scanning">جارٍ الفحص…</string>
+    <string name="library_waiting_wifi">في انتظار شبكة Wi-Fi</string>
+    <string name="library_waiting_internet">في انتظار الإنترنت</string>
     <string name="stop">إيقاف</string>
     <string name="none">لا شيء</string>
     <string name="shortcut_not_set">غير معيّن</string>
@@ -576,7 +578,7 @@
     <string name="tv_game_message_missing_gamepad">يد التحكم مطلوبة للعب. يُرجى توصيل واحدة.</string>
     <string name="game_interactory_busy">انتظر حتى تكتمل العمليات المعلقة</string>
     <string name="game_process_another_game_running">يُرجى إغلاق اللعبة الحالية قبل بدء لعبة أخرى</string>
-    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;كيف أضيف الألعاب؟</b><br/> ضع ألعابك في مجلد على جهازك، ثم اختر هذا المجلد في Omnidroid. يمكن استخدام مجلدات فرعية، وتعمل ملفات ZIP و7z وRAR دون فك ضغطها. تظهر ألعابك عند انتهاء الفحص.<br/><br/> <b>&#8226;لماذا لا تظهر بعض الألعاب؟</b><br/> تُستخدم بعض أنواع الملفات في أكثر من منصة. ضع هذه الألعاب في مجلد فرعي يحمل اسم منصتها، ثم أعد الفحص: $SYSTEMS. ]]></string>
+    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;كيف أضيف الألعاب؟</b><br/> ضع ألعابك في مجلد على جهازك، ثم اختر هذا المجلد في Omnidroid. يمكن استخدام مجلدات فرعية، وتعمل ملفات ZIP و7z وRAR دون فك ضغطها. تظهر ألعابك عند انتهاء الفحص.<br/><br/> <b>&#8226;لماذا لا تظهر بعض الألعاب؟</b><br/> تُستخدم بعض أنواع الملفات في أكثر من منصة. ضع هذه الألعاب في مجلد فرعي يحمل اسم منصتها، ثم أعد الفحص: $SYSTEMS.<br/><br/> <b>&#8226;لماذا توقفت التنزيلات؟</b><br/> تنتظر الأغلفة والمحاكيات توفر الإنترنت ثم تُستكمل تلقائيًا، حتى لو كان Omnidroid مغلقًا. وهي تنتظر شبكة Wi-Fi افتراضيًا، ويمكنك تغيير ذلك من الإعدادات ثم المكتبة. إذا أوقفت Omnidroid إجباريًا، فلن يسمح Android باستكمالها إلا بعد فتحه من جديد. وتتطلب بعض الهواتف أيضًا إيقاف قيود البطارية المفروضة على Omnidroid. ]]></string>
     <string name="error_message_incompatible_state">حالة الحفظ هذه غير متوافقة مع إصدار النواة الحالي. حمّل أحدث حفظ داخل اللعبة أو استخدم إصدارًا سابقًا من Omnidroid.</string>
     <string name="shader_filter_names_auto">تلقائي</string>
     <string name="shader_filter_names_sharp">حاد</string>

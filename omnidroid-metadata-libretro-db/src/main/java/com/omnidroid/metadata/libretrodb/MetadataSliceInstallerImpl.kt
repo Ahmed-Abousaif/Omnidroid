@@ -123,6 +123,11 @@ class MetadataSliceInstallerImpl(
         return installed
     }
 
+    override suspend fun hasSlices(coreIDs: List<CoreID>): Boolean =
+        coreIDs.flatMap { SliceCatalog.forCore(it) }.distinctBy { it.id }.all { slice ->
+            database.sliceDao().find(slice.id)?.schemaVersion == SliceCatalog.SCHEMA_VERSION
+        }
+
     private suspend fun ensureCore(
         context: Context,
         core: CoreID,

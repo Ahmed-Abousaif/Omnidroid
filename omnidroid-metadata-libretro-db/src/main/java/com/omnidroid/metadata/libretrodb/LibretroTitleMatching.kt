@@ -187,7 +187,13 @@ internal object LibretroTitleMatching {
             }
             return (canonical + value.removePrefix(alias)).trim()
         }
-        if (!value.contains(alias)) return null
-        return value.replace(alias, canonical).trim()
+        // Whole words only, so "mk" isn't found inside another name. A number may follow: "megaman2".
+        val end = if (alias.last().isDigit()) "(?![a-z0-9])" else "(?![a-z])"
+        val aliased =
+            Regex("(?<![a-z0-9])${Regex.escape(alias)}$end").replace(value) { match ->
+                val next = value.getOrNull(match.range.last + 1)
+                if (next?.isDigit() == true) "$canonical " else canonical
+            }
+        return aliased.trim().takeIf { it != value }
     }
 }

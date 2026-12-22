@@ -53,6 +53,8 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
     syncProgress: SyncProgress? = null,
+    notice: String? = null,
+    onNoticePressed: () -> Unit = {},
     onBackPressed: (() -> Unit)? = null,
     controlsVisible: Boolean = true,
     leadingContent: (@Composable () -> Unit)? = null,
@@ -140,7 +142,7 @@ fun AppTopBar(
             }
 
             AnimatedVisibility(
-                visible = syncProgress != null,
+                visible = syncProgress != null || notice != null,
                 enter =
                     fadeIn(tween(220)) +
                         expandVertically(tween(320, easing = FastOutSlowInEasing), expandFrom = syncAlignment) +
@@ -160,6 +162,8 @@ fun AppTopBar(
             ) {
                 SyncProgressNotch(
                     syncProgress = syncProgress,
+                    notice = notice,
+                    onNoticePressed = onNoticePressed,
                     orientation = if (portrait) NotchOrientation.TOP else NotchOrientation.BOTTOM,
                     modifier = Modifier.fillMaxWidth(),
                 )

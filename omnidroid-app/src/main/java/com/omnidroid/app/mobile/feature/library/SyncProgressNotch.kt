@@ -1,9 +1,11 @@
 package com.omnidroid.app.mobile.feature.library
 
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -12,6 +14,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,7 +28,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -238,12 +243,16 @@ internal fun createNotchStrokePath(
     return path
 }
 
+/** Shows the progress of a scan. While there is none it can show a [notice] that opens something. */
 @Composable
 fun SyncProgressNotch(
     syncProgress: SyncProgress?,
     orientation: NotchOrientation,
     modifier: Modifier = Modifier,
+    notice: String? = null,
+    onNoticePressed: () -> Unit = {},
 ) {
+    val isNotice = syncProgress == null && notice != null
     val adaptiveSpec = LocalAdaptiveLayout.current
     val scale = adaptiveSpec.uiScale
 
@@ -259,31 +268,13 @@ fun SyncProgressNotch(
         cornerRadius = cornerRadius,
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "notchActivity")
     val accent = libraryAccentColor
-    val strobeAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.10f,
-        targetValue = 0.22f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1800, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "notchStrobeAlpha",
-    )
-    val dotAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.70f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(800, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "notchDotAlpha",
-    )
+    val strobeAlpha by notchPulse(0.10f, 0.22f, 1800, FastOutSlowInEasing, isActive = !isNotice)
+    val dotAlpha by notchPulse(0.35f, 0.70f, 800, LinearEasing, isActive = !isNotice)
 
     val displayText =
         syncProgress?.stepText?.ifBlank { null }
+            ?: notice.takeIf { isNotice }
             ?: stringResource(R.string.library_scanning)
     val hasCount = (syncProgress?.current ?: 0) > 0 && (syncProgress?.total ?: 0) > 0
     val fullText =
@@ -300,6 +291,13 @@ fun SyncProgressNotch(
         modifier =
             modifier
                 .height(notchHeight)
+                .then(
+                    if (isNotice) {
+                        Modifier.clip(shape).clickable(role = Role.Button, onClick = onNoticePressed)
+                    } else {
+                        Modifier
+                    },
+                )
                 // Announce the scan phase when it changes, not every file count.
                 .clearAndSetSemantics {
                     contentDescription = displayText
@@ -353,3 +351,20 @@ fun SyncProgressNotch(
     }
 }
 
+/** Fades back and forth while work is running, and stays still for a notice that may be there for hours. */
+@Composable
+private fun notchPulse(
+    from: Float,
+    to: Float,
+    millis: Int,
+    easing: Easing,
+    isActive: Boolean,
+): State<Float> {
+    if (!isActive) return rememberUpdatedState(to)
+    return rememberInfiniteTransition(label = "notchActivity").animateFloat(
+        initialValue = from,
+        targetValue = to,
+        animationSpec = infiniteRepeatable(tween(millis, easing = easing), RepeatMode.Reverse),
+        label = "notchPulse",
+    )
+}
