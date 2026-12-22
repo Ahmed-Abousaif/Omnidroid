@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -282,7 +283,21 @@ private fun GameScreenContent(
                 noCutoutInsets
             }
         var shortcutBarHeightPx by remember(hasPinnedShortcuts) { mutableIntStateOf(0) }
-        val shortcutBarHeight = with(density) { shortcutBarHeightPx.toDp() }
+        val showFps = PerformanceCounter.FPS.preference().value
+        val showTemperature = PerformanceCounter.CPU_TEMP.preference().value
+        val showPerformanceOverlay = (showFps || showTemperature) && !editorOpen && !touchControlsEditorOpen
+        val performanceOverlayInsets =
+            if (showPerformanceOverlay) {
+                rememberHuggingCutoutInsets(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    CutoutClearance.InGame,
+                )
+            } else {
+                noCutoutInsets
+            }
+        var performanceOverlayHeightPx by remember(showPerformanceOverlay) { mutableIntStateOf(0) }
+        // Top-centre and top-left panels and banners clear whichever top-corner element is taller.
+        val topControlsHeight = with(density) { maxOf(shortcutBarHeightPx, performanceOverlayHeightPx).toDp() }
         val touchControlsTopClearance = with(density) { (shortcutBarHeightPx + shortcutInsets.getTop(density)).toDp() }
         val sidePadTopClearance = if (isLandscape && !allowTouchOverlay) touchControlsTopClearance else 0.dp
         val gameConstraints =
@@ -528,6 +543,20 @@ private fun GameScreenContent(
         }
 
         if (!isLoading) {
+            if (showPerformanceOverlay) {
+                // Absolute, not Start: it stays in the top-left corner in right-to-left languages too.
+                PerformanceOverlay(
+                    viewModel = viewModel,
+                    showFps = showFps,
+                    showTemperature = showTemperature,
+                    modifier =
+                        Modifier
+                            .align(AbsoluteAlignment.TopLeft)
+                            .windowInsetsPadding(performanceOverlayInsets)
+                            .onSizeChanged { performanceOverlayHeightPx = it.height }
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
             if (hasPinnedShortcuts) {
                 // Keep these gestures out of PadKit and the emulated touchscreen.
                 GameShortcutBar(
@@ -545,9 +574,9 @@ private fun GameScreenContent(
             LegacyInputPanel(
                 viewModel.system.id,
                 retroViewState.value,
-                Modifier.align(Alignment.TopCenter).padding(top = shortcutBarHeight),
+                Modifier.align(Alignment.TopCenter).padding(top = topControlsHeight),
             )
-            RaOverlayHost(viewModel = viewModel, topControlsHeight = shortcutBarHeight)
+            RaOverlayHost(viewModel = viewModel, topControlsHeight = topControlsHeight)
         }
 
         if (editorOpen && editorOrientation == orientation) {

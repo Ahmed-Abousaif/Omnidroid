@@ -19,6 +19,7 @@ import com.omnidroid.app.shared.ps3.Armsx3Bridge
 import com.omnidroid.app.shared.ps3.Ps3PadState
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendSession
+import com.omnidroid.lib.backend.FrameRateSession
 import com.omnidroid.lib.backend.NativeSaveSession
 import com.omnidroid.lib.backend.NativeStateSession
 import com.omnidroid.lib.backend.NormalizedKey
@@ -45,6 +46,7 @@ class Ps3BackendSession(
     private val savesManager: com.omnidroid.lib.saves.SavesManager,
     private val onExit: (Int) -> Unit,
 ) : BackendSession,
+    FrameRateSession,
     NativeSaveSession,
     NativeStateSession,
     ScreenshotSession,
@@ -271,6 +273,39 @@ class Ps3BackendSession(
                     else -> surfaceView.postDelayed(this, 500)
                 }
             }
+        }
+
+    private val fpsLock = Any()
+    private var fpsFrames = -1L
+    private var fpsAtNanos = 0L
+    private var lastFps: Double? = null
+
+    /**
+     * Valid RSX flips per second of wall time between samples. Samples closer together than half a
+     * second reuse the previous value, so a second reader cannot shrink the window to nothing.
+     */
+    override fun currentFps(): Double? =
+        synchronized(fpsLock) {
+            if (stopped.get() || paused) {
+                fpsFrames = -1L
+                lastFps = null
+                return null
+            }
+            val now = System.nanoTime()
+            if (fpsFrames >= 0 && now - fpsAtNanos < MIN_FPS_WINDOW_NS) return lastFps
+            val stats = runCatching { Armsx3Bridge.performanceStats() }.getOrNull() ?: return null
+            val frames = stats.frames
+            val previous = fpsFrames
+            val elapsed = now - fpsAtNanos
+            fpsFrames = frames
+            fpsAtNanos = now
+            lastFps =
+                if (previous in 0..frames && elapsed > 0) {
+                    (frames - previous) * 1_000_000_000.0 / elapsed
+                } else {
+                    null
+                }
+            lastFps
         }
 
     override fun pause() {
@@ -542,3 +577,5 @@ class Ps3BackendSession(
 
     override fun refreshAspectRatio() {}
 }
+
+private const val MIN_FPS_WINDOW_NS = 500_000_000L
