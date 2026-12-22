@@ -40,15 +40,18 @@ abstract class CatalogDao {
 
     /** Whether any cover was never looked up, or has to be looked up again. */
     @Query(
-        "SELECT EXISTS(SELECT 1 FROM games g JOIN game_identities i ON i.gameId = g.id LEFT JOIN catalog_lookups l ON l.lookupKey = i.lookupKey " +
-            "WHERE g.isAvailable = 1 AND g.isManualMatch = 0 AND g.customCoverPath IS NULL AND g.coverFrontUrl IS NULL " +
+        "SELECT EXISTS(SELECT 1 FROM games g JOIN game_identities i ON i.gameId = g.id " +
+            "LEFT JOIN catalog_lookups l ON l.lookupKey = i.lookupKey " +
+            "WHERE g.isAvailable = 1 AND g.isManualMatch = 0 " +
+            "AND g.customCoverPath IS NULL AND g.coverFrontUrl IS NULL " +
             "AND (l.lookupKey IS NULL OR l.state = 'retry'))",
     )
     abstract fun observeCoversToLookUp(): Flow<Boolean>
 
     /** Games named by comparing titles, which were not matched by hand and have no cover set by hand. */
     @Query(
-        "SELECT i.* FROM game_identities i JOIN games g ON g.id = i.gameId WHERE i.system = :system AND g.systemId = :system " +
+        "SELECT i.* FROM game_identities i JOIN games g ON g.id = i.gameId " +
+            "WHERE i.system = :system AND g.systemId = :system " +
             "AND i.matchMethod = 'local_title' AND i.alternateTitle IS NOT NULL AND g.isManualMatch = 0 " +
             "AND (g.customCoverPath IS NULL OR g.customCoverOrigin = 'embedded')",
     )

@@ -104,7 +104,11 @@ class CoreUpdateWork
                 GithubCoreDownloader.deleteOutdatedReleases(directoriesManager.getCoresDirectory())
                 if (!sliceInstaller.hasSlices(requiredCores) && !BackgroundDownloads.isOnline(applicationContext)) {
                     Timber.i("Waiting for the internet to download title data")
-                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext, onlyTitles = true, again = isDeferred)
+                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(
+                        applicationContext,
+                        onlyTitles = true,
+                        again = isDeferred,
+                    )
                 } else if (!isDeferred) {
                     LibraryIndexScheduler.cancelDeferredCoreUpdate(applicationContext)
                 }
