@@ -42,5 +42,6 @@ class CheatImportTest {
         assertNull(CheatSupport.folder(CoreID.AZAHAR))
         assertNotNull(CheatSupport.folder(CoreID.MELONDS_DS))
         assertEquals("Nintendo - Game Boy Color", CheatSupport.folder(CoreID.GAMBATTE, "gbc"))
+        assertEquals("Nintendo - Game Boy Color", CheatSupport.folder(CoreID.MGBA, "gbc"))
     }
 }

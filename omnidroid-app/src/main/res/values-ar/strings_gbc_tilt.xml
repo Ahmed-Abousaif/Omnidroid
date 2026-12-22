@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gbc_tilt_notice">تُلعب هذه اللعبة بإمالة جهازك. أمسكه بشكل مسطح والشاشة للأعلى لتبقى ثابتًا.</string>
+    <string name="gbc_tilt_notice_no_sensor">تُلعب هذه اللعبة بالإمالة، لكن هذا الجهاز لا يحتوي على مستشعر حركة، لذا لن تستجيب عناصر التحكم بالإمالة.</string>
+</resources>

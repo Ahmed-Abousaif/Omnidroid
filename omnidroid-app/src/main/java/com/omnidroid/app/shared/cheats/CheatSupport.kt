@@ -24,7 +24,7 @@ object CheatSupport {
         system: String,
     ): String? =
         when (system) {
-            "gbc" -> if (core == CoreID.GAMBATTE) "Nintendo - Game Boy Color" else folder(core)
+            "gbc" -> if (core == CoreID.GAMBATTE || core == CoreID.MGBA) "Nintendo - Game Boy Color" else folder(core)
             "sms" ->
                 if (core == CoreID.GENESIS_PLUS_GX ||
                     core == CoreID.PICODRIVE ||
