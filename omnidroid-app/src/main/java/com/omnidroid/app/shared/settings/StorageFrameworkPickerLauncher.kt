@@ -27,6 +27,8 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             val intent =
                 Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                     this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    // Only for deleting a game the player chose to delete.
+                    this.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                     this.putExtra(Intent.EXTRA_LOCAL_ONLY, true)
@@ -55,6 +57,10 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         if (requestCode == REQUEST_CODE_PICK_FOLDER && resultCode == Activity.RESULT_OK) {
             resultData?.data?.let { folder ->
                 contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                // Some storage is read-only. Games still work from there.
+                runCatching {
+                    contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
                 GamesFolders(this).addTree(folder).forEach { GamesFolderAccess.release(this, it) }
             }
 

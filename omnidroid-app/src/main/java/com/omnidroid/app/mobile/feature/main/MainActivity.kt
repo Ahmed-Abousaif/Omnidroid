@@ -218,6 +218,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     lateinit var gameInteractor: GameInteractor
 
     @Inject
+    lateinit var gameDeletion: com.omnidroid.app.shared.library.GameDeletion
+
+    @Inject
     lateinit var biosManager: BiosManager
 
     @Inject
@@ -847,6 +850,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 retrogradeDb = retrogradeDb,
                 saveSyncSupported = gameInteractor.isSaveSyncSupported(),
                 gamepadConnected = gamepadConnected,
+                deletion = gameDeletion,
                 actions = LibraryGameMenuActions(
                     play = {
                         libraryViewModel.clearSearchQuery()
@@ -872,6 +876,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         selectedGameState.value = null
                         if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
                         gameInteractor.onHide(it)
+                    },
+                    deleted = { _, savesLeft ->
+                        selectedGameState.value = null
+                        if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
+                        val message = if (savesLeft) R.string.game_delete_file_saves_left else R.string.game_delete_file_done
+                        displayToast(message)
                     },
                     addShortcut = gameInteractor::onAddShortcut.takeIf { GameShortcut.isSupported(this@MainActivity) },
                 ),

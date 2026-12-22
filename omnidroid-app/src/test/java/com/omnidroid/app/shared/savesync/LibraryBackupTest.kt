@@ -81,6 +81,33 @@ class LibraryBackupTest {
         }
 
     @Test
+    fun `a deleted game gets its history back when its file returns`() =
+        runBlocking {
+            val database = database()
+            val backup = LibraryBackup(context, database)
+            val deleted = game(41, "gone.gba").copy(isFavorite = true, lastPlayedAt = 5L)
+            database.gameDao().insert(listOf(deleted, game(42, "plain.gba")))
+            val session = GameSession(gameId = 41, durationMs = 1_000L, playedAt = 5L, xpEarned = 1L, streakDay = 1)
+            database.gameSessionDao().insert(session)
+            PlayTimeStore(context).add(41, 1_000L, commit = true)
+
+            repeat(2) { backup.keepForLater(deleted) }
+            backup.keepForLater(game(42, "plain.gba"))
+            database.gameDao().delete(listOf(deleted))
+            backup.applyWaiting()
+            // Restoring a backup in the meantime must not forget it.
+            backup.accept("library.json", "[]".byteInputStream())
+            database.gameDao().insert(listOf(game(43, "gone.gba")))
+            backup.applyWaiting()
+
+            val restored = database.gameDao().selectById(43)!!
+            assertTrue(restored.isFavorite)
+            assertEquals(5L, restored.lastPlayedAt)
+            assertEquals(1_000L, PlayTimeStore(context).get(43))
+            assertEquals(1, database.gameSessionDao().selectAll().size)
+        }
+
+    @Test
     fun `saves are not mistaken for the library`() {
         assertFalse(LibraryBackup(context, database()).accept("saves/library.json", "".byteInputStream()))
     }

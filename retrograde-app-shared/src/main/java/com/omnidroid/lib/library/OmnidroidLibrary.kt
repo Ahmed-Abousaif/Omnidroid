@@ -56,6 +56,16 @@ class OmnidroidLibrary(
     suspend fun indexLibrary(forceDeep: Boolean = false): LibraryIndexResult =
         indexLock.withLock { indexLibraryLocked(forceDeep) }
 
+    /** Runs [block] while no scan can start. Returns null, without running it, when one is already under way. */
+    suspend fun <T : Any> betweenScans(block: suspend () -> T): T? {
+        if (!indexLock.tryLock()) return null
+        return try {
+            block()
+        } finally {
+            indexLock.unlock()
+        }
+    }
+
     private suspend fun indexLibraryLocked(forceDeep: Boolean): LibraryIndexResult {
         val startedAtMs = System.currentTimeMillis()
         val metadata = gameMetadataProvider.get()
