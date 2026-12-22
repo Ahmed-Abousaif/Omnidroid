@@ -1036,6 +1036,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 baseGameScreenViewModel.requestScreenshot()
             }
 
+            // The menu may have changed the tilt source; recentering reads the new one.
+            MotionControls.applyStickMode(this)
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_RECENTER_TILT, false) == true) {
+                MotionControls.recenter(this)
+            }
+
             if (data?.getBooleanExtra(GameMenuContract.RESULT_LOAD_AUTOSAVE, false) == true) {
                 lifecycleScope.launch { baseGameScreenViewModel.loadAutoSave() }
             }

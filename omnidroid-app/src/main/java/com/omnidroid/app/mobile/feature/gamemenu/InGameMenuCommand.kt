@@ -15,6 +15,8 @@ sealed interface InGameMenuCommand {
 
     data object Screenshot : InGameMenuCommand
 
+    data object RecenterTilt : InGameMenuCommand
+
     data class Save(
         val slot: Int,
     ) : InGameMenuCommand
@@ -50,6 +52,7 @@ sealed interface InGameMenuCommand {
             EditTouchControls -> mapOf(Contract.RESULT_EDIT_TOUCH_CONTROLS to true)
             EditGameScreen -> mapOf(Contract.RESULT_EDIT_GAME_SCREEN to true)
             Screenshot -> mapOf(Contract.RESULT_SCREENSHOT to true)
+            RecenterTilt -> mapOf(Contract.RESULT_RECENTER_TILT to true)
             is Save -> mapOf(Contract.RESULT_SAVE to slot)
             is Load -> mapOf(Contract.RESULT_LOAD to slot)
             LoadAutoSave -> mapOf(Contract.RESULT_LOAD_AUTOSAVE to true)

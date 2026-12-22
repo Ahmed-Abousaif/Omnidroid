@@ -87,6 +87,33 @@ public final class LibretroDroidBridge {
                 .invoke(null, view, lifecycle);
     }
 
+    /** Returns false when the bundled runtime predates tilt recentering or no accelerometer is read. */
+    public static boolean recenterMotionSensors() {
+        try {
+            Object result = LibretroDroid.class.getMethod("recenterMotionSensors").invoke(null);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /** Takes LibretroDroid.MOTION_STICK_* values; ignored by runtimes without the right-stick fallback. */
+    public static void setMotionStickMode(int mode) {
+        try {
+            LibretroDroid.class.getMethod("setMotionStickMode", int.class).invoke(null, mode);
+        } catch (ReflectiveOperationException ignored) {
+        }
+    }
+
+    public static boolean isMotionStickActive() {
+        try {
+            Object result = LibretroDroid.class.getMethod("isMotionStickActive").invoke(null);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     public static void onTrimMemory(int level) {
         LibretroDroid.onTrimMemory(level);
     }

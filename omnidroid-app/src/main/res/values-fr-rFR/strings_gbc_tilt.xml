@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="gbc_tilt_notice">Ce jeu se joue en inclinant votre appareil. Tenez-le à plat, écran vers le haut, pour rester immobile.</string>
-    <string name="gbc_tilt_notice_no_sensor">Ce jeu se joue en inclinant l\'appareil, mais celui-ci n\'a pas de capteur de mouvement : l\'inclinaison ne répondra pas.</string>
+    <string name="gbc_tilt_notice_no_sensor">Ce jeu se joue en inclinant l\'appareil, mais celui-ci n\'a pas de capteur de mouvement. Inclinez plutôt avec le stick droit d\'une manette.</string>
 </resources>

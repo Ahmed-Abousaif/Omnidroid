@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="gbc_tilt_notice">Game ini dimainkan dengan memiringkan perangkat. Pegang datar dengan layar menghadap ke atas agar tetap diam.</string>
-    <string name="gbc_tilt_notice_no_sensor">Game ini dimainkan dengan memiringkan perangkat, tetapi perangkat ini tidak punya sensor gerak, jadi kontrol miring tidak akan merespons.</string>
+    <string name="gbc_tilt_notice_no_sensor">Game ini dimainkan dengan memiringkan perangkat, tetapi perangkat ini tidak punya sensor gerak. Gunakan stik kanan kontroler untuk memiringkan.</string>
 </resources>

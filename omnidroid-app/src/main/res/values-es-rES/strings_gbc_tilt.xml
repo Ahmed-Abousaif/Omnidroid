@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="gbc_tilt_notice">Este juego se controla inclinando el dispositivo. Mantenlo plano, con la pantalla hacia arriba, para quedarte quieto.</string>
-    <string name="gbc_tilt_notice_no_sensor">Este juego se controla inclinando el dispositivo, pero este no tiene sensor de movimiento, así que la inclinación no responderá.</string>
+    <string name="gbc_tilt_notice_no_sensor">Este juego se controla inclinando el dispositivo, pero este no tiene sensor de movimiento. Usa el joystick derecho de un mando para inclinar.</string>
 </resources>

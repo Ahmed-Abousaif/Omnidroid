@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Recentralizar inclinação</string>
+    <string name="tilt_recenter_description">Considera a posição em que você segura o aparelho agora como plana</string>
+    <string name="tilt_recentered">Inclinação recentralizada</string>
+    <string name="tilt_recenter_unavailable">Nenhum sensor de movimento para recentralizar</string>
+    <string name="tilt_recenter_stick">A inclinação vem do analógico direito, então não há o que recentralizar</string>
+    <string name="tilt_with_right_stick">Inclinar com o analógico direito</string>
+</resources>

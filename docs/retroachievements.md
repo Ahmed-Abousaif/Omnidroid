@@ -68,10 +68,8 @@ Unlocks used to be forgotten in four ways: the cache had `ON DELETE CASCADE` to 
 
 Game Details, the in-game Achievements list and the Profile tab lay `ra_unlocks` over the cache and mark unsubmitted ones "Waiting to sync".
 
-**Native requirement.** Resubmission needs ABI 1.1's optional `omni_ra_begin_award_achievement` (declared in `omni_ra_abi.h`, resolved with `dlsym`), which builds rcheevos' award request with `seconds_since_unlock` and sends it through `host.http_request`. Modules without it keep unlocks pending and visible locally; nothing is lost, and they are sent once a module with the symbol is installed.
+**Native requirement.** Resubmission needs ABI 1.1's optional `omni_ra_begin_award_achievement` (declared in `omni_ra_abi.h`, resolved with `dlsym`), which builds rcheevos' award request with `seconds_since_unlock` and sends it through `host.http_request`. OmnidroidCores' `libomnidroid_ra.so` 1.1.0 exports it. Older modules keep unlocks pending and visible locally; nothing is lost, and they are sent once a 1.1 module is installed (Settings > RetroAchievements > check for module updates on existing installs).
 
 ## Remaining Production TODO
-
-- **`omni_ra_begin_award_achievement` in `omnidroid-cores`**: implement the ABI 1.1 export in `modules/omni_ra` (rcheevos `rc_api_init_award_achievement_request` + `rc_api_process_award_achievement_server_response`, routed through the existing server-call path) and rebuild `libomnidroid_ra.so`. Until then pending unlocks are kept and shown but not resubmitted.
 
 - **RetroAchievements User-Agent Whitelisting**: Production User-Agent strings follow `Omnidroid/<appVersion> (Android) omnidroid_ra/<moduleVersion> rcheevos/<rcheevosVersion>` (with `; <core>` inside the platform clause during gameplay). Coordinate official client identification/User-Agent approval with RetroAchievements before public release.

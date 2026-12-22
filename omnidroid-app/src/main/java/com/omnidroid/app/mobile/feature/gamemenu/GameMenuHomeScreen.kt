@@ -1,5 +1,7 @@
 package com.omnidroid.app.mobile.feature.gamemenu
 
+import com.omnidroid.lib.library.CoreID
+import com.omnidroid.app.shared.game.MotionControls
 import androidx.compose.material.icons.outlined.PhotoCamera
 import android.view.InputDevice
 import androidx.compose.material.icons.Icons
@@ -231,6 +233,21 @@ fun GameMenuHomeScreen(
                     titleRes = R.string.game_menu_edit_touch_controls,
                     icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
                 ) { onCommand(InGameMenuCommand.EditTouchControls) }
+            }
+            if (request.coreConfig.coreID == CoreID.MGBA) {
+                MenuAction(
+                    id = "recenter-tilt",
+                    titleRes = R.string.tilt_recenter,
+                    subtitle = { Text(stringResource(R.string.tilt_recenter_description)) },
+                    icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                ) { onCommand(InGameMenuCommand.RecenterTilt) }
+                val tiltWithStick = booleanPreferenceState(MotionControls.PREF_TILT_WITH_STICK, false)
+                MenuToggle(
+                    id = "tilt-with-stick",
+                    titleRes = R.string.tilt_with_right_stick,
+                    value = tiltWithStick.value,
+                    icon = { MenuDrawableIcon(R.drawable.ic_menu_controls) },
+                ) { tiltWithStick.value = it }
             }
             if (hasShortcuts) {
                 MenuAction(
