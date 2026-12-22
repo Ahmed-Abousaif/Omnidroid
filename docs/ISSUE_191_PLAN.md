@@ -2,7 +2,29 @@
 
 Task list for 13 open items from [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191) in [ROADMAP.md](../ROADMAP.md), written 2026-12-22. Each section starts with what the code does today, then lists the work in order. Tick a box when it lands.
 
-**Confirmed** means the fault is visible in the code. **Suspected** means it still needs a reproduction, and the first task is to get one. Nothing here has been run on a device yet.
+**Confirmed** means the fault is visible in the code. **Suspected** means it still needs a reproduction, and the first task is to get one.
+
+## Status on 2026-12-22
+
+The code for all 13 items is merged. This table is the current status; the unticked boxes below are the original plan and were not updated one by one.
+
+| Item | PR | Checked on an Android 16 emulator | Still to check or do |
+|---|---|---|---|
+| 1 | [#215](https://github.com/Ahmed-Abousaif/Omnidroid/pull/215) | Yes | Favorites changed by hand during a real scan |
+| 2 | [#213](https://github.com/Ahmed-Abousaif/Omnidroid/pull/213) | Yes | Real phones |
+| 3 | [#214](https://github.com/Ahmed-Abousaif/Omnidroid/pull/214) | Yes | Real phones |
+| 4 | - | Repeated frames only | Whether the trails are gone on a phone. The code is in [omni-libretrodroid#15](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/15) |
+| 5 | [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222) | Yes | A large real library |
+| 6 | [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222) | Yes, with the app closed | Phones that restrict background work |
+| 7 | [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216) | NES and PlayStation | Sega CD, FinalBurn Neo and slow phones. Nintendo 64 stays off; DS, PSP and Dreamcast were not investigated |
+| 8 | [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216) | No | Both button positions on a screen |
+| 9 | [#219](https://github.com/Ahmed-Abousaif/Omnidroid/pull/219) | Signed out only | The named games with a signed-in account. Needs the ROM hashes from the reporter |
+| 10 | [#217](https://github.com/Ahmed-Abousaif/Omnidroid/pull/217) | 3 minutes of rapid presses | The cause of the reboot, and longer runs on a phone |
+| 11 | [#220](https://github.com/Ahmed-Abousaif/Omnidroid/pull/220) | Yes | SD cards, USB drives, and a warning before deleting an arcade parent set that clones need. Missing tracks were fixed in [#224](https://github.com/Ahmed-Abousaif/Omnidroid/pull/224) |
+| 12 | [#221](https://github.com/Ahmed-Abousaif/Omnidroid/pull/221) | Pictures of the styles | The settings screen |
+| 13 | [#218](https://github.com/Ahmed-Abousaif/Omnidroid/pull/218) | Yes, with test pictures | Real DS, 3DS and Wii U games, and filters or the blurred background with a gap |
+
+## Original plan
 
 | Order | Item | Cause | Size |
 |---|---|---|---|
