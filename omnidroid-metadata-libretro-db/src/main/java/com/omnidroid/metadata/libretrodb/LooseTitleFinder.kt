@@ -30,7 +30,8 @@ internal class LooseTitleFinder(
         val titles = variants.map { LibretroTitleMatching.stripTags(it).ifBlank { it } }.distinct()
         val matches =
             dao
-                .findCandidatesByToken(systemId, token)
+                // "Conkers" and "Conker's" are the same word.
+                .findCandidatesByToken(systemId, token.removeSuffix("s").removeSuffix("'").ifEmpty { token })
                 .filter { isLibraryTitle(it.name) }
                 .groupBy { candidate ->
                     titles.maxOf { TokenMatcher.bestScore(it, candidate.normalizedName.orEmpty()) }

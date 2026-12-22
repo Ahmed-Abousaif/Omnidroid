@@ -139,6 +139,20 @@ class LooseTitleFinderTest {
     }
 
     @Test
+    fun `hundreds of hacks don't hide the game itself`() {
+        val hacks = (1..300).flatMap { listOf("Mario Adventure Hack $it (USA)", "A Super Mario Bros. Hack $it (USA)") }
+        val titles = (hacks + "Super Mario Bros. (World)" + "Super Mario Bros. 3 (USA)").toTypedArray()
+        assertEquals("Super Mario Bros. (World)", match("Super Mario Bros", *titles))
+        assertEquals("Super Mario Bros. 3 (USA)", match("Super Mario Bros 3", *titles))
+    }
+
+    @Test
+    fun `an apostrophe may be left out`() {
+        assertEquals("Conker's Bad Fur Day (USA)", match("Conkers Bad Fur Day", "Conker's Bad Fur Day (USA)"))
+        assertEquals("Nobunagas Ambition (USA)", match("Nobunaga's Ambition", "Nobunagas Ambition (USA)"))
+    }
+
+    @Test
     fun `an alias inside another word is left alone`() {
         assertEquals(false, LibretroTitleMatching.titleVariants("tomkins").any { "mortal kombat" in it })
         assertEquals(true, "mortal kombat 3" in LibretroTitleMatching.titleVariants("mk3"))
@@ -173,15 +187,18 @@ class LooseTitleFinderTest {
         private fun candidates(
             limit: Int,
             matches: (String) -> Boolean,
-        ) = named(matches).take(limit).map {
-            CandidateRom(
-                name = it.name,
-                system = it.system,
-                romHash = null,
-                normalizedName = it.normalizedName,
-                rawName = it.rawName,
-            )
-        }
+        ) = named(matches)
+            .map {
+                CandidateRom(
+                    name = it.name,
+                    system = it.system,
+                    romHash = null,
+                    normalizedName = it.normalizedName,
+                    rawName = it.rawName,
+                )
+            }.distinct()
+            .sortedWith(compareBy({ it.normalizedName?.length }, { it.normalizedName }, { it.name }))
+            .take(limit)
 
         override suspend fun findBySystemAndCrc(
             system: String,

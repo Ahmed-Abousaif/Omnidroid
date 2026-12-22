@@ -88,9 +88,9 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName FROM games
+        SELECT DISTINCT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE :token || '%'
-        ORDER BY normalizedName ASC
+        ORDER BY LENGTH(normalizedName), normalizedName, name
         LIMIT :limit
         """,
     )
@@ -102,9 +102,9 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName FROM games
+        SELECT DISTINCT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE '% ' || :token || '%'
-        ORDER BY normalizedName ASC
+        ORDER BY LENGTH(normalizedName), normalizedName, name
         LIMIT :limit
         """,
     )
@@ -119,13 +119,12 @@ interface GameDao {
         token: String,
     ): List<CandidateRom> {
         val prefixMatches = findCandidatesByTokenPrefix(system, token, MAX_CANDIDATES)
-        if (prefixMatches.size >= MAX_CANDIDATES) return prefixMatches
-        val wordMatches = findCandidatesByTokenWord(system, token, MAX_CANDIDATES - prefixMatches.size)
+        val wordMatches = findCandidatesByTokenWord(system, token, MAX_CANDIDATES)
         return (prefixMatches + wordMatches).distinctBy { it.name ?: it.rawName }
     }
 
     companion object {
-        /** Enough for a long series, where the right title is easily past the first 50. */
+        /** Shortest first, because hundreds of hacks add words to the title of a well-known game. */
         const val MAX_CANDIDATES = 200
     }
 }
