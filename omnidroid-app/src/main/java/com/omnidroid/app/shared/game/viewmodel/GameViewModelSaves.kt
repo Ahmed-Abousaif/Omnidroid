@@ -4,7 +4,7 @@ import android.content.Context
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
-import com.omnidroid.app.shared.game.view.takeScreenshot
+import com.omnidroid.app.shared.game.view.captureGameScreen
 import com.omnidroid.common.graphics.GraphicsUtils
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
@@ -96,7 +96,7 @@ class GameViewModelSaves(
                     ) {
                         null
                     } else {
-                        retroGameView.retroGameView?.takeScreenshot(previewSize, 3)
+                        retroGameView.retroGameView?.captureGameScreen(previewSize, 3)
                     }
                 } catch (
                     e: CancellationException,
@@ -347,7 +347,7 @@ class GameViewModelSaves(
     private suspend fun takeScreenshotPreview(index: Int) {
         val sizeInDp = StatesPreviewManager.PREVIEW_SIZE_DP
         val previewSize = GraphicsUtils.convertDpToPixel(sizeInDp, appContext).roundToInt()
-        val preview = retroGameView.retroGameView?.takeScreenshot(previewSize, 3)
+        val preview = retroGameView.retroGameView?.captureGameScreen(previewSize, 3)
         if (preview != null) {
             statesPreviewManager.setPreviewForSlot(game, preview, systemCoreConfig.coreID, index)
         }

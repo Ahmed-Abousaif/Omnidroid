@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +28,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -49,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
@@ -63,6 +70,7 @@ import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.GameScreenPlacement
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
+import com.omnidroid.app.shared.game.inside
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -76,10 +84,16 @@ internal fun GameScreenEditor(
     onChange: (GameScreenSettings) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    /** Where each screen is in [preview], in the order of the parts of [placement]. */
+    previewParts: List<Rect> = emptyList(),
 ) {
     var previewOnly by remember { mutableStateOf(false) }
     val image = remember(preview) { preview?.asImageBitmap() }
     val outline = stringResource(R.string.game_screen_preview_outline)
+    val hasTwoScreens = placement?.parts?.isNotEmpty() == true
+    val currentSettings by rememberUpdatedState(settings)
+    val currentPlacement by rememberUpdatedState(placement)
+    val currentOnChange by rememberUpdatedState(onChange)
 
     Box(Modifier.fillMaxSize()) {
         Canvas(
@@ -87,7 +101,22 @@ internal fun GameScreenEditor(
                 .fillMaxSize()
                 .background(if (image != null) Color.Black else Color.Black.copy(alpha = 0.36f))
                 .semantics { contentDescription = outline }
-                .pointerInput(Unit) {
+                .pointerInput(previewOnly) {
+                    if (previewOnly) {
+                        var start = currentSettings
+                        var distance = Offset.Zero
+                        detectDragGestures(
+                            onDragStart = {
+                                start = currentSettings
+                                distance = Offset.Zero
+                            },
+                        ) { change, amount ->
+                            change.consume()
+                            distance += amount
+                            currentPlacement?.let { currentOnChange(start.movedBy(distance.x, distance.y, it)) }
+                        }
+                        return@pointerInput
+                    }
                     awaitEachGesture {
                         awaitFirstDown().consume()
                         do {
@@ -98,18 +127,16 @@ internal fun GameScreenEditor(
                 },
         ) {
             val bounds = placement?.image ?: return@Canvas
+            val screens = placement.parts.map { it.bounds }
             if (image != null) {
-                drawImage(
-                    image,
-                    dstOffset = IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()),
-                    dstSize =
-                        IntSize(
-                            bounds.width.roundToInt().coerceAtLeast(1),
-                            bounds.height.roundToInt().coerceAtLeast(1),
-                        ),
-                )
+                if (screens.isNotEmpty() && screens.size == previewParts.size) {
+                    screens.forEachIndexed { index, screen -> drawPart(image, previewParts[index], screen) }
+                } else {
+                    drawPart(image, Rect(0f, 0f, 1f, 1f), bounds)
+                }
             }
-            drawRect(Color.White, bounds.topLeft, bounds.size, style = Stroke(1.dp.toPx()))
+            val outlines = if (settings.gap > 0 && screens.isNotEmpty()) screens else listOf(bounds)
+            outlines.forEach { drawRect(Color.White, it.topLeft, it.size, style = Stroke(1.dp.toPx())) }
         }
         if (previewOnly) {
             val focusRequester = remember { FocusRequester() }
@@ -123,6 +150,23 @@ internal fun GameScreenEditor(
                         .padding(8.dp)
                         .focusRequester(focusRequester),
             ) { Text(stringResource(R.string.game_screen_show_controls)) }
+            if (placement?.canMove() == true) {
+                Text(
+                    stringResource(R.string.game_screen_drag_hint),
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .hugDisplayCutout(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                                CutoutClearance.InGame,
+                            ).padding(16.dp)
+                            .background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.small)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         } else {
             OmnidroidDialog(
                 onDismissRequest = onCancel,
@@ -130,7 +174,10 @@ internal fun GameScreenEditor(
                 dismissButton = {
                     OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
                     OmnidroidDialogButton(
-                        onClick = { onChange(GameScreenSettings()) },
+                        onClick = {
+                            // A gap saved for a two-screen layout can't be seen here, so leave it alone.
+                            onChange(GameScreenSettings(gap = if (hasTwoScreens) 0 else settings.gap))
+                        },
                         role = DialogActionRole.Alternative,
                     ) { Text(stringResource(R.string.game_screen_reset)) }
                     OmnidroidDialogButton(
@@ -174,13 +221,18 @@ internal fun GameScreenEditor(
                         ScreenSlider(R.string.game_screen_size, settings.size, GameScreenSettings.MIN_SIZE) {
                             onChange(settings.copy(size = it))
                         }
-                        val horizontalRoom = placement?.let { it.area.width - it.image.width > 0.5f } == true
-                        val verticalRoom = placement?.let { it.area.height - it.image.height > 0.5f } == true
+                        val horizontalRoom = placement?.hasHorizontalRoom() == true
+                        val verticalRoom = placement?.hasVerticalRoom() == true
                         ScreenSlider(R.string.game_screen_horizontal, settings.horizontal, enabled = horizontalRoom) {
                             onChange(settings.copy(horizontal = it))
                         }
                         ScreenSlider(R.string.game_screen_vertical, settings.vertical, enabled = verticalRoom) {
                             onChange(settings.copy(vertical = it))
+                        }
+                        if (hasTwoScreens) {
+                            ScreenSlider(R.string.game_screen_gap, settings.gap, max = GameScreenSettings.MAX_GAP) {
+                                onChange(settings.copy(gap = it))
+                            }
                         }
                         if (!horizontalRoom || !verticalRoom) {
                             Text(
@@ -213,6 +265,40 @@ internal fun GameScreenEditor(
             )
         }
     }
+}
+
+private fun GameScreenPlacement.hasHorizontalRoom() = area.width - image.width > GameScreenSettings.MIN_ROOM
+
+private fun GameScreenPlacement.hasVerticalRoom() = area.height - image.height > GameScreenSettings.MIN_ROOM
+
+private fun GameScreenPlacement.canMove() = hasHorizontalRoom() || hasVerticalRoom()
+
+/** Draws the [source] part of [image], given from 0 to 1, over [target]. */
+private fun DrawScope.drawPart(
+    image: ImageBitmap,
+    source: Rect,
+    target: Rect,
+) {
+    val from = source.inside(Rect(0f, 0f, image.width.toFloat(), image.height.toFloat())).toPixels()
+    val to = target.toPixels()
+    drawImage(
+        image,
+        srcOffset = from.topLeft,
+        srcSize = from.size,
+        dstOffset = to.topLeft,
+        dstSize = to.size,
+    )
+}
+
+/** Rounds the edges, not the size, so that two screens next to each other still touch. */
+private fun Rect.toPixels(): IntRect {
+    val topLeft = IntOffset(left.roundToInt(), top.roundToInt())
+    val size =
+        IntSize(
+            (right.roundToInt() - topLeft.x).coerceAtLeast(1),
+            (bottom.roundToInt() - topLeft.y).coerceAtLeast(1),
+        )
+    return IntRect(topLeft, size)
 }
 
 @Composable

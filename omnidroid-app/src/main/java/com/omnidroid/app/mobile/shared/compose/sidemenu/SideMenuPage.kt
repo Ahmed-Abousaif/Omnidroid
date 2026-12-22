@@ -143,10 +143,18 @@ fun SideMenuPageScope.MenuToggle(
     title: @Composable () -> Unit = { Text(stringResource(requireNotNull(titleRes))) },
     value: Boolean,
     enabled: Boolean = true,
+    subtitle: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null,
     onChanged: (Boolean) -> Unit,
 ) = MenuItem(id, enabled, Modifier) {
-    OmnidroidSettingsSwitch(title = title, value = value, enabled = enabled, icon = icon, onCheckedChange = onChanged)
+    OmnidroidSettingsSwitch(
+        title = title,
+        subtitle = subtitle,
+        value = value,
+        enabled = enabled,
+        icon = icon,
+        onCheckedChange = onChanged,
+    )
 }
 
 @Composable

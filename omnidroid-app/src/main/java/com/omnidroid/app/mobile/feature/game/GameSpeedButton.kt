@@ -76,7 +76,8 @@ private fun speedNameRes(speed: Float): Int =
     when {
         speed < 1f -> R.string.game_speed_slow
         speed == 1f -> R.string.game_speed_normal
-        speed <= 2f -> R.string.game_speed_fast
+        speed < 2f -> R.string.game_speed_quick
+        speed == 2f -> R.string.game_speed_fast
         speed <= 4f -> R.string.game_speed_faster
         else -> R.string.game_speed_fastest
     }

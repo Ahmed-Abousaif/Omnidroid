@@ -27,6 +27,9 @@ class GLRetroGameViewWrapper(
     override var presentationBounds: Rect? = null
         private set
 
+    override var gameViewport: GameViewport? = null
+        private set
+
     override var audioEnabled: Boolean
         get() = glRetroView.audioEnabled
         set(value) {
@@ -51,9 +54,10 @@ class GLRetroGameViewWrapper(
         viewport: GameViewport,
         onApplied: (Rect) -> Unit,
     ) {
+        gameViewport = viewport
         val bounds = viewport.bounds
         val rect = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
-        glRetroView.applyPresentationViewport(rect, viewport.stretch) {
+        glRetroView.applyPresentationViewport(rect, viewport.stretch, viewport.screenPartValues()) {
             val applied = Rect(it[0], it[1], it[2], it[3])
             presentationBounds = applied
             onApplied(applied)

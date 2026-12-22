@@ -145,7 +145,7 @@ fun GameMenuStatesScreen(
                             Image(
                                 modifier = Modifier.size(48.dp),
                                 bitmap = preview.asImageBitmap(),
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 contentDescription = null,
                             )
                         } else {

@@ -529,6 +529,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     baseGameScreenViewModel.isTiltSensorSupported(),
                 )
                 this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
+                this.putExtra(
+                    GameMenuContract.EXTRA_REWIND_UNAVAILABLE,
+                    baseGameScreenViewModel.rewind.unavailableReason()?.name,
+                )
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
                 this.putExtra(
                     GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS,

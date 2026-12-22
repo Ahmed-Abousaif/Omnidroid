@@ -45,6 +45,7 @@ class SettingsBackupTest {
             .putInt("hd_mode_quality", 2)
             .putFloat("game_screen_x", 1.5f)
             .putString("app_theme", "light")
+            .putString("rewind_button_position", "bottom")
             .putString("cv_gba_option", "on")
             .commit()
         val target = preferences("target")
@@ -56,6 +57,7 @@ class SettingsBackupTest {
         assertEquals(2, target.getInt("hd_mode_quality", 0))
         assertEquals(1.5f, target.getFloat("game_screen_x", 0f))
         assertEquals("on", target.getString("cv_gba_option", null))
+        assertEquals("bottom", target.getString("rewind_button_position", null))
         assertEquals("dark", target.getString("app_theme", null))
         assertFalse(SettingsBackup.isIncluded("external_folder"))
     }

@@ -50,6 +50,8 @@ Hardcore Mode defaults to **`true`** (`pref_key_ra_hardcore`) when RetroAchievem
 - `.chd` disc images streamed sector-by-sector directly through `omnichd_cd_*`.
 - `.cue`/`.bin`/`.iso`/`.m3u` multi-file and multi-disc games resolved against `DataFileDao` entries and `.m3u` playlists, triggering `identifyAndChangeMedia` on disc swaps.
 
+`RaGameLoader` loads the achievements after the first frame, because rcheevos turns off achievements whose memory it can't read while loading. Network failures are retried on a delay, then each time the connection returns. The result is shown on the in-game Achievements page.
+
 ## Achievement Cache and Offline Unlocks
 
 Unlocks used to be forgotten in four ways: the cache had `ON DELETE CASCADE` to `games` (rescans with an unreachable folder, deleting a system and re-matching all deleted it), the database fell back to destructive migration on any missing migration, every write replaced the cached row with whatever the engine had (an offline or partial load wrote zeros), and unlocks earned while disconnected only lived in rcheevos' in-memory retry queue. Since Room v24:

@@ -14,12 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RumbleManager(
@@ -28,6 +27,7 @@ class RumbleManager(
     private val inputDeviceManager: InputDeviceManager,
 ) {
     private val deviceVibrator = applicationContext.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+
     // Serial rumble work without owning a permanent Thread (unlike newSingleThreadContext).
     private val rumbleDispatcher = Dispatchers.Default.limitedParallelism(1)
 
@@ -43,16 +43,17 @@ class RumbleManager(
             return
         }
 
-        inputDeviceManager.getEnabledInputsObservable()
+        inputDeviceManager
+            .getEnabledInputsObservable()
             .map { getVibrators(it) }
             .flatMapLatest { vibrators ->
-                rumbleEventsObservable
-                    .onEach { kotlin.runCatching { vibrate(vibrators[it.port], it, vibrationIntensity) } }
-                    .onStart { stopAllVibrators(vibrators) }
+                val motors = vibrators.map { RumbleMotor(VibratorOutput(it)) }
+                flow<Unit> {
+                    driveRumble(rumbleEventsObservable, motors, vibrationIntensity)
+                }.onStart { stopAllVibrators(vibrators) }
                     .onCompletion { stopAllVibrators(vibrators) }
                     .flowOn(rumbleDispatcher)
-            }
-            .safeCollect { }
+            }.safeCollect { }
     }
 
     private fun stopAllVibrators(vibrators: List<Vibrator>) {
@@ -71,37 +72,36 @@ class RumbleManager(
         }
     }
 
-    private fun vibrate(
-        vibrator: Vibrator?,
-        rumbleEvent: RumbleEvent,
-        intensity: Float,
-    ) {
-        if (vibrator == null) return
-
-        vibrator.cancel()
-
-        val amplitude = computeAmplitude(rumbleEvent, intensity)
-
-        if (amplitude == 0) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && vibrator.hasAmplitudeControl()) {
-            vibrator.vibrate(VibrationEffect.createOneShot(MAX_RUMBLE_DURATION_MS, amplitude))
-        } else if (amplitude > LEGACY_MIN_RUMBLE_STRENGTH) {
-            vibrator.vibrate(MAX_RUMBLE_DURATION_MS)
+    private class VibratorOutput(
+        private val vibrator: Vibrator,
+    ) : RumbleMotor.Output {
+        private val hasAmplitudeControl by lazy {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && vibrator.hasAmplitudeControl()
         }
-    }
 
-    private fun computeAmplitude(
-        rumbleEvent: RumbleEvent,
-        intensity: Float,
-    ): Int {
-        val strength = rumbleEvent.strengthStrong * 0.66f + rumbleEvent.strengthWeak * 0.33f
-        return (intensity * strength * 255).roundToInt()
+        override fun supportedAmplitude(amplitude: Int): Int =
+            when {
+                hasAmplitudeControl -> amplitude.coerceIn(0, MAX_AMPLITUDE)
+                amplitude > LEGACY_MIN_RUMBLE_STRENGTH -> MAX_AMPLITUDE
+                else -> 0
+            }
+
+        @Suppress("DEPRECATION")
+        override fun start(amplitude: Int) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && hasAmplitudeControl) {
+                vibrator.vibrate(VibrationEffect.createOneShot(MAX_RUMBLE_DURATION_MS, amplitude))
+            } else {
+                vibrator.vibrate(MAX_RUMBLE_DURATION_MS)
+            }
+        }
+
+        override fun stop() = vibrator.cancel()
     }
 
     companion object {
         const val MAX_RUMBLE_DURATION_MS = 1000L
         const val DEFAULT_RUMBLE_STRENGTH = 0.5f
         const val LEGACY_MIN_RUMBLE_STRENGTH = 100
+        internal const val MAX_AMPLITUDE = 255
     }
 }

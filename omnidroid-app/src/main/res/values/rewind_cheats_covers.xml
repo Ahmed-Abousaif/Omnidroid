@@ -2,13 +2,24 @@
 <resources>
     <string name="pref_key_rewind_enabled" translatable="false">rewind_enabled</string>
     <string name="rewind_enable">Enable rewind</string>
-    <string name="rewind_settings_hint">Keep up to 30 seconds of history on supported classic systems. Uses up to 48 MB of memory; disabled in Hardcore mode.</string>
+    <string name="rewind_settings_hint">Keeps up to 30 seconds of play to go back to. Works on 8-bit and 16-bit consoles, Game Boy, Game Boy Advance and similar handhelds, Mega-CD, 32X, PlayStation and FBNeo arcade games. Off in Hardcore mode.</string>
     <string name="rewind_hold">Hold to rewind</string>
+    <string name="rewind_off_not_supported">Rewind isn\'t available on this console.</string>
+    <string name="rewind_off_setting">Rewind is switched off. Turn it on in the game menu.</string>
+    <string name="rewind_off_recording">Still recording. Rewind will be ready in a moment.</string>
+    <string name="rewind_off_low_memory">Not enough memory for rewind in this game.</string>
+    <string name="rewind_off_too_slow">Rewind is off because it was slowing this game down.</string>
+    <string name="rewind_off_failed">Rewind is off because this game\'s state couldn\'t be saved.</string>
+    <string name="rewind_button_position">Rewind button position</string>
+    <string name="rewind_button_position_top">Top</string>
+    <string name="rewind_button_position_bottom">Bottom</string>
+    <string name="pref_key_rewind_button_position" translatable="false">rewind_button_position</string>
     <string name="game_speed">Speed</string>
     <string name="game_playback_speed">%1$s×</string>
     <string name="game_cycle_speed">Change speed</string>
     <string name="game_speed_slow">Slow</string>
     <string name="game_speed_normal">Normal</string>
+    <string name="game_speed_quick">Quick</string>
     <string name="game_speed_fast">Fast</string>
     <string name="game_speed_faster">Faster</string>
     <string name="game_speed_fastest">Fastest</string>
