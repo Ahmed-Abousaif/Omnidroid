@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_offline_saved_as_casual">Получено офлайн, сохранено как Casual</string>
+    <string name="ra_pending_sync_label">Ожидает синхронизации</string>
+    <string name="ra_pending_sync_summary">Ожидают синхронизации с RetroAchievements: %d</string>
+</resources>

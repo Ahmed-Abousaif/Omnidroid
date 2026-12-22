@@ -3,6 +3,8 @@ package com.omnidroid.ra
 import com.omnidroid.lib.ra.RA_SERVER_WARNING_ID
 import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaAchievementBucket
+import com.omnidroid.lib.ra.RaAwardResult
+import com.omnidroid.lib.ra.RaDelayedUnlockUnsupportedException
 import com.omnidroid.lib.ra.RaFileOpenDelegate
 import com.omnidroid.lib.ra.RaGameInfo
 import com.omnidroid.lib.ra.RaLeaderboard
@@ -24,7 +26,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +58,7 @@ class NativeRetroAchievementsEngine(
     private val _richPresence = MutableStateFlow("")
     private val _isHardcoreEffective = MutableStateFlow(false)
     private val _isDisconnected = MutableStateFlow(false)
+    private val _awardResults = MutableSharedFlow<RaAwardResult>(extraBufferCapacity = 64)
 
     override val events: SharedFlow<RetroAchievementsEvent> =
         pendingEvents
@@ -68,6 +73,7 @@ class NativeRetroAchievementsEngine(
     override val richPresence: StateFlow<String> = _richPresence.asStateFlow()
     override val isHardcoreEffective: StateFlow<Boolean> = _isHardcoreEffective.asStateFlow()
     override val isDisconnected: StateFlow<Boolean> = _isDisconnected.asStateFlow()
+    override val awardResults: SharedFlow<RaAwardResult> = _awardResults.asSharedFlow()
 
     override suspend fun loadModule(verifiedPath: String): Result<RaModuleBuildInfo> =
         withContext(Dispatchers.IO) {
@@ -415,6 +421,36 @@ class NativeRetroAchievementsEngine(
 
     override fun getLoadedLibraryVersion(): String? =
         if (bridge.ensureBridgeLoaded()) bridge.nativeGetLibraryVersion() else null
+
+    override fun supportsDelayedUnlocks(): Boolean =
+        isModuleLoaded() && getUserInfo() != null && bridge.nativeHasAwardAchievement()
+
+    override suspend fun submitDelayedUnlock(
+        achievementId: Int,
+        gameHash: String,
+        secondsSinceUnlock: Long,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            if (!isModuleLoaded()) return@withContext Result.failure(IllegalStateException("RA module not loaded"))
+            if (!bridge.nativeHasAwardAchievement()) {
+                return@withContext Result.failure(RaDelayedUnlockUnsupportedException())
+            }
+            val seconds = secondsSinceUnlock.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            // Never Hardcore: an unlock that missed the server is only ever saved as Casual.
+            val (code, err) =
+                awaitAsync { tok ->
+                    bridge.nativeBeginAwardAchievement(tok, achievementId, false, gameHash, seconds)
+                }
+            if (code == 0) {
+                Result.success(Unit)
+            } else {
+                Result.failure(RaApiException(code, err.ifBlank { "Award failed ($code)" }))
+            }
+        }
+
+    override fun onAwardResponse(result: RaAwardResult) {
+        _awardResults.tryEmit(result)
+    }
 
     override fun onAsyncCompleted(
         token: Long,

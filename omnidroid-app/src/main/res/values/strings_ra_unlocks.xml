@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_offline_saved_as_casual">Earned offline, saved as Casual</string>
+    <string name="ra_pending_sync_label">Waiting to sync</string>
+    <string name="ra_pending_sync_summary">%d unlock(s) waiting to sync with RetroAchievements</string>
+</resources>

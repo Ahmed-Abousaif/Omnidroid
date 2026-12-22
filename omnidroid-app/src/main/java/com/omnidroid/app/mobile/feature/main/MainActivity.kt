@@ -689,6 +689,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                                 settingsManager,
                                                 gameId,
                                                 initialGame = initialGame,
+                                                raUsername = { raCoordinator.dataUsername() },
                                             ),
                                     ),
                                 onBack = {

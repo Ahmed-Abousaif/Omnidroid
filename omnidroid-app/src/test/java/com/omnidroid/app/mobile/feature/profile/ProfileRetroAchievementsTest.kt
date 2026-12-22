@@ -1,6 +1,8 @@
 package com.omnidroid.app.mobile.feature.profile
 
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.library.db.entity.RaGameLink
+import com.omnidroid.lib.library.db.entity.RaUnlock
 import com.omnidroid.lib.ra.RaAchievement
 import com.omnidroid.lib.ra.RaAchievementBucket
 import kotlinx.serialization.encodeToString
@@ -80,7 +82,12 @@ class ProfileRetroAchievementsTest {
                 ),
             )
 
-        val result = aggregateProfileRetroAchievements(entries)
+        val links =
+            listOf(
+                RaGameLink(gameFileUri = "file://1", gameId = 1, raGameId = 668, raHash = "", updatedAt = 1L),
+                RaGameLink(gameFileUri = "file://2", gameId = 2, raGameId = 777, raHash = "", updatedAt = 1L),
+            )
+        val result = aggregateProfileRetroAchievements(entries, links = links)
 
         assertEquals(2, result.games.size)
         assertEquals(51, result.totalUnlocked)
@@ -92,6 +99,44 @@ class ProfileRetroAchievementsTest {
 
         assertEquals(listOf(20, 10), result.unlockedAchievements.map { it.achievement.id })
         assertEquals("Zelda Minish Cap", result.unlockedAchievements.first().gameTitle)
+        assertEquals(2, result.unlockedAchievements.first().gameId)
+    }
+
+    @Test
+    fun `lays pending local unlocks over the cache and keeps to the signed-in account`() {
+        val locked = achievement(id = 30, title = "Earned Offline", points = 10, unlocked = 0, unlockTime = 0L)
+        val mine =
+            cacheEntry(
+                gameId = 1,
+                raGameId = 668,
+                title = "Mine",
+                numCore = 1,
+                numUnlocked = 0,
+                pointsCore = 10,
+                pointsUnlocked = 0,
+                beatenTime = 0L,
+                completedTime = 0L,
+                buckets = listOf(bucket(2, "Locked", listOf(locked))),
+            ).copy(username = "alice")
+        val someoneElse = mine.copy(username = "bob", raGameId = 900, title = "Not mine")
+        val pending =
+            RaUnlock(
+                username = "alice",
+                achievementId = 30,
+                hardcore = true,
+                raGameId = 668,
+                gameHash = "h",
+                unlockedAt = 1_900_000_000L,
+            )
+
+        val result =
+            aggregateProfileRetroAchievements(listOf(mine, someoneElse), listOf(pending), username = "Alice")
+
+        assertEquals(listOf("Mine"), result.games.map { it.title })
+        assertEquals(1, result.totalUnlocked)
+        assertEquals(10, result.totalPointsUnlocked)
+        assertEquals(1, result.pendingSyncCount)
+        assertTrue(result.unlockedAchievements.single().pendingSync)
     }
 
     @Test
@@ -100,7 +145,7 @@ class ProfileRetroAchievementsTest {
 
         val corrupted =
             RaGameCache(
-                gameId = 9,
+                username = "",
                 raGameId = 999,
                 consoleId = 5,
                 raHash = "abc",
@@ -136,7 +181,7 @@ class ProfileRetroAchievementsTest {
         completedTime: Long,
         buckets: List<RaAchievementBucket>,
     ) = RaGameCache(
-        gameId = gameId,
+        username = "",
         raGameId = raGameId,
         consoleId = 5,
         raHash = "hash_$gameId",

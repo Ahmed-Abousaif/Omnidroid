@@ -113,9 +113,9 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.library.db.entity.SwitchContentFile
 import com.omnidroid.lib.library.scan.SwitchContent
-import com.omnidroid.lib.ra.RaAchievementBucket
 import com.omnidroid.lib.ra.RaLeaderboardBucket
 import kotlinx.serialization.json.Json
 import java.text.DateFormat
@@ -680,6 +680,7 @@ private fun GameDetailsInfo(
                 GameDetailsAchievementsContent(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     raCache = state.raCache,
+                    raDisplay = state.raDisplay,
                 )
             } else if (shownTab == GameDetailsTab.Addons && switchAddons != null) {
                 GameDetailsAddonsContent(
@@ -705,6 +706,7 @@ private val DETAILS_RA_JSON = Json { ignoreUnknownKeys = true }
 private fun GameDetailsAchievementsContent(
     modifier: Modifier,
     raCache: RaGameCache?,
+    raDisplay: RaUnlockMerge.Display?,
 ) {
     if (raCache == null) {
         Box(modifier = modifier.padding(16.dp), contentAlignment = Alignment.Center) {
@@ -719,11 +721,10 @@ private fun GameDetailsAchievementsContent(
     }
 
     val achievementBuckets =
-        remember(raCache.achievementsJson) {
-            runCatching {
-                DETAILS_RA_JSON.decodeFromString<List<RaAchievementBucket>>(raCache.achievementsJson)
-            }.getOrDefault(emptyList())
+        raDisplay?.buckets ?: remember(raCache.achievementsJson) {
+            RaUnlockMerge.decodeAchievements(raCache.achievementsJson)
         }
+    val pendingIds = raDisplay?.pendingIds.orEmpty()
     val leaderboardBuckets =
         remember(raCache.leaderboardsJson) {
             runCatching {
@@ -751,9 +752,9 @@ private fun GameDetailsAchievementsContent(
             scoreSummary =
                 stringResource(
                     R.string.ra_details_score_summary,
-                    raCache.numUnlockedAchievements,
+                    raDisplay?.numUnlocked ?: raCache.numUnlockedAchievements,
                     raCache.numCoreAchievements,
-                    raCache.pointsUnlocked,
+                    raDisplay?.pointsUnlocked ?: raCache.pointsUnlocked,
                     raCache.pointsCore,
                 ),
             statusText = statusFlags.takeIf { it.isNotEmpty() }?.joinToString(" • "),
@@ -770,6 +771,7 @@ private fun GameDetailsAchievementsContent(
             RaAchievementCard(
                 achievement = ach,
                 useHardcoreRarity = true,
+                pendingSync = ach.id in pendingIds,
             )
         }
 
