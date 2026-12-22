@@ -204,7 +204,12 @@ class GameViewModelTouchControls(
 
     /** Both screens of the frame on this display, or null when it shows only one. */
     internal fun getScreenSplit(): Flow<DualScreenSplit?> =
-        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+        combine(
+            screenOrientation,
+            screenLayoutRevision,
+            consoleLayout,
+            splitConsoleScreens,
+        ) { orientation, _, layout, split ->
             if (split) null else layout?.split ?: screenLayoutController.getScreenSplit(orientation)
         }.distinctUntilChanged()
 

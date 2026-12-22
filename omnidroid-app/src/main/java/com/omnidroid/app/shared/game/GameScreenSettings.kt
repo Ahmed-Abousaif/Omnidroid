@@ -36,9 +36,10 @@ internal data class GameScreenSettings(
     val usesDefaultArea get() = preset == GameScreenPreset.DEFAULT && size == 1000 && !hasMargins
 
     /** The gap is left out while it is zero, so other settings are stored as they always were. */
-    fun encode() =
-        (listOf(preset.id, size, horizontal, vertical, left, top, right, bottom, marginsEnabled) + listOfNotNull(gap.takeIf { it != 0 }))
-            .joinToString("|")
+    fun encode(): String {
+        val fields = listOf(preset.id, size, horizontal, vertical, left, top, right, bottom, marginsEnabled)
+        return (if (gap == 0) fields else fields + gap).joinToString("|")
+    }
 
     /** These settings with the picture moved by [x] and [y] pixels from where [placement] has it. */
     fun movedBy(
@@ -176,8 +177,9 @@ internal fun GameScreenSettings.placeIn(
         split?.regions.orEmpty().map { region ->
             val source = Rect(region.left, region.top, region.right, region.bottom)
             // Only the lower or right screen moves away from the other one.
-            val bounds = source.inside(frame).translate(if (source.left >= SECOND_SCREEN) gapX else 0f, if (source.top >= SECOND_SCREEN) gapY else 0f)
-            GameScreenPart(source, bounds, region == split?.touch)
+            val moveX = if (source.left >= SECOND_SCREEN) gapX else 0f
+            val moveY = if (source.top >= SECOND_SCREEN) gapY else 0f
+            GameScreenPart(source, source.inside(frame).translate(moveX, moveY), region == split?.touch)
         }
     return GameScreenPlacement(inner, Rect(x, y, x + width + gapX, y + height + gapY), parts)
 }

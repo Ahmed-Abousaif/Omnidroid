@@ -570,7 +570,12 @@ private fun GameScreenContent(
                 gameArea?.let { area ->
                     if (draft.usesDefaultArea || safeArea == null) area else area.intersect(safeArea)
                 }
-            val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect, screenSplit) }
+            val draftPlacement =
+                draftArea
+                    ?.takeUnless { it.isEmpty }
+                    ?.let { draft.placeIn(it, targetAspect, screenSplit) }
+            val previewParts =
+                placement?.parts.orEmpty().map { it.bounds.relativeTo(checkNotNull(placement).image) }
             LanguageDirection {
                 GameScreenEditor(
                     consoleName = stringResource(viewModel.system.titleResId),
@@ -578,7 +583,7 @@ private fun GameScreenContent(
                     settings = draft,
                     placement = draftPlacement,
                     preview = preview,
-                    previewParts = placement?.let { saved -> saved.parts.map { it.bounds.relativeTo(saved.image) } }.orEmpty(),
+                    previewParts = previewParts,
                     onChange = { draft = it },
                     onSave = {
                         viewModel.gameScreenPreferences.save(orientation, draft)
