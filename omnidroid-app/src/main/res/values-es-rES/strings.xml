@@ -26,6 +26,8 @@
     <string name="discover">Descubrir</string>
     <string name="rescan">Volver a escanear</string>
     <string name="library_scanning">Escaneando…</string>
+    <string name="library_waiting_wifi">Esperando una red Wi-Fi</string>
+    <string name="library_waiting_internet">Esperando conexión a internet</string>
     <string name="stop">Parar</string>
     <string name="none">Ninguno</string>
     <string name="shortcut_not_set">Sin asignar</string>
@@ -552,7 +554,7 @@
     <string name="tv_game_message_missing_gamepad">Se necesita un mando para jugar. Conecta uno.</string>
     <string name="game_interactory_busy">Espera a que se completen las operaciones pendientes</string>
     <string name="game_process_another_game_running">Cierra el juego actual antes de iniciar otro</string>
-    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;¿Cómo añado juegos?</b><br/> Pon tus juegos en una carpeta del dispositivo y elige esa carpeta en Omnidroid. Puedes usar subcarpetas, y los archivos ZIP, 7z y RAR funcionan sin descomprimir. Tus juegos aparecen cuando termina el escaneo.<br/><br/> <b>&#8226;¿Por qué faltan algunos juegos?</b><br/> Algunos tipos de archivo se usan en más de una consola. Pon esos juegos en una subcarpeta con el nombre de su consola y vuelve a escanear: $SYSTEMS. ]]></string>
+    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;¿Cómo añado juegos?</b><br/> Pon tus juegos en una carpeta del dispositivo y elige esa carpeta en Omnidroid. Puedes usar subcarpetas, y los archivos ZIP, 7z y RAR funcionan sin descomprimir. Tus juegos aparecen cuando termina el escaneo.<br/><br/> <b>&#8226;¿Por qué faltan algunos juegos?</b><br/> Algunos tipos de archivo se usan en más de una consola. Pon esos juegos en una subcarpeta con el nombre de su consola y vuelve a escanear: $SYSTEMS.<br/><br/> <b>&#8226;¿Por qué se han detenido mis descargas?</b><br/> Las carátulas y los emuladores esperan a que haya internet y continúan solos, aunque Omnidroid esté cerrado. De forma predeterminada esperan a una red Wi-Fi. Puedes cambiarlo en Ajustes, Biblioteca. Si fuerzas la detención de Omnidroid, Android no les permite continuar hasta que lo vuelvas a abrir. En algunos teléfonos también hay que quitar los límites de batería de Omnidroid. ]]></string>
     <string name="error_message_incompatible_state">Este estado guardado no es compatible con la versión actual del núcleo. Carga la última partida guardada en el juego o usa una versión anterior de Omnidroid.</string>
     <string name="shader_filter_names_auto">Automático</string>
     <string name="shader_filter_names_sharp">Nítido</string>

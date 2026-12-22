@@ -25,6 +25,8 @@
     <string name="discover">Jelajahi</string>
     <string name="rescan">Pindai ulang</string>
     <string name="library_scanning">Memindai…</string>
+    <string name="library_waiting_wifi">Menunggu Wi-Fi</string>
+    <string name="library_waiting_internet">Menunggu internet</string>
     <string name="stop">Berhenti</string>
     <string name="none">Tidak ada</string>
     <string name="shortcut_not_set">Belum diatur</string>
@@ -540,7 +542,7 @@
     <string name="tv_game_message_missing_gamepad">Gamepad diperlukan untuk bermain. Hubungkan gamepad.</string>
     <string name="game_interactory_busy">Tunggu hingga operasi yang tertunda selesai</string>
     <string name="game_process_another_game_running">Tutup game yang sedang berjalan sebelum memulai yang lain</string>
-    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;Bagaimana cara menambahkan game?</b><br/> Letakkan game Anda di sebuah folder di perangkat, lalu pilih folder itu di Omnidroid. Subfolder boleh dipakai, dan file ZIP, 7z, dan RAR bisa dipakai tanpa diekstrak. Game Anda muncul setelah pemindaian selesai.<br/><br/> <b>&#8226;Mengapa ada game yang hilang?</b><br/> Beberapa jenis file dipakai lebih dari satu konsol. Letakkan game tersebut di subfolder dengan nama konsolnya, lalu pindai ulang: $SYSTEMS. ]]></string>
+    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;Bagaimana cara menambahkan game?</b><br/> Letakkan game Anda di sebuah folder di perangkat, lalu pilih folder itu di Omnidroid. Subfolder boleh dipakai, dan file ZIP, 7z, dan RAR bisa dipakai tanpa diekstrak. Game Anda muncul setelah pemindaian selesai.<br/><br/> <b>&#8226;Mengapa ada game yang hilang?</b><br/> Beberapa jenis file dipakai lebih dari satu konsol. Letakkan game tersebut di subfolder dengan nama konsolnya, lalu pindai ulang: $SYSTEMS.<br/><br/> <b>&#8226;Mengapa unduhan saya berhenti?</b><br/> Sampul dan emulator menunggu internet lalu berlanjut sendiri, meskipun Omnidroid ditutup. Secara bawaan keduanya menunggu Wi-Fi. Anda bisa mengubahnya di Setelan, Pustaka. Jika Anda menghentikan paksa Omnidroid, Android baru mengizinkannya berlanjut setelah Omnidroid dibuka lagi. Di beberapa ponsel, batas baterai untuk Omnidroid juga perlu dinonaktifkan. ]]></string>
     <string name="error_message_incompatible_state">Save state ini tidak kompatibel dengan versi core saat ini. Muat simpanan dalam game terbaru atau pakai versi Omnidroid sebelumnya.</string>
     <string name="shader_filter_names_auto">Otomatis</string>
     <string name="shader_filter_names_sharp">Tajam</string>

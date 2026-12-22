@@ -42,6 +42,7 @@ class CoreUpdateWork
     ) : CoroutineWorker(context, workerParams) {
         override suspend fun doWork(): Result {
             val progress = SyncProgressTracker.session()
+            val isDeferred = inputData.getBoolean(LibraryIndexScheduler.KEY_DEFERRED, false)
             Timber.i("Checking core existence for scanned games")
 
             try {
@@ -58,7 +59,7 @@ class CoreUpdateWork
                 if (missingCores.isNotEmpty() && !BackgroundDownloads.areAllowed(applicationContext)) {
                     // Installed cores keep working meanwhile. A missing one waits for Wi-Fi too, also when a game needs it.
                     Timber.i("Waiting for a network that allows background downloads")
-                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext)
+                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext, again = isDeferred)
                     // Small, and needed to recognise the games that were just scanned.
                     sliceInstaller.ensureSlices(applicationContext, requiredCores)
                     return Result.success()
@@ -101,17 +102,36 @@ class CoreUpdateWork
                 }
                 sliceInstaller.ensureSlices(applicationContext, requiredCores)
                 GithubCoreDownloader.deleteOutdatedReleases(directoriesManager.getCoresDirectory())
+                if (!sliceInstaller.hasSlices(requiredCores) && !BackgroundDownloads.isOnline(applicationContext)) {
+                    Timber.i("Waiting for the internet to download title data")
+                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext, onlyTitles = true, again = isDeferred)
+                } else if (!isDeferred) {
+                    LibraryIndexScheduler.cancelDeferredCoreUpdate(applicationContext)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Core update work failed with exception: ${e.message}")
-                return if (runAttemptCount < 2) Result.retry() else Result.failure()
+                if (!BackgroundDownloads.areAllowed(applicationContext)) {
+                    // The connection dropped. New work starts as soon as it is back, a retry might wait for hours.
+                    LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext, again = isDeferred)
+                    return Result.success()
+                }
+                if (runAttemptCount < (if (isDeferred) MAX_DEFERRED_RETRIES else MAX_RETRIES)) return Result.retry()
+                if (isDeferred) return Result.failure()
+                // Keep trying in the background, without holding up the library.
+                LibraryIndexScheduler.scheduleDeferredCoreUpdate(applicationContext)
             } finally {
                 progress.clear()
                 LibraryIndexWork.clearProgress()
             }
 
             return Result.success()
+        }
+
+        private companion object {
+            const val MAX_RETRIES = 2
+            const val MAX_DEFERRED_RETRIES = 10
         }
 
         private suspend fun requiredCores(): List<CoreID> {

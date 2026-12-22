@@ -63,25 +63,13 @@ interface GameDao {
         """
         SELECT * FROM games
         WHERE system = :system AND normalizedName = :normalized
+        ORDER BY LENGTH(name), name
         LIMIT 1
         """,
     )
     suspend fun findByNormalizedName(
         system: String,
         normalized: String,
-    ): LibretroRom?
-
-    @Query(
-        """
-        SELECT * FROM games
-        WHERE system = :system AND normalizedName LIKE :prefix || '%'
-        ORDER BY normalizedName ASC
-        LIMIT 1
-        """,
-    )
-    suspend fun findByNormalizedNamePrefix(
-        system: String,
-        prefix: String,
     ): LibretroRom?
 
     @Query(
@@ -130,11 +118,14 @@ interface GameDao {
         system: String,
         token: String,
     ): List<CandidateRom> {
-        val prefixMatches = findCandidatesByTokenPrefix(system, token, 50)
-        if (prefixMatches.size >= 15) {
-            return prefixMatches
-        }
-        val wordMatches = findCandidatesByTokenWord(system, token, 50 - prefixMatches.size)
+        val prefixMatches = findCandidatesByTokenPrefix(system, token, MAX_CANDIDATES)
+        if (prefixMatches.size >= MAX_CANDIDATES) return prefixMatches
+        val wordMatches = findCandidatesByTokenWord(system, token, MAX_CANDIDATES - prefixMatches.size)
         return (prefixMatches + wordMatches).distinctBy { it.name ?: it.rawName }
+    }
+
+    companion object {
+        /** Enough for a long series, where the right title is easily past the first 50. */
+        const val MAX_CANDIDATES = 200
     }
 }

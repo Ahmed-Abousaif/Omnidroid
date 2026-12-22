@@ -13,6 +13,8 @@ import androidx.paging.filter
 import com.omnidroid.R
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.library.PendingOperationsMonitor
+import com.omnidroid.app.shared.library.WaitingDownloads
+import com.omnidroid.app.shared.library.WaitingFor
 import com.omnidroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.omnidroid.lib.core.SyncProgress
 import com.omnidroid.lib.core.SyncProgressTracker
@@ -357,6 +359,12 @@ class LibraryViewModel(
             }
         }
     }
+
+    /** Why covers or emulators are not being downloaded yet. */
+    val waitingFor: StateFlow<WaitingFor?> =
+        WaitingDownloads(appContext, retrogradeDb)
+            .observe()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun sidebarSystems(): Flow<List<MetaSystemID>> =
         combine(

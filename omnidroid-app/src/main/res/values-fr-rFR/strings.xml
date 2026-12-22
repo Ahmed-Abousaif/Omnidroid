@@ -26,6 +26,8 @@
     <string name="discover">Découvrez</string>
     <string name="rescan">Analyser à nouveau</string>
     <string name="library_scanning">Analyse…</string>
+    <string name="library_waiting_wifi">En attente du Wi-Fi</string>
+    <string name="library_waiting_internet">En attente d\'internet</string>
     <string name="stop">Arrêter</string>
     <string name="none">Aucun élément</string>
     <string name="shortcut_not_set">Non défini</string>
@@ -547,7 +549,7 @@
     <string name="tv_game_message_missing_gamepad">Une manette est nécessaire pour jouer. Veuillez en connecter une.</string>
     <string name="game_interactory_busy">Attendez que l\'opération se termine</string>
     <string name="game_process_another_game_running">Fermez le jeu en cours avant d\'en lancer un autre</string>
-    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;Comment ajouter des jeux ?</b><br/> Placez vos jeux dans un dossier de votre appareil, puis choisissez ce dossier dans Omnidroid. Les sous-dossiers sont acceptés, et les fichiers ZIP, 7z et RAR fonctionnent sans décompression. Vos jeux apparaissent à la fin de l\'analyse.<br/><br/> <b>&#8226;Pourquoi certains jeux manquent-ils ?</b><br/> Certains types de fichiers sont utilisés par plusieurs consoles. Placez ces jeux dans un sous-dossier portant le nom de leur console, puis relancez l\'analyse : $SYSTEMS. ]]></string>
+    <string name="omnidroid_help_content"><![CDATA[ <b>&#8226;Comment ajouter des jeux ?</b><br/> Placez vos jeux dans un dossier de votre appareil, puis choisissez ce dossier dans Omnidroid. Les sous-dossiers sont acceptés, et les fichiers ZIP, 7z et RAR fonctionnent sans décompression. Vos jeux apparaissent à la fin de l\'analyse.<br/><br/> <b>&#8226;Pourquoi certains jeux manquent-ils ?</b><br/> Certains types de fichiers sont utilisés par plusieurs consoles. Placez ces jeux dans un sous-dossier portant le nom de leur console, puis relancez l\'analyse : $SYSTEMS.<br/><br/> <b>&#8226;Pourquoi mes téléchargements se sont-ils arrêtés ?</b><br/> Les jaquettes et les émulateurs attendent internet et reprennent tout seuls, même si Omnidroid est fermé. Par défaut, ils attendent le Wi-Fi. Vous pouvez changer cela dans Paramètres, Bibliothèque. Si vous forcez l\'arrêt d\'Omnidroid, Android ne les laisse reprendre qu\'après sa réouverture. Sur certains téléphones, il faut aussi désactiver les limites de batterie pour Omnidroid. ]]></string>
     <string name="error_message_incompatible_state">Cette sauvegarde instantanée n\'est pas compatible avec la version actuelle du noyau. Chargez la dernière sauvegarde du jeu ou utilisez une version antérieure d\'Omnidroid.</string>
     <string name="shader_filter_names_auto">Auto</string>
     <string name="shader_filter_names_sharp">Netteté</string>

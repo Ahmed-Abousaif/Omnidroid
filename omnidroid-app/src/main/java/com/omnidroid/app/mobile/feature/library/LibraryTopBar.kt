@@ -123,6 +123,7 @@ import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.mobile.shared.controller.trapFocusExit
+import com.omnidroid.app.shared.library.WaitingFor
 import com.omnidroid.lib.core.SyncProgress
 import kotlin.math.roundToInt
 
@@ -136,6 +137,7 @@ fun LibraryTopBar(
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
     syncProgress: SyncProgress? = null,
+    waitingFor: WaitingFor? = null,
     onProfilePressed: () -> Unit = {},
     sort: LibrarySort = LibrarySort.TITLE,
     onSortChange: (LibrarySort) -> Unit = {},
@@ -252,6 +254,8 @@ fun LibraryTopBar(
             portrait = portrait,
             bottomPadding = bottomPadding,
             syncProgress = syncProgress,
+            notice = waitingFor?.let { stringResource(it.messageId) },
+            onNoticePressed = onSettingsPressed,
             onBackPressed = onBackPressed,
             controlsVisible = showLibraryControls,
             leadingContent = {
