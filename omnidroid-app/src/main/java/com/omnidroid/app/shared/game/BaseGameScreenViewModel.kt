@@ -37,6 +37,7 @@ import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.ra.PreparedRaContent
 import com.omnidroid.app.shared.ra.RaContentResolverDelegate
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.app.shared.ra.awaitConnectionReturned
 import com.omnidroid.app.shared.rumble.RumbleManager
 import com.omnidroid.app.shared.settings.ControllerConfigsManager
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
@@ -55,9 +56,13 @@ import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.ra.HardcoreBlockReason
 import com.omnidroid.lib.ra.HardcoreDecision
 import com.omnidroid.lib.ra.HardcorePolicy
+import com.omnidroid.lib.ra.RaApiException
 import com.omnidroid.lib.ra.RaCoreCatalog
 import com.omnidroid.lib.ra.RaCoreResolution
 import com.omnidroid.lib.ra.RaGameInfo
+import com.omnidroid.lib.ra.RaGameLoader
+import com.omnidroid.lib.ra.RaLoadProblem
+import com.omnidroid.lib.ra.RaLoadStatus
 import com.omnidroid.lib.ra.RaPauseDecision
 import com.omnidroid.lib.ra.RetroAchievementsEngine
 import com.omnidroid.lib.ra.RetroAchievementsEvent
@@ -460,6 +465,13 @@ class BaseGameScreenViewModel(
                 engine = null,
             )
         _raCoreResolution.value = preliminaryResolution
+        val signedOut = raEnabled && preliminaryResolution.supported && !raCoordinator.isSignedIn()
+        raCoordinator.reportLoad(
+            RaLoadStatus(
+                consoleId = preliminaryResolution.consoleId,
+                problem = RaLoadProblem.SIGNED_OUT.takeIf { signedOut },
+            ),
+        )
 
         if (!raEnabled || !preliminaryResolution.supported || !raCoordinator.isSignedIn()) {
             raCoordinator.hardcorePolicy.clearSession()
@@ -475,8 +487,11 @@ class BaseGameScreenViewModel(
         val engine = raCoordinator.engine
         val moduleLoaded = moduleResult.isSuccess && engine.isModuleLoaded()
         if (moduleLoaded) {
-            raCoordinator.silentLoginIfNeeded(systemCoreConfig.coreID.coreName)
+            val login = raCoordinator.silentLoginIfNeeded(systemCoreConfig.coreID.coreName)
+            login?.exceptionOrNull()?.let { reportRaStartFailure(RaLoadProblem.of(it), it) }
             raCoordinator.syncSettingsToEngine()
+        } else {
+            reportRaStartFailure(RaLoadProblem.MODULE_MISSING, moduleResult.exceptionOrNull())
         }
         val resolution =
             RaCoreCatalog.resolve(
@@ -507,6 +522,17 @@ class BaseGameScreenViewModel(
         }
     }
 
+    private fun reportRaStartFailure(
+        problem: RaLoadProblem,
+        error: Throwable?,
+    ) = raCoordinator.reportLoad(
+        raCoordinator.loadStatus.value.copy(
+            problem = problem,
+            errorCode = (error as? RaApiException)?.code,
+            errorMessage = error?.message,
+        ),
+    )
+
     private fun attachRetroAchievementsIfReady(
         retroView: IRetroGameView,
         lifecycle: LifecycleOwner,
@@ -527,33 +553,36 @@ class BaseGameScreenViewModel(
             viewModelScope.launch(Dispatchers.IO) {
                 val gameData = retroGameView.currentGameData() ?: return@launch
                 val dataFiles = raCoordinator.dataFilesForGame(game.id)
-                val prepared = RaContentResolverDelegate.prepare(appContext, game, gameData, dataFiles) ?: return@launch
+                val prepared = RaContentResolverDelegate.prepare(appContext, game, gameData, dataFiles)
+                if (prepared == null) {
+                    reportRaStartFailure(RaLoadProblem.FAILED, IllegalStateException("No readable game file"))
+                    return@launch
+                }
                 preparedRaContent = prepared
 
-                val loadResult =
-                    engine.identifyAndLoadGame(
+                val raGame =
+                    RaGameLoader(raCoordinator::reportLoad, appContext::awaitConnectionReturned).load(
                         consoleId = resolution.consoleId,
-                        filePath = prepared.primaryPath,
-                        fileOpenDelegate = prepared.openDelegate,
-                    )
-                loadResult
-                    .onSuccess { raGame ->
-                        raCoordinator.hardcorePolicy.updateSession(
-                            gameLoaded = true,
-                            hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
-                        )
-                        raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
-                        raCoordinator.syncPendingUnlocks()
-                        if (raCoordinator.takeCasualSaveNotice() > 0) {
-                            sideEffects.showToast(appContext.getString(R.string.ra_offline_saved_as_casual))
-                        }
-                    }.onFailure { err ->
-                        Timber.w(err, "RetroAchievements identify/load failed for %s", game.title)
-                    }
-
-                runCatching {
-                    retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
-                    engine.refreshMemoryMap(resolution.consoleId)
+                        awaitFirstFrame = { retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>() },
+                        mapMemory = { engine.refreshMemoryMap(resolution.consoleId) },
+                        loadGame = {
+                            raCoordinator.matchHardcoreToSession()
+                            engine.identifyAndLoadGame(
+                                consoleId = resolution.consoleId,
+                                filePath = prepared.primaryPath,
+                                fileOpenDelegate = prepared.openDelegate,
+                            )
+                        },
+                        summary = { engine.activeSummary.value },
+                    ) ?: return@launch
+                raCoordinator.hardcorePolicy.updateSession(
+                    gameLoaded = true,
+                    hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
+                )
+                raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
+                raCoordinator.syncPendingUnlocks()
+                if (raCoordinator.takeCasualSaveNotice() > 0) {
+                    sideEffects.showToast(appContext.getString(R.string.ra_offline_saved_as_casual))
                 }
             }
 

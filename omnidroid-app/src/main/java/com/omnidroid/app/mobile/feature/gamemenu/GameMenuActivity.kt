@@ -55,6 +55,7 @@ import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.input.omnidroiddevice.OmnidroidInputDeviceGamePad
 import com.omnidroid.app.shared.input.omnidroiddevice.getOmnidroidInputDevice
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.app.shared.ra.messageRes
 import com.omnidroid.common.kotlin.serializable
 import com.omnidroid.lib.android.RetrogradeComponentActivity
 import com.omnidroid.lib.library.GameSystem
@@ -187,6 +188,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
             val raSessionState by hardcorePolicy.sessionState.collectAsState()
             val raActiveGame by raCoordinator.engine.activeGame.collectAsState()
             val raSummary by raCoordinator.engine.activeSummary.collectAsState()
+            val raLoadStatus by raCoordinator.loadStatus.collectAsState()
+            val raReady = raSessionState.moduleLoaded && raSessionState.loggedIn
             val hardcoreActive = raSessionState.isHardcoreActive && raCoordinator.engine.isModuleLoaded()
             val raResolution =
                 remember(gameMenuRequest.game.systemId, gameMenuRequest.coreConfig.coreID) {
@@ -248,11 +251,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                                     onCommand = { requestClose(it) },
                                     saveSyncSupported = saveSyncManager.isSupported(),
                                     raVisible =
-                                        raSessionState.moduleLoaded &&
-                                            raSessionState.loggedIn &&
-                                            raResolution?.supported == true,
+                                        raResolution?.supported == true && (raReady || raLoadStatus.problem != null),
+                                    raReady = raReady,
                                     hardcoreActive = hardcoreActive,
-                                    raSummarySubtitle = raSummaryText,
+                                    raSummarySubtitle =
+                                        raLoadStatus.messageRes()?.let { stringResource(it) } ?: raSummaryText,
                                     gamepads = enabledGamepads,
                                 )
                             }
