@@ -2,10 +2,6 @@ package com.omnidroid.app.mobile.feature.game
 
 import com.omnidroid.app.mobile.shared.compose.ui.LanguageDirection
 import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
-import kotlin.coroutines.resume
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.suspendCancellableCoroutine
-import androidx.compose.runtime.rememberUpdatedState
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -108,12 +104,13 @@ import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.placeIn
 import com.omnidroid.app.shared.game.relativeTo
 import com.omnidroid.app.shared.game.view.IRetroGameView
+import com.omnidroid.app.shared.game.view.captureGameScreen
+import com.omnidroid.app.shared.game.view.visibleIn
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.app.shared.ra.RaOverlayHost
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
 import com.omnidroid.app.utils.android.settings.stringPreferenceState
-import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
@@ -355,29 +352,15 @@ private fun GameScreenContent(
             remember(retroView, requestedViewport, layoutRevision, fullPos, isLoading) {
                 mutableStateOf<Rect?>(null)
             }
-        var lastPresented by remember(retroView) { mutableStateOf<Rect?>(null) }
-        val currentViewport by rememberUpdatedState(requestedViewport)
-
-        // The engine learns the game's shape after the first frames, so ask where the picture is now.
-        suspend fun presentedBounds(view: IRetroGameView): Rect? {
-            val viewport = currentViewport ?: return lastPresented
-            return withTimeoutOrNull(BOUNDS_TIMEOUT_MS) {
-                suspendCancellableCoroutine { continuation ->
-                    view.applyGameViewport(viewport) { result ->
-                        if (continuation.isActive) continuation.resume(result.visibleIn(viewport))
-                    }
-                }
-            } ?: lastPresented
-        }
         LaunchedEffect(editorOpen) {
             if (editorOpen && retroView != null) {
-                preview = captureGameScreen(retroView, presentedBounds(retroView), PREVIEW_RESOLUTION)
+                preview = retroView.captureGameScreen(PREVIEW_RESOLUTION)
             }
         }
         LaunchedEffect(retroView) {
             if (retroView == null) return@LaunchedEffect
             viewModel.screenshotRequests.collect {
-                viewModel.onScreenshot(captureGameScreen(retroView, presentedBounds(retroView)))
+                viewModel.onScreenshot(retroView.captureGameScreen())
             }
         }
         DisposableEffect(retroView, appliedViewport, editorOpen) {
@@ -385,9 +368,7 @@ private fun GameScreenContent(
             if (!editorOpen && retroView != null && requestedViewport != null) {
                 retroView.applyGameViewport(requestedViewport) { result ->
                     if (active) {
-                        val visible = result.visibleIn(requestedViewport)
-                        appliedViewport.value = visible
-                        lastPresented = visible
+                        appliedViewport.value = result.visibleIn(requestedViewport)
                     }
                 }
             }
@@ -615,34 +596,6 @@ private fun GameScreenContent(
 }
 
 private const val PREVIEW_RESOLUTION = 960
-private const val BOUNDS_TIMEOUT_MS = 1_000L
-
-/** The part of the picture inside [viewport], or all of it when the engine can't say yet. */
-private fun Rect.visibleIn(viewport: GameViewport): Rect =
-    if (isEmpty || !left.isFinite() || !bottom.isFinite()) viewport.bounds else intersect(viewport.bounds)
-
-/** The game's picture without what surrounds it, at the size on screen unless [maxResolution] limits it. */
-private suspend fun captureGameScreen(
-    view: IRetroGameView,
-    bounds: Rect?,
-    maxResolution: Int? = null,
-): Bitmap? {
-    val surface = view.previewSurface() ?: return null
-    val rect = bounds ?: return null
-    val image =
-        surface.takeScreenshot(
-            maxResolution = maxResolution ?: maxOf(surface.width, surface.height),
-            smooth = maxResolution != null,
-        ) ?: return null
-    if (surface !== view.asView()) return image
-    val left = (rect.left * image.width).roundToInt().coerceIn(0, image.width - 1)
-    val top = (rect.top * image.height).roundToInt().coerceIn(0, image.height - 1)
-    val right = (rect.right * image.width).roundToInt().coerceIn(left + 1, image.width)
-    val bottom = (rect.bottom * image.height).roundToInt().coerceIn(top + 1, image.height)
-    val cropped = Bitmap.createBitmap(image, left, top, right - left, bottom - top)
-    if (cropped !== image) image.recycle()
-    return cropped
-}
 
 @Composable
 private fun TouchControlsRestoreTab(onClick: () -> Unit) {

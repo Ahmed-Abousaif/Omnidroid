@@ -2,18 +2,19 @@ package com.omnidroid.lib.saves
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.ThumbnailUtils
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 class StatesPreviewManager(
     private val directoriesManager: DirectoriesManager,
     private val customSaveStorage: CustomSaveStorage =
         CustomSaveStorage(directoriesManager.context, directoriesManager),
 ) {
+    /** The whole picture, scaled so its longest side is at most [size]. */
     suspend fun getPreviewForSlot(
         game: Game,
         coreID: CoreID,
@@ -28,11 +29,12 @@ class StatesPreviewManager(
             val options =
                 BitmapFactory.Options().apply {
                     var sample = 1
-                    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
                     inSampleSize = sample
                 }
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return@withContext null
-            ThumbnailUtils.extractThumbnail(bitmap, size, size, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
+            val (width, height) = fitPreview(bitmap.width, bitmap.height, size)
+            Bitmap.createScaledBitmap(bitmap, width, height, true).also { if (it !== bitmap) bitmap.recycle() }
         }
 
     suspend fun setPreviewForSlot(
@@ -126,5 +128,15 @@ class StatesPreviewManager(
 
     companion object {
         val PREVIEW_SIZE_DP = 96f
+
+        /** Size of a [width] x [height] picture inside a square of [size], without cropping or enlarging it. */
+        internal fun fitPreview(
+            width: Int,
+            height: Int,
+            size: Int,
+        ): Pair<Int, Int> {
+            val scale = minOf(1f, size.toFloat() / maxOf(width, height))
+            return (width * scale).roundToInt().coerceAtLeast(1) to (height * scale).roundToInt().coerceAtLeast(1)
+        }
     }
 }
