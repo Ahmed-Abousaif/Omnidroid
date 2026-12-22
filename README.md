@@ -336,7 +336,7 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 <br>
 
 - **Classic-System Rewind:** Enable rewind under **Settings → Emulation** or in the in-game menu. Supported Libretro systems keep up to 30 seconds of history within a 48 MiB memory limit; available history depends on the core's state size. Hold the top-left rewind button during touch play. Rewind is disabled in RetroAchievements Hardcore mode.
-- **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
+- **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Hold it to pick any speed from **0.5×** to **8×**, including **1.5×**. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
 - **Find Cheats Online:** Open **in-game menu → Cheats → Find cheats online**. Search uses the full game name first, then retries without parentheses and their contents if no files match. A single file imports directly; multiple matches offer a region/version choice. New codes start disabled.
 - **Compact Cheat Management:** See enabled and available totals, filter codes, add or edit a code, disable all, and delete individual entries. Cheat activation is limited to verified cores and blocked in Hardcore mode. Online codes come from the [Libretro cheat database](https://github.com/libretro/libretro-database/tree/master/cht).
 </details>

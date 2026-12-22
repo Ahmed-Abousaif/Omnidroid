@@ -9,6 +9,7 @@
     <string name="game_cycle_speed">Change speed</string>
     <string name="game_speed_slow">Slow</string>
     <string name="game_speed_normal">Normal</string>
+    <string name="game_speed_quick">Quick</string>
     <string name="game_speed_fast">Fast</string>
     <string name="game_speed_faster">Faster</string>
     <string name="game_speed_fastest">Fastest</string>

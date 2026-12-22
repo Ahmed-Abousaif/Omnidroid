@@ -655,6 +655,7 @@ class BaseGameScreenViewModel(
 
     /** 1x, 2x, 4x, and back, the same for touch and controllers. */
     fun cycleFrameSpeed() {
+        if (!system.fastForwardSupport) return
         val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
         applyFrameSpeed(GameSpeed.next(currentSpeed))
     }

@@ -7,6 +7,7 @@
     <string name="game_cycle_speed">Changer la vitesse</string>
     <string name="game_speed_slow">Lente</string>
     <string name="game_speed_normal">Normale</string>
+    <string name="game_speed_quick">Vive</string>
     <string name="game_speed_fast">Rapide</string>
     <string name="game_speed_faster">Plus rapide</string>
     <string name="game_speed_fastest">Maximale</string>

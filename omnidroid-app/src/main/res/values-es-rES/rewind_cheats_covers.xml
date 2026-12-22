@@ -6,6 +6,7 @@
     <string name="game_speed">Velocidad</string>
     <string name="game_cycle_speed">Cambiar velocidad</string>
     <string name="game_speed_slow">Lenta</string>
+    <string name="game_speed_quick">Ágil</string>
     <string name="game_speed_fast">Rápida</string>
     <string name="game_speed_faster">Más rápida</string>
     <string name="game_speed_fastest">Máxima</string>
