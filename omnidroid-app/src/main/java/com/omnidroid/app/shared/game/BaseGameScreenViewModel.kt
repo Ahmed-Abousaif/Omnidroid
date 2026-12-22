@@ -767,6 +767,8 @@ class BaseGameScreenViewModel(
 
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
 
+    internal fun getScreenSplit() = touchControls.getScreenSplit()
+
     internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) = touchControls.setSecondaryConsoleLayout(layout)
 
     internal fun setDesktopConsoleMode(enabled: Boolean) = touchControls.setDesktopConsoleMode(enabled)

@@ -57,7 +57,7 @@ class GLRetroGameViewWrapper(
         gameViewport = viewport
         val bounds = viewport.bounds
         val rect = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
-        glRetroView.applyPresentationViewport(rect, viewport.stretch) {
+        glRetroView.applyPresentationViewport(rect, viewport.stretch, viewport.screenPartValues()) {
             val applied = Rect(it[0], it[1], it[2], it[3])
             presentationBounds = applied
             onApplied(applied)

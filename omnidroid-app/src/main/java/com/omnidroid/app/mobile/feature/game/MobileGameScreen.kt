@@ -313,6 +313,7 @@ private fun GameScreenContent(
         val touchRegion by remember(viewModel) {
             viewModel.getTouchScreenRegion()
         }.collectAsState(TouchScreenRegion.FULL)
+        val screenSplit by remember(viewModel) { viewModel.getScreenSplit() }.collectAsState(null)
         val layoutRevision by viewModel.getScreenLayoutRevision().collectAsState()
         val safeArea =
             fullPos?.let {
@@ -333,15 +334,17 @@ private fun GameScreenContent(
                     } else {
                         area.intersect(safeArea)
                     }
-                if (available.isEmpty) null else screenSettings.placeIn(available, targetAspect)
+                if (available.isEmpty) null else screenSettings.placeIn(available, targetAspect, screenSplit)
             }
         val requestedViewport =
             if (fullPos != null && !fullPos.isEmpty && placement != null) {
                 val source = fitGameScreen(checkNotNull(gameArea), targetAspect)
+                val parts = if (screenSettings.gap > 0) placement.parts else emptyList()
                 GameViewport(
                     placement.image.relativeTo(fullPos),
-                    screenSettings.preset != GameScreenPreset.DEFAULT,
+                    screenSettings.preset != GameScreenPreset.DEFAULT || parts.isNotEmpty(),
                     IntSize(source.width.roundToInt().coerceAtLeast(2), source.height.roundToInt().coerceAtLeast(2)),
+                    parts.map { it.copy(bounds = it.bounds.relativeTo(fullPos)) },
                 )
             } else {
                 null
@@ -379,7 +382,9 @@ private fun GameScreenContent(
         val touchBounds =
             if (appliedBounds != null && touchRegion != null) {
                 val region = checkNotNull(touchRegion)
-                Rect(region.left, region.top, region.right, region.bottom).inside(appliedBounds)
+                val touchScreen = requestedViewport?.parts?.find { it.isTouchScreen }
+                touchScreen?.bounds?.inside(checkNotNull(fullPos))
+                    ?: Rect(region.left, region.top, region.right, region.bottom).inside(appliedBounds)
             } else {
                 null
             }
@@ -565,7 +570,7 @@ private fun GameScreenContent(
                 gameArea?.let { area ->
                     if (draft.usesDefaultArea || safeArea == null) area else area.intersect(safeArea)
                 }
-            val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect) }
+            val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect, screenSplit) }
             LanguageDirection {
                 GameScreenEditor(
                     consoleName = stringResource(viewModel.system.titleResId),
@@ -573,6 +578,7 @@ private fun GameScreenContent(
                     settings = draft,
                     placement = draftPlacement,
                     preview = preview,
+                    previewParts = placement?.let { saved -> saved.parts.map { it.bounds.relativeTo(saved.image) } }.orEmpty(),
                     onChange = { draft = it },
                     onSave = {
                         viewModel.gameScreenPreferences.save(orientation, draft)

@@ -97,6 +97,7 @@ class VulkanRetroView(
         val rect = viewport.bounds
         val apply = {
             runCatching {
+                LibretroDroid.setScreenParts(viewport.screenPartValues())
                 val bounds =
                     LibretroDroid.setPresentationViewport(
                         rect.left,
