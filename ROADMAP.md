@@ -78,6 +78,19 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Game Boy Color tilt games (MBC7 cartridges such as *Kirby Tilt 'n' Tumble* and *Command Master*) now run on mGBA with the device's motion sensor; other GBC games stay on Gambatte. For mGBA games the game menu adds **Recenter tilt**, to play while holding the device at an angle, and **Tilt with right stick**; without a motion sensor, a controller's right stick is used automatically. Hardware validation is pending. ([#200](https://github.com/Ahmed-Abousaif/Omnidroid/pull/200), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
 - RetroAchievements unlocks are now kept permanently. They survive rescans, re-matching and app updates, a failed or offline load can no longer erase them, and unlocks earned offline are saved and sent later (always as Casual, with a one-time notice for Hardcore ones). Unsent unlocks are marked "Waiting to sync". The database update no longer wipes data when a migration is missing. ([#203](https://github.com/Ahmed-Abousaif/Omnidroid/pull/203), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
 - The PlayStation 3 system files are explained properly. The firmware item names the official `PS3UPDAT.PUP` and shows its version, and packages, `.rap` licenses and disc keys are separate optional items that say when they're needed. Imports are checked and saved under the names the emulator looks for, several files or a ZIP can be added at once, and a game that fails for a missing disc key or license offers to add it. The README has a new **Setting up PS3** section. ([#201](https://github.com/Ahmed-Abousaif/Omnidroid/pull/201))
+- Favorites are no longer lost when a scan or a cover download saves the same game at the same moment. A favorite also stays when its file moves to another games folder, and when its discs are joined into one game. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#215](https://github.com/Ahmed-Abousaif/Omnidroid/pull/215), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Save state previews show the whole picture, wherever the game screen is placed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#213](https://github.com/Ahmed-Abousaif/Omnidroid/pull/213), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Fewer games get another game's title or cover: numbered sequels are no longer mixed up, and wrong titles that were already saved are corrected. A cover that fails to download is tried again. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Downloads of covers, title data, and emulators continue when the internet returns, without opening the app. While they wait, the library says whether they need Wi-Fi or an internet connection. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Added 1.5x game speed to the Speed menu and the on-screen Speed button. Nintendo Switch games no longer show speed controls, because that emulator can't change its speed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#214](https://github.com/Ahmed-Abousaif/Omnidroid/pull/214), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Rewind now also works in PlayStation, Sega CD, and FinalBurn Neo arcade games. Its history is compressed and fits the phone's memory. When rewind isn't available, the menu and the button say why. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- The on-screen Rewind button can sit at the top or bottom of the screen. At the bottom, it stays when the touch controls are hidden. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- When a game's achievements don't load, the game menu says why, and loading is tried again when the connection returns. **Achievement diagnostics** shows the ROM hash for reports. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#219](https://github.com/Ahmed-Abousaif/Omnidroid/pull/219), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Touch vibration and rumble start at most once every 50 milliseconds each, so rapid presses put less load on the phone. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#217](https://github.com/Ahmed-Abousaif/Omnidroid/pull/217), [PadKit#7](https://github.com/Ahmed-Abousaif/Omnidroid-padkit/pull/7), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- On OpenGL, the last picture is drawn again when an emulator repeats a frame, so an older one can't show through. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [omni-libretrodroid#15](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/15), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- You can delete a game's files from the device in its library menu. Omnidroid lists the files and asks first, keeps files that another game or a console needs, and deletes saves only if you choose to. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#220](https://github.com/Ahmed-Abousaif/Omnidroid/pull/220), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Added more touch button styles, three button shapes, and a D-pad with separate arrows, under **Settings > Controls**. The default look is unchanged. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#221](https://github.com/Ahmed-Abousaif/Omnidroid/pull/221), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- DS, 3DS, and Wii U games can have a gap between their two screens, and dragging in the **Game screen** editor moves the picture. Each orientation has its own setting. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#218](https://github.com/Ahmed-Abousaif/Omnidroid/pull/218), [omni-libretrodroid#16](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/16), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 
 ### v3.6.5
 
@@ -353,26 +366,26 @@ From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by
 **Bugs**
 
 - [x] Screen shaking and flickering at 0.5x speed ([#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193)).
-- [ ] Moving objects leave ghost trails at 0.5x speed. Check whether the flicker fix also resolved this.
-- [ ] Save state screenshots are cropped when the game screen is moved up or down, and in some games at the normal position.
-- [ ] Rewind is unavailable in many games even when it is enabled.
-- [ ] Different official games share the same cover, or have no cover.
-- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles.
-- [ ] Favorites are not always saved.
-- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14).
+- [ ] Moving objects leave ghost trails at 0.5x speed. Probably fixed by [#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193) and [omni-libretrodroid#15](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/15); needs checking on a phone.
+- [x] Save state screenshots are cropped when the game screen is moved up or down, and in some games at the normal position ([#213](https://github.com/Ahmed-Abousaif/Omnidroid/pull/213)).
+- [x] Rewind is unavailable in many games even when it is enabled ([#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216)).
+- [x] Different official games share the same cover, or have no cover ([#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222)).
+- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles. The app now says why and retries ([#219](https://github.com/Ahmed-Abousaif/Omnidroid/pull/219)), but these games still need testing with a signed-in account.
+- [x] Favorites are not always saved ([#215](https://github.com/Ahmed-Abousaif/Omnidroid/pull/215)).
+- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14). Vibration is now limited to reduce the risk ([#217](https://github.com/Ahmed-Abousaif/Omnidroid/pull/217)), but the cause isn't confirmed.
 
 **Features**
 
-- [ ] 1.5x game speed.
-- [ ] Choose whether the Rewind button sits at the top or bottom of the screen.
-- [ ] More touch button styles and shapes.
-- [ ] Adjust the vertical position of dual screens and the gap between them.
+- [x] 1.5x game speed ([#214](https://github.com/Ahmed-Abousaif/Omnidroid/pull/214)).
+- [x] Choose whether the Rewind button sits at the top or bottom of the screen ([#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216)).
+- [x] More touch button styles and shapes ([#221](https://github.com/Ahmed-Abousaif/Omnidroid/pull/221)).
+- [x] Adjust the vertical position of dual screens and the gap between them ([#218](https://github.com/Ahmed-Abousaif/Omnidroid/pull/218)).
 - [x] Remove a game from the library without deleting its file.
-- [ ] Delete a game's ROM file from the device, after confirmation.
+- [x] Delete a game's ROM file from the device, after confirmation ([#220](https://github.com/Ahmed-Abousaif/Omnidroid/pull/220)).
 - [ ] Long-press **Show All** to choose which systems appear.
 - [x] Sort the library by recently added.
 - [x] Show an emulator's download size before installing it.
-- [ ] Resume pending background tasks, such as library refreshes and cover downloads, when the internet returns, without opening the app.
+- [x] Resume pending background tasks, such as library refreshes and cover downloads, when the internet returns, without opening the app ([#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222)).
 - [ ] Optional automatic achievement downloads, with system selection, an estimated size, and a permission prompt.
 - [ ] Small icons beside settings and control-editing options.
 - [ ] Keep the phone's navigation and hardware buttons usable in menus and while browsing games.
