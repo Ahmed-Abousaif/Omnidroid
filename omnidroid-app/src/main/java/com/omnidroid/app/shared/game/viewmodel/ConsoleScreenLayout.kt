@@ -13,6 +13,19 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.library.CoreID
 
+/** Where the two screens of a DS/3DS/Wii U frame are, as fractions of the frame. */
+internal data class DualScreenSplit(
+    val main: TouchScreenRegion,
+    val touch: TouchScreenRegion,
+) {
+    val regions get() = listOf(main, touch)
+
+    /** One screen above the other, not side by side. */
+    val stacked get() = main.bottom <= touch.top || touch.bottom <= main.top
+
+    fun swapped() = DualScreenSplit(main = touch, touch = main)
+}
+
 /**
  * A combined DS/3DS/Wii U frame. [touchRegion] is the touch screen and [mainRegion] the other
  * screen, both as fractions of the frame. With a second display, the renderer shows
@@ -27,6 +40,8 @@ internal data class ConsoleScreenLayout(
 ) {
     val mainScreenAspect: Float
         get() = frameAspect * (mainRegion.right - mainRegion.left) / (mainRegion.bottom - mainRegion.top)
+
+    val split get() = DualScreenSplit(mainRegion, touchRegion)
 
     companion object {
         fun forCore(core: CoreID): ConsoleScreenLayout? = forConsole(core, isLandscape = false, desktop = false)

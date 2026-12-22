@@ -202,6 +202,17 @@ class GameViewModelTouchControls(
             if (split) null else layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
         }.distinctUntilChanged()
 
+    /** Both screens of the frame on this display, or null when it shows only one. */
+    internal fun getScreenSplit(): Flow<DualScreenSplit?> =
+        combine(
+            screenOrientation,
+            screenLayoutRevision,
+            consoleLayout,
+            splitConsoleScreens,
+        ) { orientation, _, layout, split ->
+            if (split) null else layout?.split ?: screenLayoutController.getScreenSplit(orientation)
+        }.distinctUntilChanged()
+
     internal fun getScreenLayoutRevision() = screenLayoutRevision
 
     fun refreshLayout() {
@@ -209,8 +220,8 @@ class GameViewModelTouchControls(
     }
 
     /**
-     * On-screen layout button and gamepad shortcut. DS/3DS: dual -> dual swapped -> top only ->
-     * bottom only. Wii U: TV <-> dual.
+     * On-screen layout button and gamepad shortcut. DS/3DS: both screens <-> top screen only.
+     * Wii U: TV <-> dual. Disabled while a second display or desktop mode fixes the layout.
      */
     fun cycleScreenLayout() {
         if (consoleLayout.value != null) return

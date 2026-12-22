@@ -128,6 +128,24 @@ object LibraryDiff {
             }
         }
 
+        // Copying to another folder can change the date, so the same name and size also count as a move.
+        val removedByName =
+            removed
+                .filter { it.id !in usedRemoved && it.fileSize != null }
+                .groupBy { it.fileName to it.fileSize }
+        val addedByName =
+            added
+                .filter { it.primaryFile.uri.toString() !in usedAdded }
+                .groupBy { it.primaryFile.name to it.primaryFile.size }
+        for ((key, groups) in addedByName) {
+            val game = removedByName[key]?.singleOrNull() ?: continue
+            val group = groups.singleOrNull() ?: continue
+            if (game.partialHash != null && game.partialHash != resolveHash(group.primaryFile)) continue
+            renames += LibraryDiffEntry.Renamed(game, group)
+            usedRemoved += game.id
+            usedAdded += group.primaryFile.uri.toString()
+        }
+
         val leftoverAdded = added.filter { it.primaryFile.uri.toString() !in usedAdded }
         val leftoverRemoved = removed.filter { it.id !in usedRemoved }
         return Triple(renames, leftoverAdded, leftoverRemoved)

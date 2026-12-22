@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_ps3_firmware_description">Для игр PS3 нужен официальный файл обновления системы PS3 — PS3UPDAT.PUP. Скачайте его с сайта PlayStation (найдите «обновление системного программного обеспечения PS3») и выберите здесь.</string>
+    <string name="requirement_ps3_firmware_missing">Не установлено. Выберите PS3UPDAT.PUP</string>
+    <string name="requirement_ps3_package_title">Игра, обновление или DLC (.pkg)</string>
+    <string name="requirement_ps3_package_description">Устанавливает пакет PS3. Установленные игры сами появляются в библиотеке. Дисковым играм в папке или ISO это не нужно.</string>
+    <string name="requirement_ps3_rap_title">Лицензия цифровой игры (.rap)</string>
+    <string name="requirement_ps3_rap_description">Нужна для игр PSN, установленных из .pkg. Каждый файл должен называться по ID контента игры, например UP0001-NPUB30162_00-0000000000000001.rap. Можно выбрать несколько файлов или ZIP.</string>
+    <string name="requirement_ps3_disc_key_title">Ключ диска (.dkey или .key)</string>
+    <string name="requirement_ps3_disc_key_description">Нужен для зашифрованных образов дисков ISO. Каждый ключ должен называться так же, как его ISO, например Game.iso и Game.dkey. Можно выбрать несколько файлов или ZIP.</string>
+    <string name="requirement_ps3_not_needed">Не нужно для большинства игр</string>
+    <string name="requirement_ps3_installed_count">Установлено: %1$d</string>
+    <string name="requirement_ps3_imported_count">Импортировано: %1$d</string>
+</resources>

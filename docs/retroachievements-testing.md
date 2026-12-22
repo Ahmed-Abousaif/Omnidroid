@@ -53,7 +53,7 @@ Run ktlint across changed modules:
 
 Once signed into RetroAchievements in **Settings -> RetroAchievements**:
 1. Launch a game on each test system (**NES / FCEUmm**, **SNES / Snes9x**, **Genesis / Genesis Plus GX**, **GBA / mGBA**, **PS1 / PCSX-ReARMed**, and **PC Engine / Mednafen PCE Fast**).
-2. Open the in-game menu -> **Achievements** -> **Memory Regions Diagnostics** and verify `omni_ra_dump_memory_regions` lists non-zero `rc_libretro_memory_regions` backed by live core RAM pointers.
+2. Open the in-game menu -> **Achievements** -> **Achievement diagnostics**. Check the load result, ROM hash and achievement counts, and verify `omni_ra_dump_memory_regions` lists non-zero `rc_libretro_memory_regions` backed by live core RAM pointers.
 3. Verify `.chd` and SAF `.cue`/`.bin`/`.7z` ROMs resolve positive RA game IDs without extracting entire `.chd` archives to disk.
 4. Verify Hardcore blocks save-state load while permitting Fast-Forward (`2x`/`4x`), skips auto-save resume on launch, and honors `rc_client_can_pause` during pause cooldowns.
 5. Verify **GameDetails -> Achievements** displays cached game badge, unlocked points/counts, and achievement list after closing `:game`.

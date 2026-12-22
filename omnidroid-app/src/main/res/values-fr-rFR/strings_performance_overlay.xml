@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="performance_overlay_title">Indicateurs de performances</string>
+    <string name="performance_overlay_fps">Images par seconde (FPS)</string>
+    <string name="performance_overlay_fps_summary">Affiché dans le coin supérieur gauche. Masqué pour les émulateurs qui ne peuvent pas le fournir.</string>
+    <string name="performance_overlay_cpu_temperature">Température du processeur</string>
+    <string name="performance_overlay_temperature_cpu">Cet appareil affiche la température du processeur.</string>
+    <string name="performance_overlay_temperature_battery">Cet appareil ne donne pas accès à la température du processeur : celle de la batterie est affichée à la place, signalée par BAT.</string>
+    <string name="performance_overlay_temperature_unavailable">Cet appareil ne donne accès à aucun capteur de température.</string>
+    <string name="performance_overlay_fps_value">%1$d FPS</string>
+    <string name="performance_overlay_cpu_value">%1$d °C</string>
+    <string name="performance_overlay_battery_value">BAT %1$d °C</string>
+</resources>

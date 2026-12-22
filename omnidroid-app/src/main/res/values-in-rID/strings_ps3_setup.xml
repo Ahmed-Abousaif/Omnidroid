@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">Hanya jika game memerlukannya</string>
+    <string name="ps3_imported_files_title">Lisensi dan kunci disk PS3</string>
+    <string name="ps3_imported_license">Lisensi · ketuk untuk menghapus</string>
+    <string name="ps3_imported_disc_key">Kunci disk · ketuk untuk menghapus</string>
+    <string name="ps3_remove_file_title">Hapus %1$s?</string>
+    <string name="ps3_remove_file_message">Game yang memerlukan file ini tidak akan berjalan sampai Anda menambahkannya lagi.</string>
+    <string name="ps3_remove_action">Hapus</string>
+    <string name="ps3_remove_failed">Tidak dapat menghapus %1$s</string>
+    <string name="ps3_licenses_imported_count">Lisensi diimpor: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">Kunci disk diimpor: %1$d</string>
+    <string name="ps3_files_skipped_count">File dilewati: %1$d</string>
+    <string name="ps3_warning_rap_name">%1$s tidak terlihat seperti ID konten. Game menemukan lisensi berdasarkan namanya, jadi ganti namanya menjadi ID konten yang diperlukan game, misalnya UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s bukan lisensi: file .rap berukuran tepat 16 byte.</string>
+    <string name="ps3_error_disc_key_format">%1$s bukan kunci disk. Kunci disk berupa 32 karakter heksadesimal (.dkey) atau 16 byte (.key).</string>
+    <string name="ps3_error_not_key_file">%1$s bukan file .rap, .dkey, atau .key.</string>
+    <string name="ps3_disc_key_saved_as">Kunci disk disimpan sebagai %1$s. Kunci ini dipakai untuk ISO dengan nama yang sama.</string>
+    <string name="ps3_boot_disc_key_title">Kunci disk diperlukan</string>
+    <string name="ps3_boot_missing_disc_key">Image disk ini tidak dapat dimulai. Kemungkinan terenkripsi: tambahkan kunci disknya (.dkey atau .key) lalu mulai game lagi.</string>
+    <string name="ps3_boot_wrong_disc_key">Image disk ini tidak dapat dimulai dengan kunci disk %1$s. Kunci itu mungkin milik disk lain atau versi lain dari game ini. Tambahkan kunci yang benar untuk menggantinya.</string>
+    <string name="ps3_boot_license_title">Lisensi diperlukan</string>
+    <string name="ps3_boot_missing_license">Game ini memerlukan lisensinya, %1$s.rap. Tambahkan file .rap lalu mulai game lagi.</string>
+    <string name="ps3_add_disc_key">Tambah kunci disk</string>
+    <string name="ps3_add_license">Tambah lisensi</string>
+</resources>

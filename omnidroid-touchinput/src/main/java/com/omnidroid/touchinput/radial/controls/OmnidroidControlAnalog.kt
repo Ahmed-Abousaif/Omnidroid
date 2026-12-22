@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
+import com.omnidroid.touchinput.radial.ui.PadOutline
 import gg.padkit.PadKitScope
 import gg.padkit.controls.ControlAnalog
 import gg.padkit.ids.Id
@@ -34,7 +35,7 @@ fun OmnidroidControlAnalog(
                     contentAlignment = Alignment.Center,
                 ) { OmnidroidControlBackground(Modifier.fillMaxSize(0.8f)) }
             },
-            foreground = { OmnidroidButtonForeground(pressed = it) },
+            foreground = { OmnidroidButtonForeground(pressed = it, outline = PadOutline.CIRCLE) },
         )
     }
 }

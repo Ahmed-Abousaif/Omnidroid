@@ -34,12 +34,20 @@ object ConsoleManager {
             .distinct()
     }
 
-    fun catalogCoresFor(metaSystemID: MetaSystemID): List<CoreID> {
-        return slicesFor(metaSystemID)
+    /** The selected cores plus the ones some of the console's games are sent to (see [CoreOverrides]). */
+    suspend fun installCoresFor(
+        metaSystemID: MetaSystemID,
+        coresSelection: CoresSelection,
+    ): List<CoreID> = (coresFor(metaSystemID, coresSelection) + companionCoresFor(metaSystemID)).distinct()
+
+    fun companionCoresFor(metaSystemID: MetaSystemID): List<CoreID> =
+        metaSystemID.systemIDs.flatMap { CoreOverrides.companionCores(it) }.distinct()
+
+    fun catalogCoresFor(metaSystemID: MetaSystemID): List<CoreID> =
+        slicesFor(metaSystemID)
             .flatMap { it.cores }
             .distinct()
             .mapNotNull { findByName(it) }
-    }
 
     fun isCorePresent(
         context: Context,
@@ -63,7 +71,7 @@ object ConsoleManager {
         val others = remainingRegistered - removing
         if (others.isEmpty()) return false
         return others.any { meta ->
-            slicesFor(meta).any { coreID.coreName in it.cores }
+            slicesFor(meta).any { coreID.coreName in it.cores } || coreID in companionCoresFor(meta)
         }
     }
 
@@ -72,10 +80,9 @@ object ConsoleManager {
         removing: MetaSystemID,
         cores: List<CoreID>,
         remainingRegistered: Set<MetaSystemID>,
-    ): List<CoreID> {
-        return cores.filter { core ->
+    ): List<CoreID> =
+        cores.filter { core ->
             !isCoreBundled(context, core) &&
                 !isCoreStillNeeded(core, removing, remainingRegistered)
         }
-    }
 }

@@ -6,17 +6,33 @@ import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.omnidroid.touchinput.radial.ui.PadButtonShape
+
+/** How the D-pad is drawn. It is pressed the same way in both. */
+enum class DpadLook {
+    /** Four buttons on one round dial. */
+    DIAL,
+
+    /** Four separate arrows with nothing behind them. */
+    ARROWS,
+}
 
 /**
- * Colours of the on-screen gamepad.
+ * Colours and shapes of the on-screen gamepad.
  * - Gray (default): see-through grey pads with black/white icons.
  * - Accent: light fills take the app's accent colour with proper high-contrast icons.
  * - Black: high-contrast dark pads with distinct button outlines.
+ * - Outline: borders over a light shade that keeps them readable on bright games.
+ * - Solid: nearly opaque fills for bright games.
+ * - Classic: gray, with [buttonColors] for the buttons that have a colour on the real console.
  */
 data class OmnidroidPadTheme(
     val tint: Color? = null,
     val iconTint: Color? = null,
     val isBlack: Boolean = false,
+    val buttonShape: PadButtonShape = PadButtonShape.ROUND,
+    val dpadLook: DpadLook = DpadLook.DIAL,
+    val buttonColors: ConsoleButtonColors? = null,
     val foregroundPadding: Dp = 8.dp,
     val padding: Dp = 4.dp,
     val level0CornerRadius: Dp = 0.dp,
@@ -68,11 +84,27 @@ data class OmnidroidPadTheme(
 
     fun compositeBorder(pressed: Boolean): Color = level2Border
 
-    fun foregroundFill(pressed: Boolean): Color = if (pressed) level3FillPressed else level3Fill
+    fun foregroundFill(
+        pressed: Boolean,
+        colors: PadButtonColors? = null,
+    ): Color =
+        when {
+            colors != null -> colors.fill.copy(alpha = if (pressed) 0.95f else 0.65f)
+            pressed -> level3FillPressed
+            else -> level3Fill
+        }
 
     fun foregroundBorder(pressed: Boolean): Color = if (pressed) level3BorderPressed else level3Border
 
-    fun icons(pressed: Boolean): Color = if (pressed) iconColorPressed else iconColor
+    fun icons(
+        pressed: Boolean,
+        colors: PadButtonColors? = null,
+    ): Color =
+        when {
+            colors != null -> colors.icon.copy(alpha = if (pressed) 1f else 0.85f)
+            pressed -> iconColorPressed
+            else -> iconColor
+        }
 
     companion object {
         private fun gray(
@@ -101,6 +133,42 @@ data class OmnidroidPadTheme(
         ): OmnidroidPadTheme = OmnidroidPadTheme(tint = tint, iconTint = iconTint)
 
         fun black(): OmnidroidPadTheme = OmnidroidPadTheme(isBlack = true)
+
+        fun outline(): OmnidroidPadTheme =
+            OmnidroidPadTheme(
+                level0Fill = Color.Transparent,
+                level0Shadow = Color.Transparent,
+                level1Fill = Color.Transparent,
+                level1Border = gray(1.0f, 0.25f),
+                level1BorderWidth = 1.dp,
+                level1Shadow = Color.Transparent,
+                level2Fill = Color.Transparent,
+                level2FillPressed = gray(1.0f, 0.25f),
+                level2Border = gray(1.0f, 0.25f),
+                level2BorderWidth = 1.dp,
+                level2Shadow = Color.Transparent,
+                level3Fill = gray(0.0f, 0.25f),
+                level3FillPressed = gray(1.0f, 0.35f),
+                level3Border = gray(1.0f, 0.80f),
+                level3BorderPressed = Color.White,
+                level3BorderWidth = 2.dp,
+                level3Shadow = Color.Transparent,
+                iconColor = gray(1.0f, 0.90f),
+                iconColorPressed = Color.White,
+            )
+
+        fun solid(): OmnidroidPadTheme =
+            OmnidroidPadTheme(
+                level1Fill = gray(0.0f, 0.35f),
+                level2Fill = gray(1.0f, 0.25f),
+                level2FillPressed = gray(0.0f, 0.50f),
+                level3Fill = gray(0.95f, 0.90f),
+                level3FillPressed = gray(0.10f, 0.90f),
+                iconColor = gray(0.0f, 0.85f),
+                iconColorPressed = gray(1.0f, 0.95f),
+            )
+
+        fun classic(colors: ConsoleButtonColors): OmnidroidPadTheme = OmnidroidPadTheme(buttonColors = colors)
     }
 }
 

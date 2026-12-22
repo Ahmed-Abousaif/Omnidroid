@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cia_error_encrypted">ملف CIA هذا مشفّر. فك تشفيره أولًا.</string>
+    <string name="cia_error_not_a_game">ملف CIA هذا تحديث أو محتوى إضافي، وليس لعبة. ثبّته من تبويب «المحتوى الإضافي والتحديثات» في صفحة اللعبة.</string>
+    <string name="cia_error_invalid">تعذّرت قراءة ملف CIA هذا. قد يكون تالفًا أو غير مكتمل.</string>
+</resources>

@@ -39,6 +39,10 @@ sealed class Detection {
 }
 
 object DetectionRules {
+    const val CIA_ENCRYPTED_REASON = "This CIA is encrypted. Decrypt it first."
+    const val CIA_UPDATE_REASON = "3DS update: install it from its game's DLC & Updates tab"
+    const val CIA_DLC_REASON = "3DS DLC: install it from its game's DLC & Updates tab"
+
     private const val BIN_HASH_LIMIT = 16L * 1024 * 1024
 
     private val cartridge =
@@ -124,6 +128,7 @@ object DetectionRules {
                 headerSerial(input, SystemID.NINTENDO_3DS) {
                     it.ascii(0x1150, 10).ifBlank { null }
                 }
+            "cia" -> cia(input)
             "gcm" -> nintendo(input) { NintendoDisc.fromIso(it) }
             "tgc" -> nintendo(input) { NintendoDisc.fromTgc(it) }
             "wbfs" -> nintendo(input) { NintendoDisc.fromWbfs(it) }
@@ -172,6 +177,36 @@ object DetectionRules {
         source.use {
             val serial = readCode(it)?.trim()?.uppercase()
             return Detection.Ready(system, serial?.let { value -> MetadataKey(MetadataKeyType.SERIAL, value) })
+        }
+    }
+
+    /**
+     * A 3DS CIA. Games join the library under their NCCH product code; updates and DLC stay out of
+     * it, since they are installed from their game's page rather than played.
+     */
+    private fun cia(input: ScanInput): Detection {
+        val source = input.open() ?: return Detection.Rejected("Could not open ${input.name}")
+        source.use {
+            val info = CiaContent.read(it) ?: return Detection.Rejected("${input.name} is not a valid CIA")
+            return when (info.kind) {
+                CiaContent.Kind.UPDATE ->
+                    Detection.Rejected("$CIA_UPDATE_REASON (title ${info.titleIdHex})")
+                CiaContent.Kind.DLC ->
+                    Detection.Rejected("$CIA_DLC_REASON (title ${info.titleIdHex})")
+                CiaContent.Kind.OTHER ->
+                    Detection.Rejected("${input.name} is not a 3DS game (title ${info.titleIdHex})")
+                CiaContent.Kind.GAME ->
+                    when {
+                        info.encrypted -> Detection.Rejected(CIA_ENCRYPTED_REASON)
+                        info.mainContent == null -> Detection.Rejected("${input.name} has no game content")
+                        else ->
+                            Detection.Ready(
+                                SystemID.NINTENDO_3DS,
+                                info.productCode?.let { code -> MetadataKey(MetadataKeyType.SERIAL, code) }
+                                    ?: romBase(input.name),
+                            )
+                    }
+            }
         }
     }
 
@@ -452,6 +487,7 @@ object DetectionRules {
                 "cci",
                 "zcci",
                 "cxi",
+                "cia",
                 "gcm",
                 "tgc",
                 "wbfs",

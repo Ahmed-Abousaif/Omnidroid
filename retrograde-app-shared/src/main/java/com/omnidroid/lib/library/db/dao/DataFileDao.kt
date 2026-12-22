@@ -12,6 +12,9 @@ interface DataFileDao {
     @Query("SELECT * FROM datafiles where gameId = :gameId")
     fun selectDataFilesForGame(gameId: Int): List<DataFile>
 
+    @Query("SELECT * FROM datafiles WHERE gameId != :gameId")
+    fun selectForOtherGames(gameId: Int): List<DataFile>
+
     @Query("SELECT * FROM datafiles WHERE lastIndexedAt < :lastIndexedAt")
     fun selectByLastIndexedAtLessThan(lastIndexedAt: Long): List<DataFile>
 

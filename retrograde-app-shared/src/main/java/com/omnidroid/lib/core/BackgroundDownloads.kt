@@ -15,20 +15,20 @@ object BackgroundDownloads {
 
     /** Online, but only on a network the player asked not to download on. */
     fun waitForWifi(context: Context): Boolean {
-        if (!onlyOnWifi(context)) return false
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        return onlyOnWifi(context) && isOnline(context) && !isUnmetered(context)
     }
 
-    fun areAllowed(context: Context): Boolean {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            (
-                !onlyOnWifi(context) ||
-                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            )
+    fun areAllowed(context: Context): Boolean = if (onlyOnWifi(context)) isUnmetered(context) else isOnline(context)
+
+    fun isOnline(context: Context): Boolean =
+        capabilities(context)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+
+    fun isUnmetered(context: Context): Boolean =
+        isOnline(context) &&
+            capabilities(context)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+
+    private fun capabilities(context: Context): NetworkCapabilities? {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return null
+        return connectivity.getNetworkCapabilities(connectivity.activeNetwork)
     }
 }

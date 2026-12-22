@@ -1,11 +1,10 @@
 package com.omnidroid.app.mobile.feature.game
 
+import com.omnidroid.app.mobile.feature.settings.general.GamepadLookSettings
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadLookUndo
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadTheme
 import com.omnidroid.app.mobile.shared.compose.ui.LanguageDirection
 import com.omnidroid.app.mobile.shared.compose.ui.LeftToRight
-import kotlin.coroutines.resume
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.suspendCancellableCoroutine
-import androidx.compose.runtime.rememberUpdatedState
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -26,8 +25,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -65,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -100,8 +103,6 @@ import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
 import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
-import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
-import com.omnidroid.app.mobile.shared.compose.ui.onLibraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
@@ -109,18 +110,17 @@ import com.omnidroid.app.shared.game.GamePlaybackLifecycle
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
 import com.omnidroid.app.shared.game.GameViewport
-import com.omnidroid.app.shared.game.GamepadColor
 import com.omnidroid.app.shared.game.fitGameScreen
 import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.placeIn
 import com.omnidroid.app.shared.game.relativeTo
 import com.omnidroid.app.shared.game.view.IRetroGameView
+import com.omnidroid.app.shared.game.view.captureGameScreen
+import com.omnidroid.app.shared.game.view.visibleIn
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.app.shared.ra.RaOverlayHost
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
-import com.omnidroid.app.utils.android.settings.stringPreferenceState
-import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.lib.controller.ControllerConfig
 import com.omnidroid.touchinput.R
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
@@ -199,17 +199,7 @@ private fun GameScreenContent(
         }
         val touchControllerSettings = touchControlsDraft ?: touchControllerSettingsState.value
         val padOpacity = resolvePadOpacity(touchControllerSettings?.opacity, globalPadOpacity)
-        val gamepadColor =
-            stringPreferenceState(
-                id = com.omnidroid.R.string.pref_key_gamepad_color,
-                default = GamepadColor.DEFAULT,
-            ).value
-        val currentAccent = libraryAccentColor
-        val currentOnAccent = onLibraryAccentColor
-        val padTheme =
-            remember(gamepadColor, currentAccent, currentOnAccent) {
-                GamepadColor.padTheme(gamepadColor, currentAccent, currentOnAccent)
-            }
+        val padTheme = rememberGamepadTheme(controllerConfigState.value?.touchControllerID)
         val currentControllerConfig = controllerConfigState.value
 
         // DS/3DS showing one screen fill the display with pads overlaid (like PSP) instead of
@@ -266,20 +256,22 @@ private fun GameScreenContent(
                 touchControlsVisibleState.value
 
         val isLoading by viewModel.loadingState.collectAsState(true)
-        val pinnedShortcuts =
-            if (isVisible) {
-                OnScreenShortcut.entries.filter { shortcut ->
-                    val supported =
-                        shortcut.isSupported(
-                            viewModel.systemCoreConfig.statesSupported,
-                            viewModel.rewind.supported,
-                            viewModel.system.fastForwardSupport,
-                        )
-                    supported && shortcut.pinPreference().value
-                }
-            } else {
-                emptyList()
-            }
+        val shortcutPlacement =
+            ShortcutPlacement.of(
+                pinned =
+                    OnScreenShortcut.entries.filter { shortcut ->
+                        val supported =
+                            shortcut.isSupported(
+                                viewModel.systemCoreConfig.statesSupported,
+                                viewModel.rewind.supported,
+                                viewModel.system.fastForwardSupport,
+                            )
+                        supported && shortcut.pinPreference().value
+                    },
+                touchControlsVisible = isVisible,
+                rewindPosition = RewindButtonPosition.preference(),
+            )
+        val pinnedShortcuts = shortcutPlacement.bar
         val hasPinnedShortcuts = pinnedShortcuts.isNotEmpty()
         val quickLoadPressed =
             if (OnScreenShortcut.QUICK_LOAD in pinnedShortcuts) {
@@ -297,7 +289,21 @@ private fun GameScreenContent(
                 noCutoutInsets
             }
         var shortcutBarHeightPx by remember(hasPinnedShortcuts) { mutableIntStateOf(0) }
-        val shortcutBarHeight = with(density) { shortcutBarHeightPx.toDp() }
+        val showFps = PerformanceCounter.FPS.preference().value
+        val showTemperature = PerformanceCounter.CPU_TEMP.preference().value
+        val showPerformanceOverlay = (showFps || showTemperature) && !editorOpen && !touchControlsEditorOpen
+        val performanceOverlayInsets =
+            if (showPerformanceOverlay) {
+                rememberHuggingCutoutInsets(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    CutoutClearance.InGame,
+                )
+            } else {
+                noCutoutInsets
+            }
+        var performanceOverlayHeightPx by remember(showPerformanceOverlay) { mutableIntStateOf(0) }
+        // Top-centre and top-left panels and banners clear whichever top-corner element is taller.
+        val topControlsHeight = with(density) { maxOf(shortcutBarHeightPx, performanceOverlayHeightPx).toDp() }
         val touchControlsTopClearance = with(density) { (shortcutBarHeightPx + shortcutInsets.getTop(density)).toDp() }
         val sidePadTopClearance = if (isLandscape && !allowTouchOverlay) touchControlsTopClearance else 0.dp
         val gameConstraints =
@@ -316,6 +322,7 @@ private fun GameScreenContent(
         val touchRegion by remember(viewModel) {
             viewModel.getTouchScreenRegion()
         }.collectAsState(TouchScreenRegion.FULL)
+        val screenSplit by remember(viewModel) { viewModel.getScreenSplit() }.collectAsState(null)
         val layoutRevision by viewModel.getScreenLayoutRevision().collectAsState()
         val safeArea =
             fullPos?.let {
@@ -336,15 +343,17 @@ private fun GameScreenContent(
                     } else {
                         area.intersect(safeArea)
                     }
-                if (available.isEmpty) null else screenSettings.placeIn(available, targetAspect)
+                if (available.isEmpty) null else screenSettings.placeIn(available, targetAspect, screenSplit)
             }
         val requestedViewport =
             if (fullPos != null && !fullPos.isEmpty && placement != null) {
                 val source = fitGameScreen(checkNotNull(gameArea), targetAspect)
+                val parts = if (screenSettings.gap > 0) placement.parts else emptyList()
                 GameViewport(
                     placement.image.relativeTo(fullPos),
-                    screenSettings.preset != GameScreenPreset.DEFAULT,
+                    screenSettings.preset != GameScreenPreset.DEFAULT || parts.isNotEmpty(),
                     IntSize(source.width.roundToInt().coerceAtLeast(2), source.height.roundToInt().coerceAtLeast(2)),
+                    parts.map { it.copy(bounds = it.bounds.relativeTo(fullPos)) },
                 )
             } else {
                 null
@@ -356,19 +365,6 @@ private fun GameScreenContent(
                 mutableStateOf<Rect?>(null)
             }
         var lastPresented by remember(retroView) { mutableStateOf<Rect?>(null) }
-        val currentViewport by rememberUpdatedState(requestedViewport)
-
-        // The engine learns the game's shape after the first frames, so ask where the picture is now.
-        suspend fun presentedBounds(view: IRetroGameView): Rect? {
-            val viewport = currentViewport ?: return lastPresented
-            return withTimeoutOrNull(BOUNDS_TIMEOUT_MS) {
-                suspendCancellableCoroutine { continuation ->
-                    view.applyGameViewport(viewport) { result ->
-                        if (continuation.isActive) continuation.resume(result.visibleIn(viewport))
-                    }
-                }
-            } ?: lastPresented
-        }
 
         // GLSurfaceView releases its last buffer on pause. Request the copy before that
         // happens and keep it until playback, not just the activity, resumes. The paused engine
@@ -383,7 +379,7 @@ private fun GameScreenContent(
                 if (retroView != null && host != null && bounds != null) {
                     capture =
                         scope.launch(Dispatchers.Main, start = CoroutineStart.UNDISPATCHED) {
-                            val frame = captureGameScreen(retroView, bounds, PREVIEW_RESOLUTION)
+                            val frame = retroView.captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)
                             if (isActive && frame != null) pausedFrame = bounds.inside(host) to frame
                         }
                 }
@@ -401,13 +397,13 @@ private fun GameScreenContent(
 
         LaunchedEffect(editorOpen) {
             if (editorOpen && retroView != null) {
-                preview = captureGameScreen(retroView, presentedBounds(retroView), PREVIEW_RESOLUTION)
+                preview = retroView.captureGameScreen(PREVIEW_RESOLUTION)
             }
         }
         LaunchedEffect(retroView) {
             if (retroView == null) return@LaunchedEffect
             viewModel.screenshotRequests.collect {
-                viewModel.onScreenshot(captureGameScreen(retroView, presentedBounds(retroView)))
+                viewModel.onScreenshot(retroView.captureGameScreen())
             }
         }
         DisposableEffect(retroView, appliedViewport, editorOpen) {
@@ -428,7 +424,9 @@ private fun GameScreenContent(
         val touchBounds =
             if (appliedBounds != null && touchRegion != null) {
                 val region = checkNotNull(touchRegion)
-                Rect(region.left, region.top, region.right, region.bottom).inside(appliedBounds)
+                val touchScreen = requestedViewport?.parts?.find { it.isTouchScreen }
+                touchScreen?.bounds?.inside(checkNotNull(fullPos))
+                    ?: Rect(region.left, region.top, region.right, region.bottom).inside(appliedBounds)
             } else {
                 null
             }
@@ -584,6 +582,20 @@ private fun GameScreenContent(
         }
 
         if (!isLoading) {
+            if (showPerformanceOverlay) {
+                // Absolute, not Start: it stays in the top-left corner in right-to-left languages too.
+                PerformanceOverlay(
+                    viewModel = viewModel,
+                    showFps = showFps,
+                    showTemperature = showTemperature,
+                    modifier =
+                        Modifier
+                            .align(AbsoluteAlignment.TopLeft)
+                            .windowInsetsPadding(performanceOverlayInsets)
+                            .onSizeChanged { performanceOverlayHeightPx = it.height }
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
             if (hasPinnedShortcuts) {
                 // Keep these gestures out of PadKit and the emulated touchscreen.
                 GameShortcutBar(
@@ -598,12 +610,40 @@ private fun GameScreenContent(
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
+            if (shortcutPlacement.rewindAtBottom && !editorOpen && !touchControlsEditorOpen) {
+                // Portrait controls end the game's area early, which puts the button right above them.
+                val controlsHeight =
+                    with(density) {
+                        val screenBottom = fullPos?.bottom ?: 0f
+                        (screenBottom - (gameArea?.bottom ?: screenBottom)).coerceAtLeast(0f).toDp()
+                    }
+                val aboveControls = !isLandscape && isVisible
+                // A finger held in the gesture area would leave the game.
+                val screenEdges =
+                    WindowInsets.displayCutout
+                        .union(WindowInsets.mandatorySystemGestures)
+                        .only(WindowInsetsSides.Bottom)
+                val showsRestoreTab = viewModel.hasTouchScreen && forceHidePadsState.value
+                RewindButton(
+                    viewModel = viewModel,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .then(
+                                if (aboveControls) {
+                                    Modifier.padding(bottom = controlsHeight)
+                                } else {
+                                    Modifier.windowInsetsPadding(screenEdges)
+                                },
+                            ).padding(bottom = if (showsRestoreTab) RESTORE_TAB_CLEARANCE else 4.dp),
+                )
+            }
             LegacyInputPanel(
                 viewModel.system.id,
                 retroViewState.value,
-                Modifier.align(Alignment.TopCenter).padding(top = shortcutBarHeight),
+                Modifier.align(Alignment.TopCenter).padding(top = topControlsHeight),
             )
-            RaOverlayHost(viewModel = viewModel, topControlsHeight = shortcutBarHeight)
+            RaOverlayHost(viewModel = viewModel, topControlsHeight = topControlsHeight)
         }
 
         if (editorOpen && editorOrientation == orientation) {
@@ -611,7 +651,12 @@ private fun GameScreenContent(
                 gameArea?.let { area ->
                     if (draft.usesDefaultArea || safeArea == null) area else area.intersect(safeArea)
                 }
-            val draftPlacement = draftArea?.takeUnless { it.isEmpty }?.let { draft.placeIn(it, targetAspect) }
+            val draftPlacement =
+                draftArea
+                    ?.takeUnless { it.isEmpty }
+                    ?.let { draft.placeIn(it, targetAspect, screenSplit) }
+            val previewParts =
+                placement?.parts.orEmpty().map { it.bounds.relativeTo(checkNotNull(placement).image) }
             LanguageDirection {
                 GameScreenEditor(
                     consoleName = stringResource(viewModel.system.titleResId),
@@ -619,6 +664,7 @@ private fun GameScreenContent(
                     settings = draft,
                     placement = draftPlacement,
                     preview = preview,
+                    previewParts = previewParts,
                     onChange = { draft = it },
                     onSave = {
                         viewModel.gameScreenPreferences.save(orientation, draft)
@@ -642,34 +688,9 @@ private fun GameScreenContent(
 }
 
 private const val PREVIEW_RESOLUTION = 960
-private const val BOUNDS_TIMEOUT_MS = 1_000L
 
-/** The part of the picture inside [viewport], or all of it when the engine can't say yet. */
-private fun Rect.visibleIn(viewport: GameViewport): Rect =
-    if (isEmpty || !left.isFinite() || !bottom.isFinite()) viewport.bounds else intersect(viewport.bounds)
-
-/** The game's picture without what surrounds it, at the size on screen unless [maxResolution] limits it. */
-private suspend fun captureGameScreen(
-    view: IRetroGameView,
-    bounds: Rect?,
-    maxResolution: Int? = null,
-): Bitmap? {
-    val surface = view.previewSurface() ?: return null
-    val rect = bounds ?: return null
-    val image =
-        surface.takeScreenshot(
-            maxResolution = maxResolution ?: maxOf(surface.width, surface.height),
-            smooth = maxResolution != null,
-        ) ?: return null
-    if (surface !== view.asView()) return image
-    val left = (rect.left * image.width).roundToInt().coerceIn(0, image.width - 1)
-    val top = (rect.top * image.height).roundToInt().coerceIn(0, image.height - 1)
-    val right = (rect.right * image.width).roundToInt().coerceIn(left + 1, image.width)
-    val bottom = (rect.bottom * image.height).roundToInt().coerceIn(top + 1, image.height)
-    val cropped = Bitmap.createBitmap(image, left, top, right - left, bottom - top)
-    if (cropped !== image) image.recycle()
-    return cropped
-}
+/** Keeps the Rewind button above the tab that brings the touch controls back. */
+private val RESTORE_TAB_CLEARANCE = 40.dp
 
 @Composable
 private fun TouchControlsRestoreTab(onClick: () -> Unit) {
@@ -749,11 +770,16 @@ private fun MenuEditTouchControls(
     var tiltEnabled by remember { mutableStateOf(tiltConfiguration != TiltConfiguration.Disabled) }
     var selectedTiltMode by remember { mutableStateOf(tiltConfiguration) }
     val tiltMode = selectedTiltMode.takeIf { it in tiltModes } ?: tiltModes.firstOrNull()
+    val undoLook = rememberGamepadLookUndo()
+    val cancel = {
+        undoLook()
+        onCancel()
+    }
     OmnidroidDialog(
-        onDismissRequest = onCancel,
+        onDismissRequest = cancel,
         width = DialogWidth.Standard,
         dismissButton = {
-            OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+            OmnidroidDialogButton(onClick = cancel) { Text(stringResource(android.R.string.cancel)) }
             if (touchControllerSettings != null) {
                 OmnidroidDialogButton(
                     onClick = {
@@ -873,6 +899,7 @@ private fun MenuEditTouchControls(
                         )
                     }
                 }
+                GamepadLookSettings()
             }
         },
     )

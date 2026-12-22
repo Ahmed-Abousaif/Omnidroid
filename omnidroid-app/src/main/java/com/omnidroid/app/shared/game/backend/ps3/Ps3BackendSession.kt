@@ -19,6 +19,7 @@ import com.omnidroid.app.shared.ps3.Armsx3Bridge
 import com.omnidroid.app.shared.ps3.Ps3PadState
 import com.omnidroid.lib.backend.BackendCapabilities
 import com.omnidroid.lib.backend.BackendSession
+import com.omnidroid.lib.backend.FrameRateSession
 import com.omnidroid.lib.backend.NativeSaveSession
 import com.omnidroid.lib.backend.NativeStateSession
 import com.omnidroid.lib.backend.NormalizedKey
@@ -45,6 +46,7 @@ class Ps3BackendSession(
     private val savesManager: com.omnidroid.lib.saves.SavesManager,
     private val onExit: (Int) -> Unit,
 ) : BackendSession,
+    FrameRateSession,
     NativeSaveSession,
     NativeStateSession,
     ScreenshotSession,
@@ -231,7 +233,12 @@ class Ps3BackendSession(
                 }
                 setAudioMuted(muted)
                 val result = Armsx3Bridge.boot(game.fileUri)
-                if (result != 0) error(Armsx3Bridge.bootError(activity, result))
+                if (result != 0) {
+                    throw Ps3BootFailure(
+                        Armsx3Bridge.bootError(activity, result),
+                        Armsx3Bridge.bootProblem(activity, result, game.fileName, game.fileUri),
+                    )
+                }
                 activity.runOnUiThread {
                     if (!stopped.get()) {
                         events.tryEmit(GLRetroView.GLRetroEvents.FrameRendered)
@@ -243,13 +250,19 @@ class Ps3BackendSession(
                 Timber.e(failure, "PS3 boot failed")
                 activity.runOnUiThread {
                     if (!stopped.get()) {
-                        android.widget.Toast
-                            .makeText(
-                                activity,
-                                failure.message,
-                                android.widget.Toast.LENGTH_LONG,
-                            ).show()
-                        onExit(-1)
+                        val problem = (failure as? Ps3BootFailure)?.problem
+                        if (problem != null) {
+                            // Offer to add the missing file instead of only naming the failure.
+                            showPs3BootProblemDialog(activity, problem) { onExit(-1) }
+                        } else {
+                            android.widget.Toast
+                                .makeText(
+                                    activity,
+                                    failure.message,
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            onExit(-1)
+                        }
                     }
                 }
             }
@@ -271,6 +284,39 @@ class Ps3BackendSession(
                     else -> surfaceView.postDelayed(this, 500)
                 }
             }
+        }
+
+    private val fpsLock = Any()
+    private var fpsFrames = -1L
+    private var fpsAtNanos = 0L
+    private var lastFps: Double? = null
+
+    /**
+     * Valid RSX flips per second of wall time between samples. Samples closer together than half a
+     * second reuse the previous value, so a second reader cannot shrink the window to nothing.
+     */
+    override fun currentFps(): Double? =
+        synchronized(fpsLock) {
+            if (stopped.get() || paused) {
+                fpsFrames = -1L
+                lastFps = null
+                return null
+            }
+            val now = System.nanoTime()
+            if (fpsFrames >= 0 && now - fpsAtNanos < MIN_FPS_WINDOW_NS) return lastFps
+            val stats = runCatching { Armsx3Bridge.performanceStats() }.getOrNull() ?: return null
+            val frames = stats.frames
+            val previous = fpsFrames
+            val elapsed = now - fpsAtNanos
+            fpsFrames = frames
+            fpsAtNanos = now
+            lastFps =
+                if (previous in 0..frames && elapsed > 0) {
+                    (frames - previous) * 1_000_000_000.0 / elapsed
+                } else {
+                    null
+                }
+            lastFps
         }
 
     override fun pause() {
@@ -542,3 +588,5 @@ class Ps3BackendSession(
 
     override fun refreshAspectRatio() {}
 }
+
+private const val MIN_FPS_WINDOW_NS = 500_000_000L

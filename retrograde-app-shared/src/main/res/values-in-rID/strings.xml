@@ -242,13 +242,6 @@
     <string name="requirement_install_content_title">Pasang Game, Pembaruan, atau DLC</string>
     <string name="requirement_ps3_title">File Sistem PlayStation 3</string>
     <string name="requirement_ps3_firmware_title">Firmware Sistem PS3</string>
-    <string name="requirement_ps3_firmware_description">Pasang pembaruan firmware PS3 Anda (.PUP).</string>
-    <string name="requirement_ps3_firmware_missing">Belum ada - pilih firmware .PUP</string>
-    <string name="requirement_ps3_package_description">Pasang paket PS3 (.PKG).</string>
-    <string name="requirement_ps3_package_status">Pilih file .PKG</string>
-    <string name="requirement_ps3_license_title">Impor Lisensi Game atau Kunci Disk</string>
-    <string name="requirement_ps3_license_description">Impor file .RAP, .KEY, atau .DKEY Anda saat diperlukan game.</string>
-    <string name="requirement_ps3_license_status">Pilih lisensi atau kunci</string>
     <string name="requirement_switch_title">File Sistem Nintendo Switch</string>
     <string name="requirement_switch_keys_title">Kunci Dekripsi (prod.keys)</string>
     <string name="requirement_switch_keys_description">Diperlukan untuk mendekripsi game Switch.</string>

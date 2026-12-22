@@ -262,13 +262,6 @@
     <string name="requirement_install_content_title">Установить игру, обновление или DLC</string>
     <string name="requirement_ps3_title">Системные файлы PlayStation 3</string>
     <string name="requirement_ps3_firmware_title">Системная прошивка PS3</string>
-    <string name="requirement_ps3_firmware_description">Установите обновление прошивки PS3 (.PUP).</string>
-    <string name="requirement_ps3_firmware_missing">Отсутствует - выберите прошивку .PUP</string>
-    <string name="requirement_ps3_package_description">Установите пакет PS3 (.PKG).</string>
-    <string name="requirement_ps3_package_status">Выберите файл .PKG</string>
-    <string name="requirement_ps3_license_title">Импорт лицензии игры или ключа диска</string>
-    <string name="requirement_ps3_license_description">Импортируйте файл .RAP, .KEY или .DKEY, если он нужен игре.</string>
-    <string name="requirement_ps3_license_status">Выберите лицензию или ключ</string>
     <string name="requirement_switch_title">Системные файлы Nintendo Switch</string>
     <string name="requirement_switch_keys_title">Ключи дешифрования (prod.keys)</string>
     <string name="requirement_switch_keys_description">Нужны для расшифровки игр Switch.</string>

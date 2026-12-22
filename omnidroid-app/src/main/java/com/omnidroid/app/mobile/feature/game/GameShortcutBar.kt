@@ -2,11 +2,13 @@ package com.omnidroid.app.mobile.feature.game
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -19,7 +21,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -34,14 +35,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadButtonShape
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
-import com.omnidroid.app.shared.game.rewind.GameRewindController
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.omnidroid.app.utils.android.settings.booleanPreferenceState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import com.omnidroid.touchinput.R as TouchInputR
 
 internal enum class OnScreenShortcut(
     @get:StringRes val titleRes: Int,
@@ -76,10 +76,9 @@ internal fun GameShortcutBar(
     modifier: Modifier = Modifier,
 ) {
     val hasQuickLoad = OnScreenShortcut.QUICK_LOAD in shortcuts
-    val hasRewind = OnScreenShortcut.REWIND in shortcuts
     val hasSpeed = OnScreenShortcut.SPEED in shortcuts
     val isHardcore =
-        if (hasQuickLoad || hasRewind || hasSpeed) {
+        if (hasQuickLoad || hasSpeed) {
             val session = viewModel.hardcorePolicy.sessionState
             val hardcoreUpdates = remember(session) { session.map { it.isHardcoreActive }.distinctUntilChanged() }
             hardcoreUpdates.collectAsState(session.value.isHardcoreActive).value
@@ -108,42 +107,8 @@ internal fun GameShortcutBar(
                 onLoad = viewModel::loadQuickSave,
             )
         }
-        if (hasRewind) {
-            val rewind = viewModel.rewind.state
-            val rewindUpdates =
-                remember(rewind) {
-                    rewind.distinctUntilChanged { previous, next ->
-                        previous.canRewind == next.canRewind && previous.rewinding == next.rewinding
-                    }
-                }
-            val rewindState by rewindUpdates.collectAsState(rewind.value)
-            val enabled = rewindState.canRewind && !isHardcore
-            val label = stringResource(R.string.rewind_hold)
-            ShortcutIcon(
-                iconRes = TouchInputR.drawable.button_rewind,
-                enabled = enabled,
-                active = rewindState.rewinding,
-                modifier =
-                    Modifier
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = label
-                            if (!enabled) disabled()
-                        }.pointerInput(viewModel, enabled) {
-                            detectTapGestures(
-                                onPress = {
-                                    if (enabled) {
-                                        try {
-                                            viewModel.holdTouchRewind(true)
-                                            tryAwaitRelease()
-                                        } finally {
-                                            viewModel.holdTouchRewind(false)
-                                        }
-                                    }
-                                },
-                            )
-                        },
-            )
+        if (OnScreenShortcut.REWIND in shortcuts) {
+            RewindButton(viewModel)
         }
         if (hasSpeed) {
             val frameSpeed by viewModel.retroGameView.frameSpeed.collectAsState()
@@ -213,24 +178,23 @@ private fun QuickLoadShortcut(
     }
 }
 
-private val GameRewindController.State.canRewind: Boolean
-    get() = enabled && snapshots > 0
-
 @Composable
-private fun ShortcutIcon(
+internal fun ShortcutIcon(
     @DrawableRes iconRes: Int,
     modifier: Modifier,
     enabled: Boolean = true,
     active: Boolean = false,
 ) {
     val background = if (active) libraryAccentColor.copy(alpha = 0.62f) else Color(0x701B1B22)
+    val shape = rememberGamepadButtonShape()
     Box(
         modifier =
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .then(modifier)
-                .drawBehind { drawCircle(background, radius = 18.dp.toPx()) },
+                .padding(6.dp)
+                .background(background, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

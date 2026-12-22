@@ -100,6 +100,31 @@ class LibraryDiffTest {
         assertEquals(2, result.filterIsInstance<LibraryDiffEntry.Removed>().size)
     }
 
+    @Test
+    fun copyToAnotherFolderWithNewDateIsAMove() {
+        val moved = file("a.nes", 50, 99).copy(uri = Uri.parse("content://tree/other/a.nes"))
+        val result =
+            LibraryDiff.compute(listOf(group(moved)), listOf(game(1, file("a.nes", 50, 9), "a.nes"))) { null }
+        assertEquals(1, (result.single() as LibraryDiffEntry.Renamed).game.id)
+    }
+
+    @Test
+    fun sameNameAndSizeWithOtherContentsIsNotAMove() {
+        val other = file("a.nes", 50, 99).copy(uri = Uri.parse("content://tree/other/a.nes"))
+        val game = game(1, file("a.nes", 50, 9), "a.nes").copy(partialHash = "old")
+        val result = LibraryDiff.compute(listOf(group(other)), listOf(game)) { "new" }
+        assertEquals(0, result.filterIsInstance<LibraryDiffEntry.Renamed>().size)
+    }
+
+    @Test
+    fun twoCopiesWithTheSameNameAreNotGuessed() {
+        val copies =
+            listOf("x", "y").map { file("a.nes", 50, 99).copy(uri = Uri.parse("content://tree/$it/a.nes")) }
+        val result =
+            LibraryDiff.compute(copies.map(::group), listOf(game(1, file("a.nes", 50, 9), "a.nes"))) { null }
+        assertEquals(0, result.filterIsInstance<LibraryDiffEntry.Renamed>().size)
+    }
+
     private fun group(file: BaseStorageFile) = GroupedStorageFiles(file, emptyList())
 
     private fun file(

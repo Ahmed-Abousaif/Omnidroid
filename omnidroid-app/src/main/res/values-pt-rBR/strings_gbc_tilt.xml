@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gbc_tilt_notice">Este jogo é controlado inclinando o aparelho. Segure-o na horizontal, com a tela para cima, para ficar parado.</string>
+    <string name="gbc_tilt_notice_no_sensor">Este jogo é controlado por inclinação, mas este aparelho não tem sensor de movimento. Use o analógico direito de um controle para inclinar.</string>
+</resources>

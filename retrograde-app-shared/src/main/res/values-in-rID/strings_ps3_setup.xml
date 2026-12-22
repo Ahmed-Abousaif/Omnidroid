@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_ps3_firmware_description">Game PS3 memerlukan file pembaruan sistem PS3 resmi, PS3UPDAT.PUP. Unduh dari situs web PlayStation (cari “pembaruan perangkat lunak sistem PS3”), lalu pilih di sini.</string>
+    <string name="requirement_ps3_firmware_missing">Belum terpasang. Pilih PS3UPDAT.PUP</string>
+    <string name="requirement_ps3_package_title">Game, pembaruan, atau DLC (.pkg)</string>
+    <string name="requirement_ps3_package_description">Memasang paket PS3. Game yang terpasang muncul sendiri di pustaka Anda. Game disk dalam folder atau ISO tidak memerlukan ini.</string>
+    <string name="requirement_ps3_rap_title">Lisensi game digital (.rap)</string>
+    <string name="requirement_ps3_rap_description">Diperlukan untuk game PSN yang dipasang dari .pkg. Setiap file harus dinamai sesuai ID konten game, misalnya UP0001-NPUB30162_00-0000000000000001.rap. Anda dapat memilih beberapa file atau ZIP.</string>
+    <string name="requirement_ps3_disc_key_title">Kunci disk (.dkey atau .key)</string>
+    <string name="requirement_ps3_disc_key_description">Diperlukan untuk image disk ISO terenkripsi. Setiap kunci harus bernama sama dengan ISO-nya, misalnya Game.iso dan Game.dkey. Anda dapat memilih beberapa file atau ZIP.</string>
+    <string name="requirement_ps3_not_needed">Tidak diperlukan untuk sebagian besar game</string>
+    <string name="requirement_ps3_installed_count">Terpasang: %1$d</string>
+    <string name="requirement_ps3_imported_count">Diimpor: %1$d</string>
+</resources>

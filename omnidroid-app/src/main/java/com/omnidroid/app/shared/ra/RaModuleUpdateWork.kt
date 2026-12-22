@@ -11,11 +11,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.game.GameProcessLock
+import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.ra.RaUpdateCheckOutcome
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 
 /**
  * Ensures `libomnidroid_ra.so` is cached in the background on unmetered networks when RA is enabled,
@@ -50,6 +52,12 @@ class RaModuleUpdateWork
                     }
                     is RaUpdateCheckOutcome.Failed -> {
                         Timber.w("RA module update failed: %s", outcome.message)
+                        if (!BackgroundDownloads.isUnmetered(applicationContext)) {
+                            // The connection dropped, so start again when it is back.
+                            enqueue(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE, delaySeconds = 10)
+                        } else if (runAttemptCount < 2) {
+                            return Result.retry()
+                        }
                     }
                     is RaUpdateCheckOutcome.UpToDate,
                     RaUpdateCheckOutcome.DisabledOnDistributionChannel,
@@ -67,7 +75,13 @@ class RaModuleUpdateWork
         companion object {
             private const val WORK_ID = "RaModuleUpdateWork"
 
-            fun schedule(context: Context) {
+            fun schedule(context: Context) = enqueue(context, ExistingWorkPolicy.KEEP)
+
+            private fun enqueue(
+                context: Context,
+                policy: ExistingWorkPolicy,
+                delaySeconds: Long = 0,
+            ) {
                 val constraints =
                     Constraints
                         .Builder()
@@ -76,12 +90,13 @@ class RaModuleUpdateWork
                 val req =
                     OneTimeWorkRequestBuilder<RaModuleUpdateWork>()
                         .setConstraints(constraints)
+                        .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
                         .build()
                 WorkManager
                     .getInstance(context)
                     .enqueueUniqueWork(
                         WORK_ID,
-                        ExistingWorkPolicy.KEEP,
+                        policy,
                         req,
                     )
             }

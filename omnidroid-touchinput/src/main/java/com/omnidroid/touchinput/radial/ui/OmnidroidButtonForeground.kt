@@ -16,12 +16,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.omnidroid.common.compose.textUnit
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
+import com.omnidroid.touchinput.radial.PadButtonColors
 
 /** Pressed state is read only while drawing: a press redraws the button without recomposing it. */
 @Composable
 fun OmnidroidButtonForeground(
     modifier: Modifier = Modifier,
     pressed: State<Boolean>,
+    outline: PadOutline = LocalOmnidroidPadTheme.current.buttonShape.outline,
+    colors: PadButtonColors? = null,
     label: (@Composable BoxWithConstraintsScope.() -> Unit),
     icon: (@Composable BoxWithConstraintsScope.() -> Unit),
 ) {
@@ -29,11 +32,12 @@ fun OmnidroidButtonForeground(
 
     GlassSurface(
         modifier = modifier.fillMaxSize().padding(theme.foregroundPadding),
-        fill = { theme.foregroundFill(pressed.value) },
+        fill = { theme.foregroundFill(pressed.value, colors) },
         border = { theme.foregroundBorder(pressed.value) },
         borderWidth = theme.level3BorderWidth,
         shadowColor = theme.level3Shadow,
         shadowWidth = theme.level3ShadowWidth,
+        outline = outline,
         content = {
             icon()
             label()
@@ -49,12 +53,16 @@ fun OmnidroidButtonForeground(
     icon: Int? = null,
     iconScale: Float = 0.5f,
     labelScale: Float = 1.0f,
+    outline: PadOutline = LocalOmnidroidPadTheme.current.buttonShape.outline,
 ) {
+    val colors = LocalOmnidroidPadTheme.current.buttonColors?.find(label, icon)
     OmnidroidButtonForeground(
         modifier = modifier,
         pressed = pressed,
-        label = { OmnidroidButtonForegroundLabel(label, labelScale, pressed) },
-        icon = { OmnidroidButtonForegroundIcon(icon, iconScale, pressed) },
+        outline = outline,
+        colors = colors,
+        label = { OmnidroidButtonForegroundLabel(label, labelScale, pressed, colors) },
+        icon = { OmnidroidButtonForegroundIcon(icon, iconScale, pressed, colors) },
     )
 }
 
@@ -63,6 +71,7 @@ private fun BoxWithConstraintsScope.OmnidroidButtonForegroundIcon(
     icon: Int?,
     scale: Float,
     pressedState: State<Boolean>,
+    colors: PadButtonColors?,
 ) {
     if (icon == null) return
     val theme = LocalOmnidroidPadTheme.current
@@ -71,7 +80,7 @@ private fun BoxWithConstraintsScope.OmnidroidButtonForegroundIcon(
         modifier = Modifier.size(maxWidth * scale, maxHeight * scale),
         painter = painterResource(icon),
         contentDescription = "",
-        tint = { theme.icons(pressedState.value) },
+        tint = { theme.icons(pressedState.value, colors) },
     )
 }
 
@@ -80,6 +89,7 @@ private fun BoxWithConstraintsScope.OmnidroidButtonForegroundLabel(
     label: String?,
     scale: Float,
     pressedState: State<Boolean>,
+    colors: PadButtonColors?,
 ) {
     if (label == null) return
     val theme = LocalOmnidroidPadTheme.current
@@ -96,6 +106,6 @@ private fun BoxWithConstraintsScope.OmnidroidButtonForegroundLabel(
                     textAlign = TextAlign.Center,
                 ),
             ),
-        color = { theme.icons(pressedState.value) },
+        color = { theme.icons(pressedState.value, colors) },
     )
 }

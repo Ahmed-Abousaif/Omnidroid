@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threeds_addons_hint">Ative uma atualização ou DLC para instalá-la no cartão SD emulado. O jogo vai usá-la na próxima vez que for iniciado.</string>
+    <string name="threeds_addons_empty">Nenhuma atualização ou DLC deste jogo foi encontrada nas pastas da sua biblioteca. Só é possível instalar arquivos CIA descriptografados.</string>
+    <string name="threeds_addons_title_unknown">Não foi possível ler o ID de título deste jogo, então as atualizações e DLCs não podem ser associadas a ele.</string>
+    <string name="threeds_addon_update">Atualização</string>
+    <string name="threeds_addon_dlc">DLC</string>
+    <string name="threeds_addon_installed">Instalado</string>
+    <string name="threeds_addon_installed_version">%1$s instalada</string>
+    <string name="threeds_addon_failed">Não foi possível instalar %1$s. Verifique se ele está descriptografado e se há espaço livre suficiente.</string>
+</resources>

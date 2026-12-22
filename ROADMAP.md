@@ -72,6 +72,12 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Removed bundled library translations for languages Omnidroid doesn't offer, which makes up for most of the space the new translations take. ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195))
 - Added Famicom Disk System support. `.fds` games appear with your NES games, the BIOS is installed automatically, and you can switch disk sides from the game menu. ([#189](https://github.com/Ahmed-Abousaif/Omnidroid/issues/189), [#194](https://github.com/Ahmed-Abousaif/Omnidroid/pull/194), [@xronin01](https://github.com/xronin01))
 - Fixed the screen flickering in every game at 0.5x speed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#192](https://github.com/Ahmed-Abousaif/Omnidroid/issues/192), [#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- DS and 3DS layout switching now goes between both screens and the top screen only. The on-screen button and the gamepad shortcut no longer cycle through swapped and bottom-only layouts; a saved bottom-only or swapped layout changes to both screens once per console, and both can still be picked in the emulator settings. ([#198](https://github.com/Ahmed-Abousaif/Omnidroid/pull/198))
+- Added an optional **Performance overlay** in the game menu: frame rate and CPU temperature, each with its own switch, in a small read-only pill at the top-left of the game screen. Devices that don't let apps read the CPU temperature show the battery temperature, labelled `BAT`. PS3 reports its frame rate too; PS Vita and Switch don't, so the counter is hidden there. Hardware validation is pending. ([#199](https://github.com/Ahmed-Abousaif/Omnidroid/pull/199))
+- Nintendo 3DS `.cia` files are now supported. Decrypted game CIAs appear in the library under the same serial as other dumps and start without being copied. Update and DLC CIAs are installed from the game's **DLC & Updates** tab, and encrypted CIAs are rejected with a clear message. Hardware validation is pending. ([#202](https://github.com/Ahmed-Abousaif/Omnidroid/pull/202))
+- Game Boy Color tilt games (MBC7 cartridges such as *Kirby Tilt 'n' Tumble* and *Command Master*) now run on mGBA with the device's motion sensor; other GBC games stay on Gambatte. For mGBA games the game menu adds **Recenter tilt**, to play while holding the device at an angle, and **Tilt with right stick**; without a motion sensor, a controller's right stick is used automatically. Hardware validation is pending. ([#200](https://github.com/Ahmed-Abousaif/Omnidroid/pull/200), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
+- RetroAchievements unlocks are now kept permanently. They survive rescans, re-matching and app updates, a failed or offline load can no longer erase them, and unlocks earned offline are saved and sent later (always as Casual, with a one-time notice for Hardcore ones). Unsent unlocks are marked "Waiting to sync". The database update no longer wipes data when a migration is missing. ([#203](https://github.com/Ahmed-Abousaif/Omnidroid/pull/203), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
+- The PlayStation 3 system files are explained properly. The firmware item names the official `PS3UPDAT.PUP` and shows its version, and packages, `.rap` licenses and disc keys are separate optional items that say when they're needed. Imports are checked and saved under the names the emulator looks for, several files or a ZIP can be added at once, and a game that fails for a missing disc key or license offers to add it. The README has a new **Setting up PS3** section. ([#201](https://github.com/Ahmed-Abousaif/Omnidroid/pull/201))
 
 ### v3.6.5
 
@@ -377,15 +383,15 @@ Added by the maintainer. Same rules: tick an item when it lands, then move it to
 
 **Bugs**
 
-- [ ] Unlocked RetroAchievements are sometimes forgotten by the app. Store unlocks permanently so they survive restarts, rescans, and going offline.
+- [x] Unlocked RetroAchievements are sometimes forgotten by the app. Store unlocks permanently so they survive restarts, rescans, and going offline ([#203](https://github.com/Ahmed-Abousaif/Omnidroid/pull/203), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210)).
 
 **Features**
 
-- [ ] Simplify the DS and 3DS layout switcher to two modes: both screens and top screen only. This replaces the current four-way toggle (dual, swapped dual, top only, bottom only).
-- [ ] Optional CPU temperature and FPS counters, shown as an overlay in the top-left corner of the game screen. Choose which ones to show, like the on-screen Speed, Rewind, and Quick Save shortcuts.
-- [ ] Nintendo 3DS `.cia` support.
-- [ ] Tilt controls for Game Boy Color games with a motion sensor, such as *Kirby Tilt 'n' Tumble* and *Command Master*, like the GBA motion controls.
-- [ ] Review how the files PlayStation 3 needs (firmware, PKGs, licenses) are presented, and make it clear what each one is and how to add it so games run.
+- [x] Simplify the DS and 3DS layout switcher to two modes: both screens and top screen only. This replaces the current four-way toggle (dual, swapped dual, top only, bottom only) ([#198](https://github.com/Ahmed-Abousaif/Omnidroid/pull/198)).
+- [x] Optional CPU temperature and FPS counters, shown as an overlay in the top-left corner of the game screen. Choose which ones to show, like the on-screen Speed, Rewind, and Quick Save shortcuts ([#199](https://github.com/Ahmed-Abousaif/Omnidroid/pull/199)).
+- [x] Nintendo 3DS `.cia` support ([#202](https://github.com/Ahmed-Abousaif/Omnidroid/pull/202)).
+- [x] Tilt controls for Game Boy Color games with a motion sensor, such as *Kirby Tilt 'n' Tumble* and *Command Master*, like the GBA motion controls ([#200](https://github.com/Ahmed-Abousaif/Omnidroid/pull/200), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210)).
+- [x] Review how the files PlayStation 3 needs (firmware, PKGs, licenses) are presented, and make it clear what each one is and how to add it so games run ([#201](https://github.com/Ahmed-Abousaif/Omnidroid/pull/201)).
 
 ---
 

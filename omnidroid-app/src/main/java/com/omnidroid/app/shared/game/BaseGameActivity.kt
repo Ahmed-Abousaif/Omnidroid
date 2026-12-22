@@ -529,6 +529,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     baseGameScreenViewModel.isTiltSensorSupported(),
                 )
                 this.putExtra(GameMenuContract.EXTRA_REWIND_SUPPORTED, baseGameScreenViewModel.rewind.supported)
+                this.putExtra(
+                    GameMenuContract.EXTRA_REWIND_UNAVAILABLE,
+                    baseGameScreenViewModel.rewind.unavailableReason()?.name,
+                )
                 this.putExtra(GameMenuContract.EXTRA_FAST_FORWARD_SUPPORTED, system.fastForwardSupport)
                 this.putExtra(
                     GameMenuContract.EXTRA_QUIT_LOSES_PROGRESS,
@@ -1034,6 +1038,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_SCREENSHOT, false) == true) {
                 baseGameScreenViewModel.requestScreenshot()
+            }
+
+            // The menu may have changed the tilt source; recentering reads the new one.
+            MotionControls.applyStickMode(this)
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_RECENTER_TILT, false) == true) {
+                MotionControls.recenter(this)
             }
 
             if (data?.getBooleanExtra(GameMenuContract.RESULT_LOAD_AUTOSAVE, false) == true) {

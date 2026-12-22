@@ -35,15 +35,15 @@ import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.app.mobile.shared.compose.ui.localizedNumber
 import com.omnidroid.app.shared.ra.RaBadgeImage
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.library.db.entity.RaGameLink
+import com.omnidroid.lib.library.db.entity.RaUnlock
 import com.omnidroid.lib.ra.RaAchievement
-import com.omnidroid.lib.ra.RaAchievementBucket
+import com.omnidroid.lib.ra.RaUnlockLedger
+import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.ra.RaUserInfo
-import kotlinx.serialization.json.Json
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
-
-private val PROFILE_RA_JSON = Json { ignoreUnknownKeys = true }
 
 internal const val RA_WARNING_ACHIEVEMENT_ID = 101_000_001
 
@@ -65,6 +65,9 @@ data class ProfileRaUnlockedAchievement(
     val gameId: Int,
     val gameTitle: String,
     val achievement: RaAchievement,
+    /** Unlocked on this device and not yet accepted by the server. */
+    val pendingSync: Boolean = false,
+    val raGameId: Int = 0,
 )
 
 data class ProfileRaLibraryAggregate(
@@ -75,10 +78,39 @@ data class ProfileRaLibraryAggregate(
     val totalPointsUnlocked: Int = 0,
     val totalPointsCore: Int = 0,
     val masteredGames: Int = 0,
+    val pendingSyncCount: Int = 0,
 )
 
-internal fun aggregateProfileRetroAchievements(entries: List<RaGameCache>): ProfileRaLibraryAggregate {
-    if (entries.isEmpty()) return ProfileRaLibraryAggregate()
+/**
+ * Totals for the Profile tab. [entries] may hold several accounts: only [username]'s rows and
+ * rows from before accounts were recorded are used (all rows when signed out), one per RA game.
+ * [unlocks] recorded on this device are laid over the cache, and [links] map RA games back to
+ * library games.
+ */
+internal fun aggregateProfileRetroAchievements(
+    entries: List<RaGameCache>,
+    unlocks: List<RaUnlock> = emptyList(),
+    links: List<RaGameLink> = emptyList(),
+    username: String? = null,
+): ProfileRaLibraryAggregate {
+    val user = username?.let(RaUnlockLedger::normalize)?.takeIf { it.isNotEmpty() }
+    val scoped =
+        entries
+            .filter { user == null || it.username == user || it.username.isEmpty() }
+            .groupBy { it.raGameId }
+            .map { (_, rows) ->
+                rows.maxWith(compareBy<RaGameCache>({ user != null && it.username == user }, { it.updatedAt }))
+            }.sortedByDescending { it.updatedAt }
+    if (scoped.isEmpty()) return ProfileRaLibraryAggregate()
+    val gameIdByRaGame =
+        links
+            .groupBy { it.raGameId }
+            .mapValues { (_, rows) -> rows.maxBy { it.updatedAt }.gameId }
+    val unlocksByRaGame =
+        unlocks
+            .filter { user == null || it.username == user }
+            .groupBy { it.raGameId }
+    var pendingSyncCount = 0
 
     val games = ArrayList<ProfileRaGameSummary>(entries.size)
     val unlocked = mutableListOf<ProfileRaUnlockedAchievement>()
@@ -88,37 +120,41 @@ internal fun aggregateProfileRetroAchievements(entries: List<RaGameCache>): Prof
     var totalPointsCore = 0
     var masteredGames = 0
 
-    for (entry in entries) {
+    for (entry in scoped) {
+        val gameId = gameIdByRaGame[entry.raGameId] ?: 0
         val displayTitle = entry.title.ifBlank { "RA #${entry.raGameId}" }
         val mastered = entry.completedTime > 0L
         val beaten = entry.beatenTime > 0L
+        val display =
+            RaUnlockMerge.display(
+                buckets = RaUnlockMerge.decodeAchievements(entry.achievementsJson),
+                unlocks = unlocksByRaGame[entry.raGameId].orEmpty(),
+                cachedNumUnlocked = entry.numUnlockedAchievements,
+                cachedPointsUnlocked = entry.pointsUnlocked,
+            )
+        pendingSyncCount += display.pendingIds.size
         if (mastered) masteredGames++
-        totalUnlocked += entry.numUnlockedAchievements
+        totalUnlocked += display.numUnlocked
         totalCore += entry.numCoreAchievements
-        totalPointsUnlocked += entry.pointsUnlocked
+        totalPointsUnlocked += display.pointsUnlocked
         totalPointsCore += entry.pointsCore
 
         games +=
             ProfileRaGameSummary(
-                gameId = entry.gameId,
+                gameId = gameId,
                 raGameId = entry.raGameId,
                 title = displayTitle,
                 badgeUrl = entry.badgeUrl,
-                unlockedCount = entry.numUnlockedAchievements,
+                unlockedCount = display.numUnlocked,
                 coreCount = entry.numCoreAchievements,
-                pointsUnlocked = entry.pointsUnlocked,
+                pointsUnlocked = display.pointsUnlocked,
                 pointsCore = entry.pointsCore,
                 beaten = beaten,
                 mastered = mastered,
                 updatedAt = entry.updatedAt,
             )
 
-        val buckets =
-            runCatching {
-                PROFILE_RA_JSON.decodeFromString<List<RaAchievementBucket>>(entry.achievementsJson)
-            }.getOrDefault(emptyList())
-
-        buckets
+        display.buckets
             .asSequence()
             .flatMap { it.achievements.asSequence() }
             .filter { it.unlocked != 0 && it.id != RA_WARNING_ACHIEVEMENT_ID }
@@ -126,9 +162,11 @@ internal fun aggregateProfileRetroAchievements(entries: List<RaGameCache>): Prof
             .forEach { ach ->
                 unlocked +=
                     ProfileRaUnlockedAchievement(
-                        gameId = entry.gameId,
+                        gameId = gameId,
                         gameTitle = displayTitle,
                         achievement = ach,
+                        pendingSync = ach.id in display.pendingIds,
+                        raGameId = entry.raGameId,
                     )
             }
     }
@@ -147,6 +185,7 @@ internal fun aggregateProfileRetroAchievements(entries: List<RaGameCache>): Prof
         totalPointsUnlocked = totalPointsUnlocked,
         totalPointsCore = totalPointsCore,
         masteredGames = masteredGames,
+        pendingSyncCount = pendingSyncCount,
     )
 }
 
@@ -260,6 +299,14 @@ internal fun ProfileRaAccountCard(
                         )
                     }
                 }
+            }
+
+            if (aggregate.pendingSyncCount > 0) {
+                Text(
+                    text = stringResource(R.string.ra_pending_sync_summary, aggregate.pendingSyncCount),
+                    color = chromeMutedContentColor,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             if (aggregate.games.isNotEmpty()) {

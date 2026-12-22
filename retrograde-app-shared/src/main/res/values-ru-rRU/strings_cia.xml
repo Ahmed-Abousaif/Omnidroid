@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cia_error_encrypted">Этот CIA зашифрован. Сначала расшифруйте его.</string>
+    <string name="cia_error_not_a_game">Этот CIA — обновление или DLC, а не игра. Установите его на вкладке «DLC и обновления» игры.</string>
+    <string name="cia_error_invalid">Не удалось прочитать этот CIA. Возможно, он повреждён или неполный.</string>
+</resources>
