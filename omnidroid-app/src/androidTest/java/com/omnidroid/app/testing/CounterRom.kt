@@ -1,5 +1,8 @@
 package com.omnidroid.app.testing
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 /** Generated programs that count in memory, next to a marker that makes the counter easy to find in a state. */
 object CounterRom {
     private val marker = "OMNI".toByteArray(Charsets.US_ASCII)
@@ -32,6 +35,31 @@ object CounterRom {
         // NMI, reset and IRQ all start the program.
         for (vector in listOf(0x3ffa, 0x3ffc, 0x3ffe)) hex("00 80").copyInto(rom, 16 + vector)
         return rom
+    }
+
+    /** A PlayStation program that counts as fast as it can. As an .exe it needs no BIOS. */
+    fun psx(): ByteArray {
+        val program =
+            intArrayOf(
+                0x3c088002, // lui t0, 0x8002
+                0x3c09494e, // lui t1, 0x494e
+                0x35294d4f, // ori t1, t1, 0x4d4f
+                0x00005021, // move t2, zero
+                0x254a0001, // 0x80010010: addiu t2, t2, 1
+                0xad0a0000.toInt(), // sw t2, 0(t0), the counter
+                0xad090004.toInt(), // sw t1, 4(t0), the marker
+                0x08004004, // j 0x80010010
+                0x00000000, // nop
+            )
+        val header = 2048
+        val exe = ByteBuffer.allocate(header + 2048).order(ByteOrder.LITTLE_ENDIAN)
+        exe.put("PS-X EXE".toByteArray(Charsets.US_ASCII))
+        exe.putInt(0x10, 0x80010000.toInt()) // start
+        exe.putInt(0x18, 0x80010000.toInt()) // load address
+        exe.putInt(0x1c, 2048) // size
+        exe.putInt(0x30, 0x801fff00.toInt()) // stack
+        program.forEachIndexed { index, instruction -> exe.putInt(header + index * 4, instruction) }
+        return exe.array()
     }
 
     private fun hex(vararg lines: String): ByteArray =
