@@ -1833,7 +1833,7 @@ data class GameSystem(
                             forceStandardAudioBuffer = true,
                         ),
                     ),
-                    uniqueExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx"),
+                    uniqueExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx", "cia"),
                     supportedExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx", "cia"),
                     hasTouchScreen = true,
                 ),

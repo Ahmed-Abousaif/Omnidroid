@@ -7,6 +7,7 @@ import android.text.format.Formatter
 import com.omnidroid.archive.ArchiveExtractor
 import com.omnidroid.common.kotlin.gigaBytes
 import com.omnidroid.common.kotlin.megaBytes
+import com.omnidroid.lib.storage.local.CiaGameFiles
 import com.omnidroid.lib.storage.local.GameFileCache
 import com.omnidroid.lib.storage.local.LocalStorageProvider
 import com.omnidroid.lib.storage.local.StorageAccessFrameworkProvider
@@ -112,6 +113,7 @@ object CacheCleaner {
         sequenceOf(
             File(appContext.cacheDir, StorageAccessFrameworkProvider.SAF_CACHE_SUBFOLDER),
             File(appContext.cacheDir, LocalStorageProvider.LOCAL_STORAGE_CACHE_SUBFOLDER),
+            File(appContext.cacheDir, CiaGameFiles.CACHE_SUBFOLDER),
         )
 
     private fun gameCopies(appContext: Context): List<GameCopy> =

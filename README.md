@@ -111,6 +111,7 @@ Download the latest APK from the [Releases](https://github.com/Ahmed-Abousaif/Om
 2. Select the directory where your game ROMs are stored.
 3. Omnidroid's **content-based ROM scanner** automatically identifies your games from file headers (no strict folder structure required).
 4. Supported compression formats include `.zip`, `.7z`, and `.chd`.
+5. **Nintendo 3DS `.cia` files** must be decrypted. Game CIAs show up in the library and play like any other 3DS game. Update and DLC CIAs don't appear as games: open the game, go to its **DLC & Updates** tab and turn them on to install them.
 
 ### 3. BIOS & Decryption Keys
 
@@ -159,7 +160,7 @@ Omnidroid supports **45 consoles, handhelds, and computers**:
 | System                           | Console / Generation     | Emulation Core                                                                                     |
 | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
 | **Nintendo Switch** _(Beta)_     | Hybrid Console (8th Gen) | [Eden](https://github.com/eden-emulator/eden)                                                      |
-| **Nintendo 3DS**                 | Handheld (8th Gen)       | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/) |
+| **Nintendo 3DS** _(`.3ds`, `.cci`, `.cxi`, `.3dsx`, decrypted `.cia`)_ | Handheld (8th Gen) | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/) |
 | **Nintendo Wii U** _(Beta)_      | Home Console (8th Gen)   | [Cemu](https://github.com/cemu-project/Cemu)                                                       |
 | **Nintendo Wii** _(Beta)_        | Home Console (7th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |
 | **Nintendo GameCube**            | Home Console (6th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |

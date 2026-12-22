@@ -24,6 +24,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import com.omnidroid.archive.ArchiveException
+import com.omnidroid.lib.R
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.core.ConsoleInstallPreferences
@@ -49,8 +50,11 @@ import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
+import com.omnidroid.lib.storage.local.CiaGameFiles
+import com.omnidroid.lib.storage.local.CiaNotPlayableException
 import com.omnidroid.lib.storage.local.NotEnoughSpaceException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import timber.log.Timber
@@ -140,15 +144,24 @@ class GameLoader(
                     runCatching {
                         val useVFS = systemCoreConfig.supportsLibretroVFS && directLoad
                         val dataFiles = retrogradeDatabase.dataFileDao().selectDataFilesForGame(game.id)
-                        val files =
-                            omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS) { decoded, total ->
-                                if (total > 0L) {
-                                    val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
-                                    if (percent != lastReportedPercent) {
-                                        lastReportedPercent = percent
-                                        trySend(LoadingState.PreparingGame(percent))
-                                    }
+                        val reportProgress = { decoded: Long, total: Long ->
+                            if (total > 0L) {
+                                val percent = ((decoded * 100L) / total).toInt().coerceIn(0, 100)
+                                if (percent != lastReportedPercent) {
+                                    lastReportedPercent = percent
+                                    trySend(LoadingState.PreparingGame(percent))
                                 }
+                            }
+                        }
+                        // A CIA is opened in place and only its game content is passed on, never the whole file.
+                        val isCia = system.id == SystemID.NINTENDO_3DS && CiaGameFiles.isCia(game.fileName)
+                        val provided =
+                            omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS || isCia, reportProgress)
+                        val files =
+                            if (isCia) {
+                                CiaGameFiles.prepare(appContext, provided, useVFS, { ensureActive() }, reportProgress)
+                            } else {
+                                provided
                             }
                         // FCEUmm swaps Famicom Disk System sides itself and cannot open .m3u playlists.
                         val usesPlaylist = system.hasMultiDiskSupport && system.id != SystemID.NES
@@ -159,6 +172,8 @@ class GameLoader(
                                 throw GameLoaderException(GameLoaderError.ArchiveError(it.error.message))
                             is NotEnoughSpaceException ->
                                 throw GameLoaderException(GameLoaderError.NotEnoughSpace(it.requiredBytes))
+                            is CiaNotPlayableException ->
+                                throw GameLoaderException(GameLoaderError.ArchiveError(ciaMessage(appContext, it)))
                             else -> throw it
                         }
                     }
@@ -242,6 +257,18 @@ class GameLoader(
             return CoreLibraryLocator.find(context, coreID) ?: throw GameLoaderException(GameLoaderError.LoadCore)
         }
     }
+
+    private fun ciaMessage(
+        context: Context,
+        error: CiaNotPlayableException,
+    ): String =
+        context.getString(
+            when (error.kind) {
+                CiaNotPlayableException.Reason.ENCRYPTED -> R.string.cia_error_encrypted
+                CiaNotPlayableException.Reason.NOT_A_GAME -> R.string.cia_error_not_a_game
+                CiaNotPlayableException.Reason.INVALID -> R.string.cia_error_invalid
+            },
+        )
 
     private fun isArchitectureSupported(systemCoreConfig: SystemCoreConfig): Boolean {
         val supportedOnlyArchitectures = systemCoreConfig.supportedOnlyArchitectures ?: return true
