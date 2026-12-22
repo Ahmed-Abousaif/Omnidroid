@@ -292,6 +292,54 @@ class OmnidroidLibraryManualMatchTest {
         }
 
     @Test
+    fun favoriteOnALaterDiscMovesToTheFirst() =
+        runBlocking {
+            val discs = discFiles()
+            database.gameDao().insert(discGames(discs).map { it.copy(isFavorite = it.id == 2) })
+
+            scan(discs, forceDeep = true)
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertTrue(game.isFavorite)
+        }
+
+    @Test
+    fun favoriteOnALaterDiscWaitsForTheFirstDiscToBeAdded() =
+        runBlocking {
+            val discs = discFiles()
+            database.gameDao().insert(listOf(discGames(discs)[1].copy(isFavorite = true)))
+
+            // The scan can't recognise these empty discs, so disc 1 is added by hand between the scans.
+            scan(discs, forceDeep = true)
+            assertTrue(database.gameDao().selectAll().any { it.isFavorite })
+            if (database.gameDao().selectAll().none { it.fileName == discs[0].name }) {
+                database.gameDao().insert(listOf(discGames(discs)[0]))
+            }
+            scan(discs, forceDeep = true)
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertTrue(game.isFavorite)
+        }
+
+    private fun discFiles() =
+        listOf(1, 2).map {
+            storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+        }
+
+    private fun discGames(discs: List<BaseStorageFile>) =
+        discs.mapIndexed { index, disc ->
+            manualGame().copy(
+                id = index + 1,
+                fileName = disc.name,
+                fileUri = disc.uri.toString(),
+                systemId = SystemID.PSX.dbname,
+                isManualMatch = false,
+            )
+        }
+
+    @Test
     fun laterDiscsThatWerePlayedStayInTheLibrary() =
         runBlocking {
             val discs =

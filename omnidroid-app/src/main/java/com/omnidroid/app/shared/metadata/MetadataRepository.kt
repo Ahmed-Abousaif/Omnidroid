@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.metadata
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.omnidroid.app.shared.covers.CoverCacheStore
 import com.omnidroid.app.shared.covers.CoverUtils
 import com.omnidroid.app.shared.covers.CustomCoverManager
@@ -425,10 +426,7 @@ class MetadataRepository
                 )
                 full.developer?.takeIf { it.isNotBlank() }?.let { developer ->
                     if (game.isManualMatch) {
-                        val latest = database.gameDao().selectById(game.id)
-                        if (latest != null && latest.developer.isNullOrBlank()) {
-                            database.gameDao().update(latest.copy(developer = developer))
-                        }
+                        database.gameDao().fillDeveloper(game.id, developer)
                     } else {
                         dao.fillDeveloper(game.id, id.identityKey, developer)
                     }
@@ -452,16 +450,20 @@ class MetadataRepository
             val current = database.gameDao().selectById(game.id) ?: game
             // Tell the catalog which game the user picked, described by the original scan.
             val confirmedMatch = catalogMatch?.let { selectOnServer(current, it) ?: it }
+            // The server can take a while, so start from the row as it is now, not as it was before.
             val updatedGame =
-                current.copy(
-                    title = newTitle ?: current.title,
-                    coverFrontUrl = newCoverUrl,
-                    developer = confirmedMatch?.developer?.takeIf { it.isNotBlank() } ?: current.developer,
-                    customCoverPath = null,
-                    customName = if (newTitle != null) null else current.customName,
-                    isManualMatch = true,
-                )
-            database.gameDao().update(updatedGame)
+                database.withTransaction {
+                    val latest = database.gameDao().selectById(game.id) ?: return@withTransaction null
+                    latest
+                        .copy(
+                            title = newTitle ?: latest.title,
+                            coverFrontUrl = newCoverUrl,
+                            developer = confirmedMatch?.developer?.takeIf { it.isNotBlank() } ?: latest.developer,
+                            customCoverPath = null,
+                            customName = if (newTitle != null) null else latest.customName,
+                            isManualMatch = true,
+                        ).also { database.gameDao().update(it) }
+                } ?: return
             val identity = identity(updatedGame)
             if (confirmedMatch == null) {
                 dao.deleteArtwork(updatedGame.id)
@@ -478,10 +480,7 @@ class MetadataRepository
                         saveManualCatalogMatch(updatedGame, identity, newCoverUrl, hydrated)
                         val hydratedDeveloper = hydrated.developer?.takeIf { it.isNotBlank() }
                         if (hydratedDeveloper != null) {
-                            val latest = database.gameDao().selectById(updatedGame.id)
-                            if (latest != null && latest.developer != hydratedDeveloper) {
-                                database.gameDao().update(latest.copy(developer = hydratedDeveloper))
-                            }
+                            database.gameDao().setDeveloper(updatedGame.id, hydratedDeveloper)
                         }
                     }
                 }
