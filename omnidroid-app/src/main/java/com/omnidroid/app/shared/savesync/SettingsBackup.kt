@@ -13,7 +13,8 @@ object SettingsBackup {
         setOf(
             "accent_color", "app_theme", "artwork_background_wifi_only", "auto_library_scan", "autosave",
             "confirm_game_menu_actions", "enable_device_rumble", "enable_immersive_mode", "enable_rumble",
-            "gamepad_color", "haptic_feedback_mode", "hd_mode", "hd_mode_quality", "low_latency_audio",
+            "gamepad_color", "gamepad_dpad_look", "gamepad_shape",
+            "haptic_feedback_mode", "hd_mode", "hd_mode_quality", "low_latency_audio",
             "periodic_library_scan", "pref_library_layout", "pref_library_list_zoom", "pref_library_sort",
             "pref_library_zoom_density", "ra_enabled", "ra_encore", "ra_hardcore", "ra_leaderboards",
             "ra_notification_position", "ra_notifications", "ra_rich_presence", "ra_sounds", "ra_spectator",

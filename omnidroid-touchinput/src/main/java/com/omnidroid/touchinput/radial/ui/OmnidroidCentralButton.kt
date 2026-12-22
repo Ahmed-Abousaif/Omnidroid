@@ -14,7 +14,7 @@ fun OmnidroidCentralButton(
 ) {
     val theme = LocalOmnidroidPadTheme.current
     Box(modifier = Modifier.padding(theme.padding)) {
-        OmnidroidControlBackground()
+        OmnidroidControlBackground(outline = theme.buttonShape.outline)
         OmnidroidButtonForeground(
             pressed = pressedState,
             label = label,

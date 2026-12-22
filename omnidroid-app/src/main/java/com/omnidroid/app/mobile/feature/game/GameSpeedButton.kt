@@ -63,6 +63,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.omnidroid.R
+import com.omnidroid.app.mobile.feature.settings.general.rememberGamepadButtonShape
 import com.omnidroid.app.mobile.shared.compose.gamemenu.gameSpeedLabel
 import com.omnidroid.app.mobile.shared.compose.ui.libraryAccentColor
 import com.omnidroid.lib.savesync.GameSpeed
@@ -111,6 +112,7 @@ internal fun GameSpeedButton(
     val multiplier = gameSpeedLabel(frameSpeed)
     val toggleLabel = stringResource(R.string.game_cycle_speed)
     val accent = libraryAccentColor
+    val buttonShape = rememberGamepadButtonShape()
     val shadowRadius = with(LocalDensity.current) { 1.5.dp.toPx() }
     val baseStyle = MaterialTheme.typography.labelMedium
     val labelStyle =
@@ -249,9 +251,9 @@ internal fun GameSpeedButton(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(Color(0x701B1B22), CircleShape)
-                        .border(1.dp, if (active) accent.copy(alpha = 0.40f) else Foreground.copy(alpha = 0.10f), CircleShape),
+                        .clip(buttonShape)
+                        .background(Color(0x701B1B22), buttonShape)
+                        .border(1.dp, if (active) accent.copy(alpha = 0.40f) else Foreground.copy(alpha = 0.10f), buttonShape),
             )
             presets.forEach { speed ->
                 SpeedPill(
@@ -335,7 +337,9 @@ private fun SpeedList(
 ) {
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) { reveal.animateTo(1f, tween(140)) }
-    val shape = RoundedCornerShape(pillHeight / 2)
+    val buttonShape = rememberGamepadButtonShape()
+    // The list is much taller than the button, so its corners are sized from the button's height.
+    val shape = RoundedCornerShape(if (buttonShape == CircleShape) pillHeight / 2 else pillHeight * 0.3f)
     val pillHeightPx = with(LocalDensity.current) { pillHeight.toPx() }
     val previewSpeed = hovered?.let { GameSpeed.PRESETS[it] } ?: current
 
@@ -385,12 +389,12 @@ private fun SpeedList(
                             Modifier
                                 .fillMaxWidth()
                                 .height(pillHeight)
-                                .clip(CircleShape)
-                                .background(if (selected) accent.copy(alpha = 0.18f) else Color.Transparent, CircleShape)
+                                .clip(buttonShape)
+                                .background(if (selected) accent.copy(alpha = 0.18f) else Color.Transparent, buttonShape)
                                 .border(
                                     1.dp,
                                     if (selected) accent.copy(alpha = 0.40f) else Color.Transparent,
-                                    CircleShape,
+                                    buttonShape,
                                 ).alpha(if (enabled) 1f else 0.35f),
                     )
                 }
