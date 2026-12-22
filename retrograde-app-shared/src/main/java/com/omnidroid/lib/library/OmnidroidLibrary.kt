@@ -506,6 +506,11 @@ class OmnidroidLibrary(
             val entries = others.mapNotNull { games[it.primaryFile.uri.toString()] }
             // A later disc that was played has saves of its own, so leave that game as the player knows it.
             if (entries.any { it.lastPlayedAt != null }) continue
+            if (entries.any { it.isFavorite }) {
+                // Without a disc 1 entry to take the favorite, wait for the next scan, when it exists.
+                val firstGame = games[first.primaryFile.uri.toString()] ?: continue
+                retrogradedb.gameDao().markFavorite(firstGame.id)
+            }
 
             replacements[first] = first.copy(dataFiles = first.dataFiles + others.flatMap { it.allFiles() })
             joined += others

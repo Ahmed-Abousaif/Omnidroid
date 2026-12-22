@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.savesync
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.omnidroid.app.mobile.feature.gamedetails.PlayTimeStore
 import com.omnidroid.app.shared.covers.CustomCoverManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
@@ -136,21 +137,26 @@ class LibraryBackup(
                 null
             }
         val match = entry.match?.takeUnless { game.isManualMatch }
-        val current = database.gameDao().selectById(game.id) ?: return
-        database.gameDao().update(
-            current.copy(
-                isFavorite = current.isFavorite || entry.favorite,
-                isHidden = current.isHidden || entry.hidden,
-                customName = current.customName ?: entry.name,
-                customCoverPath = coverPath ?: current.customCoverPath,
-                customCoverOrigin = if (coverPath != null) "user" else current.customCoverOrigin,
-                title = match?.title ?: current.title,
-                developer = if (match != null) match.developer else current.developer,
-                coverFrontUrl = if (match != null) match.coverUrl else current.coverFrontUrl,
-                isManualMatch = current.isManualMatch || match != null,
-                lastPlayedAt = listOfNotNull(current.lastPlayedAt, entry.lastPlayedAt).maxOrNull(),
-            ),
-        )
+        val written =
+            database.withTransaction {
+                val current = database.gameDao().selectById(game.id) ?: return@withTransaction false
+                database.gameDao().update(
+                    current.copy(
+                        isFavorite = current.isFavorite || entry.favorite,
+                        isHidden = current.isHidden || entry.hidden,
+                        customName = current.customName ?: entry.name,
+                        customCoverPath = coverPath ?: current.customCoverPath,
+                        customCoverOrigin = if (coverPath != null) "user" else current.customCoverOrigin,
+                        title = match?.title ?: current.title,
+                        developer = if (match != null) match.developer else current.developer,
+                        coverFrontUrl = if (match != null) match.coverUrl else current.coverFrontUrl,
+                        isManualMatch = current.isManualMatch || match != null,
+                        lastPlayedAt = listOfNotNull(current.lastPlayedAt, entry.lastPlayedAt).maxOrNull(),
+                    ),
+                )
+                true
+            }
+        if (!written) return
         val known = database.gameSessionDao().selectEndTimes(game.id).toSet()
         entry.sessions.filterNot { it.playedAt in known }.forEach {
             database.gameSessionDao().insert(

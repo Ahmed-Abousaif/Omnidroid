@@ -120,6 +120,55 @@ interface GameDao {
         hidden: Boolean,
     )
 
+    // Player choices are written one column at a time, so a slow writer holding an older copy of the
+    // row can't undo a newer choice.
+
+    @Query("UPDATE games SET isFavorite = :favorite WHERE id = :id")
+    suspend fun setFavorite(
+        id: Int,
+        favorite: Boolean,
+    )
+
+    @Query("UPDATE games SET isFavorite = 1 WHERE id = :id")
+    fun markFavorite(id: Int)
+
+    @Query("UPDATE games SET customCoverPath = :path, customCoverOrigin = 'user' WHERE id = :id")
+    suspend fun setCustomCover(
+        id: Int,
+        path: String,
+    ): Int
+
+    @Query("UPDATE games SET customCoverPath = NULL WHERE id = :id")
+    suspend fun removeCustomCover(id: Int)
+
+    /** Saves a cover found in the game file, unless the player picked one in the meantime. */
+    @Query(
+        "UPDATE games SET customCoverPath = :path, customCoverOrigin = 'embedded' " +
+            "WHERE id = :id AND customCoverPath IS NULL",
+    )
+    suspend fun setEmbeddedCover(
+        id: Int,
+        path: String,
+    ): Int
+
+    @Query("UPDATE games SET customName = :name WHERE id = :id")
+    suspend fun setCustomName(
+        id: Int,
+        name: String?,
+    )
+
+    @Query("UPDATE games SET developer = :developer WHERE id = :id")
+    suspend fun setDeveloper(
+        id: Int,
+        developer: String,
+    )
+
+    @Query("UPDATE games SET developer = :developer WHERE id = :id AND (developer IS NULL OR TRIM(developer) = '')")
+    suspend fun fillDeveloper(
+        id: Int,
+        developer: String,
+    )
+
     @RawQuery(observedEntities = [Game::class, GameSession::class])
     fun selectPagedRaw(query: SupportSQLiteQuery): PagingSource<Int, Game>
 
