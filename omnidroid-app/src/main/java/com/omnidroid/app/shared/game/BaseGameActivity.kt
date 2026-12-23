@@ -132,6 +132,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private val startGameTime = System.currentTimeMillis()
 
+    private lateinit var playClock: PlayClock
+
     private var finishTriggered = false
 
     private var backgroundedAt: Long? = null
@@ -172,7 +174,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         system = GameSystem.findById(game.systemId)
 
-        GameSessionMarker.write(this, game, intent.getBooleanExtra(EXTRA_LOAD_SAVE, false), startGameTime)
+        playClock = PlayClock.of(restart = savedInstanceState == null) { GameSessionMarker.playedBefore(this, game) }
+
+        val loadSave = intent.getBooleanExtra(EXTRA_LOAD_SAVE, false)
+        GameSessionMarker.write(this, game, loadSave, startGameTime, playClock.playedMs)
+        PlayClock.update(this)
 
         val viewModel by viewModels<BaseGameScreenViewModel> {
 
@@ -806,7 +812,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
             gameProvider = { if (::game.isInitialized) game else null },
 
-            startGameTime = startGameTime,
+            playClock = playClock,
 
             isExternalLaunch = isExternalLaunch,
 
