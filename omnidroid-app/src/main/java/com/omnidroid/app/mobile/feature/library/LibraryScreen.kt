@@ -243,7 +243,9 @@ private fun LibraryGames(
     LaunchedEffect(requestInitialFocus, games.itemCount, showContinue, state.layout, firstGameId) {
         // Moving along the dock switches console, which changes the count; re-focusing the games then
         // would pull a controller out of the dock after every step.
-        if (requestInitialFocus && (games.itemCount > 0 || showContinue) && !dockFocused()) {
+        // Nor out of the search field, or a menu open over them, which returns to the games by itself.
+        val busyElsewhere = dockFocused() || navigation?.modalNavigation != null || navigation?.textInputActive == true
+        if (requestInitialFocus && (games.itemCount > 0 || showContinue) && !busyElsewhere) {
             runCatching { firstItemRequester.requestFocus() }
         }
     }
