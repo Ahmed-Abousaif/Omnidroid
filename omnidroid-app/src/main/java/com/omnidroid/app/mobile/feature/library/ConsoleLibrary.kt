@@ -3,7 +3,9 @@ package com.omnidroid.app.mobile.feature.library
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
+import androidx.compose.animation.core.copy
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -154,6 +156,7 @@ internal class ConsoleCarouselState(
     var itemCount: Int = 0
 
     private var settleJob: Job? = null
+    private var motion = AnimationState(initialIndex.toFloat())
 
     private val lastIndex: Int get() = (itemCount - 1).coerceAtLeast(0)
 
@@ -166,33 +169,36 @@ internal class ConsoleCarouselState(
         val outside = position < 0f || position > lastIndex
         val delta = if (outside) deltaItems * OVERSCROLL_RESISTANCE else deltaItems
         position = (position + delta).coerceIn(-MAX_OVERSCROLL, lastIndex + MAX_OVERSCROLL)
+        motion = AnimationState(position)
     }
 
     fun fling(
         scope: CoroutineScope,
         velocityItems: Float,
     ) {
-        val velocity = velocityItems.coerceIn(-MAX_FLING_ITEMS_PER_SECOND, MAX_FLING_ITEMS_PER_SECOND)
-        animateTo(scope, (position + velocity * FLING_PROJECTION_SECONDS).roundToInt(), velocity)
+        val flung = velocityItems.coerceIn(-MAX_FLING_ITEMS_PER_SECOND, MAX_FLING_ITEMS_PER_SECOND)
+        animateTo(scope, (position + flung * FLING_PROJECTION_SECONDS).roundToInt(), flung)
     }
 
+    /** Carries on at the speed it already has, so steps in quick succession flow together. */
     fun animateTo(
         scope: CoroutineScope,
         index: Int,
-        initialVelocity: Float = 0f,
+        initialVelocity: Float = motion.velocity,
     ) {
+        val moving = settleJob?.isActive == true
         settleJob?.cancel()
         val target = index.coerceIn(0, lastIndex)
         targetIndex = target
-        val start = position
+        motion = motion.copy(value = position, velocity = initialVelocity)
         settleJob =
             scope.launch {
-                animate(
-                    initialValue = start,
+                motion.animateTo(
                     targetValue = target.toFloat(),
-                    initialVelocity = initialVelocity,
                     animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
-                ) { value, _ -> position = value }
+                    // Goes on from the last frame, or every step would stand still for one.
+                    sequentialAnimation = moving,
+                ) { position = value }
             }
     }
 
@@ -200,6 +206,7 @@ internal class ConsoleCarouselState(
         if (itemCount > 0 && position > lastIndex) {
             settleJob?.cancel()
             position = lastIndex.toFloat()
+            motion = AnimationState(position)
             targetIndex = lastIndex
         }
     }
@@ -556,7 +563,8 @@ private fun ConsoleScrollCarousel(
                     val centerStep = (baseWidth + widthOf(base + 1)) / 2 + gap
                     anchorX + (bigW - baseWidth) / 2 - fraction * centerStep
                 } else {
-                    anchorX - fraction * (baseWidth + gap)
+                    // An even step, or the cards after the two changing ones speed up and slow down.
+                    anchorX - fraction * (smallW + gap)
                 }
 
             // Walk outward from the item just left of the scroll position so neighbours stay
