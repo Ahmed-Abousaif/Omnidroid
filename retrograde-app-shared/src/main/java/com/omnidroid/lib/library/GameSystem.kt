@@ -52,6 +52,19 @@ data class GameSystem(
             }
 
     companion object {
+        /** Auto only turns on the Arcade Card for discs the core knows, so patched games need to pick it. */
+        private val geargrafxCdRomModel =
+            ExposedSetting(
+                "geargrafx_cdrom_type",
+                R.string.setting_geargrafx_cdrom_type,
+                arrayListOf(
+                    ExposedSetting.Value("Auto", R.string.value_geargrafx_cdrom_type_auto),
+                    ExposedSetting.Value("Standard", R.string.value_geargrafx_cdrom_type_standard),
+                    ExposedSetting.Value("Super CD-ROM", R.string.value_geargrafx_cdrom_type_super),
+                    ExposedSetting.Value("Arcade CD-ROM", R.string.value_geargrafx_cdrom_type_arcade),
+                ),
+            )
+
         private val gambatteSmoothSound =
             ExposedSetting(
                 "omnidroid_gambatte_smooth_sound",
@@ -2726,6 +2739,7 @@ data class GameSystem(
             core,
             rewind = RewindConfig(),
             requiredBIOSFiles = if (cd) listOf("syscard3.pce") else emptyList(),
+            exposedSettings = if (cd && core == CoreID.GEARGRAFX) listOf(geargrafxCdRomModel) else emptyList(),
             controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.PCE)),
         )
 
