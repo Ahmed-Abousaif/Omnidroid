@@ -220,7 +220,8 @@ class GameViewModelTouchControls(
     }
 
     /**
-     * On-screen layout button and gamepad shortcut. DS/3DS: both screens <-> top screen only.
+     * On-screen layout button and gamepad shortcut. DS/3DS: both screens <-> top screen only,
+     * and in landscape big top screen -> big bottom screen -> top screen only.
      * Wii U: TV <-> dual. Disabled while a second display or desktop mode fixes the layout.
      */
     fun cycleScreenLayout() {

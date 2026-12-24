@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.game.viewmodel
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.omnidroid.app.shared.game.viewmodel.ScreenLayoutCycle.LandscapeState
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.library.CoreID
@@ -18,8 +19,9 @@ class TouchScreenLayoutController(
 ) {
     /**
      * Next screen layout, used by both the on-screen layout button and the gamepad shortcut.
-     * DS/3DS toggle between both screens (unswapped, for the current orientation) and top
-     * screen only; see [ScreenLayoutCycle]. Cemu keeps its TV <-> dual toggle.
+     * DS/3DS in portrait toggle between both screens and top screen only; in landscape they cycle
+     * big top screen -> big bottom screen -> top screen only. See [ScreenLayoutCycle]. Cemu keeps
+     * its TV <-> dual toggle.
      */
     fun cycle(
         orientation: TouchControllerSettingsManager.Orientation,
@@ -34,26 +36,56 @@ class TouchScreenLayoutController(
 
     private fun cycleMelonDsDs(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val key = CoreVariablesManager.computeSharedPreferenceKey(MELONDSDS_LAYOUT_KEY, systemId.dbname)
-        val next = ScreenLayoutCycle.nextMelonDsDs(sharedPreferences.getString(key, null), orientation.isLandscape())
-        sharedPreferences.edit { putString(key, next) }
-        return listOf(CoreVariable(MELONDSDS_LAYOUT_KEY, next))
+        val current = sharedPreferences.getString(key, null)
+        if (!orientation.isLandscape()) {
+            val next = ScreenLayoutCycle.nextMelonDsDs(current, isLandscape = false)
+            sharedPreferences.edit { putString(key, next) }
+            return listOf(CoreVariable(MELONDSDS_LAYOUT_KEY, next))
+        }
+        val next = ScreenLayoutCycle.nextLandscape(ScreenLayoutCycle.melonDsDsLandscapeState(current, largeScreen()))
+        val layout = if (next == LandscapeState.TOP_ONLY) MELONDSDS_SINGLE_TOP else MELONDSDS_DUAL_LANDSCAPE
+        sharedPreferences.edit {
+            putString(key, layout)
+            putLargeScreen(next)
+        }
+        return listOf(CoreVariable(MELONDSDS_LAYOUT_KEY, layout))
     }
 
     private fun cycleCitra(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val layoutKey = CoreVariablesManager.computeSharedPreferenceKey(CITRA_LAYOUT_KEY, systemId.dbname)
         val swapKey = CoreVariablesManager.computeSharedPreferenceKey(CITRA_SWAP_KEY, systemId.dbname)
+        val currentLayout = sharedPreferences.getString(layoutKey, null)
+        val currentSwap = sharedPreferences.getString(swapKey, null)
         val (layout, swap) =
-            ScreenLayoutCycle.nextCitra(
-                layout = sharedPreferences.getString(layoutKey, null),
-                swap = sharedPreferences.getString(swapKey, null),
-                isLandscape = orientation.isLandscape(),
-            )
+            if (orientation.isLandscape()) {
+                val next =
+                    ScreenLayoutCycle.nextLandscape(
+                        ScreenLayoutCycle.citraLandscapeState(currentLayout, currentSwap, largeScreen()),
+                    )
+                sharedPreferences.edit { putLargeScreen(next) }
+                (if (next == LandscapeState.TOP_ONLY) CITRA_SINGLE else CITRA_DUAL_LANDSCAPE) to CITRA_SWAP_TOP
+            } else {
+                ScreenLayoutCycle.nextCitra(currentLayout, currentSwap, isLandscape = false)
+            }
         sharedPreferences.edit {
             putString(layoutKey, layout)
             putString(swapKey, swap)
         }
         return listOf(CoreVariable(CITRA_LAYOUT_KEY, layout), CoreVariable(CITRA_SWAP_KEY, swap))
     }
+
+    /** Which screen is big when DS/3DS show both screens in landscape. */
+    private fun largeScreen(): LargeScreen {
+        val saved = sharedPreferences.getString(largeScreenKey(), null)
+        return if (saved == LARGE_SCREEN_BOTTOM) LargeScreen.BOTTOM else LargeScreen.TOP
+    }
+
+    /** Top only goes back to a big top screen next, so only a big bottom screen is remembered. */
+    private fun SharedPreferences.Editor.putLargeScreen(state: LandscapeState) {
+        putString(largeScreenKey(), if (state == LandscapeState.BIG_BOTTOM) LARGE_SCREEN_BOTTOM else LARGE_SCREEN_TOP)
+    }
+
+    private fun largeScreenKey() = "$LARGE_SCREEN_PREFIX${systemId.dbname}"
 
     private fun TouchControllerSettingsManager.Orientation.isLandscape() =
         this == TouchControllerSettingsManager.Orientation.LANDSCAPE
@@ -337,6 +369,10 @@ class TouchScreenLayoutController(
 
         fun split(isLandscape: Boolean) = ConsoleScreenLayout.forDesktop(coreId, isLandscape)?.split
 
+        // Side by side is too small on a phone: show one screen big and the other small instead.
+        fun DualScreenSplit.bigAndSmall() =
+            if (stacked || !orientation.isLandscape()) this else copy(largeScreen = largeScreen())
+
         return when (coreId) {
             CoreID.MELONDS_DS ->
                 when (setting(MELONDSDS_LAYOUT_KEY)) {
@@ -345,13 +381,13 @@ class TouchScreenLayoutController(
                     MELONDSDS_DUAL_LANDSCAPE -> split(isLandscape = true)
                     MELONDSDS_DUAL_LANDSCAPE_SWAPPED -> split(isLandscape = true)?.swapped()
                     else -> null
-                }
+                }?.bigAndSmall()
             CoreID.CITRA, CoreID.AZAHAR ->
                 when (setting(CITRA_LAYOUT_KEY).takeIf { setting(CITRA_SWAP_KEY) != CITRA_SWAP_BOTTOM }) {
                     CITRA_DUAL_PORTRAIT -> split(isLandscape = false)
                     CITRA_DUAL_LANDSCAPE -> split(isLandscape = true)
                     else -> null
-                }
+                }?.bigAndSmall()
             CoreID.CEMU ->
                 split(orientation.isLandscape()).takeIf { CemuScreenLayout.isDual(setting(CEMU_VIEW_KEY)) }
             else -> null
@@ -376,6 +412,9 @@ class TouchScreenLayoutController(
     companion object {
         /** Per-system flag: legacy four-state switcher layouts were migrated (see migrateLegacyLayout). */
         const val LEGACY_LAYOUT_MIGRATED_PREFIX = "screen_layout_two_state_migrated_"
+        const val LARGE_SCREEN_PREFIX = "dual_large_screen_"
+        const val LARGE_SCREEN_TOP = "top"
+        const val LARGE_SCREEN_BOTTOM = "bottom"
 
         const val CEMU_VIEW_KEY = "cemu_screen_view"
         const val CEMU_LAYOUT_KEY = "cemu_dual_screen_layout"

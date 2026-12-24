@@ -285,8 +285,8 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 <summary><b>🕹️ Dual-Screen Layouts (Nintendo 3DS & DS)</b></summary>
 <br>
 
-- **Flexible Screen Configurations:** Default Top-Bottom, Side-by-Side (Left-Right), or Single Screen (Top or Bottom).
-- **Quick Screen Toggle:** Tap the on-screen layout button to instantly toggle between dual-screen and single top-screen without opening menus.
+- **Flexible Screen Configurations:** Top-Bottom in portrait, one big screen with a small one beside it in landscape, or Single Screen (Top or Bottom).
+- **Quick Screen Toggle:** Tap the on-screen layout button to switch between both screens and the top screen only, and to swap the big screen in landscape, without opening menus.
 - **True Stylus Multi-Touch:** Bottom touch screen supports simultaneous multi-touch input, allowing you to use the stylus overlay while holding virtual buttons.
 - **Hide Pads Mode:** Tap the pad toggle to slide virtual controls away for stylus-heavy gameplay; tap the edge tab to bring them back.
 </details>

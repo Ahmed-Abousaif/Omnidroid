@@ -129,9 +129,14 @@ class TouchScreenLayoutControllerMigrationTest {
     }
 
     @Test
-    fun citraButtonTogglesDualAndTop() {
+    fun citraButtonCyclesBigScreensAndTop() {
         val controller = threeDs()
         controller.onOrientationChanged(Orientation.LANDSCAPE)
+        // Big top to big bottom keeps the core's own layout.
+        assertEquals(
+            listOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_DUAL_LANDSCAPE), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
+            controller.cycle(Orientation.LANDSCAPE),
+        )
         assertEquals(
             listOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_SINGLE), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
             controller.cycle(Orientation.LANDSCAPE),
