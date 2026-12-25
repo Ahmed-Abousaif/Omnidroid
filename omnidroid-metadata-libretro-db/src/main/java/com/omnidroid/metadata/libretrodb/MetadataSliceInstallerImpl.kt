@@ -100,22 +100,27 @@ class MetadataSliceInstallerImpl(
         val totalNeeded = neededSlices.size
         var installedCount = 0
 
-        distinctCores.forEach { core ->
-            runCatching {
-                installed +=
-                    ensureCore(context, core, force) { sliceId ->
-                        installedCount++
-                        SyncProgressTracker.update(
-                            stepText = "Installing database: ${SliceCatalog.displayName(sliceId)}",
-                            current = installedCount,
-                            total = totalNeeded.coerceAtLeast(installedCount),
-                            isIndeterminate = false,
-                        )
-                    }
-            }.onFailure {
-                Log.e(TAG, "Slice install failed for ${core.coreName}", it)
-                Timber.w(it, "Slice install failed for %s", core.coreName)
+        val progress = SyncProgressTracker.session()
+        try {
+            distinctCores.forEach { core ->
+                runCatching {
+                    installed +=
+                        ensureCore(context, core, force) { sliceId ->
+                            installedCount++
+                            progress.update(
+                                stepText = "Installing database: ${SliceCatalog.displayName(sliceId)}",
+                                current = installedCount,
+                                total = totalNeeded.coerceAtLeast(installedCount),
+                                isIndeterminate = false,
+                            )
+                        }
+                }.onFailure {
+                    Log.e(TAG, "Slice install failed for ${core.coreName}", it)
+                    Timber.w(it, "Slice install failed for %s", core.coreName)
+                }
             }
+        } finally {
+            progress.clear()
         }
         if (installed.isNotEmpty()) {
             listener.onSlicesInstalled(installed)
@@ -212,11 +217,30 @@ class MetadataSliceInstallerImpl(
         if (gzip.size != entry.size || sha256(gzip) != entry.sha256) {
             error("Slice ${slice.id} checksum or size did not match (got ${gzip.size}, expected ${entry.size})")
         }
-        val sqlite = File(context.cacheDir, "slices/${slice.id}.sqlite")
-        sqlite.parentFile?.mkdirs()
-        GZIPInputStream(gzip.inputStream()).use { input ->
-            sqlite.outputStream().use { output -> input.copyTo(output) }
+        // Its own file for each install: another one may be running, here or in the game's process, and
+        // changing a file while it is attached makes Android delete the whole database as corrupt.
+        val folder = File(context.cacheDir, "slices").apply { mkdirs() }
+        // Left behind when the app was killed during an install.
+        val abandoned = System.currentTimeMillis() - 60 * 60_000L
+        folder.listFiles()?.filter { it.lastModified() < abandoned }?.forEach { it.delete() }
+        val sqlite = File.createTempFile("${slice.id}-", ".sqlite", folder)
+        try {
+            GZIPInputStream(gzip.inputStream()).use { input ->
+                sqlite.outputStream().use { output -> input.copyTo(output) }
+            }
+            copyIntoDatabase(core, slice, entry, sqlite)
+            SliceSizeStore.record(context, slice.id, sqlite.length())
+        } finally {
+            sqlite.delete()
         }
+    }
+
+    private suspend fun copyIntoDatabase(
+        core: CoreID,
+        slice: SliceCatalog.Slice,
+        entry: SliceManifestEntry,
+        sqlite: File,
+    ) {
         mutex.withLock {
             val db = database.openHelper.writableDatabase
             val path = sqlite.absolutePath.replace("'", "''")
@@ -274,8 +298,6 @@ class MetadataSliceInstallerImpl(
             }
             database.invalidationTracker.refreshVersionsAsync()
         }
-        SliceSizeStore.record(context, slice.id, sqlite.length())
-        sqlite.delete()
     }
 
     private suspend fun openBundle(
