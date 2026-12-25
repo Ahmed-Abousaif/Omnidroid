@@ -103,6 +103,39 @@ class OmnidroidLibraryManualMatchTest {
         }
 
     @Test
+    fun neoGeoBiosIsInstalledByAScanEvenWhenItIsAlreadyInTheLibrary() =
+        runBlocking {
+            val uri = Uri.parse("content://storage/arcade/NeoGeo.zip")
+            val file = storageFile().copy(name = "NeoGeo.zip", uri = uri)
+            val installed = DirectoriesManager(context).getSystemDirectory().resolve("neogeo.zip")
+            val contents = "bios".toByteArray()
+
+            scan(listOf(file), forceDeep = true, sourceContents = contents)
+            assertEquals("bios", installed.readText())
+            assertEquals(null, database.gameDao().selectByFileUri(uri.toString()))
+
+            assertTrue(installed.delete())
+            database.gameDao().insert(
+                listOf(
+                    Game(
+                        fileName = "neogeo.zip",
+                        fileUri = uri.toString(),
+                        title = "Neo Geo",
+                        systemId = "fbneo",
+                        developer = null,
+                        coverFrontUrl = null,
+                        lastIndexedAt = 100L,
+                        fileSize = file.size,
+                        fileLastModified = file.lastModified,
+                    ),
+                ),
+            )
+            scan(listOf(file), forceDeep = true, sourceContents = contents)
+            assertEquals("bios", installed.readText())
+            assertTrue(database.gameDao().selectByFileUri(uri.toString())!!.isAvailable)
+        }
+
+    @Test
     fun manualMatchIsNotOverriddenWhenSliceStampChanges() =
         runBlocking {
             // Given existing games: one manually matched and one automatically matched
