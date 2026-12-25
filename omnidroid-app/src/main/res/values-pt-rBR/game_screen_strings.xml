@@ -7,6 +7,7 @@
     <string name="game_screen_horizontal">Posição horizontal</string>
     <string name="game_screen_vertical">Posição vertical</string>
     <string name="game_screen_gap">Espaço entre as telas</string>
+    <string name="game_screen_small_size">Tamanho da tela pequena</string>
     <string name="game_screen_margins">Ativar margens</string>
     <string name="game_screen_left">Margem esquerda</string>
     <string name="game_screen_top">Margem superior</string>

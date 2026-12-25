@@ -187,10 +187,14 @@ private fun GameScreenContent(
         val padTheme = rememberGamepadTheme(controllerConfigState.value?.touchControllerID)
         val currentControllerConfig = controllerConfigState.value
 
-        // DS/3DS showing one screen fill the display with pads overlaid (like PSP) instead of
-        // squeezing the game between the side pad columns.
+        // DS/3DS showing one screen, or a big and a small one, fill the display with pads overlaid
+        // (like PSP) instead of squeezing the game between the side pad columns.
         val isSingleScreenLayout by remember(viewModel) { viewModel.isSingleScreenLayout() }.collectAsState(false)
-        val allowTouchOverlay = (currentControllerConfig?.allowTouchOverlay ?: true) || isSingleScreenLayout
+        val screenSplit by remember(viewModel) { viewModel.getScreenSplit() }.collectAsState(null)
+        val allowTouchOverlay =
+            (currentControllerConfig?.allowTouchOverlay ?: true) ||
+                isSingleScreenLayout ||
+                screenSplit?.largeScreen != null
 
         val tiltConfiguration = viewModel.getTiltConfiguration().collectAsState(TiltConfiguration.Disabled)
         val tiltSimulatedStates =
@@ -307,7 +311,6 @@ private fun GameScreenContent(
         val touchRegion by remember(viewModel) {
             viewModel.getTouchScreenRegion()
         }.collectAsState(TouchScreenRegion.FULL)
-        val screenSplit by remember(viewModel) { viewModel.getScreenSplit() }.collectAsState(null)
         val layoutRevision by viewModel.getScreenLayoutRevision().collectAsState()
         val safeArea =
             fullPos?.let {
@@ -333,7 +336,7 @@ private fun GameScreenContent(
         val requestedViewport =
             if (fullPos != null && !fullPos.isEmpty && placement != null) {
                 val source = fitGameScreen(checkNotNull(gameArea), targetAspect)
-                val parts = if (screenSettings.gap > 0) placement.parts else emptyList()
+                val parts = if (screenSettings.gap > 0 || placement.bigAndSmall) placement.parts else emptyList()
                 GameViewport(
                     placement.image.relativeTo(fullPos),
                     screenSettings.preset != GameScreenPreset.DEFAULT || parts.isNotEmpty(),

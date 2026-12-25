@@ -85,6 +85,35 @@ class ScreenSplitTest {
     }
 
     @Test
+    fun landscapeCyclesTheBigScreenThenTopOnly() {
+        val consoles =
+            listOf(
+                SystemID.NDS to CoreID.MELONDS_DS,
+                SystemID.NINTENDO_3DS to CoreID.CITRA,
+                SystemID.NINTENDO_3DS to CoreID.AZAHAR,
+            )
+        for ((system, core) in consoles) {
+            prefs.edit(commit = true) { clear() }
+            val controller = TouchScreenLayoutController(prefs, system, core)
+            controller.onOrientationChanged(Orientation.LANDSCAPE)
+
+            fun largeScreen() = controller.getScreenSplit(Orientation.LANDSCAPE)?.largeScreen
+            assertEquals(LargeScreen.TOP, largeScreen())
+            controller.cycle(Orientation.LANDSCAPE)
+            assertEquals(LargeScreen.BOTTOM, largeScreen())
+            controller.onOrientationChanged(Orientation.PORTRAIT)
+            assertNull(checkNotNull(controller.getScreenSplit(Orientation.PORTRAIT)).largeScreen)
+            controller.onOrientationChanged(Orientation.LANDSCAPE)
+            assertEquals(LargeScreen.BOTTOM, largeScreen())
+            controller.cycle(Orientation.LANDSCAPE)
+            assertTrue(controller.isSingleScreen())
+            assertNull(controller.getScreenSplit(Orientation.LANDSCAPE))
+            controller.cycle(Orientation.LANDSCAPE)
+            assertEquals(LargeScreen.TOP, largeScreen())
+        }
+    }
+
+    @Test
     fun wiiUHasASplitOnlyInTheDualView() {
         val controller = TouchScreenLayoutController(prefs, SystemID.WII_U, CoreID.CEMU)
         assertNull(controller.getScreenSplit(Orientation.LANDSCAPE))
@@ -93,6 +122,7 @@ class ScreenSplitTest {
             val split = checkNotNull(controller.getScreenSplit(orientation))
             assertEquals(orientation == Orientation.LANDSCAPE, split.stacked)
             assertEquals(controller.getTouchScreenRegion(orientation), split.touch)
+            assertNull(split.largeScreen)
         }
     }
 

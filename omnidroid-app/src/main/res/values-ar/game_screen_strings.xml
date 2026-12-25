@@ -7,6 +7,7 @@
     <string name="game_screen_horizontal">الموضع الأفقي</string>
     <string name="game_screen_vertical">الموضع الرأسي</string>
     <string name="game_screen_gap">المسافة بين الشاشتين</string>
+    <string name="game_screen_small_size">حجم الشاشة الصغيرة</string>
     <string name="game_screen_margins">تفعيل الهوامش</string>
     <string name="game_screen_left">الهامش الأيسر</string>
     <string name="game_screen_top">الهامش العلوي</string>
