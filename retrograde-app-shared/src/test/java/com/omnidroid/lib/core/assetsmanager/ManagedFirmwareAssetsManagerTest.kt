@@ -97,6 +97,19 @@ class ManagedFirmwareAssetsManagerTest {
         assertTrue(cd.all { CoreAssets.assetCore(it.coreID) == CoreID.GEARGRAFX })
     }
 
+    @Test fun onlyGeargrafxDiscGamesOfferTheCdRomModel() {
+        fun settings(system: SystemID) =
+            GameSystem.findById(system.dbname).systemCoreConfigs.associate { config ->
+                config.coreID to config.exposedSettings.associate { it.key to it.values.map { value -> value.key } }
+            }
+
+        val models = listOf("Auto", "Standard", "Super CD-ROM", "Arcade CD-ROM")
+        val disc = settings(SystemID.PC_ENGINE_CD)
+        assertEquals(mapOf("geargrafx_cdrom_type" to models), disc[CoreID.GEARGRAFX])
+        assertEquals(emptyMap<String, List<String>>(), disc[CoreID.MEDNAFEN_PCE_FAST])
+        assertTrue(settings(SystemID.PC_ENGINE).values.all { it.isEmpty() })
+    }
+
     @Test fun everyPackageInstallsAndSurvivesLibraryBiosPruning() =
         runBlocking {
             FirmwarePackage.entries.forEach { profile ->
