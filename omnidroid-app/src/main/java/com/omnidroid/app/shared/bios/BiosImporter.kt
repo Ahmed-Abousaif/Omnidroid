@@ -1,12 +1,12 @@
 package com.omnidroid.app.shared.bios
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import com.omnidroid.R
+import com.omnidroid.app.shared.launchFilePicker
 import com.omnidroid.lib.bios.Bios
 import com.omnidroid.lib.bios.BiosManager
 import kotlinx.coroutines.Dispatchers
@@ -18,14 +18,7 @@ object BiosImporter {
     fun pick(
         context: Context,
         picker: ActivityResultLauncher<Array<String>>,
-    ) {
-        try {
-            picker.launch(arrayOf("*/*"))
-        } catch (error: ActivityNotFoundException) {
-            Timber.w(error, "No document picker")
-            Toast.makeText(context, R.string.file_picker_missing, Toast.LENGTH_LONG).show()
-        }
-    }
+    ) = launchFilePicker(context, picker)
 
     /** Returns whether any of [uris] was a BIOS. */
     suspend fun importAndReport(

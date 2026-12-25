@@ -26,6 +26,8 @@
     <string name="cheats_summary">Включено: %1$d · Кодов: %2$d</string>
     <string name="cheats_apply_hint">Изменения сохраняются автоматически и применяются при возвращении в игру.</string>
     <string name="cheats_find">Найти чит-коды в интернете</string>
+    <string name="cheats_import_file">Импорт файла</string>
+    <string name="cheats_import_failed">Не удалось импортировать этот файл. Выберите файл чит-кодов libretro в формате .cht.</string>
     <string name="cheats_add">Добавить код</string>
     <string name="cheats_edit">Изменить код</string>
     <string name="cheats_delete">Удалить код</string>

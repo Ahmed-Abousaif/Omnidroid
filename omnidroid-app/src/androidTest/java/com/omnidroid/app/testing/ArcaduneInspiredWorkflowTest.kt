@@ -89,6 +89,33 @@ class ArcaduneInspiredWorkflowTest {
         } finally { owner.clear(); store.save(fixture, emptyList()) }
     }
 
+    @Test fun importedCheatFileAddsSwitchedOffCodesAndKeepsTheListWhenItIsNotACheatFile() {
+        val context = compose.activity.applicationContext
+        val fixture = game()
+        val store = CheatsStore(File(context.filesDir, "cheats"))
+        store.save(fixture, listOf(Cheat("Infinite lives", "0000:09", enabled = true)))
+        val request = GameMenuRequest(emptyList(), emptyList(), fixture, GameSystem.findById("nes").systemCoreConfigs.first(),
+            true, true, 1f, 0, 0)
+        val vm = GameMenuCheatsViewModel(context, request)
+        val owner = ViewModelStore().apply { put("cheats", vm) }
+        val file = File(context.cacheDir, "workflow.cht")
+        val expected = listOf(Cheat("Infinite lives", "0000:09", enabled = true), Cheat("Extra health", "0001:20"))
+        try {
+            compose.setContent { AppTheme { GameMenuCheatsScreen(vm, request, false) } }
+            compose.onNodeWithText("Import file").performScrollTo().assertIsDisplayed()
+            file.writeText("cheat0_desc = \"Copy\"\ncheat0_code = \"0000:09\"\n" +
+                "cheat1_desc = \"Extra health\"\ncheat1_code = \"0001:20\"\ncheat1_enable = true\n")
+            compose.runOnUiThread { vm.importFile(android.net.Uri.fromFile(file)) }
+            compose.waitUntil(10_000) { vm.state.value.cheats.size == 2 && !vm.state.value.busy }
+            assertEquals(expected, store.load(fixture))
+            screenshot("cheats-import", false)
+            file.writeText("not a cheat file")
+            compose.runOnUiThread { vm.importFile(android.net.Uri.fromFile(file)) }
+            compose.waitUntil(10_000) { vm.state.value.error != null && !vm.state.value.busy }
+            assertEquals(expected, store.load(fixture))
+        } finally { owner.clear(); file.delete(); store.save(fixture, emptyList()) }
+    }
+
     @Test fun coverManagerSeparatesReadableAndBrokenLocalArtwork() {
         val context = compose.activity.applicationContext
         val database = androidx.room.Room.inMemoryDatabaseBuilder(context,

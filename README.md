@@ -340,6 +340,7 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 - **Rewind Button:** Pin it under **in-game menu → On-screen shortcuts** and hold it to go back. It can sit in the top bar or at the bottom of the screen.
 - **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Hold it to pick any speed from **0.5×** to **8×**, including **1.5×**. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
 - **Find Cheats Online:** Open **in-game menu → Cheats → Find cheats online**. Search uses the full game name first, then retries without parentheses and their contents if no files match. A single file imports directly; multiple matches offer a region/version choice. New codes start disabled.
+- **Import a Cheat File:** Use **Import file** on the Cheats screen to add the codes from a Libretro `.cht` file on your device. New codes start disabled, and codes already in your list stay as they are.
 - **Compact Cheat Management:** See enabled and available totals, filter codes, add or edit a code, disable all, and delete individual entries. Cheat activation is limited to verified cores and blocked in Hardcore mode. Online codes come from the [Libretro cheat database](https://github.com/libretro/libretro-database/tree/master/cht).
 </details>
 

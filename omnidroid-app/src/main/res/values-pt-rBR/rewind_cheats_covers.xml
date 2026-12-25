@@ -25,6 +25,8 @@
     <string name="cheats_summary">%1$d ativados · %2$d códigos</string>
     <string name="cheats_apply_hint">As alterações são salvas automaticamente e aplicadas quando você volta ao jogo.</string>
     <string name="cheats_find">Buscar trapaças online</string>
+    <string name="cheats_import_file">Importar arquivo</string>
+    <string name="cheats_import_failed">Não foi possível importar este arquivo. Escolha um arquivo de trapaças .cht do libretro.</string>
     <string name="cheats_add">Adicionar código</string>
     <string name="cheats_edit">Editar código</string>
     <string name="cheats_delete">Excluir código</string>

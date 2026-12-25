@@ -3,6 +3,9 @@ package com.omnidroid.app.mobile.feature.gamemenu.cheats
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +18,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
 import com.omnidroid.app.mobile.shared.compose.ui.chromeColors
@@ -27,16 +31,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.omnidroid.R
+import com.omnidroid.app.shared.launchFilePicker
 import com.omnidroid.app.mobile.feature.gamemenu.GameMenuRequest
 import com.omnidroid.app.mobile.shared.compose.dialog.*
 import com.omnidroid.app.mobile.shared.compose.sidemenu.*
@@ -44,6 +51,7 @@ import com.omnidroid.app.shared.cheats.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
+import java.io.IOException
 
 class GameMenuCheatsViewModel(
     context: Context,
@@ -137,10 +145,53 @@ class GameMenuCheatsViewModel(
     }
 
     private suspend fun downloadAndMerge(folder: String, name: String) {
-        val imported = downloader.download(folder, name)
-        val next = (state.value.cheats + imported).distinctBy { it.code }
+        merge(downloader.download(folder, name))
+    }
+
+    /** Adds the codes of a libretro .cht file on the device. They start switched off. */
+    fun importFile(uri: Uri) {
+        if (folder == null) return
+        viewModelScope.launch {
+            // The list may still be loading when Android recreated this screen behind the file picker.
+            state.first { !it.busy }
+            if (!loadedSuccessfully) return@launch
+            runOperation {
+                val file =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            val input = appContext.contentResolver.openInputStream(uri) ?: throw IOException("No content")
+                            val name = DocumentFile.fromSingleUri(appContext, uri)?.name
+                            input.use { name.orEmpty() to ChtParser.read(it) }
+                        } catch (
+                            cancelled: CancellationException,
+                        ) {
+                            throw cancelled
+                        } catch (
+                            error: Exception,
+                        ) {
+                            timber.log.Timber.w(error, "Cannot import the cheat file")
+                            null
+                        }
+                    }
+                if (file == null) {
+                    mutable.update { it.copy(error = appContext.getString(R.string.cheats_import_failed)) }
+                    return@runOperation
+                }
+                val (name, imported) = file
+                val added = merge(imported)
+                val message = appContext.getString(R.string.cheats_imported, added, name)
+                Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /** Returns how many codes were new. Codes already in the list stay as they are. */
+    private suspend fun merge(imported: List<Cheat>): Int {
+        val before = state.value.cheats
+        val next = (before + imported).distinctBy { it.code }
         withContext(Dispatchers.IO + NonCancellable) { store.save(request.game, next) }
         mutable.update { it.copy(cheats = next, matches = null) }
+        return next.size - before.size
     }
 
     fun dismissMatches() {
@@ -163,6 +214,31 @@ private fun CheatCount(count: Int, label: String, modifier: Modifier = Modifier)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         Text(localizedNumber(count), style = MaterialTheme.typography.titleLarge, color = libraryAccentColor)
         Text(label, style = MaterialTheme.typography.bodyMedium, color = chromeColors.muted)
+    }
+}
+
+@Composable
+private fun CheatActionButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, chromeColors.panelBorder),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = chromeColors.content),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -257,6 +333,11 @@ fun GameMenuCheatsScreen(
     hardcoreActive: Boolean,
 ) {
     val state by vm.state.collectAsState()
+    val context = LocalContext.current
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) vm.importFile(uri)
+        }
     var filter by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Int?>(null) }
     var deleting by remember { mutableStateOf<Int?>(null) }
@@ -306,30 +387,25 @@ fun GameMenuCheatsScreen(
                     TextButton(onClick = vm::reload, enabled = !state.busy) { Text(stringResource(R.string.cheats_retry)) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val canDisable = !state.busy && state.cheats.any { it.enabled }
-                    OutlinedButton(
-                        onClick = { vm.change { list -> list.map { it.copy(enabled = false) } } },
-                        enabled = canDisable,
-                        modifier = itemModifier("disable-cheats", canDisable, Modifier.weight(1f)),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, chromeColors.panelBorder),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = chromeColors.content),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    ) { Text(stringResource(R.string.cheats_disable_all), style = MaterialTheme.typography.labelLarge) }
-                    OutlinedButton(
-                        onClick = { edit(-1) },
+                    CheatActionButton(
+                        stringResource(R.string.cheats_import_file),
+                        enabled = canManage,
+                        modifier = itemModifier("import-cheats", canManage, Modifier.weight(1f)),
+                        icon = Icons.Outlined.FileOpen,
+                    ) { launchFilePicker(context, filePicker) }
+                    CheatActionButton(
+                        stringResource(R.string.cheats_add),
                         enabled = canManage,
                         modifier = itemModifier("add-cheat", canManage, Modifier.weight(1f)),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, chromeColors.panelBorder),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = chromeColors.content),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.cheats_add), style = MaterialTheme.typography.labelLarge)
-                    }
+                        icon = Icons.Outlined.Add,
+                    ) { edit(-1) }
                 }
+                val canDisable = !state.busy && state.cheats.any { it.enabled }
+                CheatActionButton(
+                    stringResource(R.string.cheats_disable_all),
+                    enabled = canDisable,
+                    modifier = itemModifier("disable-cheats", canDisable, Modifier.fillMaxWidth()),
+                ) { vm.change { list -> list.map { it.copy(enabled = false) } } }
                 CheatSearchField(filter, { filter = it })
             }
             Spacer(Modifier.height(8.dp))
@@ -357,7 +433,6 @@ fun GameMenuCheatsScreen(
                     )
                 }
             }
-            val context = LocalContext.current
             Text(
                 stringResource(R.string.cheats_attribution),
                 Modifier.padding(12.dp).clickable {
