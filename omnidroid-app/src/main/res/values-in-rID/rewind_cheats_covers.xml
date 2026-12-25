@@ -25,6 +25,8 @@
     <string name="cheats_summary">%1$d aktif · %2$d kode</string>
     <string name="cheats_apply_hint">Perubahan disimpan otomatis dan diterapkan saat Anda kembali ke game.</string>
     <string name="cheats_find">Cari cheat online</string>
+    <string name="cheats_import_file">Impor file</string>
+    <string name="cheats_import_failed">Tidak dapat mengimpor file ini. Pilih file cheat .cht dari libretro.</string>
     <string name="cheats_add">Tambah kode</string>
     <string name="cheats_edit">Edit kode</string>
     <string name="cheats_delete">Hapus kode</string>

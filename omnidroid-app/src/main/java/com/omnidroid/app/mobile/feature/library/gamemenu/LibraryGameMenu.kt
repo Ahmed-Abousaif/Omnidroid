@@ -55,6 +55,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
+import com.omnidroid.app.mobile.feature.gamemenu.ConfirmProgressLossDialog
+import com.omnidroid.app.mobile.feature.gamemenu.confirmGameMenuActionsEnabled
 import com.omnidroid.app.mobile.feature.library.LibraryGameSubtext
 import com.omnidroid.app.mobile.feature.main.CoverSearchDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
@@ -133,6 +135,9 @@ fun LibraryGameMenu(
         var nameDraft by remember { mutableStateOf<String?>(null) }
         var searchCover by remember { mutableStateOf(false) }
         var confirmDelete by remember { mutableStateOf(false) }
+        var confirmRestart by remember { mutableStateOf(false) }
+        val askToConfirm = confirmGameMenuActionsEnabled()
+        val restart = { menu.closeThen { latestActions.restart(game) } }
         val parentController = LocalControllerNavigation.current
         val controller = remember { ControllerNavigationState() }
         val hints = ControllerHints.standard(stringResource(R.string.controller_hint_select), stringResource(R.string.controller_hint_back))
@@ -152,6 +157,7 @@ fun LibraryGameMenu(
                     nameDraft != null -> nameDraft = null
                     searchCover -> searchCover = false
                     confirmDelete -> Unit
+                    confirmRestart -> confirmRestart = false
                     currentRoute != rootPage.route -> navController.popBackStack()
                     else -> menu.closeThen()
                 }
@@ -174,7 +180,7 @@ fun LibraryGameMenu(
                         composable(rootPage.route) {
                             LibraryGameMenuRoot(game, saveSyncSupported, latestActions,
                                 onPlay = { menu.closeThen { latestActions.play(game) } },
-                                onRestart = { menu.closeThen { latestActions.restart(game) } },
+                                onRestart = { if (askToConfirm) confirmRestart = true else restart() },
                                 onNavigate = { navController.openMenuPage(it) },
                                 onDelete = { confirmDelete = true },
                             )
@@ -200,6 +206,16 @@ fun LibraryGameMenu(
                     onUpdateCoverOnly = { latestActions.setCoverUrl(game, it) },
                     onFixFullMatch = { latestActions.fixMatch(game, it) },
                 )
+            }
+            if (confirmRestart) {
+                ConfirmProgressLossDialog(
+                    title = stringResource(R.string.game_menu_restart_confirm_title),
+                    confirmLabel = stringResource(R.string.game_menu_restart),
+                    onDismiss = { confirmRestart = false },
+                ) {
+                    confirmRestart = false
+                    restart()
+                }
             }
             if (confirmDelete) {
                 DeleteGameDialog(
