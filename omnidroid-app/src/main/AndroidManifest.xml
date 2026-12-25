@@ -69,7 +69,7 @@
         <activity
             android:name="com.omnidroid.app.mobile.feature.main.MainActivity"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:screenOrientation="fullUser"
             android:stateNotNeeded="true"
             android:theme="@style/OmnidroidMaterialTheme.Launcher">
