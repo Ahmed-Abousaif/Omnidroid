@@ -163,7 +163,15 @@ class CoreOptionNamesTest {
         const val MAX_NAME = 100
         const val LIBRARIES = "src/main/jniLibs/arm64-v8a"
 
-        /** The app picks the OpenGL or Vulkan view from these. */
-        val READ_BY_THE_APP = setOf("ppsspp_rendering_backend", "dolphin_graphics_api", "cemu_graphics_api")
+        /** The app picks the OpenGL or Vulkan view from the first three, and sets up Eden from the others. */
+        val READ_BY_THE_APP =
+            setOf(
+                "ppsspp_rendering_backend",
+                "dolphin_graphics_api",
+                "cemu_graphics_api",
+                "switch_docked_mode",
+                "switch_resolution",
+                "switch_async_shaders",
+            )
     }
 }
