@@ -4,6 +4,7 @@ import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.storage.local.ArcadeBios
 import timber.log.Timber
 import java.io.IOException
 
@@ -156,39 +157,11 @@ class GameFileDeleter(
         private val FOLDER_SYSTEMS = setOf(SystemID.PS3, SystemID.PSVITA, SystemID.SWITCH).map { it.dbname }
         private val FOLDER_EXTENSIONS = setOf("rpx", "sfo", "lst")
 
-        /** Arcade system archives that many games load. */
-        private val ARCADE_FIRMWARE =
-            setOf(
-                "neogeo",
-                "neocdz",
-                "pgm",
-                "qsound",
-                "skns",
-                "nmk004",
-                "decocass",
-                "isgsm",
-                "midssio",
-                "ym2608",
-                "cchip",
-                "bubsys",
-                "naomi",
-                "naomi2",
-                "naomigd",
-                "awbios",
-                "hikaru",
-                "stvbios",
-                "coh1000c",
-                "coh3002c",
-                "namcoc69",
-                "namcoc70",
-                "namcoc75",
-            ).map { "$it.zip" }
-
         fun isSupported(game: Game): Boolean =
             game.id > 0 &&
                 game.systemId !in FOLDER_SYSTEMS &&
                 game.fileName.substringAfterLast('.', "").lowercase() !in FOLDER_EXTENSIONS
 
-        private fun isFirmware(name: String) = BiosManager.isKnownBiosName(name) || name.lowercase() in ARCADE_FIRMWARE
+        private fun isFirmware(name: String) = BiosManager.isKnownBiosName(name) || ArcadeBios.isBios(name)
     }
 }
