@@ -20,6 +20,10 @@ enum class FirmwarePackage(
     val archiveName: String,
     val version: String,
     internal val files: Map<String, FirmwareFile>,
+    /** Ships inside the app, so installing it needs no connection. */
+    internal val bundled: Boolean = false,
+    /** Stands in for files the player has to supply, and never replaces theirs. */
+    internal val placeholder: Boolean = false,
 ) {
     SATURN(
         "saturn",
@@ -39,6 +43,7 @@ enum class FirmwarePackage(
         "pc-engine-cd",
         "5415c1a63241aae6",
         mapOf("syscard3.pce" to FirmwareFile(262144L, "38179df8f4ac870017db21ebcbf53114")),
+        bundled = true,
     ),
     MSX(
         "msx",
@@ -59,6 +64,13 @@ enum class FirmwarePackage(
         "094f5d2606498a1b",
         mapOf("disksys.rom" to FirmwareFile(8192L, "ca30b50f880eb660a320674ed365ef7a")),
     ),
+    NEO_GEO(
+        "neo-geo",
+        "26e7323be83420e1",
+        mapOf("neogeo.zip" to FirmwareFile(291L, "ffa254acf3d09d92987c7ef1b1daccba")),
+        bundled = true,
+        placeholder = true,
+    ),
 }
 
 /** Verified firmware is staged, published and owned separately from user imports. */
@@ -76,7 +88,7 @@ class ManagedFirmwareAssetsManager(
     override fun mapEntry(name: String): String? = name.takeIf { it in profile.files }
 
     override fun openBundledArchive(directories: DirectoriesManager): InputStream? {
-        if (profile != FirmwarePackage.PC_ENGINE_CD) return null
+        if (!profile.bundled) return null
         return try {
             directories.context.assets.open("${profile.archiveName}.zip")
         } catch (_: FileNotFoundException) {
@@ -87,7 +99,14 @@ class ManagedFirmwareAssetsManager(
     override fun validate(directory: File): Boolean = profile.files.keys.all { valid(profile, File(directory, it)) }
 
     override suspend fun isReady(directoriesManager: DirectoriesManager): Boolean =
-        withContext(Dispatchers.IO) { validate(directoriesManager.getSystemDirectory()) }
+        withContext(Dispatchers.IO) {
+            val installed = directoriesManager.getSystemDirectory()
+            if (profile.placeholder) {
+                profile.files.keys.all { File(installed, it).length() > 0L }
+            } else {
+                validate(installed)
+            }
+        }
 
     override suspend fun retrieveAssetsIfNeeded(
         coreUpdaterApi: CoreUpdater.CoreManagerApi,
@@ -107,7 +126,8 @@ class ManagedFirmwareAssetsManager(
         val owned = preferences.getStringSet(ownedKey, emptySet()).orEmpty().toMutableSet()
         profile.files.keys.forEach { name ->
             val destination = File(directories.getSystemDirectory(), name)
-            if (!valid(profile, destination)) {
+            val isPlayersOwn = profile.placeholder && destination.length() > 0L
+            if (!isPlayersOwn && !valid(profile, destination)) {
                 AssetInstallation.copyAtomically(File(directory, name), destination)
                 owned += name
             }
@@ -133,6 +153,8 @@ class ManagedFirmwareAssetsManager(
     }
 
     companion object {
+        fun isPlaceholder(file: File): Boolean = FirmwarePackage.entries.any { it.placeholder && valid(it, file) }
+
         fun isPublishedBios(
             systemDirectory: File,
             file: File,

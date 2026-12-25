@@ -228,7 +228,10 @@ class BiosManager(
 
         val biosFile = File(directoriesManager.getSystemDirectory(), bios.libretroFileName)
         biosFile.parentFile?.mkdirs()
-        if (biosFile.exists() && biosFile.setLastModified(normalizeTimestamp(timestampMs))) {
+        if (biosFile.exists() &&
+            !ManagedFirmwareAssetsManager.isPlaceholder(biosFile) &&
+            biosFile.setLastModified(normalizeTimestamp(timestampMs))
+        ) {
             Timber.d("Bios file already present. Updated last modification date.")
         } else {
             Timber.d("Bios file not available. Copying new file.")

@@ -7,7 +7,7 @@ plugins {
     id("kotlinx-serialization")
 }
 
-abstract class PackagePcEngineFirmware : DefaultTask() {
+abstract class PackageBundledFirmware : DefaultTask() {
     @get:InputFiles
     abstract val archives: ConfigurableFileCollection
 
@@ -26,14 +26,17 @@ abstract class PackagePcEngineFirmware : DefaultTask() {
     }
 }
 
-val pcEngineFirmware =
-    tasks.register<PackagePcEngineFirmware>("packagePcEngineFirmware") {
-        archives.from(rootProject.file("omnidroid-cores/assets/pc-engine-cd.zip"))
-        outputDirectory.set(layout.buildDirectory.dir("generated/assets/pcEngineFirmware"))
+val bundledFirmware =
+    tasks.register<PackageBundledFirmware>("packageBundledFirmware") {
+        archives.from(
+            rootProject.file("omnidroid-cores/assets/pc-engine-cd.zip"),
+            rootProject.file("omnidroid-cores/assets/neo-geo.zip"),
+        )
+        outputDirectory.set(layout.buildDirectory.dir("generated/assets/bundledFirmware"))
     }
 
 androidComponents.onVariants { variant ->
-    variant.sources.assets?.addGeneratedSourceDirectory(pcEngineFirmware, PackagePcEngineFirmware::outputDirectory)
+    variant.sources.assets?.addGeneratedSourceDirectory(bundledFirmware, PackageBundledFirmware::outputDirectory)
 }
 
 dependencies {
