@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="performance_overlay_title">مؤشرات الأداء</string>
+    <string name="performance_overlay_fps">معدل الإطارات (FPS)</string>
+    <string name="performance_overlay_fps_summary">يظهر في الزاوية العلوية اليسرى. يُخفى في المحاكيات التي لا تستطيع الإبلاغ عنه.</string>
+    <string name="performance_overlay_cpu_temperature">حرارة المعالج</string>
+    <string name="performance_overlay_temperature_cpu">يعرض هذا الجهاز حرارة المعالج.</string>
+    <string name="performance_overlay_temperature_battery">لا يتيح هذا الجهاز قراءة حرارة المعالج، لذا تُعرض حرارة البطارية بدلًا منها مع العلامة BAT.</string>
+    <string name="performance_overlay_temperature_unavailable">لا يتيح هذا الجهاز أي مستشعر للحرارة.</string>
+    <string name="performance_overlay_fps_value">%1$d FPS</string>
+    <string name="performance_overlay_cpu_value">%1$d °C</string>
+    <string name="performance_overlay_battery_value">BAT %1$d °C</string>
+</resources>

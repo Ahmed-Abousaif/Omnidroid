@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_optional_group">Только если нужно игре</string>
+    <string name="ps3_imported_files_title">Лицензии и ключи дисков PS3</string>
+    <string name="ps3_imported_license">Лицензия · нажмите, чтобы удалить</string>
+    <string name="ps3_imported_disc_key">Ключ диска · нажмите, чтобы удалить</string>
+    <string name="ps3_remove_file_title">Удалить %1$s?</string>
+    <string name="ps3_remove_file_message">Игры, которым нужен этот файл, не запустятся, пока вы не добавите его снова.</string>
+    <string name="ps3_remove_action">Удалить</string>
+    <string name="ps3_remove_failed">Не удалось удалить %1$s</string>
+    <string name="ps3_licenses_imported_count">Импортировано лицензий: %1$d</string>
+    <string name="ps3_disc_keys_imported_count">Импортировано ключей дисков: %1$d</string>
+    <string name="ps3_files_skipped_count">Пропущено файлов: %1$d</string>
+    <string name="ps3_warning_rap_name">%1$s не похоже на ID контента. Игры находят лицензию по имени файла, поэтому переименуйте его в ID контента, нужный игре, например UP0001-NPUB30162_00-0000000000000001.rap.</string>
+    <string name="ps3_error_rap_size_named">%1$s — не лицензия: файл .rap занимает ровно 16 байт.</string>
+    <string name="ps3_error_disc_key_format">%1$s — не ключ диска. Ключ диска — это 32 шестнадцатеричных символа (.dkey) или 16 байт (.key).</string>
+    <string name="ps3_error_not_key_file">%1$s — не файл .rap, .dkey или .key.</string>
+    <string name="ps3_disc_key_saved_as">Ключ диска сохранён как %1$s. Он используется для ISO с таким же именем.</string>
+    <string name="ps3_boot_disc_key_title">Нужен ключ диска</string>
+    <string name="ps3_boot_missing_disc_key">Не удалось запустить этот образ диска. Скорее всего, он зашифрован: добавьте его ключ диска (.dkey или .key) и запустите игру снова.</string>
+    <string name="ps3_boot_wrong_disc_key">Не удалось запустить этот образ диска с ключом %1$s. Возможно, этот ключ от другого диска или другой версии этой игры. Добавьте правильный ключ, чтобы заменить его.</string>
+    <string name="ps3_boot_license_title">Нужна лицензия</string>
+    <string name="ps3_boot_missing_license">Этой игре нужна её лицензия %1$s.rap. Добавьте файл .rap и запустите игру снова.</string>
+    <string name="ps3_add_disc_key">Добавить ключ диска</string>
+    <string name="ps3_add_license">Добавить лицензию</string>
+</resources>

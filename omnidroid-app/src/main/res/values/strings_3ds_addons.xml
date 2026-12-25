@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threeds_addons_hint">Turn on an update or DLC to install it into the emulated SD card. The game uses it the next time it starts.</string>
+    <string name="threeds_addons_empty">No updates or DLC for this game were found in your library folders. Only decrypted CIA files can be installed.</string>
+    <string name="threeds_addons_title_unknown">This game\'s title ID could not be read, so its updates and DLC cannot be matched to it.</string>
+    <string name="threeds_addon_update">Update</string>
+    <string name="threeds_addon_dlc">DLC</string>
+    <string name="threeds_addon_installed">Installed</string>
+    <string name="threeds_addon_installed_version">%1$s installed</string>
+    <string name="threeds_addon_failed">Could not install %1$s. Check that it is decrypted and that there is enough free space.</string>
+</resources>

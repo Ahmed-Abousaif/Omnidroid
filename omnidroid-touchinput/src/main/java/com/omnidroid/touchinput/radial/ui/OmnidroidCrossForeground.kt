@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.omnidroid.touchinput.radial.DpadLook
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import gg.padkit.ui.DefaultCrossForeground
 
@@ -21,6 +22,10 @@ fun OmnidroidCrossForeground(
     allowDiagonals: Boolean,
     directionState: State<Offset>,
 ) {
+    if (LocalOmnidroidPadTheme.current.dpadLook == DpadLook.ARROWS) {
+        ArrowsForeground(directionState)
+        return
+    }
     DefaultCrossForeground(
         modifier = Modifier.fillMaxSize(),
         directionState = directionState,
@@ -41,6 +46,28 @@ fun OmnidroidCrossForeground(
             OmnidroidCompositeForeground(it)
         },
     )
+}
+
+/** A diagonal lights both of its arrows, so it needs no mark of its own. */
+@Composable
+private fun ArrowsForeground(directionState: State<Offset>) {
+    DefaultCrossForeground(
+        modifier = Modifier.fillMaxSize(),
+        directionState = directionState,
+        allowDiagonals = false,
+        leftDial = { ArrowButton(it, PadOutline.ARROW_LEFT) },
+        rightDial = { ArrowButton(it, PadOutline.ARROW_RIGHT) },
+        topDial = { ArrowButton(it, PadOutline.ARROW_UP) },
+        bottomDial = { ArrowButton(it, PadOutline.ARROW_DOWN) },
+    )
+}
+
+@Composable
+private fun ArrowButton(
+    pressedState: State<Boolean>,
+    outline: PadOutline,
+) {
+    OmnidroidButtonForeground(pressed = pressedState, outline = outline, label = { }, icon = { })
 }
 
 @Composable

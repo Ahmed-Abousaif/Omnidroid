@@ -22,7 +22,9 @@ internal object DisplayProtocol {
     const val OUTPUT_SURFACE = 15
     const val OUTPUT_TOUCH = 16
     const val GAME_OUTPUT = 17
-    const val GAME_METRICS = 18
+    const val GAME_STATE = 18
+    const val OUTPUT_COMMAND = 19
+    const val GAME_COMMAND = 20
     const val HOSTS = "hosts"
     const val FOREGROUND = "foreground"
     const val ENABLED = "enabled"
@@ -34,6 +36,8 @@ internal object DisplayProtocol {
     const val GAME_TITLE = "gameTitle"
     const val CONSOLE_ASPECT = "consoleAspect"
     const val METRICS = "metrics"
+    const val LIBRARY = "library"
+    const val COMMAND = "command"
     const val ACTION = "action"
     const val X = "x"
     const val Y = "y"
@@ -43,7 +47,7 @@ internal object DisplayProtocol {
             putInt("mode", state.mode.ordinal)
             putFloat(CONSOLE_ASPECT, state.consoleAspect)
             putString(GAME_TITLE, state.gameTitle)
-            putDoubleArray(METRICS, state.metrics)
+            putBundle(METRICS, state.game?.toBundle())
         }
 
     fun decodeContent(data: Bundle) =
@@ -51,8 +55,10 @@ internal object DisplayProtocol {
             SecondaryDisplayMode.entries[data.getInt("mode")],
             data.getFloat(CONSOLE_ASPECT),
             data.getString(GAME_TITLE),
-            data.getDoubleArray(METRICS),
+            data.getBundle(METRICS)?.let(GameDashboardState::fromBundle),
         )
+
+    fun command(data: Bundle): GameCommand? = GameCommand.entries.getOrNull(data.getInt(COMMAND, -1))
 
     @Suppress("DEPRECATION")
     fun surface(data: Bundle): Surface? = data.getParcelable(SURFACE)

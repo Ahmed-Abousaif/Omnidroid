@@ -2,7 +2,11 @@ package com.omnidroid.app.shared.game
 
 import androidx.compose.ui.graphics.Color
 import com.omnidroid.app.mobile.shared.compose.ui.AccentPreset
+import com.omnidroid.touchinput.radial.ConsoleButtonColors
+import com.omnidroid.touchinput.radial.DpadLook
 import com.omnidroid.touchinput.radial.OmnidroidPadTheme
+import com.omnidroid.touchinput.radial.settings.TouchControllerID
+import com.omnidroid.touchinput.radial.ui.PadButtonShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,8 +15,42 @@ import org.junit.Test
 
 class GamepadColorTest {
     @Test
-    fun `keys include default, accent, and black in order`() {
-        assertEquals(listOf(GamepadColor.DEFAULT, GamepadColor.ACCENT, GamepadColor.BLACK), GamepadColor.keys)
+    fun `saved keys keep their names and order`() {
+        assertEquals(listOf("default", "accent", "black", "outline", "solid", "classic"), GamepadColor.keys)
+        assertEquals(listOf("round", "rounded_square", "squircle"), GamepadColor.shapeKeys)
+        assertEquals(listOf("dial", "arrows"), GamepadColor.dpadKeys)
+    }
+
+    @Test
+    fun `each new style builds its own theme`() {
+        fun theme(key: String) = GamepadColor.padTheme(key, Color.Red, controller = TouchControllerID.SNES)
+        assertEquals(OmnidroidPadTheme.outline(), theme(GamepadColor.OUTLINE))
+        assertEquals(OmnidroidPadTheme.solid(), theme(GamepadColor.SOLID))
+        assertEquals(
+            OmnidroidPadTheme.classic(ConsoleButtonColors.forController(TouchControllerID.SNES)),
+            theme(GamepadColor.CLASSIC),
+        )
+    }
+
+    @Test
+    fun `shape and D-pad look apply to every style`() {
+        GamepadColor.keys.forEach { key ->
+            val theme =
+                GamepadColor.padTheme(
+                    key,
+                    Color.Red,
+                    shapeKey = GamepadColor.SHAPE_SQUIRCLE,
+                    dpadKey = GamepadColor.DPAD_ARROWS,
+                )
+            assertEquals(PadButtonShape.SQUIRCLE, theme.buttonShape)
+            assertEquals(DpadLook.ARROWS, theme.dpadLook)
+        }
+    }
+
+    @Test
+    fun `unset and unknown values keep the default look`() {
+        assertEquals(OmnidroidPadTheme.gray(), GamepadColor.padTheme(null, Color.Red))
+        assertEquals(OmnidroidPadTheme.gray(), GamepadColor.padTheme("neon", Color.Red, null, "star", "wheel"))
     }
 
     @Test

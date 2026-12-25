@@ -10,7 +10,6 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
-import com.omnidroid.lib.library.db.dao.Migrations
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metadata.ArcadeResolution
 import com.omnidroid.lib.library.metadata.GameMetadata
@@ -101,6 +100,39 @@ class OmnidroidLibraryManualMatchTest {
             imports.forEach { assertTrue(it.setLastModified(1_000L)) }
             scan(emptyList(), forceDeep = true)
             assertTrue(detected().isEmpty())
+        }
+
+    @Test
+    fun neoGeoBiosIsInstalledByAScanEvenWhenItIsAlreadyInTheLibrary() =
+        runBlocking {
+            val uri = Uri.parse("content://storage/arcade/NeoGeo.zip")
+            val file = storageFile().copy(name = "NeoGeo.zip", uri = uri)
+            val installed = DirectoriesManager(context).getSystemDirectory().resolve("neogeo.zip")
+            val contents = "bios".toByteArray()
+
+            scan(listOf(file), forceDeep = true, sourceContents = contents)
+            assertEquals("bios", installed.readText())
+            assertEquals(null, database.gameDao().selectByFileUri(uri.toString()))
+
+            assertTrue(installed.delete())
+            database.gameDao().insert(
+                listOf(
+                    Game(
+                        fileName = "neogeo.zip",
+                        fileUri = uri.toString(),
+                        title = "Neo Geo",
+                        systemId = "fbneo",
+                        developer = null,
+                        coverFrontUrl = null,
+                        lastIndexedAt = 100L,
+                        fileSize = file.size,
+                        fileLastModified = file.lastModified,
+                    ),
+                ),
+            )
+            scan(listOf(file), forceDeep = true, sourceContents = contents)
+            assertEquals("bios", installed.readText())
+            assertTrue(database.gameDao().selectByFileUri(uri.toString())!!.isAvailable)
         }
 
     @Test
@@ -293,6 +325,54 @@ class OmnidroidLibraryManualMatchTest {
         }
 
     @Test
+    fun favoriteOnALaterDiscMovesToTheFirst() =
+        runBlocking {
+            val discs = discFiles()
+            database.gameDao().insert(discGames(discs).map { it.copy(isFavorite = it.id == 2) })
+
+            scan(discs, forceDeep = true)
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertTrue(game.isFavorite)
+        }
+
+    @Test
+    fun favoriteOnALaterDiscWaitsForTheFirstDiscToBeAdded() =
+        runBlocking {
+            val discs = discFiles()
+            database.gameDao().insert(listOf(discGames(discs)[1].copy(isFavorite = true)))
+
+            // The scan can't recognise these empty discs, so disc 1 is added by hand between the scans.
+            scan(discs, forceDeep = true)
+            assertTrue(database.gameDao().selectAll().any { it.isFavorite })
+            if (database.gameDao().selectAll().none { it.fileName == discs[0].name }) {
+                database.gameDao().insert(listOf(discGames(discs)[0]))
+            }
+            scan(discs, forceDeep = true)
+
+            val game = database.gameDao().selectAll().single()
+            assertEquals("Game (Disc 1).iso", game.fileName)
+            assertTrue(game.isFavorite)
+        }
+
+    private fun discFiles() =
+        listOf(1, 2).map {
+            storageFile().copy(name = "Game (Disc $it).iso", uri = Uri.parse("content://storage/Game (Disc $it).iso"))
+        }
+
+    private fun discGames(discs: List<BaseStorageFile>) =
+        discs.mapIndexed { index, disc ->
+            manualGame().copy(
+                id = index + 1,
+                fileName = disc.name,
+                fileUri = disc.uri.toString(),
+                systemId = SystemID.PSX.dbname,
+                isManualMatch = false,
+            )
+        }
+
+    @Test
     fun laterDiscsThatWerePlayedStayInTheLibrary() =
         runBlocking {
             val discs =
@@ -430,14 +510,8 @@ class OmnidroidLibraryManualMatchTest {
         val upgraded =
             Room
                 .databaseBuilder(context, RetrogradeDatabase::class.java, name)
-                .addMigrations(
-                    Migrations.VERSION_17_18,
-                    Migrations.VERSION_18_19,
-                    Migrations.VERSION_19_20,
-                    Migrations.VERSION_20_21,
-                    Migrations.VERSION_21_22,
-                    Migrations.VERSION_22_23,
-                ).allowMainThreadQueries()
+                .addMigrations(*RetrogradeDatabase.MIGRATIONS)
+                .allowMainThreadQueries()
                 .build()
         try {
             val legacy = upgraded.gameDao().selectByIdBlocking(1)!!

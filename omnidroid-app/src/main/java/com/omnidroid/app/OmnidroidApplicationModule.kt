@@ -44,9 +44,11 @@ import com.omnidroid.ext.feature.core.CoreUpdaterImpl
 import com.omnidroid.ext.feature.review.ReviewManager
 import com.omnidroid.ext.feature.savesync.SaveSyncManagerImpl
 import com.omnidroid.lib.bios.BiosManager
+import com.omnidroid.lib.core.CoreOverrides
 import com.omnidroid.lib.core.CoreUpdater
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.core.CoresSelection
+import com.omnidroid.lib.core.GameRomHeaderReader
 import com.omnidroid.lib.core.MetadataSliceInstaller
 import com.omnidroid.lib.core.SliceInstallListener
 import com.omnidroid.lib.game.GameLoader
@@ -55,7 +57,6 @@ import com.omnidroid.lib.library.OmnidroidLibrary
 import com.omnidroid.lib.library.SliceStampStore
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.dao.GameSearchDao
-import com.omnidroid.lib.library.db.dao.Migrations
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.ra.HardcorePolicy
@@ -134,6 +135,9 @@ object OmnidroidActivityModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object OmnidroidApplicationModule {
+    /** Per-game answers that are cheap to lose: they are worked out again from the ROM. */
+    private const val CORE_OVERRIDES_PREFERENCES = "core_overrides"
+
     @Provides
     @Singleton
     fun libretroDBManager(
@@ -149,24 +153,12 @@ object OmnidroidApplicationModule {
         // Games record sessions from the :game process; refresh the library's live queries.
         .enableMultiInstanceInvalidation()
         .addCallback(GameSearchDao.CALLBACK)
-        .addMigrations(
-            GameSearchDao.MIGRATION,
-            Migrations.VERSION_8_9,
-            Migrations.VERSION_9_10,
-            Migrations.VERSION_10_11,
-            Migrations.VERSION_11_12,
-            Migrations.VERSION_12_13,
-            Migrations.VERSION_13_14,
-            Migrations.VERSION_14_15,
-            Migrations.VERSION_15_16,
-            Migrations.VERSION_16_17,
-            Migrations.VERSION_17_18,
-            Migrations.VERSION_18_19,
-            Migrations.VERSION_19_20,
-            Migrations.VERSION_20_21,
-            Migrations.VERSION_21_22,
-            Migrations.VERSION_22_23,
-        ).fallbackToDestructiveMigration()
+        .addMigrations(*RetrogradeDatabase.MIGRATIONS)
+        // Only a downgrade may rebuild the database: a missing upgrade migration must fail loudly
+        // instead of silently wiping the library and RetroAchievements unlocks.
+        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+        // Databases older than the first migration (7) predate this fork and were always rebuilt.
+        .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4, 5, 6)
         .build()
 
     @Provides
@@ -361,6 +353,21 @@ object OmnidroidApplicationModule {
 
     @Provides
     @Singleton
+    fun gameRomHeaderReader(storageProviderRegistry: Lazy<StorageProviderRegistry>) =
+        GameRomHeaderReader(storageProviderRegistry)
+
+    @Provides
+    @Singleton
+    fun coreOverrides(
+        @ApplicationContext context: Context,
+        gameRomHeaderReader: GameRomHeaderReader,
+    ) = CoreOverrides(
+        { context.getSharedPreferences(CORE_OVERRIDES_PREFERENCES, Context.MODE_PRIVATE) },
+        { game -> gameRomHeaderReader.read(game, CoreOverrides.HEADER_LENGTH) },
+    )
+
+    @Provides
+    @Singleton
     fun savesCoherencyEngine(
         savesManager: SavesManager,
         statesManager: StatesManager,
@@ -424,6 +431,7 @@ object OmnidroidApplicationModule {
         settingsManager: SettingsManager,
         gameCloudSyncPreferences: GameCloudSyncPreferences,
         inputDeviceManager: InputDeviceManager,
+        coreOverrides: CoreOverrides,
     ) = GameLauncher(
         coresSelection,
         gameLaunchTaskHandler,
@@ -431,6 +439,7 @@ object OmnidroidApplicationModule {
         settingsManager,
         gameCloudSyncPreferences,
         inputDeviceManager,
+        coreOverrides,
     )
 
     @Provides

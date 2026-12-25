@@ -139,6 +139,22 @@ data class RaSubset(
     val numLeaderboards: Int,
 )
 
+/** The server's answer to an achievement award request, seen on the HTTP bridge. */
+data class RaAwardResult(
+    val username: String,
+    val achievementId: Int,
+    val hardcore: Boolean,
+    val gameHash: String,
+    /** The server recorded the unlock, or already had it. */
+    val accepted: Boolean,
+    val error: String? = null,
+    val httpStatus: Int = 200,
+)
+
+/** The loaded `libomnidroid_ra.so` predates `omni_ra_begin_award_achievement` (ABI 1.1). */
+class RaDelayedUnlockUnsupportedException :
+    UnsupportedOperationException("RetroAchievements module cannot resubmit delayed unlocks")
+
 data class RaServerError(
     val result: Int,
     val relatedId: Int,

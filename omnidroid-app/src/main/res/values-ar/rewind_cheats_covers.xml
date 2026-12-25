@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">تفعيل الترجيع</string>
-    <string name="rewind_settings_hint">يحتفظ بما يصل إلى 30 ثانية من اللعب على المنصات الكلاسيكية المدعومة. يستخدم حتى 48 ميغابايت من الذاكرة، ويُعطَّل في وضع Hardcore.</string>
+    <string name="rewind_settings_hint">يحتفظ بما يصل إلى 30 ثانية من اللعب للرجوع إليها. يعمل على منصات 8 و16 بت، وGame Boy وGame Boy Advance والأجهزة المحمولة المشابهة، وMega-CD و32X وPlayStation وألعاب FBNeo. يتوقف في وضع Hardcore.</string>
     <string name="rewind_hold">اضغط مطوّلًا للترجيع</string>
+    <string name="rewind_off_not_supported">الترجيع غير متاح على هذه المنصة.</string>
+    <string name="rewind_off_setting">الترجيع متوقف. فعّله من قائمة اللعبة.</string>
+    <string name="rewind_off_recording">ما زال التسجيل جاريًا. سيصبح الترجيع جاهزًا بعد لحظات.</string>
+    <string name="rewind_off_low_memory">لا توجد ذاكرة كافية للترجيع في هذه اللعبة.</string>
+    <string name="rewind_off_too_slow">توقف الترجيع لأنه كان يبطئ هذه اللعبة.</string>
+    <string name="rewind_off_failed">توقف الترجيع لتعذّر حفظ حالة هذه اللعبة.</string>
+    <string name="rewind_button_position">موضع زر الترجيع</string>
+    <string name="rewind_button_position_top">الأعلى</string>
+    <string name="rewind_button_position_bottom">الأسفل</string>
     <string name="game_speed">السرعة</string>
     <string name="game_cycle_speed">تغيير السرعة</string>
     <string name="game_speed_slow">بطيئة</string>
     <string name="game_speed_normal">عادية</string>
+    <string name="game_speed_quick">معجّلة</string>
     <string name="game_speed_fast">سريعة</string>
     <string name="game_speed_faster">أسرع</string>
     <string name="game_speed_fastest">الأسرع</string>

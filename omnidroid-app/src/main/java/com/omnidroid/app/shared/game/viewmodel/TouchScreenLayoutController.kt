@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.game.viewmodel
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.omnidroid.lib.core.CoreOptionNames
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.library.CoreID
@@ -18,8 +19,8 @@ class TouchScreenLayoutController(
 ) {
     /**
      * Next screen layout, used by both the on-screen layout button and the gamepad shortcut.
-     * DS/3DS cycle four states: dual -> dual swapped -> top only -> bottom only -> dual.
-     * Cemu keeps its TV <-> dual toggle.
+     * DS/3DS toggle between both screens (unswapped, for the current orientation) and top
+     * screen only; see [ScreenLayoutCycle]. Cemu keeps its TV <-> dual toggle.
      */
     fun cycle(
         orientation: TouchControllerSettingsManager.Orientation,
@@ -29,8 +30,11 @@ class TouchScreenLayoutController(
             CoreID.CITRA, CoreID.AZAHAR -> cycleCitra(orientation)
             CoreID.CEMU -> toggleCemu(orientation)
             else -> emptyList()
-        }
+        }.map { CoreOptionNames.forCore(coreId, it) }
     }
+
+    /** Switches are saved as a boolean, but older versions saved some of them as text. */
+    private fun isEnabled(key: String): Boolean = sharedPreferences.all[key].let { it == true || it == "enabled" }
 
     private fun cycleMelonDsDs(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val key = CoreVariablesManager.computeSharedPreferenceKey(MELONDSDS_LAYOUT_KEY, systemId.dbname)
@@ -86,20 +90,11 @@ class TouchScreenLayoutController(
                     else -> if (isLandscape) 3f else 5f / 6f
                 }
             }
-            CoreID.PCSX_REARMED -> {
-                val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(PCSX_REARMED_ASPECT_RATIO_KEY, systemId.dbname)
-                val current = sharedPreferences.getString(aspectKey, null)
-                when (current) {
-                    "16:9" -> 16f / 9f
-                    else -> 4f / 3f
-                }
-            }
             CoreID.SNES9X -> {
                 val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(SNES9X_ASPECT_RATIO_KEY, systemId.dbname)
                 val current = sharedPreferences.getString(aspectKey, null)
                 when (current) {
-                    "16:9" -> 16f / 9f
-                    "8:7" -> 8f / 7f
+                    "uncorrected" -> 8f / 7f
                     else -> 4f / 3f
                 }
             }
@@ -113,12 +108,12 @@ class TouchScreenLayoutController(
             }
             CoreID.DOLPHIN -> {
                 val key = CoreVariablesManager.computeSharedPreferenceKey("dolphin_widescreen", systemId.dbname)
-                val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                val isWidescreen = isEnabled(key)
                 if (isWidescreen) 16f / 9f else 4f / 3f
             }
             CoreID.FLYCAST -> {
-                val key = CoreVariablesManager.computeSharedPreferenceKey("flycast_widescreen_hack", systemId.dbname)
-                val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                val key = CoreVariablesManager.computeSharedPreferenceKey("reicast_widescreen_hack", systemId.dbname)
+                val isWidescreen = isEnabled(key)
                 if (isWidescreen) 16f / 9f else 4f / 3f
             }
             CoreID.CEMU -> {
@@ -132,20 +127,11 @@ class TouchScreenLayoutController(
                 if (rotation == "Portrait") 9f / 14f else 14f / 9f
             }
             else -> when (systemId) {
-                SystemID.PSX -> {
-                    val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(PCSX_REARMED_ASPECT_RATIO_KEY, systemId.dbname)
-                    val current = sharedPreferences.getString(aspectKey, null)
-                    when (current) {
-                        "16:9" -> 16f / 9f
-                        else -> 4f / 3f
-                    }
-                }
                 SystemID.SNES -> {
                     val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(SNES9X_ASPECT_RATIO_KEY, systemId.dbname)
                     val current = sharedPreferences.getString(aspectKey, null)
                     when (current) {
-                        "16:9" -> 16f / 9f
-                        "8:7" -> 8f / 7f
+                        "uncorrected" -> 8f / 7f
                         else -> 4f / 3f
                     }
                 }
@@ -159,12 +145,16 @@ class TouchScreenLayoutController(
                 }
                 SystemID.GAMECUBE, SystemID.WII -> {
                     val key = CoreVariablesManager.computeSharedPreferenceKey("dolphin_widescreen", systemId.dbname)
-                    val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                    val isWidescreen = isEnabled(key)
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }
                 SystemID.DREAMCAST -> {
-                    val key = CoreVariablesManager.computeSharedPreferenceKey("flycast_widescreen_hack", systemId.dbname)
-                    val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                    val key =
+                        CoreVariablesManager.computeSharedPreferenceKey(
+                            "reicast_widescreen_hack",
+                            systemId.dbname,
+                        )
+                    val isWidescreen = isEnabled(key)
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }
                 SystemID.WS, SystemID.WSC -> {
@@ -182,13 +172,73 @@ class TouchScreenLayoutController(
         }
     }
 
+    /**
+     * Called at game start (first composition) and on every rotation. For DS/3DS it first runs
+     * the one-time migration of layouts the old four-state switcher produced, then fits a dual
+     * layout to the new orientation.
+     */
     fun onOrientationChanged(
         orientation: TouchControllerSettingsManager.Orientation,
     ): List<CoreVariable> {
         return when (coreId) {
-            CoreID.MELONDS_DS -> onOrientationChangedMelonDsDs(orientation)
-            CoreID.CITRA, CoreID.AZAHAR -> onOrientationChangedCitra(orientation)
+            CoreID.MELONDS_DS ->
+                mergeVariables(migrateLegacyLayout(orientation), onOrientationChangedMelonDsDs(orientation))
+            CoreID.CITRA, CoreID.AZAHAR ->
+                mergeVariables(migrateLegacyLayout(orientation), onOrientationChangedCitra(orientation))
             CoreID.CEMU -> updateCemuOrientation(orientation)
+            else -> emptyList()
+        }.map { CoreOptionNames.forCore(coreId, it) }
+    }
+
+    /** Later values win, so an orientation fix applied after the migration is what the core gets. */
+    private fun mergeVariables(vararg lists: List<CoreVariable>): List<CoreVariable> =
+        lists.toList().flatten().associateBy { it.key }.values.toList()
+
+    /**
+     * The layout switcher used to cycle dual -> dual swapped -> top only -> bottom only. It now
+     * toggles dual <-> top only, so a saved bottom-only or swapped layout is turned into
+     * unswapped dual once per system. It runs only once so that a user who later picks bottom
+     * only or a swapped layout in the core options keeps it.
+     */
+    private fun migrateLegacyLayout(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
+        val flagKey = "$LEGACY_LAYOUT_MIGRATED_PREFIX${systemId.dbname}"
+        if (sharedPreferences.getBoolean(flagKey, false)) return emptyList()
+        val isLandscape = orientation.isLandscape()
+        return when (coreId) {
+            CoreID.MELONDS_DS -> {
+                val key = CoreVariablesManager.computeSharedPreferenceKey(MELONDSDS_LAYOUT_KEY, systemId.dbname)
+                val migrated = ScreenLayoutCycle.migrateMelonDsDs(sharedPreferences.getString(key, null), isLandscape)
+                sharedPreferences.edit {
+                    if (migrated != null) putString(key, migrated)
+                    putBoolean(flagKey, true)
+                }
+                listOfNotNull(migrated?.let { CoreVariable(MELONDSDS_LAYOUT_KEY, it) })
+            }
+            CoreID.CITRA, CoreID.AZAHAR -> {
+                val layoutKey = CoreVariablesManager.computeSharedPreferenceKey(CITRA_LAYOUT_KEY, systemId.dbname)
+                val swapKey = CoreVariablesManager.computeSharedPreferenceKey(CITRA_SWAP_KEY, systemId.dbname)
+                val migrated =
+                    ScreenLayoutCycle.migrateCitra(
+                        layout = sharedPreferences.getString(layoutKey, null),
+                        swap = sharedPreferences.getString(swapKey, null),
+                        isLandscape = isLandscape,
+                    )
+                sharedPreferences.edit {
+                    if (migrated != null) {
+                        putString(layoutKey, migrated.first)
+                        putString(swapKey, migrated.second)
+                    }
+                    putBoolean(flagKey, true)
+                }
+                if (migrated == null) {
+                    emptyList()
+                } else {
+                    listOf(
+                        CoreVariable(CITRA_LAYOUT_KEY, migrated.first),
+                        CoreVariable(CITRA_SWAP_KEY, migrated.second),
+                    )
+                }
+            }
             else -> emptyList()
         }
     }
@@ -213,7 +263,7 @@ class TouchScreenLayoutController(
         if (current == MELONDSDS_SINGLE_TOP || current == MELONDSDS_SINGLE_BOTTOM) {
             return emptyList()
         }
-        // Keep a swapped dual layout swapped when rotating (bottom-top <-> right-left).
+        // A swapped dual layout picked in the core options stays swapped when rotating.
         val target =
             ScreenLayoutCycle.melonDsDsDual(
                 isLandscape = orientation.isLandscape(),
@@ -267,6 +317,37 @@ class TouchScreenLayoutController(
         )
     }
 
+    /**
+     * Where both screens are in the current layout, or null when it shows one screen or when the
+     * places are not known.
+     */
+    internal fun getScreenSplit(orientation: TouchControllerSettingsManager.Orientation): DualScreenSplit? {
+        fun setting(key: String) =
+            sharedPreferences.getString(CoreVariablesManager.computeSharedPreferenceKey(key, systemId.dbname), null)
+
+        fun split(isLandscape: Boolean) = ConsoleScreenLayout.forDesktop(coreId, isLandscape)?.split
+
+        return when (coreId) {
+            CoreID.MELONDS_DS ->
+                when (setting(MELONDSDS_LAYOUT_KEY)) {
+                    MELONDSDS_DUAL_PORTRAIT -> split(isLandscape = false)
+                    MELONDSDS_DUAL_PORTRAIT_SWAPPED -> split(isLandscape = false)?.swapped()
+                    MELONDSDS_DUAL_LANDSCAPE -> split(isLandscape = true)
+                    MELONDSDS_DUAL_LANDSCAPE_SWAPPED -> split(isLandscape = true)?.swapped()
+                    else -> null
+                }
+            CoreID.CITRA, CoreID.AZAHAR ->
+                when (setting(CITRA_LAYOUT_KEY).takeIf { setting(CITRA_SWAP_KEY) != CITRA_SWAP_BOTTOM }) {
+                    CITRA_DUAL_PORTRAIT -> split(isLandscape = false)
+                    CITRA_DUAL_LANDSCAPE -> split(isLandscape = true)
+                    else -> null
+                }
+            CoreID.CEMU ->
+                split(orientation.isLandscape()).takeIf { CemuScreenLayout.isDual(setting(CEMU_VIEW_KEY)) }
+            else -> null
+        }
+    }
+
     private fun updateCemuOrientation(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val layout = CemuScreenLayout.nativeLayout(orientation == TouchControllerSettingsManager.Orientation.LANDSCAPE)
         val key = CoreVariablesManager.computeSharedPreferenceKey(CEMU_LAYOUT_KEY, systemId.dbname)
@@ -283,6 +364,9 @@ class TouchScreenLayoutController(
     }
 
     companion object {
+        /** Per-system flag: legacy four-state switcher layouts were migrated (see migrateLegacyLayout). */
+        const val LEGACY_LAYOUT_MIGRATED_PREFIX = "screen_layout_two_state_migrated_"
+
         const val CEMU_VIEW_KEY = "cemu_screen_view"
         const val CEMU_LAYOUT_KEY = "cemu_dual_screen_layout"
         const val MELONDSDS_LAYOUT_KEY = "melonds_screen_layout1"
@@ -301,7 +385,6 @@ class TouchScreenLayoutController(
         const val CITRA_SWAP_TOP = "Top"
         const val CITRA_SWAP_BOTTOM = "Bottom"
 
-        const val PCSX_REARMED_ASPECT_RATIO_KEY = "pcsx_rearmed_aspect_ratio"
-        const val SNES9X_ASPECT_RATIO_KEY = "snes9x_aspect_ratio"
+        const val SNES9X_ASPECT_RATIO_KEY = "snes9x_aspect"
     }
 }

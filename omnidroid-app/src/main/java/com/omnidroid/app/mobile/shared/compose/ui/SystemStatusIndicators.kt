@@ -103,7 +103,7 @@ fun SystemStatusIndicators(
 }
 
 @Composable
-private fun rememberCurrentTime(): String {
+internal fun rememberCurrentTime(): String {
     val context = LocalContext.current
     var time by remember(context) { mutableStateOf(formatStatusTime(context)) }
 
@@ -153,7 +153,7 @@ private fun formatStatusTime(context: Context): String {
 }
 
 @Composable
-private fun ConnectionStatusIcon(status: ConnectionStatus) {
+internal fun ConnectionStatusIcon(status: ConnectionStatus) {
     val cellularLabel = status.cellularLabel
     if (status.usingCellular && cellularLabel != null) {
         val description = stringResource(R.string.status_cellular_connected, cellularLabel)
@@ -237,7 +237,7 @@ private fun BatteryStatusIcon(status: BatteryStatus) {
 }
 
 @Composable
-private fun rememberBatteryStatus(): BatteryStatus {
+internal fun rememberBatteryStatus(): BatteryStatus {
     val context = LocalContext.current
     var status by remember { mutableStateOf(readBatteryStatus(context)) }
 
@@ -268,7 +268,7 @@ private fun rememberBatteryStatus(): BatteryStatus {
 }
 
 @Composable
-private fun rememberConnectionStatus(): ConnectionStatus {
+internal fun rememberConnectionStatus(): ConnectionStatus {
     val context = LocalContext.current
     var status by remember { mutableStateOf(readConnectionStatus(context, null)) }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Recenter tilt</string>
+    <string name="tilt_recenter_description">Treat the way you hold the device now as level</string>
+    <string name="tilt_recentered">Tilt recentered</string>
+    <string name="tilt_recenter_unavailable">No motion sensor to recenter</string>
+    <string name="tilt_recenter_stick">Tilt comes from the right stick, so there is nothing to recenter</string>
+    <string name="tilt_with_right_stick">Tilt with right stick</string>
+</resources>

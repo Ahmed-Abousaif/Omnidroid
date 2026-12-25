@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_offline_saved_as_casual">تم الفتح دون اتصال، وحُفظ كوضع عادي</string>
+    <string name="ra_pending_sync_label">بانتظار المزامنة</string>
+    <string name="ra_pending_sync_summary">%d إنجاز بانتظار المزامنة مع RetroAchievements</string>
+</resources>

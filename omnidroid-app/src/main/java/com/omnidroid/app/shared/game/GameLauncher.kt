@@ -16,6 +16,7 @@ import com.omnidroid.common.displayToast
 import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.backend.RequirementSeverity
 import com.omnidroid.lib.core.CoreLibraryLocator
+import com.omnidroid.lib.core.CoreOverrides
 import com.omnidroid.lib.core.CoresSelection
 import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
@@ -34,6 +35,7 @@ class GameLauncher(
     private val settingsManager: SettingsManager,
     private val gameCloudSyncPreferences: GameCloudSyncPreferences,
     private val inputDeviceManager: InputDeviceManager,
+    private val coreOverrides: CoreOverrides,
 ) {
     private var launchInProgress = false
 
@@ -90,7 +92,9 @@ class GameLauncher(
         launchInProgress = true
         scope.launch(Dispatchers.Main) {
             try {
-                val coreConfig = coresSelection.getCoreConfigForSystem(system)
+                val coreChoice = coreOverrides.choose(game, system, coresSelection)
+                val coreConfig = coreChoice.coreConfig
+                if (coreChoice.overridden) TiltGameNotice.show(activity)
 
                 val mustWait =
                     busy != null &&

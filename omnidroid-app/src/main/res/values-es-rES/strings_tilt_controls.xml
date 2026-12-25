@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Recentrar inclinación</string>
+    <string name="tilt_recenter_description">Toma la posición en la que sostienes el dispositivo ahora como plana</string>
+    <string name="tilt_recentered">Inclinación recentrada</string>
+    <string name="tilt_recenter_unavailable">No hay sensor de movimiento que recentrar</string>
+    <string name="tilt_recenter_stick">La inclinación viene del joystick derecho, así que no hay nada que recentrar</string>
+    <string name="tilt_with_right_stick">Inclinar con el joystick derecho</string>
+</resources>

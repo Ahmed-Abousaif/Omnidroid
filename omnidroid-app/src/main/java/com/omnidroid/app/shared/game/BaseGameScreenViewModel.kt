@@ -24,6 +24,8 @@ import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.cheats.GameCheatsController
 import com.omnidroid.app.shared.game.backend.libretro.LibretroBackendSession
 import com.omnidroid.app.shared.game.rewind.GameRewindController
+import com.omnidroid.app.shared.game.rewind.RewindMemory
+import com.omnidroid.app.shared.game.rewind.RewindUnavailable
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelInput
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
@@ -36,6 +38,7 @@ import com.omnidroid.app.shared.input.InputDeviceManager
 import com.omnidroid.app.shared.ra.PreparedRaContent
 import com.omnidroid.app.shared.ra.RaContentResolverDelegate
 import com.omnidroid.app.shared.ra.RetroAchievementsCoordinator
+import com.omnidroid.app.shared.ra.awaitConnectionReturned
 import com.omnidroid.app.shared.rumble.RumbleManager
 import com.omnidroid.app.shared.settings.ControllerConfigsManager
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
@@ -51,12 +54,17 @@ import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.ra.HardcoreBlockReason
 import com.omnidroid.lib.ra.HardcoreDecision
 import com.omnidroid.lib.ra.HardcorePolicy
+import com.omnidroid.lib.ra.RaApiException
 import com.omnidroid.lib.ra.RaCoreCatalog
 import com.omnidroid.lib.ra.RaCoreResolution
 import com.omnidroid.lib.ra.RaGameInfo
+import com.omnidroid.lib.ra.RaGameLoader
+import com.omnidroid.lib.ra.RaLoadProblem
+import com.omnidroid.lib.ra.RaLoadStatus
 import com.omnidroid.lib.ra.RaPauseDecision
 import com.omnidroid.lib.ra.RetroAchievementsEngine
 import com.omnidroid.lib.ra.RetroAchievementsEvent
@@ -231,11 +239,15 @@ class BaseGameScreenViewModel(
     val loadingState = MutableStateFlow(false)
 
     private val sessionMutationLock = Mutex()
+    private val rewindConfig =
+        systemCoreConfig.rewind?.takeIf {
+            systemCoreConfig.statesSupported &&
+                ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID)?.id == BackendID.LIBRETRO
+        }
     val rewind =
         GameRewindController(
-            system.id in GameRewindController.SYSTEMS &&
-                systemCoreConfig.statesSupported &&
-                ConsoleBackendRegistry.findDescriptorForCore(systemCoreConfig.coreID)?.id == BackendID.LIBRETRO,
+            rewindConfig,
+            rewindConfig?.let { RewindMemory.limitBytes(it, appContext) } ?: 0L,
             { settingsManager.rewindEnabled() },
             { retroGameView.getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }; Unit },
             { retroGameView.retroGameView },
@@ -455,6 +467,13 @@ class BaseGameScreenViewModel(
                 engine = null,
             )
         _raCoreResolution.value = preliminaryResolution
+        val signedOut = raEnabled && preliminaryResolution.supported && !raCoordinator.isSignedIn()
+        raCoordinator.reportLoad(
+            RaLoadStatus(
+                consoleId = preliminaryResolution.consoleId,
+                problem = RaLoadProblem.SIGNED_OUT.takeIf { signedOut },
+            ),
+        )
 
         if (!raEnabled || !preliminaryResolution.supported || !raCoordinator.isSignedIn()) {
             raCoordinator.hardcorePolicy.clearSession()
@@ -470,8 +489,11 @@ class BaseGameScreenViewModel(
         val engine = raCoordinator.engine
         val moduleLoaded = moduleResult.isSuccess && engine.isModuleLoaded()
         if (moduleLoaded) {
-            raCoordinator.silentLoginIfNeeded(systemCoreConfig.coreID.coreName)
+            val login = raCoordinator.silentLoginIfNeeded(systemCoreConfig.coreID.coreName)
+            login?.exceptionOrNull()?.let { reportRaStartFailure(RaLoadProblem.of(it), it) }
             raCoordinator.syncSettingsToEngine()
+        } else {
+            reportRaStartFailure(RaLoadProblem.MODULE_MISSING, moduleResult.exceptionOrNull())
         }
         val resolution =
             RaCoreCatalog.resolve(
@@ -502,6 +524,17 @@ class BaseGameScreenViewModel(
         }
     }
 
+    private fun reportRaStartFailure(
+        problem: RaLoadProblem,
+        error: Throwable?,
+    ) = raCoordinator.reportLoad(
+        raCoordinator.loadStatus.value.copy(
+            problem = problem,
+            errorCode = (error as? RaApiException)?.code,
+            errorMessage = error?.message,
+        ),
+    )
+
     private fun attachRetroAchievementsIfReady(
         retroView: IRetroGameView,
         lifecycle: LifecycleOwner,
@@ -522,29 +555,36 @@ class BaseGameScreenViewModel(
             viewModelScope.launch(Dispatchers.IO) {
                 val gameData = retroGameView.currentGameData() ?: return@launch
                 val dataFiles = raCoordinator.dataFilesForGame(game.id)
-                val prepared = RaContentResolverDelegate.prepare(appContext, game, gameData, dataFiles) ?: return@launch
+                val prepared = RaContentResolverDelegate.prepare(appContext, game, gameData, dataFiles)
+                if (prepared == null) {
+                    reportRaStartFailure(RaLoadProblem.FAILED, IllegalStateException("No readable game file"))
+                    return@launch
+                }
                 preparedRaContent = prepared
 
-                val loadResult =
-                    engine.identifyAndLoadGame(
+                val raGame =
+                    RaGameLoader(raCoordinator::reportLoad, appContext::awaitConnectionReturned).load(
                         consoleId = resolution.consoleId,
-                        filePath = prepared.primaryPath,
-                        fileOpenDelegate = prepared.openDelegate,
-                    )
-                loadResult
-                    .onSuccess { raGame ->
-                        raCoordinator.hardcorePolicy.updateSession(
-                            gameLoaded = true,
-                            hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
-                        )
-                        raCoordinator.persistGameCache(game.id, raGame)
-                    }.onFailure { err ->
-                        Timber.w(err, "RetroAchievements identify/load failed for %s", game.title)
-                    }
-
-                runCatching {
-                    retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
-                    engine.refreshMemoryMap(resolution.consoleId)
+                        awaitFirstFrame = { retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>() },
+                        mapMemory = { engine.refreshMemoryMap(resolution.consoleId) },
+                        loadGame = {
+                            raCoordinator.matchHardcoreToSession()
+                            engine.identifyAndLoadGame(
+                                consoleId = resolution.consoleId,
+                                filePath = prepared.primaryPath,
+                                fileOpenDelegate = prepared.openDelegate,
+                            )
+                        },
+                        summary = { engine.activeSummary.value },
+                    ) ?: return@launch
+                raCoordinator.hardcorePolicy.updateSession(
+                    gameLoaded = true,
+                    hardcoreUnavailableReason = raGame.hardcoreUnavailableReason,
+                )
+                raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
+                raCoordinator.syncPendingUnlocks()
+                if (raCoordinator.takeCasualSaveNotice() > 0) {
+                    sideEffects.showToast(appContext.getString(R.string.ra_offline_saved_as_casual))
                 }
             }
 
@@ -588,7 +628,7 @@ class BaseGameScreenViewModel(
                     -> {
                         val info: RaGameInfo? = raCoordinator.engine.activeGame.value
                         if (info != null) {
-                            runCatching { raCoordinator.persistGameCache(game.id, info) }
+                            runCatching { raCoordinator.persistGameCache(game, info) }
                         }
                     }
                     is RetroAchievementsEvent.Disconnected -> {
@@ -651,6 +691,7 @@ class BaseGameScreenViewModel(
 
     /** 1x, 2x, 4x, and back, the same for touch and controllers. */
     fun cycleFrameSpeed() {
+        if (!system.fastForwardSupport) return
         val currentSpeed = retroGameView.retroGameView?.frameSpeed ?: return
         applyFrameSpeed(GameSpeed.next(currentSpeed))
     }
@@ -660,6 +701,11 @@ class BaseGameScreenViewModel(
         getGameState().first { it is GameViewModelRetroGameView.GameState.Ready }
         loadingState.first { !it }
         touchControls.showMenuHint()
+    }
+
+    /** Says why the greyed-out Rewind button doesn't work. */
+    fun explainRewind() {
+        rewind.unavailableReason()?.let { sideEffects.showToast(appContext.getString(it.messageRes)) }
     }
 
     fun holdTouchRewind(pressed: Boolean) {
@@ -683,7 +729,7 @@ class BaseGameScreenViewModel(
                     fileOpenDelegate = prepared.openDelegate,
                 ).onSuccess { raGame ->
                     hardcorePolicy.updateSession(hardcoreUnavailableReason = raGame.hardcoreUnavailableReason)
-                    raCoordinator.persistGameCache(game.id, raGame)
+                    raCoordinator.persistGameCache(game, raGame, fromServerLoad = true)
                 }
         }
     }
@@ -763,6 +809,8 @@ class BaseGameScreenViewModel(
 
     fun getTouchScreenRegion() = touchControls.getTouchScreenRegion()
 
+    internal fun getScreenSplit() = touchControls.getScreenSplit()
+
     internal fun setSecondaryConsoleLayout(layout: ConsoleScreenLayout?) = touchControls.setSecondaryConsoleLayout(layout)
 
     internal fun setDesktopConsoleMode(enabled: Boolean) = touchControls.setDesktopConsoleMode(enabled)
@@ -786,6 +834,23 @@ class BaseGameScreenViewModel(
 
     fun showTouchControls() {
         touchControls.showTouchControls()
+    }
+
+    internal fun canSwitchRewind(): Boolean =
+        when (rewind.unavailableReason()) {
+            RewindUnavailable.NOT_SUPPORTED, RewindUnavailable.HARDCORE -> false
+            else -> true
+        }
+
+    /** The same setting as "Enable rewind" in the game menu. */
+    internal fun toggleRewind() {
+        val enabled = !rewind.state.value.enabled
+        SharedPreferencesHelper
+            .getSharedPreferences(appContext)
+            .edit()
+            .putBoolean(appContext.getString(R.string.pref_key_rewind_enabled), enabled)
+            .apply()
+        rewind.setEnabled(enabled)
     }
 
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()

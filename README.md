@@ -91,7 +91,7 @@ If Omnidroid helps you play, you can fuel continued development here:
 - 📚 **Console Carousel & Library Sorting:** Dedicated console views with a portrait cover carousel, landscape details pane, flexible sorting (name, console, recently played, favorites), and random game selection.
 - 🔄 **Saves Backup & Lemuroid Migration:** Multi-tier save and state migration from Lemuroid (automatic 1-tap direct migration, uncompressed folder import via SAF, and lenient ZIP backup import), plus multi-provider cloud sync (**Google Drive**, **Dropbox**, **OneDrive**) with full conflict resolution.
 - 🏅 **RetroAchievements Integration:** Track achievements, leaderboards, and Rich Presence across supported Libretro cores using `rcheevos`, with Hardcore Mode enforcement, Encore/Spectator/Unofficial modes, customizable unlock overlays with synthesized chimes, offline achievement caching, and a dedicated **Retro Achievements** tab in your Profile.
-- ⏪ **Rewind & Quick Speed Controls:** Opt-in rewind on supported classic systems, with compact hold-to-rewind and speed buttons that follow the selected Gray, Accent, or Black pad design.
+- ⏪ **Rewind & Quick Speed Controls:** Opt-in rewind on supported systems, with compact hold-to-rewind and speed buttons that follow the selected Gray, Accent, or Black pad design.
 - 🧩 **Cheats & Cover Repair:** Find Libretro cheats by game name, manage codes in a compact in-game list, and repair missing or broken artwork with local files, IGDB, or Google Images.
 - 🏆 **Gamification & Profile System:** Earn XP from play sessions, maintain daily streaks, level up, and unlock collection badges (Collector → Enthusiast → Historian → Omnidroid Master). Browse day-grouped sessions with game-detail shortcuts, a compact console grid, and a Retro Achievements summary in separate tabs, with a dedicated profile rail in landscape.
 - 📺 **Android TV & Big-Screen Integration:** Full Android TV Leanback launcher support with dynamic home screen preview channels for recently played games, plus wireless and HDMI casting.
@@ -111,6 +111,7 @@ Download the latest APK from the [Releases](https://github.com/Ahmed-Abousaif/Om
 2. Select the directory where your game ROMs are stored.
 3. Omnidroid's **content-based ROM scanner** automatically identifies your games from file headers (no strict folder structure required).
 4. Supported compression formats include `.zip`, `.7z`, and `.chd`.
+5. **Nintendo 3DS `.cia` files** must be decrypted. Game CIAs show up in the library and play like any other 3DS game. Update and DLC CIAs don't appear as games: open the game, go to its **DLC & Updates** tab and turn them on to install them.
 
 ### 3. BIOS & Decryption Keys
 
@@ -119,7 +120,24 @@ Most retro consoles run immediately without external BIOS files. For systems tha
 - **Nintendo Switch (Eden):** Requires `prod.keys` and supports optional System Firmware for games that require system applets or fonts (import both under **Settings → Emulation → BIOS & system files**).
 - **PlayStation 2 (ARMSX2):** Compatible with USA, Europe, and Japan BIOS images.
 - **Philips CD-i (Beta):** ARM64/ARMv7 devices. Add `cdi220b.rom` (recommended) or `cdi200.rom` to your scanned library for BIOS import. Digital Video titles also require `vmpega.rom`. Load `.cue`/`.bin`, `.iso`, or `.chd` discs; Dreamcast retains the `.cdi` file extension. Touch controls include pointer movement, buttons 1/2/1+2, pad speed and cursor boost.
+- **Neo Geo (FBNeo):** Omnidroid installs `neogeo.zip` automatically with the FBNeo core. You can also place your own `neogeo.zip` in your games folder to use it for games in that folder.
 - **Other BIOS files** (PlayStation, Nintendo DS, GBA, and more): choose **Settings → Emulation → BIOS & system files → Add BIOS files** and pick the files, or a ZIP that contains them. You can also leave them in your games folder, where a library scan finds them.
+
+#### Setting up PS3
+
+**Device:** Android 13 or newer, a 64-bit ARM (ARM64) CPU with the ARMv8.2 features LSE atomics, RDM, FP16 and dot-product, and Vulkan. Omnidroid checks these before starting the emulator and tells you if the device falls short.
+
+**Firmware (required):** PS3 games need the official PS3 system update file, `PS3UPDAT.PUP`. Download it from PlayStation's website (search for "PS3 system software update"), then choose it under **Settings → Emulation → BIOS & system files → PS3 System Firmware**. The installed version is shown there.
+
+**Games** come in three forms. Each needs something different:
+
+| Format | How to add it | What else it needs |
+| --- | --- | --- |
+| **Folder** (a disc copied as files, with `PS3_GAME/PARAM.SFO`) | Put the folder in your games folder; the library scan finds it. | Nothing. |
+| **ISO** disc image (`.iso`) | Put the file in your games folder. | Encrypted (Redump) ISOs need their **disc key** (`.dkey` or `.key`). The key must have the same name as the ISO, e.g. `Game.iso` and `Game.dkey`. Decrypted ISOs need nothing. |
+| **PKG** package (`.pkg`, games, updates and DLC) | **BIOS & system files → Game, update or DLC (.pkg)**. Installed games appear in the library on their own. | PSN games need their **license** (`.rap`), named after the game's content ID, e.g. `UP0001-NPUB30162_00-0000000000000001.rap`. Free titles need nothing. |
+
+Add licenses and disc keys under **BIOS & system files**: you can pick several files at once, or a ZIP of them. They're listed there afterwards, and tapping one removes it. If a game won't start because its disc key or license is missing, Omnidroid says which one and offers **Add disc key** or **Add license**; the file you pick is saved under the name the game looks for.
 
 ### 4. Controller Setup
 
@@ -143,7 +161,7 @@ Omnidroid supports **45 consoles, handhelds, and computers**:
 | System                           | Console / Generation     | Emulation Core                                                                                     |
 | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------- |
 | **Nintendo Switch** _(Beta)_     | Hybrid Console (8th Gen) | [Eden](https://github.com/eden-emulator/eden)                                                      |
-| **Nintendo 3DS**                 | Handheld (8th Gen)       | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/) |
+| **Nintendo 3DS** _(`.3ds`, `.cci`, `.cxi`, `.3dsx`, decrypted `.cia`)_ | Handheld (8th Gen) | [Azahar](https://github.com/azahar-emu/azahar) / [Citra](https://docs.libretro.com/library/citra/) |
 | **Nintendo Wii U** _(Beta)_      | Home Console (8th Gen)   | [Cemu](https://github.com/cemu-project/Cemu)                                                       |
 | **Nintendo Wii** _(Beta)_        | Home Console (7th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |
 | **Nintendo GameCube**            | Home Console (6th Gen)   | [Dolphin](https://docs.libretro.com/library/dolphin/)                                              |
@@ -318,8 +336,9 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 <summary><b>⏪ Rewind, Fast-Forward & Cheats</b></summary>
 <br>
 
-- **Classic-System Rewind:** Enable rewind under **Settings → Emulation** or in the in-game menu. Supported Libretro systems keep up to 30 seconds of history within a 48 MiB memory limit; available history depends on the core's state size. Hold the top-left rewind button during touch play. Rewind is disabled in RetroAchievements Hardcore mode.
-- **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
+- **Rewind:** Enable it under **Settings → Emulation** or in the in-game menu to keep up to 30 seconds of history. Supported: Atari 2600, 5200, 7800 and Lynx, NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Master System, SG-1000, Game Gear, Mega Drive, Mega-CD, 32X, PC Engine and PC Engine CD, Neo Geo Pocket and Color, WonderSwan and Color, ColecoVision, MSX, MSX2, PlayStation, and FBNeo arcade games. History is compressed and uses at most 48 MiB, or less on phones with less memory. If a game's states are too large or too slow, rewind turns itself off and says why. It is disabled in RetroAchievements Hardcore mode.
+- **Rewind Button:** Pin it under **in-game menu → On-screen shortcuts** and hold it to go back. It can sit in the top bar or at the bottom of the screen.
+- **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Hold it to pick any speed from **0.5×** to **8×**, including **1.5×**. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
 - **Find Cheats Online:** Open **in-game menu → Cheats → Find cheats online**. Search uses the full game name first, then retries without parentheses and their contents if no files match. A single file imports directly; multiple matches offer a region/version choice. New codes start disabled.
 - **Compact Cheat Management:** See enabled and available totals, filter codes, add or edit a code, disable all, and delete individual entries. Cheat activation is limited to verified cores and blocked in Hardcore mode. Online codes come from the [Libretro cheat database](https://github.com/libretro/libretro-database/tree/master/cht).
 </details>

@@ -20,6 +20,8 @@ enum class FirmwarePackage(
     val archiveName: String,
     val version: String,
     internal val files: Map<String, FirmwareFile>,
+    /** Ships inside the app, so installing it needs no connection. */
+    internal val bundled: Boolean = false,
 ) {
     SATURN(
         "saturn",
@@ -39,6 +41,7 @@ enum class FirmwarePackage(
         "pc-engine-cd",
         "5415c1a63241aae6",
         mapOf("syscard3.pce" to FirmwareFile(262144L, "38179df8f4ac870017db21ebcbf53114")),
+        bundled = true,
     ),
     MSX(
         "msx",
@@ -59,6 +62,12 @@ enum class FirmwarePackage(
         "094f5d2606498a1b",
         mapOf("disksys.rom" to FirmwareFile(8192L, "ca30b50f880eb660a320674ed365ef7a")),
     ),
+    NEO_GEO(
+        "neo-geo",
+        "42c238646cbce7e9",
+        mapOf("neogeo.zip" to FirmwareFile(416065L, "24b989a4f0110c341eda9209681557ba")),
+        bundled = true,
+    ),
 }
 
 /** Verified firmware is staged, published and owned separately from user imports. */
@@ -76,7 +85,7 @@ class ManagedFirmwareAssetsManager(
     override fun mapEntry(name: String): String? = name.takeIf { it in profile.files }
 
     override fun openBundledArchive(directories: DirectoriesManager): InputStream? {
-        if (profile != FirmwarePackage.PC_ENGINE_CD) return null
+        if (!profile.bundled) return null
         return try {
             directories.context.assets.open("${profile.archiveName}.zip")
         } catch (_: FileNotFoundException) {

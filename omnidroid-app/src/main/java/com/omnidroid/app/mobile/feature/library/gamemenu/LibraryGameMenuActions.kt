@@ -20,6 +20,8 @@ data class LibraryGameMenuActions(
     val setName: (Game, String) -> Unit,
     val removeName: (Game) -> Unit,
     val hide: (Game) -> Unit,
+    /** The files are gone; the argument tells whether some saves could not be deleted. */
+    val deleted: (Game, Boolean) -> Unit,
     /** Null when the launcher has no shortcuts. */
     val addShortcut: ((Game) -> Unit)?,
 )

@@ -97,6 +97,8 @@ fun RaAchievementCard(
     dimLockedBadge: Boolean = false,
     containerColor: Color = chromeColors.panel.copy(alpha = 0.25f),
     contextLabel: String? = null,
+    /** Unlocked on this device, not yet accepted by the RetroAchievements server. */
+    pendingSync: Boolean = false,
 ) {
     val unlocked = achievement.unlocked != 0
     val badge = if (unlocked) achievement.badgeUrl else achievement.badgeLockedUrl.ifBlank { achievement.badgeUrl }
@@ -134,8 +136,14 @@ fun RaAchievementCard(
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         modifier = Modifier.weight(1f),
                     )
+                    val unlockedText =
+                        if (pendingSync) {
+                            stringResource(R.string.ra_pending_sync_label)
+                        } else {
+                            stringResource(R.string.ra_unlocked_label)
+                        }
                     Text(
-                        text = if (unlocked) "$points • ${stringResource(R.string.ra_unlocked_label)}" else points,
+                        text = if (unlocked) "$points • $unlockedText" else points,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (unlocked) libraryAccentColor else chromeMutedContentColor,
                     )

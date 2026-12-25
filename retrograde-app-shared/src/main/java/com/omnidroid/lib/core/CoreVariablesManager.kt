@@ -35,7 +35,9 @@ class CoreVariablesManager(
             coreVariablesMap[CITRA_API] = "OpenGL"
         }
 
-        return convertMapToCoreVariables(coreVariablesMap)
+        return convertMapToCoreVariables(coreVariablesMap).map {
+            CoreOptionNames.forCore(systemCoreConfig.coreID, it)
+        }
     }
 
     private fun mapN64To169Resolution(res43: String): String {
@@ -76,6 +78,7 @@ class CoreVariablesManager(
                 (exposedKeys + exposedAdvancedKeys).map { it.key }
                     .map { computeSharedPreferenceKey(it, systemID.dbname) }
 
+            CoreOptionNames.migrateSaved(sharedPreferences.get(), systemID)
             sharedPreferences.get().all.filter { it.key in requestedKeys }
                 .map { (key, value) ->
                     val result =

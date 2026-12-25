@@ -52,6 +52,19 @@ data class GameSystem(
             }
 
     companion object {
+        /** Auto only turns on the Arcade Card for discs the core knows, so patched games need to pick it. */
+        private val geargrafxCdRomModel =
+            ExposedSetting(
+                "geargrafx_cdrom_type",
+                R.string.setting_geargrafx_cdrom_type,
+                arrayListOf(
+                    ExposedSetting.Value("Auto", R.string.value_geargrafx_cdrom_type_auto),
+                    ExposedSetting.Value("Standard", R.string.value_geargrafx_cdrom_type_standard),
+                    ExposedSetting.Value("Super CD-ROM", R.string.value_geargrafx_cdrom_type_super),
+                    ExposedSetting.Value("Arcade CD-ROM", R.string.value_geargrafx_cdrom_type_arcade),
+                ),
+            )
+
         private val gambatteSmoothSound =
             ExposedSetting(
                 "omnidroid_gambatte_smooth_sound",
@@ -73,6 +86,7 @@ data class GameSystem(
             sg1000: Boolean = false,
         ) = SystemCoreConfig(
             CoreID.GEARSYSTEM,
+            rewind = RewindConfig(),
             defaultSettings =
                 if (sg1000) listOf(CoreVariable("gearsystem_system", "SG-1000 / Multivision")) else emptyList(),
             controllerConfigs =
@@ -86,6 +100,7 @@ data class GameSystem(
         private fun picoDriveConfig(cd: Boolean = false) =
             SystemCoreConfig(
                 CoreID.PICODRIVE,
+                rewind = RewindConfig(),
                 controllerConfigs =
                     hashMapOf(
                         0 to arrayListOf(ControllerConfigs.GENESIS_6.copy(libretroDescriptor = null, libretroId = 1)),
@@ -118,6 +133,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             coreID = CoreID.STELLA,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -164,15 +180,24 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.FCEUMM,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "fceumm_overscan_h",
-                                        R.string.setting_fceumm_overscan_h,
+                                        "fceumm_overscan_h_left",
+                                        R.string.setting_fceumm_overscan_left,
                                     ),
                                     ExposedSetting(
-                                        "fceumm_overscan_v",
-                                        R.string.setting_fceumm_overscan_v,
+                                        "fceumm_overscan_h_right",
+                                        R.string.setting_fceumm_overscan_right,
+                                    ),
+                                    ExposedSetting(
+                                        "fceumm_overscan_v_top",
+                                        R.string.setting_fceumm_overscan_top,
+                                    ),
+                                    ExposedSetting(
+                                        "fceumm_overscan_v_bottom",
+                                        R.string.setting_fceumm_overscan_bottom,
                                     ),
                                 ),
                             exposedAdvancedSettings =
@@ -200,6 +225,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.SNES9X,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.SNES),
@@ -208,7 +234,7 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "snes9x_aspect_ratio",
+                                        "snes9x_aspect",
                                         R.string.setting_snes9x_aspect_ratio,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -216,12 +242,8 @@ data class GameSystem(
                                                 R.string.value_snes9x_aspect_ratio_4_3,
                                             ),
                                             ExposedSetting.Value(
-                                                "8:7",
+                                                "uncorrected",
                                                 R.string.value_snes9x_aspect_ratio_8_7,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "16:9",
-                                                R.string.value_snes9x_aspect_ratio_16_9,
                                             ),
                                         ),
                                     ),
@@ -238,20 +260,12 @@ data class GameSystem(
                                                 R.string.value_snes9x_mode7_hires_2x,
                                             ),
                                             ExposedSetting.Value(
-                                                "3x",
-                                                R.string.value_snes9x_mode7_hires_3x,
-                                            ),
-                                            ExposedSetting.Value(
                                                 "4x",
                                                 R.string.value_snes9x_mode7_hires_4x,
                                             ),
                                             ExposedSetting.Value(
                                                 "2x_hv",
                                                 R.string.value_snes9x_mode7_hires_2x_hv,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "3x_hv",
-                                                R.string.value_snes9x_mode7_hires_3x_hv,
                                             ),
                                             ExposedSetting.Value(
                                                 "4x_hv",
@@ -341,7 +355,7 @@ data class GameSystem(
                                                 R.string.value_snes9x_blargg_composite,
                                             ),
                                             ExposedSetting.Value(
-                                                "svideo",
+                                                "s-video",
                                                 R.string.value_snes9x_blargg_svideo,
                                             ),
                                             ExposedSetting.Value(
@@ -371,6 +385,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -446,6 +461,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -558,6 +574,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -659,6 +676,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GENESIS_PLUS_GX,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
@@ -690,6 +708,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GAMBATTE,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     gambatteSmoothSound,
@@ -749,6 +768,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.GAMBATTE,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     gambatteSmoothSound,
@@ -803,6 +823,60 @@ data class GameSystem(
                                     0 to arrayListOf(ControllerConfigs.GB),
                                 ),
                         ),
+                        // Gambatte refuses MBC7 (tilt) cartridges, so CoreOverrides sends them here.
+                        SystemCoreConfig(
+                            CoreID.MGBA,
+                            rewind = RewindConfig(),
+                            exposedSettings =
+                                listOf(
+                                    ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
+                                    ExposedSetting(
+                                        "mgba_interframe_blending",
+                                        R.string.setting_mgba_interframe_blending,
+                                        arrayListOf(
+                                            ExposedSetting.Value(
+                                                "OFF",
+                                                R.string.value_mgba_interframe_blending_off,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "mix",
+                                                R.string.value_mgba_interframe_blending_mix,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "lcd_ghosting",
+                                                R.string.value_mgba_interframe_blending_lcd_ghosting,
+                                            ),
+                                            ExposedSetting.Value(
+                                                "lcd_ghosting_fast",
+                                                R.string.value_mgba_interframe_blending_lcd_ghosting_fast,
+                                            ),
+                                        ),
+                                    ),
+                                    ExposedSetting(
+                                        "mgba_frameskip",
+                                        R.string.setting_mgba_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value(
+                                                "disabled",
+                                                R.string.value_mgba_frameskip_disabled,
+                                            ),
+                                            ExposedSetting.Value("auto", R.string.value_mgba_frameskip_auto),
+                                        ),
+                                    ),
+                                ),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
+                                    CoreVariable("mgba_gb_model", "Autodetect"),
+                                    CoreVariable("mgba_sgb_borders", "OFF"),
+                                ),
+                            rumbleSupported = true,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.GB),
+                                ),
+                        ),
                     ),
                     uniqueExtensions = listOf("gbc"),
                 ),
@@ -814,6 +888,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MGBA,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting("mgba_audio_low_pass_filter", R.string.setting_smooth_sound),
@@ -946,21 +1021,7 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "mupen64plus-CropMode",
-                                        R.string.setting_mupen64plus_crop_mode,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "Auto",
-                                                R.string.value_mupen64plus_crop_mode_auto,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "Off",
-                                                R.string.value_mupen64plus_crop_mode_off,
-                                            ),
-                                        ),
-                                    ),
-                                    ExposedSetting(
-                                        "mupen64plus-MSAA",
+                                        "mupen64plus-MultiSampling",
                                         R.string.setting_mupen64plus_msaa,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -1058,8 +1119,7 @@ data class GameSystem(
                                     CoreVariable("mupen64plus-aspect", "4:3"),
                                     CoreVariable("mupen64plus-43screensize", "320x240"),
                                     CoreVariable("mupen64plus-169screensize", "640x360"),
-                                    CoreVariable("mupen64plus-MSAA", "0"),
-                                    CoreVariable("mupen64plus-CropMode", "Auto"),
+                                    CoreVariable("mupen64plus-MultiSampling", "0"),
                                     CoreVariable("mupen64plus-FrameDuping", "True"),
                                 ),
                             controllerConfigs =
@@ -1083,6 +1143,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.PCSX_REARMED,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to
@@ -1109,20 +1170,6 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "pcsx_rearmed_aspect_ratio",
-                                        R.string.setting_pcsx_rearmed_aspect_ratio,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "4:3",
-                                                R.string.value_pcsx_rearmed_aspect_4_3,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "16:9",
-                                                R.string.value_pcsx_rearmed_aspect_16_9,
-                                            ),
-                                        ),
-                                    ),
-                                    ExposedSetting(
                                         "pcsx_rearmed_neon_enhancement_enable",
                                         R.string.setting_pcsx_rearmed_neon_enhancement_enable,
                                         arrayListOf(
@@ -1137,8 +1184,12 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "pcsx_rearmed_frameskip",
+                                        "pcsx_rearmed_frameskip_type",
                                         R.string.setting_pcsx_rearmed_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value("disabled", R.string.value_frameskip_off),
+                                            ExposedSetting.Value("auto", R.string.value_frameskip_auto),
+                                        ),
                                     ),
                                 ),
                             exposedAdvancedSettings =
@@ -1150,10 +1201,6 @@ data class GameSystem(
                                     ExposedSetting(
                                         "pcsx_rearmed_neon_enhancement_no_main",
                                         R.string.setting_pcsx_rearmed_neon_enhancement_no_main,
-                                    ),
-                                    ExposedSetting(
-                                        "pcsx_rearmed_neon_enhancement_tex_adj_v2",
-                                        R.string.setting_pcsx_rearmed_neon_enhancement_tex_adj_v2,
                                     ),
                                     ExposedSetting(
                                         "pcsx_rearmed_dithering",
@@ -1181,10 +1228,8 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("pcsx_rearmed_drc", "disabled"),
-                                    CoreVariable("pcsx_rearmed_aspect_ratio", "4:3"),
                                     CoreVariable("pcsx_rearmed_neon_enhancement_enable", "disabled"),
                                     CoreVariable("pcsx_rearmed_neon_enhancement_no_main", "disabled"),
-                                    CoreVariable("pcsx_rearmed_neon_enhancement_tex_adj_v2", "disabled"),
                                 ),
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
@@ -1276,11 +1321,16 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.FBNEO,
+                            rewind = RewindConfig(),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "fbneo-frameskip",
+                                        "fbneo-frameskip-type",
                                         R.string.setting_fbneo_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value("disabled", R.string.value_frameskip_off),
+                                            ExposedSetting.Value("Auto", R.string.value_frameskip_auto),
+                                        ),
                                     ),
                                     ExposedSetting(
                                         "fbneo-cpu-speed-adjust",
@@ -1410,6 +1460,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.PROSYSTEM,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.ATARI7800),
@@ -1427,6 +1478,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.HANDY,
+                            rewind = RewindConfig(),
                             requiredBIOSFiles =
                                 listOf(
                                     "lynxboot.img",
@@ -1491,6 +1543,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_NGP,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NGP),
@@ -1507,6 +1560,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_NGP,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NGP),
@@ -1523,6 +1577,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_WSWAN,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.WS_LANDSCAPE, ControllerConfigs.WS_PORTRAIT),
@@ -1565,6 +1620,7 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.MEDNAFEN_WSWAN,
+                            rewind = RewindConfig(),
                             controllerConfigs =
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.WS_LANDSCAPE, ControllerConfigs.WS_PORTRAIT),
@@ -1780,7 +1836,7 @@ data class GameSystem(
                             forceStandardAudioBuffer = true,
                         ),
                     ),
-                    uniqueExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx"),
+                    uniqueExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx", "cia"),
                     supportedExtensions = listOf("3ds", "cci", "zcci", "cxi", "3dsx", "cia"),
                     hasTouchScreen = true,
                 ),
@@ -1820,7 +1876,6 @@ data class GameSystem(
                                     // until LRDStats shows EE time is the retro_run bottleneck.
                                     CoreVariable("armsx2_ee_cycle_skip", "mild"),
                                     CoreVariable("armsx2_ee_cycle_rate", "100%"),
-                                    CoreVariable("armsx2_mtvu", "enabled"),
                                     CoreVariable("armsx2_instant_vu1", "enabled"),
                                     CoreVariable("armsx2_fast_boot", "enabled"),
                                     CoreVariable("armsx2_dithering", "Off"),
@@ -2234,19 +2289,10 @@ data class GameSystem(
                             rumbleSupported = true,
                             statesSupported = true,
                             supportsLibretroVFS = false,
-                            defaultSettings =
-                                listOf(
-                                    CoreVariable("flycast_threaded_rendering", "enabled"),
-                                    CoreVariable("flycast_internal_resolution", "640x480"),
-                                    CoreVariable("flycast_cable_type", "TV (Composite)"),
-                                    CoreVariable("flycast_alpha_sorting", "Per-Triangle (normal)"),
-                                    CoreVariable("flycast_anisotropic_filtering", "disabled"),
-                                    CoreVariable("flycast_widescreen_hack", "disabled"),
-                                ),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "flycast_internal_resolution",
+                                        "reicast_internal_resolution",
                                         R.string.setting_flycast_internal_resolution,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -2268,7 +2314,7 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_cable_type",
+                                        "reicast_cable_type",
                                         R.string.setting_flycast_cable_type,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -2280,34 +2326,34 @@ data class GameSystem(
                                                 R.string.value_flycast_cable_rgb,
                                             ),
                                             ExposedSetting.Value(
-                                                "VGA (RGB)",
+                                                "VGA",
                                                 R.string.value_flycast_cable_vga,
                                             ),
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_alpha_sorting",
+                                        "reicast_alpha_sorting",
                                         R.string.setting_flycast_alpha_sorting,
                                         arrayListOf(
                                             ExposedSetting.Value(
-                                                "Per-Strip (fast, least accurate)",
+                                                "per-strip (fast, least accurate)",
                                                 R.string.value_flycast_alpha_sorting_strip,
                                             ),
                                             ExposedSetting.Value(
-                                                "Per-Triangle (normal)",
+                                                "per-triangle (normal)",
                                                 R.string.value_flycast_alpha_sorting_triangle,
                                             ),
                                             ExposedSetting.Value(
-                                                "Per-Pixel (accurate, but slowest)",
+                                                "per-pixel (accurate)",
                                                 R.string.value_flycast_alpha_sorting_pixel,
                                             ),
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_anisotropic_filtering",
+                                        "reicast_anisotropic_filtering",
                                         R.string.setting_flycast_anisotropic_filtering,
                                         arrayListOf(
-                                            ExposedSetting.Value("disabled", R.string.value_flycast_af_off),
+                                            ExposedSetting.Value("off", R.string.value_flycast_af_off),
                                             ExposedSetting.Value("2", R.string.value_flycast_af_2x),
                                             ExposedSetting.Value("4", R.string.value_flycast_af_4x),
                                             ExposedSetting.Value("8", R.string.value_flycast_af_8x),
@@ -2318,11 +2364,11 @@ data class GameSystem(
                             exposedAdvancedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "flycast_widescreen_hack",
+                                        "reicast_widescreen_hack",
                                         R.string.setting_flycast_widescreen_hack,
                                     ),
                                     ExposedSetting(
-                                        "flycast_threaded_rendering",
+                                        "reicast_threaded_rendering",
                                         R.string.setting_flycast_threaded_rendering,
                                     ),
                                 ),
@@ -2627,6 +2673,8 @@ data class GameSystem(
                     supportedExtensions = listOf("xci", "nsp", "nsz", "nso", "nca"),
                     hasMultiDiskSupport = false,
                     hasTouchScreen = true,
+                    // The engine has no call to change its speed.
+                    fastForwardSupport = false,
                 ),
             ) + LegacySystems.all()
 
@@ -2648,7 +2696,9 @@ data class GameSystem(
             cd: Boolean = false,
         ) = SystemCoreConfig(
             core,
+            rewind = RewindConfig(),
             requiredBIOSFiles = if (cd) listOf("syscard3.pce") else emptyList(),
+            exposedSettings = if (cd && core == CoreID.GEARGRAFX) listOf(geargrafxCdRomModel) else emptyList(),
             controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.PCE)),
         )
 

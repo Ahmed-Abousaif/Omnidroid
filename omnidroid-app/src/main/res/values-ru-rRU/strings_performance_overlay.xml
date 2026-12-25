@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="performance_overlay_title">Показатели производительности</string>
+    <string name="performance_overlay_fps">Частота кадров (FPS)</string>
+    <string name="performance_overlay_fps_summary">Отображается в левом верхнем углу. Скрыта для эмуляторов, которые не могут её сообщить.</string>
+    <string name="performance_overlay_cpu_temperature">Температура процессора</string>
+    <string name="performance_overlay_temperature_cpu">Это устройство показывает температуру процессора.</string>
+    <string name="performance_overlay_temperature_battery">Это устройство не даёт прочитать температуру процессора, поэтому вместо неё показывается температура батареи с пометкой BAT.</string>
+    <string name="performance_overlay_temperature_unavailable">Это устройство не даёт доступа ни к одному датчику температуры.</string>
+    <string name="performance_overlay_fps_value">%1$d FPS</string>
+    <string name="performance_overlay_cpu_value">%1$d °C</string>
+    <string name="performance_overlay_battery_value">BAT %1$d °C</string>
+</resources>

@@ -27,8 +27,12 @@ import com.omnidroid.lib.savesync.GameCloudSyncPreferences
 import com.omnidroid.lib.savesync.GameFrameSpeedPreferences
 import com.omnidroid.lib.savesync.SaveSyncManager
 import com.omnidroid.metadata.libretrodb.CoverSearchResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class GameInteractor(
@@ -67,10 +71,7 @@ class GameInteractor(
         game: Game,
         isFavorite: Boolean,
     ) {
-        appScope.launch {
-            val current = retrogradeDb.gameDao().selectById(game.id) ?: return@launch
-            retrogradeDb.gameDao().update(current.copy(isFavorite = isFavorite))
-        }
+        appScope.launchInOrder(favoriteWrites) { retrogradeDb.gameDao().setFavorite(game.id, isFavorite) }
     }
 
     /** The file stays where it is. Hidden games come back from Settings. */
@@ -98,8 +99,7 @@ class GameInteractor(
             try {
                 val manager = CustomCoverManager(activity.activity())
                 val path = manager.saveCustomCover(game.id, uri)
-                val current = retrogradeDb.gameDao().selectById(game.id) ?: game
-                retrogradeDb.gameDao().update(current.copy(customCoverPath = path, customCoverOrigin = "user"))
+                retrogradeDb.gameDao().setCustomCover(game.id, path)
                 withContext(Dispatchers.Main) {
                     activity.activity().displayToast(R.string.game_cover_updated_success)
                 }
@@ -114,8 +114,7 @@ class GameInteractor(
     fun onRemoveCustomCover(game: Game) {
         appScope.launch {
             CustomCoverManager(activity.activity()).deleteCustomCover(game.id, game.customCoverPath)
-            val current = retrogradeDb.gameDao().selectById(game.id) ?: game
-            retrogradeDb.gameDao().update(current.copy(customCoverPath = null))
+            retrogradeDb.gameDao().removeCustomCover(game.id)
         }
     }
 
@@ -183,14 +182,13 @@ class GameInteractor(
             val current = retrogradeDb.gameDao().selectById(game.id) ?: game
             val trimmed = name.trim()
             val customName = trimmed.takeIf { it.isNotEmpty() && it != current.title }
-            retrogradeDb.gameDao().update(current.copy(customName = customName))
+            retrogradeDb.gameDao().setCustomName(game.id, customName)
         }
     }
 
     fun onRemoveCustomName(game: Game) {
         appScope.launch {
-            val current = retrogradeDb.gameDao().selectById(game.id) ?: game
-            retrogradeDb.gameDao().update(current.copy(customName = null))
+            retrogradeDb.gameDao().setCustomName(game.id, null)
         }
     }
 
@@ -244,5 +242,17 @@ class GameInteractor(
 
     private companion object {
         const val NOTIFICATIONS_ASKED_KEY = "notification_permission_asked"
+
+        /** Shared by every screen, so a tap in the library and one in the details also stay in order. */
+        val favoriteWrites = Mutex()
     }
 }
+
+/**
+ * Runs [block] after the earlier blocks launched with [order]. It starts right away on the caller's
+ * thread, so blocks queue in the order of the calls, whichever threads the scope uses.
+ */
+internal fun CoroutineScope.launchInOrder(
+    order: Mutex,
+    block: suspend () -> Unit,
+) = launch(start = CoroutineStart.UNDISPATCHED) { order.withLock { block() } }

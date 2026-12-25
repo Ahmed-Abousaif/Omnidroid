@@ -36,6 +36,7 @@ internal object LegacySystems {
                 listOf(
                     SystemCoreConfig(
                         CoreID.A5200,
+                        rewind = RewindConfig(),
                         exposedSettings =
                             listOf(
                                 ExposedSetting("a5200_bios", R.string.setting_a5200_bios),
@@ -164,6 +165,7 @@ internal object LegacySystems {
                 listOf(
                     SystemCoreConfig(
                         CoreID.GEARCOLECO,
+                        rewind = RewindConfig(),
                         exposedSettings =
                             listOf(
                                 ExposedSetting("gearcoleco_timing", R.string.setting_gearcoleco_timing),
@@ -271,6 +273,7 @@ internal object LegacySystems {
                 listOf(
                     SystemCoreConfig(
                         CoreID.FMSX,
+                        rewind = RewindConfig(),
                         exposedSettings =
                             listOf(
                                 ExposedSetting("fmsx_video_mode", R.string.setting_fmsx_video_mode),
@@ -298,6 +301,7 @@ internal object LegacySystems {
                 listOf(
                     SystemCoreConfig(
                         CoreID.FMSX,
+                        rewind = RewindConfig(),
                         exposedSettings =
                             listOf(
                                 ExposedSetting("fmsx_video_mode", R.string.setting_fmsx_video_mode),

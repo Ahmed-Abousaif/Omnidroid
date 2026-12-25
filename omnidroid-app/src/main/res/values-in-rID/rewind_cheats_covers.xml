@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rewind_enable">Aktifkan putar balik</string>
-    <string name="rewind_settings_hint">Menyimpan riwayat hingga 30 detik pada sistem klasik yang didukung. Memakai memori hingga 48 MB; nonaktif dalam mode Hardcore.</string>
+    <string name="rewind_settings_hint">Menyimpan hingga 30 detik permainan untuk diputar balik. Berfungsi di konsol 8-bit dan 16-bit, Game Boy, Game Boy Advance dan perangkat genggam serupa, Mega-CD, 32X, PlayStation, dan game arcade FBNeo. Nonaktif dalam mode Hardcore.</string>
     <string name="rewind_hold">Tahan untuk memutar balik</string>
+    <string name="rewind_off_not_supported">Putar balik tidak tersedia di konsol ini.</string>
+    <string name="rewind_off_setting">Putar balik dimatikan. Aktifkan di menu game.</string>
+    <string name="rewind_off_recording">Masih merekam. Putar balik akan segera siap.</string>
+    <string name="rewind_off_low_memory">Memori tidak cukup untuk putar balik di game ini.</string>
+    <string name="rewind_off_too_slow">Putar balik dimatikan karena memperlambat game ini.</string>
+    <string name="rewind_off_failed">Putar balik dimatikan karena status game ini tidak dapat disimpan.</string>
+    <string name="rewind_button_position">Posisi tombol putar balik</string>
+    <string name="rewind_button_position_top">Atas</string>
+    <string name="rewind_button_position_bottom">Bawah</string>
     <string name="game_speed">Kecepatan</string>
     <string name="game_cycle_speed">Ubah kecepatan</string>
     <string name="game_speed_slow">Lambat</string>
+    <string name="game_speed_quick">Agak cepat</string>
     <string name="game_speed_fast">Cepat</string>
     <string name="game_speed_faster">Lebih cepat</string>
     <string name="game_speed_fastest">Tercepat</string>
