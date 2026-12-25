@@ -56,6 +56,17 @@ class GameRewindController(
 
     override fun onResume(owner: LifecycleOwner) {
         resumed = true
+        startCapture()
+    }
+
+    /** Applies a switch of the setting during play; the setting itself is saved by the caller. */
+    fun setEnabled(enabled: Boolean) {
+        mutableState.update { it.copy(enabled = enabled) }
+        if (!enabled) cancelHold()
+        if (resumed) startCapture()
+    }
+
+    private fun startCapture() {
         capture?.cancel()
         capture =
             scope.launch(Dispatchers.IO) {

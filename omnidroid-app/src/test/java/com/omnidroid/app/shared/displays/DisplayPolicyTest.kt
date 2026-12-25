@@ -35,6 +35,22 @@ class DisplayPolicyTest {
         assertFalse(DisplayPolicy.needsCoordinator(setOf(0, 7), setOf(0, 7)))
     }
 
+    @Test fun aRunningGameComesBeforeTheLibraryAndEverythingElseSaysLookUp() {
+        fun content(
+            game: Boolean = false,
+            console: Boolean = false,
+            dashboard: Boolean = false,
+            library: Boolean = false,
+        ) = DisplayPolicy.content(game, console, dashboard, library)
+
+        assertEquals(SecondaryDisplayMode.LOOK_UP, content())
+        assertEquals(SecondaryDisplayMode.DETAILS, content(library = true))
+        assertEquals(SecondaryDisplayMode.DASHBOARD, content(game = true, library = true))
+        assertEquals(SecondaryDisplayMode.CONSOLE, content(game = true, console = true))
+        assertEquals(SecondaryDisplayMode.DASHBOARD, content(game = true, console = true, dashboard = true))
+        assertEquals(SecondaryDisplayMode.LOOK_UP, content(console = true, dashboard = true))
+    }
+
     private fun display(
         id: Int = 1,
         presentation: Boolean = true,
@@ -111,5 +127,17 @@ class DisplayPolicyTest {
         assertEquals(DisplayStatus.READY, evaluate(sleeping.copy(awake = true))?.status)
         assertNull(evaluate(sleeping.copy(awake = true), hosts = setOf(1)))
         assertEquals(DisplayStatus.READY, evaluate(display(2), hosts = setOf(1))?.status)
+    }
+
+    @Test fun settingsOpenOnTheOtherScreenOfADualScreenDeviceOnly() {
+        val other = checkNotNull(evaluate(display(2, activity = true), showing = true))
+        assertEquals(2, DisplayPolicy.settingsDisplay(listOf(other), builtInTouchscreens = 2))
+        assertNull(DisplayPolicy.settingsDisplay(listOf(other), builtInTouchscreens = 1))
+        assertNull(DisplayPolicy.settingsDisplay(emptyList(), builtInTouchscreens = 2))
+
+        val noActivities = checkNotNull(evaluate(display(2), showing = true))
+        assertNull(DisplayPolicy.settingsDisplay(listOf(noActivities), builtInTouchscreens = 2))
+        val hidden = checkNotNull(evaluate(display(2, activity = true), hidden = true))
+        assertNull(DisplayPolicy.settingsDisplay(listOf(hidden), builtInTouchscreens = 2))
     }
 }

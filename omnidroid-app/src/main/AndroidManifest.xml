@@ -56,6 +56,15 @@
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale|uiMode|locale|layoutDirection"
             android:theme="@style/OmnidroidSecondaryDisplayTheme" />
+        <activity
+            android:name=".app.shared.displays.SecondarySettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.secondarySettings"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale|uiMode|keyboard|keyboardHidden|navigation"
+            android:theme="@style/OmnidroidSecondaryDisplayTheme" />
 
         <activity
             android:name="com.omnidroid.app.mobile.feature.main.MainActivity"
@@ -286,6 +295,7 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize"
             android:process=":game"
             android:screenOrientation="behind"
+            android:taskAffinity="${applicationId}.gameMenu"
             android:theme="@style/OmnidroidMaterialTheme.Menu" />
 
         <activity

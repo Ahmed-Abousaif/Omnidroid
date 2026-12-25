@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.displays
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.Application
 import android.content.ComponentName
@@ -17,12 +18,22 @@ import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
 import android.provider.Settings
+import android.view.InputDevice
 import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Composable
 import com.omnidroid.app.shared.game.BaseGameActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
+
+/** Details of the library's selected game, drawn on the extra displays while [host] shows the library. */
+class LibraryPanel(
+    val host: ComponentActivity,
+    val content: @Composable () -> Unit,
+)
 
 /** A lightweight process-local watcher; only extra displays need the main-process coordinator. */
 class DisplayClient(private val application: Application) :
@@ -43,6 +54,12 @@ class DisplayClient(private val application: Application) :
     private val pending = mutableListOf<Pair<Int, Bundle>>()
     private val checkingActivities = mutableMapOf<String, Bundle>()
     private var game: SecondaryDisplayGame? = null
+    private val mutableLibraryPanel = MutableStateFlow<LibraryPanel?>(null)
+
+    /** Drawn straight from here: the library and the extra displays' windows share the main process. */
+    internal val libraryPanel: StateFlow<LibraryPanel?> = mutableLibraryPanel.asStateFlow()
+    private val mutableSettingsPanel = MutableStateFlow<SettingsPanel?>(null)
+    internal val settingsPanel: StateFlow<SettingsPanel?> = mutableSettingsPanel.asStateFlow()
     private val endpoint by lazy {
         Messenger(
             Handler(Looper.getMainLooper()) { message ->
@@ -56,6 +73,10 @@ class DisplayClient(private val application: Application) :
                         val target = game?.takeIf { it.id == message.data.getString(DisplayProtocol.GAME_SESSION) }
                         target?.configure(surface, message.data.getBoolean(DisplayProtocol.METRICS))
                             ?: surface?.release()
+                    }
+                    DisplayProtocol.GAME_COMMAND -> {
+                        val target = game?.takeIf { it.id == message.data.getString(DisplayProtocol.GAME_SESSION) }
+                        DisplayProtocol.command(message.data)?.let { target?.perform(it) }
                     }
                     DisplayProtocol.OUTPUT_TOUCH -> {
                         game?.takeIf { it.id == message.data.getString(DisplayProtocol.GAME_SESSION) }?.sendTouch(
@@ -142,6 +163,82 @@ class DisplayClient(private val application: Application) :
             putBoolean(DisplayProtocol.HIDDEN, hidden)
         },
     )
+
+    fun showLibraryPanel(panel: LibraryPanel) {
+        mutableLibraryPanel.value = panel
+        updateHost()
+    }
+
+    /** Leaves a newer panel alone, such as one from a recreated activity. */
+    fun removeLibraryPanel(panel: LibraryPanel) {
+        if (mutableLibraryPanel.compareAndSet(panel, null)) updateHost()
+    }
+
+    /** False when no extra display can show settings, so that they open on the main one. */
+    fun openSettings(
+        host: Activity,
+        panel: SettingsPanel,
+    ): Boolean {
+        val open = visible.any { it is SecondarySettingsActivity && !it.isFinishing }
+        val previous = mutableSettingsPanel.value
+        mutableSettingsPanel.value = panel
+        if (open || openOnExtraDisplay(host, Intent(host, SecondarySettingsActivity::class.java))) return true
+        mutableSettingsPanel.value = previous
+        return false
+    }
+
+    /** Closes [panel], or whichever is open. */
+    fun closeSettings(panel: SettingsPanel? = mutableSettingsPanel.value) {
+        mutableSettingsPanel.compareAndSet(panel, null)
+    }
+
+    /** Starts one of the app's own activities on a dual-screen device's other screen, in a task of its own. */
+    internal fun openOnExtraDisplay(
+        host: Activity,
+        intent: Intent,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val id = DisplayPolicy.settingsDisplay(state.value.entries, builtInTouchscreens()) ?: return false
+        return try {
+            host.startActivity(
+                intent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
+                ),
+                ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle(),
+            )
+            true
+        } catch (error: RuntimeException) {
+            Timber.w(error, "Unable to open settings on display %d", id)
+            false
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun builtInTouchscreens() =
+        InputDevice.getDeviceIds().toList().mapNotNull(InputDevice::getDevice).count {
+            !it.isVirtual && !it.isExternal && it.supportsSource(InputDevice.SOURCE_TOUCHSCREEN)
+        }
+
+    /**
+     * Gives the controller back to the main display once [closed] is gone. Android would leave it with
+     * whatever is behind on the extra display, such as the launcher.
+     */
+    internal fun returnFocus(closed: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val main = visible.lastOrNull { it !== closed && !it.isFinishing } ?: return
+        if (main.currentDisplayId() == closed.currentDisplayId()) return
+        try {
+            application
+                .getSystemService(ActivityManager::class.java)
+                .appTasks
+                .firstOrNull { it.taskInfo?.taskId == main.taskId }
+                ?.moveToFront()
+        } catch (error: RuntimeException) {
+            Timber.w(error, "Unable to return focus to the main display")
+        }
+    }
 
     private fun command(
         what: Int,
@@ -248,19 +345,20 @@ class DisplayClient(private val application: Application) :
                 putString(DisplayProtocol.GAME_SESSION, currentGame?.id)
                 putString(DisplayProtocol.GAME_TITLE, currentGame?.title)
                 putFloat(DisplayProtocol.CONSOLE_ASPECT, currentGame?.consoleAspect ?: 0f)
+                putBoolean(DisplayProtocol.LIBRARY, visible.any { it === mutableLibraryPanel.value?.host })
             },
         )
     }
 
-    internal fun reportGameMetrics(
+    internal fun reportGameState(
         session: String,
-        metrics: DoubleArray?,
+        state: GameDashboardState,
     ) {
         send(
-            DisplayProtocol.GAME_METRICS,
+            DisplayProtocol.GAME_STATE,
             Bundle().apply {
                 putString(DisplayProtocol.GAME_SESSION, session)
-                putDoubleArray(DisplayProtocol.METRICS, metrics)
+                putBundle(DisplayProtocol.METRICS, state.toBundle())
             },
         )
     }
