@@ -159,6 +159,90 @@ class LooseTitleFinderTest {
         assertEquals(true, "resident evil 2 (usa)" in LibretroTitleMatching.titleVariants("re2 (usa)"))
     }
 
+    @Test
+    fun `a number in front of the name is ignored`() {
+        val titles =
+            arrayOf(
+                "Disney's DuckTales (USA)",
+                "Disney's DuckTales 2 (USA)",
+                "Pokemon - Emerald Version (USA, Europe)",
+                "Wario Land 4 (USA, Europe)",
+                "The Legend of Zelda (USA)",
+                "1942 (USA)",
+            )
+        assertEquals("Disney's DuckTales (USA)", match("093 Duck Tales.nes", *titles))
+        assertEquals("Disney's DuckTales 2 (USA)", match("094 Duck Tales 2.nes", *titles))
+        assertEquals("Pokemon - Emerald Version (USA, Europe)", match("22 - Pokemon Emerald", *titles))
+        assertEquals("The Legend of Zelda (USA)", match("5 - Legend of Zelda, The (USA)", *titles))
+        assertEquals("1942 (USA)", match("12. 1942", *titles))
+        listOf(
+            "336. ",
+            "336.",
+            "336 ",
+            "336 - ",
+            "336-",
+            "336_",
+            "336) ",
+            "(336) ",
+            "[336] ",
+            "#336 ",
+            "0336 - ",
+            "1336 - ",
+        ).forEach { assertEquals(it, "Wario Land 4 (USA, Europe)", match("${it}Wario Land 4", *titles)) }
+    }
+
+    @Test
+    fun `a number in front of the name is not a sequel`() {
+        val titles = arrayOf("Super Mario Bros. (World)", "Super Mario Bros. 2 (USA)", "Super Mario Bros. 3 (USA)")
+        assertEquals("Super Mario Bros. (World)", match("02 Super Mario Bros", *titles))
+        assertEquals("Super Mario Bros. 2 (USA)", match("03. Super Mario Bros 2", *titles))
+        assertEquals(null, match("02 Super Mario Bros", "Super Mario Bros. 2 (USA)"))
+    }
+
+    @Test
+    fun `titles that start with a number keep it`() {
+        assertAllDiffer(
+            "1942 (USA)",
+            "1943 - The Battle of Midway (USA)",
+            "3 Ninjas Kick Back (USA)",
+            "10-Yard Fight (USA)",
+            "007 - The World Is Not Enough (USA)",
+            "100-in-1 (Asia)",
+            "2020 Super Baseball (USA)",
+            "Super Baseball (USA)",
+            "7th Saga, The (USA)",
+        )
+        assertEquals("007 Racing (USA)", match("007 Racing", "Racing (USA)", "007 Racing (USA)"))
+        assertEquals(null, match("22 Games", "World Games (USA)"))
+        assertEquals("GoldenEye 007 (USA)", match("007 GoldenEye", "GoldenEye 007 (USA)"))
+    }
+
+    @Test
+    fun `numbers match in either notation`() {
+        assertEquals(
+            "Breath of Fire II (USA)",
+            match("Breath of Fire 2", "Breath of Fire (USA)", "Breath of Fire II (USA)"),
+        )
+        assertEquals(
+            "Breath of Fire II (USA)",
+            match("014 - Breath of Fire 2.sfc", "Breath of Fire (USA)", "Breath of Fire II (USA)"),
+        )
+        assertEquals("Ys III (USA)", match("Ys 3", "Ys (USA)", "Ys III (USA)"))
+        assertEquals("Rocky 2 (USA)", match("Rocky II", "Rocky (USA)", "Rocky 2 (USA)"))
+        val fantasy = arrayOf("Final Fantasy X (USA)", "Final Fantasy X-2 (USA)", "Final Fantasy XII (USA)")
+        assertEquals("Final Fantasy X (USA)", match("Final Fantasy 10", *fantasy))
+        assertEquals("Final Fantasy X-2 (USA)", match("Final Fantasy 10-2", *fantasy))
+        assertEquals("Final Fantasy XII (USA)", match("Final Fantasy 12", *fantasy))
+        assertEquals(null, match("Mega Man 10", "Mega Man X (USA)"))
+        assertEquals(null, match("Pokemon X", "Pokemon 10 (USA)"))
+    }
+
+    @Test
+    fun `the title without Disney's is preferred when both exist`() {
+        assertEquals("Hercules (USA)", match("Hercules", "Disney's Hercules (USA)", "Hercules (USA)"))
+        assertEquals(null, match("Disney's Hercules", "Hercules (USA)"))
+    }
+
     /** Answers like the title database, from a list. */
     private class TitleList(
         titles: List<String>,

@@ -63,6 +63,10 @@ internal object TitleWords {
             "xiii" to "13",
             "xiv" to "14",
             "xv" to "15",
+            "xvi" to "16",
+            "xvii" to "17",
+            "xviii" to "18",
+            "xix" to "19",
             "one" to "1",
             "two" to "2",
             "three" to "3",
@@ -94,6 +98,15 @@ internal object TitleWords {
         val isFirstGame = words.size > 1 && words.last() == "1" && words[words.size - 2] !in COUNTED
         return if (isFirstGame) words.dropLast(1) else words
     }
+
+    /** "Disney's DuckTales" is usually called "DuckTales". */
+    fun withoutBrand(words: List<String>): List<String> =
+        if (words.size > 1 && words.first() == "disneys") words.drop(1) else words
+
+    fun startAlike(
+        first: String,
+        second: String,
+    ): Boolean = of(first).firstOrNull() == of(second).firstOrNull()
 
     /** The same words in any order, or the same letters with other spaces, like "Bomber Man". */
     fun areEqual(
