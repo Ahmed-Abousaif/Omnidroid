@@ -187,18 +187,34 @@ class LocalStorageProvider(
 
     /** Standard files for a game; a copy in the cache is dated so the cleanup keeps the last game played. */
     private fun romFiles(
+        game: Game,
         rom: File,
         dataFiles: List<DataFile>,
     ): RomFiles {
-        if (rom.startsWith(context.cacheDir)) GameFileCache.markPlayed(listOf(rom))
-        return RomFiles.Standard(listOf(rom) + dataFiles.map { getDataFile(it) })
+        val bios = copyArcadeBios(game, rom)
+        if (rom.startsWith(context.cacheDir)) GameFileCache.markPlayed(listOf(rom) + bios)
+        return RomFiles.Standard(listOf(rom) + dataFiles.map { getDataFile(it) } + bios)
+    }
+
+    /** A game opened in place already has its BIOS beside it. */
+    private fun copyArcadeBios(
+        game: Game,
+        rom: File,
+    ): List<File> {
+        val folder = Uri.parse(game.fileUri).path?.let { File(it).parentFile }
+        if (!ArcadeBios.isUsedBy(game) || folder == null || folder == rom.parentFile) return emptyList()
+        return ArcadeBios.copyBeside(context, rom) {
+            folder.listFiles { _, name -> ArcadeBios.isBios(name) }.orEmpty().filter { it.isFile }.map { file ->
+                ArcadeBios.Source(file.name, file.length(), file.lastModified()) { file.inputStream() }
+            }
+        }
     }
 
     override fun getGameRomFiles(
         game: Game,
         dataFiles: List<DataFile>,
         allowVirtualFiles: Boolean,
-    ): RomFiles = romFiles(getGameRom(game), dataFiles)
+    ): RomFiles = romFiles(game, getGameRom(game), dataFiles)
 
     override suspend fun getGameRomFilesSuspend(
         game: Game,
@@ -221,7 +237,7 @@ class LocalStorageProvider(
                     onProgress = onProgress,
                 )
             }
-            return romFiles(cacheFile, dataFiles)
+            return romFiles(game, cacheFile, dataFiles)
         }
         return getGameRomFiles(game, dataFiles, allowVirtualFiles)
     }

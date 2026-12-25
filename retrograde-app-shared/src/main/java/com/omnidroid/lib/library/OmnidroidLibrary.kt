@@ -238,6 +238,8 @@ class OmnidroidLibrary(
                     is LibraryDiffEntry.Unchanged -> {
                         unchanged++
                         handleUnchanged(entry, startedAtMs, metadata, currentStamps, savedStamps, provider)
+                        // An arcade BIOS archive can already be in the library as a game.
+                        importBiosByName(provider, entry.group.primaryFile, startedAtMs)
                     }
                     is LibraryDiffEntry.Modified -> {
                         modified++

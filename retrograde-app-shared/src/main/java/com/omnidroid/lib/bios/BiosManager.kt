@@ -92,7 +92,10 @@ class BiosManager(
         name: String,
         input: InputStream,
     ): List<Bios> {
-        if (!name.endsWith(".zip", ignoreCase = true)) return listOfNotNull(importBiosFile(name, input))
+        // An arcade BIOS is itself a ZIP, which the emulator opens whole.
+        if (!name.endsWith(".zip", ignoreCase = true) || isKnownBiosName(name)) {
+            return listOfNotNull(importBiosFile(name, input))
+        }
         val installed = mutableListOf<Bios>()
         ZipInputStream(input.buffered()).use { zip ->
             generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
@@ -383,6 +386,14 @@ class BiosManager(
 
         private val SUPPORTED_BIOS =
             listOf(
+                // FBNeo also looks here, so one copy serves games in every folder. Matched by name,
+                // because the archive's contents differ between ROM set versions.
+                Bios(
+                    "neogeo.zip",
+                    "24b989a4f0110c341eda9209681557ba",
+                    "Neo Geo BIOS (FBNeo)",
+                    SystemID.FBNEO,
+                ),
                 Bios(
                     "cdi220b.rom",
                     "ac0d468be366779c9df633be98da250a",

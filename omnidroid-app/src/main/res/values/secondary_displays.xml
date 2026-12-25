@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="secondary_display_background">#121815</color>
-    <color name="secondary_display_text">#F0F3F4</color>
-    <color name="secondary_display_secondary_text">#AFB7BE</color>
-    <color name="secondary_display_accent">#C2F970</color>
+    <color name="secondary_display_background">#0B0B0B</color>
     <style name="OmnidroidSecondaryDisplayTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/secondary_display_background</item>
         <item name="android:windowDisablePreview">true</item>
@@ -11,7 +8,7 @@
         <item name="android:windowNoTitle">true</item>
     </style>
     <string name="displays_title">Displays</string>
-    <string name="displays_description">Show metrics or the console’s touch screen on supported extra displays.</string>
+    <string name="displays_description">Show game details, metrics or the console’s touch screen on supported extra displays.</string>
     <string name="displays_automatic">Show automatically</string>
     <string name="displays_connecting">Checking displays…</string>
     <string name="displays_none">No independent extra display is available. Some TV connections support screen mirroring only.</string>
@@ -27,20 +24,28 @@
     <string name="displays_status_ready">Opening extra display…</string>
     <string name="displays_status_unavailable">Independent output is unavailable on this display</string>
     <string name="displays_dimensions">%1$d × %2$d</string>
-    <string name="displays_brand">Omnidroid</string>
-    <string name="displays_welcome">Have fun playing!</string>
     <string name="displays_metrics">Metrics</string>
-    <string name="displays_gamepad">On-screen gamepad</string>
-    <string name="displays_mode_unavailable">%1$s, coming soon</string>
-    <string name="displays_return_to_modes">Back to second screen</string>
-    <string name="displays_return_to_console">Return to game screen</string>
-    <string name="displays_metrics_fps">Presentation rate</string>
-    <string name="displays_metrics_fps_value">%1$.1f FPS</string>
     <string name="displays_metrics_frame_time">Frame interval</string>
     <string name="displays_metrics_frame_time_value">%1$.1f ms</string>
     <string name="displays_metrics_battery">Battery</string>
-    <string name="displays_metrics_memory">Device memory in use</string>
     <string name="displays_metrics_percent">%1$d%%</string>
     <string name="displays_metrics_unavailable">—</string>
-    <string name="displays_metrics_idle">Start a game to see performance metrics.</string>
+    <string name="displays_look_up">Look up</string>
+    <string name="displays_temperature">Temp</string>
+    <string name="displays_sound">Sound</string>
+    <string name="displays_muted">Muted</string>
+    <string name="displays_screenshot">Screenshot</string>
+    <string name="displays_tap_again">Tap again</string>
+    <string name="displays_touch_screen">Touch screen</string>
+    <string name="displays_fps" translatable="false">FPS</string>
+    <string name="displays_refresh_rate" translatable="false">%1$d Hz</string>
+    <string name="displays_gauge_cpu" translatable="false">CPU</string>
+    <string name="displays_gauge_gpu" translatable="false">GPU</string>
+    <string name="displays_gauge_power" translatable="false">PWR</string>
+    <string name="displays_gauge_ram" translatable="false">RAM</string>
+    <string name="displays_unit_celsius" translatable="false">°C</string>
+    <string name="displays_unit_ghz" translatable="false">GHz</string>
+    <string name="displays_unit_mhz" translatable="false">MHz</string>
+    <string name="displays_unit_watts" translatable="false">W</string>
+    <string name="displays_unit_gb" translatable="false">GB</string>
 </resources>

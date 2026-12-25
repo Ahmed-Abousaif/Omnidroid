@@ -16,8 +16,6 @@
     <!-- Core settings titles -->
     <string name="setting_stella_filter">TV 효과</string>
     <string name="setting_stella_crop_hoverscan">가로 오버스캔 잘라내기</string>
-    <string name="setting_fceumm_overscan_h">가로 오버스캔 잘라내기</string>
-    <string name="setting_fceumm_overscan_v">세로 오버스캔 잘라내기</string>
     <string name="setting_fceumm_nospritelimit">스프라이트 제한 없애기</string>
     <string name="setting_genesis_plus_gx_blargg_ntsc_filter">TV 효과</string>
     <string name="setting_genesis_plus_gx_overscan">테두리</string>

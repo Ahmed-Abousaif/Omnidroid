@@ -68,6 +68,7 @@ class GameMetricsSampler internal constructor(
     fun stats(): DoubleArray? = profiling.stats()
 
     companion object {
+        const val FRAME_TIME_INDEX = 3
         const val FPS_INDEX = 4
 
         /** Frames are averaged over the native library's one-second window. */
@@ -96,6 +97,12 @@ class GameMetricsSampler internal constructor(
         internal fun fpsFrom(stats: DoubleArray?): Double? =
             stats
                 ?.getOrNull(FPS_INDEX)
+                ?.takeIf { it.isFinite() && it > 0.0 }
+
+        /** Average time between frames in milliseconds. */
+        internal fun frameTimeFrom(stats: DoubleArray?): Double? =
+            stats
+                ?.getOrNull(FRAME_TIME_INDEX)
                 ?.takeIf { it.isFinite() && it > 0.0 }
     }
 

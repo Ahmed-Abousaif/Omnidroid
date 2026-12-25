@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
@@ -46,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,8 +76,11 @@ import com.omnidroid.app.mobile.feature.addconsole.AddConsoleViewModel
 import com.omnidroid.app.mobile.feature.displays.DisplaysDialog
 import com.omnidroid.app.mobile.feature.gamedetails.GameDetailsScreen
 import com.omnidroid.app.mobile.feature.gamedetails.GameDetailsViewModel
+import com.omnidroid.app.mobile.feature.gamedetails.SecondaryGameDetails
 import com.omnidroid.app.mobile.feature.library.LibraryFilter
+import com.omnidroid.app.mobile.feature.library.LibraryLayout
 import com.omnidroid.app.mobile.feature.library.LibraryScreen
+import com.omnidroid.app.mobile.feature.library.LibrarySelection
 import com.omnidroid.app.mobile.feature.library.LibraryStartupStore
 import com.omnidroid.app.mobile.feature.library.LibraryTopBar
 import com.omnidroid.app.mobile.feature.library.LibraryViewModel
@@ -90,9 +95,6 @@ import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenu
 import com.omnidroid.app.mobile.feature.library.gamemenu.LibraryGameMenuActions
 import com.omnidroid.app.mobile.feature.profile.ProfileScreen
 import com.omnidroid.app.mobile.feature.profile.ProfileViewModel
-import com.omnidroid.app.mobile.feature.settings.general.SettingsScreen
-import com.omnidroid.app.mobile.feature.settings.general.SettingsSubscreen
-import com.omnidroid.app.mobile.feature.settings.general.SettingsSubscreenContent
 import com.omnidroid.app.mobile.feature.settings.general.SettingsViewModel
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogWidth
@@ -110,6 +112,9 @@ import com.omnidroid.app.mobile.shared.controller.ControllerNavigationState
 import com.omnidroid.app.mobile.shared.controller.LocalControllerNavigation
 import com.omnidroid.app.shared.GameInteractor
 import com.omnidroid.app.shared.displays.DisplayClient
+import com.omnidroid.app.shared.displays.LibraryPanel
+import com.omnidroid.app.shared.displays.SecondarySettingsActivity
+import com.omnidroid.app.shared.displays.SettingsPanel
 import com.omnidroid.app.shared.game.BaseGameActivity
 import com.omnidroid.app.shared.game.GamePlatformSession
 import com.omnidroid.app.shared.input.InputDeviceManager
@@ -340,10 +345,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
             var lastClickedGame by remember { mutableStateOf<Game?>(null) }
 
-            val onGameLongClick = { game: Game ->
-                selectedGameState.value = game
-            }
-
             val openGameDetails = { game: Game ->
                 lastClickedGame = game
                 navController.navigateToGameDetails(game.id)
@@ -353,9 +354,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 navController.popBackStack()
             }
 
-            val onGameClick = { game: Game ->
-                openGameDetails(game)
-            }
+            val librarySelection = remember { LibrarySelection() }
 
             val onGameFavoriteToggle = { game: Game, isFavorite: Boolean ->
                 gameInteractor.onFavoriteToggle(game, isFavorite)
@@ -384,6 +383,129 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 )
             val libraryState = libraryViewModel.state.collectAsState().value
             val waitingFor by libraryViewModel.waitingFor.collectAsState()
+            val onGameClick = { game: Game ->
+                // With details on an extra display, the first tap picks the game to show there. A
+                // controller has already picked it, and the console view picks by centring.
+                if (displaysState.hasOutput &&
+                    libraryState.layout != LibraryLayout.CONSOLE &&
+                    librarySelection.game?.id != game.id
+                ) {
+                    librarySelection.choose(game)
+                } else {
+                    openGameDetails(game)
+                }
+            }
+            val gamepadConnected =
+                inputDeviceManager.getGamePadsObservable()
+                    .collectAsState(emptyList())
+                    .value
+                    .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
+
+            // The same menu opens over this screen, or on a dual-screen device's other display.
+            val latestRoute by rememberUpdatedState(currentRoute)
+            val gameMenu: @Composable (MutableState<Game?>) -> Unit = { menuGame ->
+                LibraryGameMenu(
+                    selectedGameState = menuGame,
+                    retrogradeDb = retrogradeDb,
+                    saveSyncSupported = gameInteractor.isSaveSyncSupported(),
+                    gamepadConnected = gamepadConnected,
+                    deletion = gameDeletion,
+                    actions = LibraryGameMenuActions(
+                        play = {
+                            libraryViewModel.clearSearchQuery()
+                            gameInteractor.onGamePlay(it)
+                        },
+                        restart = {
+                            libraryViewModel.clearSearchQuery()
+                            gameInteractor.onGameRestart(it)
+                        },
+                        favorite = { game: Game, isFavorite: Boolean ->
+                            gameInteractor.onFavoriteToggle(game, isFavorite)
+                        },
+                        cloudOverride = { game, override -> gameInteractor.setCloudOverride(game, override) },
+                        frameSpeed = { game, speed -> gameInteractor.setFrameSpeed(game, speed) },
+                        syncNow = { gameInteractor.syncGameNow(it) },
+                        setThumbnail = { game, uri -> gameInteractor.onSetCustomCover(game, uri) },
+                        removeThumbnail = { gameInteractor.onRemoveCustomCover(it) },
+                        setCoverUrl = { game, result -> gameInteractor.onSetCoverUrl(game, result) },
+                        fixMatch = { game, result -> gameInteractor.onFixGameMatch(game, result) },
+                        setName = { game, name -> gameInteractor.onSetCustomName(game, name) },
+                        removeName = { gameInteractor.onRemoveCustomName(it) },
+                        hide = {
+                            menuGame.value = null
+                            librarySelection.forget(it)
+                            if (latestRoute == MainRoute.GAME_DETAILS) closeGameDetails()
+                            gameInteractor.onHide(it)
+                        },
+                        deleted = { game, savesLeft ->
+                            menuGame.value = null
+                            librarySelection.forget(game)
+                            if (latestRoute == MainRoute.GAME_DETAILS) closeGameDetails()
+                            val message = if (savesLeft) R.string.game_delete_file_saves_left else R.string.game_delete_file_done
+                            displayToast(message)
+                        },
+                        addShortcut = gameInteractor::onAddShortcut.takeIf { GameShortcut.isSupported(this@MainActivity) },
+                    ),
+                )
+            }
+            val latestGameMenu by rememberUpdatedState(gameMenu)
+            val openGameSettings = { game: Game ->
+                val opened =
+                    openSettingsPanel { host ->
+                        val menuGame = remember { mutableStateOf<Game?>(game) }
+                        SecondaryGameSettings { latestGameMenu(menuGame) }
+                        LaunchedEffect(menuGame.value == null) { if (menuGame.value == null) host.finish() }
+                    }
+                if (!opened) selectedGameState.value = game
+            }
+            val openSettings = {
+                val opened =
+                    openSettingsPanel { host ->
+                        SecondarySettings(
+                            host = host,
+                            viewModelFactory =
+                                settingsViewModelFactory(SettingsInteractor(host, directoriesManager)),
+                            availableConsoles =
+                                libraryViewModel.state
+                                    .collectAsState()
+                                    .value.sidebarSystems,
+                            gamepadConnected = gamepadConnected,
+                        )
+                    }
+                if (!opened) navController.navigateToRoute(MainRoute.SETTINGS)
+            }
+            // The panel draws with this screen's state, so it can't outlive it.
+            DisposableEffect(Unit) { onDispose { displayClient.closeSettings() } }
+            val showLibraryPanel = currentRoute == MainRoute.HOME && librarySelection.game != null
+            DisposableEffect(showLibraryPanel) {
+                val panel =
+                    LibraryPanel(this@MainActivity) {
+                        // GameDetailsScreen registers a file picker, which the extra display's window can't host.
+                        CompositionLocalProvider(LocalActivityResultRegistryOwner provides this@MainActivity) {
+                            SecondaryGameDetails(
+                                selected = librarySelection.game,
+                                viewModelFactory = { game ->
+                                    GameDetailsViewModel.Factory(
+                                        applicationContext,
+                                        retrogradeDb,
+                                        settingsManager,
+                                        game.id,
+                                        initialGame = game,
+                                        raUsername = { raCoordinator.dataUsername() },
+                                    )
+                                },
+                                onPlay = {
+                                    libraryViewModel.clearSearchQuery()
+                                    gameInteractor.onGamePlay(it)
+                                },
+                                onFavoriteToggle = onGameFavoriteToggle,
+                                onOpenSettings = openGameSettings,
+                            )
+                        }
+                    }
+                if (showLibraryPanel) displayClient.showLibraryPanel(panel)
+                onDispose { displayClient.removeLibraryPanel(panel) }
+            }
             val lifecycleOwner = LocalLifecycleOwner.current
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -398,12 +520,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 watcher.start()
                 onDispose { watcher.stop() }
             }
-            val gamepadConnected =
-                inputDeviceManager.getGamePadsObservable()
-                    .collectAsState(emptyList())
-                    .value
-                    .any { it.getOmnidroidInputDevice() is OmnidroidInputDeviceGamePad }
-
             val portraitNow = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
             // L2/R2 zoom the grid, and the list between one and two columns in landscape.
             val canZoom = libraryCanZoom(libraryState.layout, portraitNow)
@@ -478,8 +594,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 val focusedGame = controllerNav.focusedGame.value
                 when {
                     controllerNav.modalNavigation != null -> controllerNav.modalNavigation?.onOptions?.invoke()
-                    focusedGame != null -> selectedGameState.value = focusedGame
-                    currentRoute != MainRoute.SETTINGS -> navController.navigateToRoute(MainRoute.SETTINGS)
+                    focusedGame != null -> openGameSettings(focusedGame)
+                    currentRoute != MainRoute.SETTINGS -> openSettings()
                 }
             }
             controllerNav.onSearch = {
@@ -649,12 +765,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                     libraryViewModel.clearSearchQuery()
                                     gameInteractor.onGamePlay(it)
                                 },
-                                onGameLongClick = onGameLongClick,
+                                onGameLongClick = openGameSettings,
                                 onFavoriteToggle = onGameFavoriteToggle,
                                 onAddConsole = { navController.navigateToRoute(MainRoute.ADD_CONSOLES) },
                                 controllerConnected = gamepadConnected,
                                 portraitColumnWidth = portraitColumnWidth,
                                 backdropTopBleed = libraryTopPadding,
+                                selection = librarySelection,
                             )
                         }
                         composable(
@@ -704,7 +821,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                     gameInteractor.onGamePlay(it)
                                 },
                                 onFavoriteToggle = onGameFavoriteToggle,
-                                onOpenSettings = { selectedGameState.value = it },
+                                onOpenSettings = openGameSettings,
                                 onSetCustomName = { game, name -> gameInteractor.onSetCustomName(game, name) },
                                 onSetCustomThumbnail = { game, uri -> gameInteractor.onSetCustomCover(game, uri) },
                                 onSearchCover = { coverSearchGame = it },
@@ -742,90 +859,16 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                 ),
                         )
                     }
-                    composable(MainRoute.SETTINGS) {
-                        SettingsScreen(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(padding)
-                                    .padding(top = standardTopPadding),
-                            viewModel =
-                                viewModel(
-                                    factory =
-                                        SettingsViewModel.Factory(
-                                            applicationContext,
-                                            settingsInteractor,
-                                            saveSyncManager,
-                                            FlowSharedPreferences(
-                                                SharedPreferencesHelper.getLegacySharedPreferences(
-                                                    applicationContext,
-                                                ),
-                                            ),
-                                        ),
-                                ),
-                            navController = navController,
-                            availableConsoles = libraryState.sidebarSystems,
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_UNRECOGNIZED) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.UNRECOGNIZED_FILES,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_BIOS) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.BIOS,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_CORES_SELECTION) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.CORES_SELECTION,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_GRAPHICS_API) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.GRAPHICS_API,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_INPUT_DEVICES) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.INPUT_DEVICES,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_SAVE_SYNC) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.SAVE_SYNC,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_DEVICE_PROFILE) {
-                        SettingsSubscreenContent(
-                            subscreen = SettingsSubscreen.DEVICE_PROFILE,
-                            key = null,
-                            modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
-                        )
-                    }
-                    composable(MainRoute.SETTINGS_UI_SCALE) {
-                        com.omnidroid.app.mobile.feature.settings.uiscale.UiScalePreviewScreen(
-                            availableConsoles = libraryState.sidebarSystems,
-                            onDismiss = { navController.popBackStack() },
-                        )
-                    }
+                    settingsDestinations(
+                        navController = navController,
+                        modifier = Modifier.fillMaxSize().padding(padding).padding(top = standardTopPadding),
+                        viewModelFactory = settingsViewModelFactory(settingsInteractor),
+                        availableConsoles = libraryState.sidebarSystems,
+                    )
                     composable(MainRoute.PROFILE) {
                         ProfileScreen(
                             onGameClick = { gameId -> navController.navigateToGameDetails(gameId) },
-                            onOpenRetroAchievementsSettings = { navController.navigateToRoute(MainRoute.SETTINGS) },
+                            onOpenRetroAchievementsSettings = openSettings,
                             modifier =
                                 Modifier
                                     .fillMaxSize()
@@ -846,47 +889,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 }
             }
 
-            LibraryGameMenu(
-                selectedGameState = selectedGameState,
-                retrogradeDb = retrogradeDb,
-                saveSyncSupported = gameInteractor.isSaveSyncSupported(),
-                gamepadConnected = gamepadConnected,
-                deletion = gameDeletion,
-                actions = LibraryGameMenuActions(
-                    play = {
-                        libraryViewModel.clearSearchQuery()
-                        gameInteractor.onGamePlay(it)
-                    },
-                    restart = {
-                        libraryViewModel.clearSearchQuery()
-                        gameInteractor.onGameRestart(it)
-                    },
-                    favorite = { game: Game, isFavorite: Boolean ->
-                        gameInteractor.onFavoriteToggle(game, isFavorite)
-                    },
-                    cloudOverride = { game, override -> gameInteractor.setCloudOverride(game, override) },
-                    frameSpeed = { game, speed -> gameInteractor.setFrameSpeed(game, speed) },
-                    syncNow = { gameInteractor.syncGameNow(it) },
-                    setThumbnail = { game, uri -> gameInteractor.onSetCustomCover(game, uri) },
-                    removeThumbnail = { gameInteractor.onRemoveCustomCover(it) },
-                    setCoverUrl = { game, result -> gameInteractor.onSetCoverUrl(game, result) },
-                    fixMatch = { game, result -> gameInteractor.onFixGameMatch(game, result) },
-                    setName = { game, name -> gameInteractor.onSetCustomName(game, name) },
-                    removeName = { gameInteractor.onRemoveCustomName(it) },
-                    hide = {
-                        selectedGameState.value = null
-                        if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
-                        gameInteractor.onHide(it)
-                    },
-                    deleted = { _, savesLeft ->
-                        selectedGameState.value = null
-                        if (currentRoute == MainRoute.GAME_DETAILS) closeGameDetails()
-                        val message = if (savesLeft) R.string.game_delete_file_saves_left else R.string.game_delete_file_done
-                        displayToast(message)
-                    },
-                    addShortcut = gameInteractor::onAddShortcut.takeIf { GameShortcut.isSupported(this@MainActivity) },
-                ),
-            )
+            gameMenu(selectedGameState)
 
             if (showDisplays.value) {
                 DisplaysDialog(
@@ -942,7 +945,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         displayClient.refresh()
                         showDisplays.value = true
                     },
-                    onSettingsPressed = { navController.navigateToRoute(MainRoute.SETTINGS) },
+                    onSettingsPressed = openSettings,
                     onProfilePressed = { navController.navigateToRoute(MainRoute.PROFILE) },
                     searchQuery = libraryState.searchQuery,
                     onSearchQueryChange = { libraryViewModel.changeQueryString(it) },
@@ -992,6 +995,28 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             }
             }
         }
+    }
+
+    private fun openSettingsPanel(content: @Composable (SecondarySettingsActivity) -> Unit) =
+        displayClient.openSettings(this, SettingsPanel(content))
+
+    private fun settingsViewModelFactory(interactor: SettingsInteractor) =
+        SettingsViewModel.Factory(
+            applicationContext,
+            interactor,
+            saveSyncManager,
+            FlowSharedPreferences(SharedPreferencesHelper.getLegacySharedPreferences(applicationContext)),
+        )
+
+    /** Settings left open on the other display would keep the game's dashboard away. */
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(
+        intent: Intent,
+        requestCode: Int,
+        options: Bundle?,
+    ) {
+        if (requestCode == BaseGameActivity.REQUEST_PLAY_GAME) displayClient.closeSettings()
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

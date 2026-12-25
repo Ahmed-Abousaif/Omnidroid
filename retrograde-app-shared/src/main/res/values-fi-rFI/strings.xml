@@ -16,8 +16,6 @@
     <!-- Core settings titles -->
     <string name="setting_stella_filter">TV efekti</string>
     <string name="setting_stella_crop_hoverscan">Rajaa vaakasuuntainen yliviivaus</string>
-    <string name="setting_fceumm_overscan_h">Rajaa vaakasuuntainen yliviivaus</string>
-    <string name="setting_fceumm_overscan_v">Rajaa pystysuora yliviivaus</string>
     <string name="setting_fceumm_nospritelimit">Ei sprite-rajaa</string>
     <string name="setting_genesis_plus_gx_blargg_ntsc_filter">TV efekti</string>
     <string name="setting_genesis_plus_gx_overscan">Reunat</string>

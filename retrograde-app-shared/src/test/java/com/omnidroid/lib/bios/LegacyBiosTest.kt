@@ -88,6 +88,24 @@ class LegacyBiosTest {
         assertTrue(missing("msx2").isEmpty())
     }
 
+    @Test fun neoGeoBiosIsInstalledWholeAndListedAsDetected() {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("000-lo.lo"))
+            zip.write(byteArrayOf(1, 2, 3))
+            zip.closeEntry()
+        }
+        val bios = BiosManager(directories)
+
+        val added = bios.importBios("NEOGEO.zip", bytes.toByteArray().inputStream())
+        assertEquals(listOf("neogeo.zip"), added.map { it.libretroFileName })
+
+        val installed = File(directories.getSystemDirectory(), "neogeo.zip")
+        assertTrue(bytes.toByteArray().contentEquals(installed.readBytes()))
+        val detected = kotlinx.coroutines.runBlocking { bios.getBiosInfoAsync() }.detected
+        assertEquals(listOf("neogeo.zip"), detected.map { it.libretroFileName })
+    }
+
     @Test fun unknownFilesAreNotInstalled() {
         val before = directories.getSystemDirectory().list()!!.toSet()
         assertTrue(BiosManager(directories).importBios("photo.jpg", "nope".byteInputStream()).isEmpty())

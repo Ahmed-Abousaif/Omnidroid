@@ -30,11 +30,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.omnidroid.R
+import com.omnidroid.app.OmnidroidApplication
+import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsScreen
 import com.omnidroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
 import com.omnidroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
 import com.omnidroid.app.mobile.feature.gamemenu.states.GameMenuStatesViewModel
 import com.omnidroid.app.mobile.feature.gamemenu.states.StatesMenuMode
+import com.omnidroid.app.mobile.shared.compose.sidemenu.LocalSideMenuFillsScreen
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuDestination
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuNavHost
 import com.omnidroid.app.mobile.shared.compose.sidemenu.SideMenuScaffold
@@ -92,6 +95,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
 
     private val controllerBridge = ControllerInputBridge()
 
+    private val onExtraDisplay by lazy { intent.getBooleanExtra(EXTRA_ON_EXTRA_DISPLAY, false) }
+    private var extraDisplayResult: Intent? = null
+    private var reported = false
+
     // Built once: dispatchGenericMotionEvent runs for every stick, trigger and mouse event.
     private val stickKeyDispatch: (
         KeyEvent,
@@ -104,6 +111,11 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         hideSystemBars()
+        if (onExtraDisplay) {
+            // There is no game behind it here, only the launcher.
+            window.setBackgroundDrawableResource(R.color.secondary_display_background)
+            GameService.activeGameActivity?.extraDisplayMenu = this
+        }
 
         val extras = intent.extras
         val legacyFastForwardEnabled = extras?.getBoolean(GameMenuContract.EXTRA_FAST_FORWARD, false) ?: false
@@ -233,7 +245,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                 }
                 controllerNav.setHints(hints)
             }
-            CompositionLocalProvider(LocalControllerNavigation provides controllerNav) {
+            CompositionLocalProvider(
+                LocalControllerNavigation provides controllerNav,
+                LocalSideMenuFillsScreen provides onExtraDisplay,
+            ) {
                 Box(Modifier.fillMaxSize()) {
                     SideMenuScaffold(
                         state = menu,
@@ -360,8 +375,28 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         val resultIntent = Intent()
         resultIntent.block()
         setResult(RESULT_OK, resultIntent)
+        extraDisplayResult = resultIntent
         finish()
         overridePendingTransition(0, 0)
+    }
+
+    override fun finish() {
+        super.finish()
+        reportToGame()
+        if (onExtraDisplay) (application as OmnidroidApplication).displays.returnFocus(this)
+    }
+
+    override fun onDestroy() {
+        // The system can remove the task without calling finish().
+        if (isFinishing) reportToGame()
+        super.onDestroy()
+    }
+
+    /** A menu in a task of its own can't return an activity result; the game shares this process. */
+    private fun reportToGame() {
+        if (!onExtraDisplay || reported) return
+        reported = true
+        GameService.activeGameActivity?.onExtraDisplayMenuClosed(this, extraDisplayResult)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -407,5 +442,9 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    companion object {
+        const val EXTRA_ON_EXTRA_DISPLAY = "on_extra_display"
     }
 }
