@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_DUAL_LANDSCAPE
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_DUAL_PORTRAIT
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_LAYOUT_KEY
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_SINGLE
@@ -107,7 +106,7 @@ class TouchScreenLayoutControllerMigrationTest {
         val controller = threeDs()
         val variables = controller.onOrientationChanged(Orientation.PORTRAIT)
         assertEquals(
-            setOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_DUAL_PORTRAIT), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
+            setOf(CoreVariable(CITRA_LAYOUT_KEY, "default"), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
             variables.toSet(),
         )
         assertEquals(TouchScreenRegion.FULL, controller.getTouchScreenRegion(Orientation.PORTRAIT))
@@ -122,7 +121,7 @@ class TouchScreenLayoutControllerMigrationTest {
         val variables = threeDs().onOrientationChanged(Orientation.LANDSCAPE)
         // One value per key: the orientation fix wins over the migrated layout.
         assertEquals(
-            setOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_DUAL_LANDSCAPE), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
+            setOf(CoreVariable(CITRA_LAYOUT_KEY, "side_by_side"), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
             variables.toSet(),
         )
         assertEquals(2, variables.size)
@@ -133,12 +132,12 @@ class TouchScreenLayoutControllerMigrationTest {
         val controller = threeDs()
         controller.onOrientationChanged(Orientation.LANDSCAPE)
         assertEquals(
-            listOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_SINGLE), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
+            listOf(CoreVariable(CITRA_LAYOUT_KEY, "single_screen"), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
             controller.cycle(Orientation.LANDSCAPE),
         )
         assertNull(controller.getTouchScreenRegion(Orientation.LANDSCAPE))
         assertEquals(
-            listOf(CoreVariable(CITRA_LAYOUT_KEY, CITRA_DUAL_LANDSCAPE), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
+            listOf(CoreVariable(CITRA_LAYOUT_KEY, "side_by_side"), CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP)),
             controller.cycle(Orientation.LANDSCAPE),
         )
         assertEquals(TouchScreenRegion.FULL, controller.getTouchScreenRegion(Orientation.LANDSCAPE))
