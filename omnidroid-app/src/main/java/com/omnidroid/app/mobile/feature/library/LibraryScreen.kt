@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -69,6 +70,7 @@ fun LibraryScreen(
     portraitColumnWidth: Dp = Dp.Unspecified,
     backdropTopBleed: Dp = 0.dp,
     onOpenContinueGame: (Game) -> Unit = onGameClick,
+    selection: LibrarySelection = remember { LibrarySelection() },
 ) {
     val state = viewModel.state.collectAsState().value
     val games = viewModel.games.collectAsLazyPagingItems()
@@ -112,7 +114,11 @@ fun LibraryScreen(
                 onZoomDensityChange = { viewModel.setZoomDensity(it) },
                 onListZoomChange = { viewModel.setListZoom(it) },
                 onLayoutChange = { viewModel.setLayout(it) },
-                onBackdropGameChange = { backdropGame = it },
+                onBackdropGameChange = {
+                    backdropGame = it
+                    it?.let(selection::choose)
+                },
+                selection = selection,
                 consoleSelection = consoleSelection,
                 pagedScrollState = pagedScrollState,
                 requestInitialFocus = controllerConnected,
@@ -222,6 +228,7 @@ private fun LibraryGames(
     onListZoomChange: (Int) -> Unit,
     onLayoutChange: (LibraryLayout) -> Unit,
     onBackdropGameChange: (Game?) -> Unit,
+    selection: LibrarySelection,
     consoleSelection: MutableIntState,
     pagedScrollState: LibraryPagedScrollState,
     requestInitialFocus: Boolean = false,
@@ -246,6 +253,13 @@ private fun LibraryGames(
         if (requestInitialFocus && (games.itemCount > 0 || showContinue) && !dockFocused()) {
             runCatching { firstItemRequester.requestFocus() }
         }
+    }
+    val firstGame = if (showContinue) continueGame else games.takeIf { it.itemCount > 0 }?.peek(0)
+    LaunchedEffect(selection, state.filter, state.searchQuery, state.sort, firstGame?.id) {
+        selection.onListShown(Triple(state.filter, state.searchQuery, state.sort), firstGame)
+    }
+    LaunchedEffect(selection, navigation) {
+        snapshotFlow { navigation?.focusedGame?.value }.collect { it?.let(selection::choose) }
     }
     val isRefreshing = games.loadState.refresh is LoadState.Loading
     val isEmpty = games.itemCount == 0 && !showContinue && !isRefreshing

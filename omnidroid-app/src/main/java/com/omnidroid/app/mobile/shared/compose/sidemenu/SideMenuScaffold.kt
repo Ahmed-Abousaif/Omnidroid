@@ -168,7 +168,9 @@ fun SideMenuScaffold(
                 .focusProperties { canFocus = false }
                 .clickable(remember { MutableInteractionSource() }, indication = null) { state.closeThen() },
         )
-        val sheet = maxHeight > maxWidth
+        val fillsScreen = LocalSideMenuFillsScreen.current
+        val sheet = !fillsScreen && maxHeight > maxWidth
+        val panelWidth = if (fillsScreen) maxWidth else sideMenuWidth(maxWidth.value).dp
         if (sheet) {
             // Portrait: a bottom sheet, leaving the game visible above it.
             AnimatedVisibility(
@@ -202,7 +204,7 @@ fun SideMenuScaffold(
                 exit = slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it * towardsEnd },
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxHeight().width(sideMenuWidth(maxWidth.value).dp),
+                    modifier = Modifier.fillMaxHeight().width(panelWidth),
                     color = panelColor,
                     contentColor = chromeContentColor,
                     shape = RectangleShape,
@@ -210,7 +212,9 @@ fun SideMenuScaffold(
                     shadowElevation = 0.dp,
                 ) {
                     Row(Modifier.fillMaxSize()) {
-                        Box(Modifier.width(3.dp).fillMaxHeight().background(chromeColors.gameMenuAccent))
+                        if (!fillsScreen) {
+                            Box(Modifier.width(3.dp).fillMaxHeight().background(chromeColors.gameMenuAccent))
+                        }
                         Box(Modifier.weight(1f).fillMaxHeight()) { panelContent(false) }
                     }
                 }
@@ -218,6 +222,9 @@ fun SideMenuScaffold(
         }
     }
 }
+
+/** True on an extra display, where the menu has the screen to itself. */
+val LocalSideMenuFillsScreen = staticCompositionLocalOf { false }
 
 /** True when the menu shows as a portrait bottom sheet rather than a side panel. */
 val LocalSideMenuIsSheet = staticCompositionLocalOf { false }

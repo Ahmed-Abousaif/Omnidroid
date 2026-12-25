@@ -34,13 +34,12 @@ class DisplaySessionService : Service() {
     private val failures = mutableSetOf<Int>()
     private val presentations = mutableMapOf<Int, SecondaryDisplayPresentation>()
     private val activities = mutableMapOf<Int, ActivityOutput>()
-    private val metricsDisplays = mutableSetOf<Int>()
     private val consoleSurfaces = mutableMapOf<Int, Surface>()
     private var activeGame: Host? = null
     private var activeGameId: String? = null
     private var consoleId: Int? = null
-    private var consoleMetrics = false
-    private var gameMetrics: DoubleArray? = null
+    private var dashboardChosen = false
+    private var gameState: GameDashboardState? = null
     private var gameOutput: GameOutput? = null
     private var sequence = 0L
     private val settle = Runnable { reconcile() }
@@ -55,6 +54,7 @@ class DisplaySessionService : Service() {
         var gameId: String? = null
         var gameTitle: String? = null
         var consoleAspect = 0f
+        var library = false
     }
 
     private data class GameOutput(
@@ -80,7 +80,6 @@ class DisplaySessionService : Service() {
                 val connectedIds = updated.map { it.id }.toSet()
                 hidden.retainAll(connectedIds)
                 failures.retainAll(connectedIds)
-                metricsDisplays.retainAll(connectedIds)
                 updated.filter { previous[it.id] != it }.forEach {
                     failures.remove(it.id)
                     close(it.id)
@@ -118,6 +117,7 @@ class DisplaySessionService : Service() {
                 host.gameId = data.getString(DisplayProtocol.GAME_SESSION)
                 host.gameTitle = data.getString(DisplayProtocol.GAME_TITLE)
                 host.consoleAspect = data.getFloat(DisplayProtocol.CONSOLE_ASPECT)
+                host.library = data.getBoolean(DisplayProtocol.LIBRARY)
                 if (host.foreground) host.sequence = ++sequence
                 scheduleReconcile()
             }
@@ -163,13 +163,18 @@ class DisplaySessionService : Service() {
             DisplayProtocol.OUTPUT_FAILED, DisplayProtocol.OUTPUT_GONE -> {
                 failActivity(data.getInt(DisplayProtocol.ID, -1), data.getString(DisplayProtocol.TOKEN))
             }
-            DisplayProtocol.TOGGLE_CONTENT, DisplayProtocol.OUTPUT_SURFACE, DisplayProtocol.OUTPUT_TOUCH -> {
+            DisplayProtocol.TOGGLE_CONTENT,
+            DisplayProtocol.OUTPUT_SURFACE,
+            DisplayProtocol.OUTPUT_TOUCH,
+            DisplayProtocol.OUTPUT_COMMAND,
+            -> {
                 val id = data.getInt(DisplayProtocol.ID, -1)
                 val output = activities[id] ?: return
                 if (output.token != data.getString(DisplayProtocol.TOKEN)) return
                 when (message.what) {
                     DisplayProtocol.TOGGLE_CONTENT -> toggleContent(id)
                     DisplayProtocol.OUTPUT_SURFACE -> updateSurface(id, DisplayProtocol.surface(data))
+                    DisplayProtocol.OUTPUT_COMMAND -> DisplayProtocol.command(data)?.let(::sendCommand)
                     DisplayProtocol.OUTPUT_TOUCH ->
                         forwardTouch(
                             id,
@@ -179,14 +184,14 @@ class DisplaySessionService : Service() {
                         )
                 }
             }
-            DisplayProtocol.GAME_METRICS -> {
+            DisplayProtocol.GAME_STATE -> {
                 if (activeGame?.endpoint?.binder != message.replyTo?.binder ||
                     activeGameId != data.getString(DisplayProtocol.GAME_SESSION) ||
                     gameOutput?.metrics != true
                 ) {
                     return
                 }
-                gameMetrics = data.getDoubleArray(DisplayProtocol.METRICS)
+                gameState = data.getBundle(DisplayProtocol.METRICS)?.let(GameDashboardState::fromBundle)
                 updateContent()
             }
         }
@@ -242,9 +247,19 @@ class DisplaySessionService : Service() {
                 SecondaryDisplayPresentation(
                     this,
                     display,
-                    { toggleContent(id) },
-                    { updateSurface(id, it) },
-                    { action, x, y -> forwardTouch(id, action, x, y) },
+                    object : SecondaryDisplayActions {
+                        override fun toggleDashboard() = toggleContent(id)
+
+                        override fun showSurface(surface: Surface?) = updateSurface(id, surface)
+
+                        override fun touch(
+                            action: Int,
+                            x: Float,
+                            y: Float,
+                        ) = forwardTouch(id, action, x, y)
+
+                        override fun command(command: GameCommand) = sendCommand(command)
+                    },
                 )
             presentation.setOnDismissListener {
                 if (presentations[id] === presentation) {
@@ -314,8 +329,8 @@ class DisplaySessionService : Service() {
                 null
             }
         if (activeGameId != game?.gameId) {
-            consoleMetrics = false
-            gameMetrics = null
+            dashboardChosen = false
+            gameState = null
         }
         activeGame = game
         activeGameId = game?.gameId
@@ -330,16 +345,17 @@ class DisplaySessionService : Service() {
         val game = activeGame
         val isConsole = id == consoleId
         val mode =
-            when {
-                isConsole && !consoleMetrics -> SecondaryDisplayMode.CONSOLE
-                isConsole || id in metricsDisplays -> SecondaryDisplayMode.METRICS
-                else -> SecondaryDisplayMode.CHOOSER
-            }
+            DisplayPolicy.content(
+                gameRunning = game != null,
+                consoleTarget = isConsole,
+                dashboardChosen = dashboardChosen,
+                libraryVisible = hosts.values.any { it.library },
+            )
         return SecondaryDisplayState(
             mode,
             if (isConsole) game?.consoleAspect ?: 0f else 0f,
             game?.gameTitle,
-            gameMetrics,
+            gameState,
         )
     }
 
@@ -357,11 +373,8 @@ class DisplaySessionService : Service() {
     }
 
     private fun toggleContent(id: Int) {
-        if (id == consoleId) {
-            consoleMetrics = !consoleMetrics
-        } else if (!metricsDisplays.add(id)) {
-            metricsDisplays.remove(id)
-        }
+        if (id != consoleId) return
+        dashboardChosen = !dashboardChosen
         updateContent()
         requestGameOutput()
     }
@@ -372,7 +385,7 @@ class DisplaySessionService : Service() {
     ) {
         if (surface == null) {
             consoleSurfaces.remove(id)
-        } else if (id == consoleId && !consoleMetrics) {
+        } else if (id == consoleId && !dashboardChosen) {
             consoleSurfaces[id] = surface
         }
         requestGameOutput()
@@ -384,7 +397,7 @@ class DisplaySessionService : Service() {
         x: Float,
         y: Float,
     ) {
-        if (id != consoleId || consoleMetrics || id !in consoleSurfaces) return
+        if (id != consoleId || dashboardChosen || id !in consoleSurfaces) return
         val host = activeGame ?: return
         send(
             host.endpoint,
@@ -398,15 +411,25 @@ class DisplaySessionService : Service() {
         )
     }
 
+    private fun sendCommand(command: GameCommand) {
+        val host = activeGame ?: return
+        send(
+            host.endpoint,
+            DisplayProtocol.GAME_COMMAND,
+            Bundle().apply {
+                putString(DisplayProtocol.GAME_SESSION, activeGameId)
+                putInt(DisplayProtocol.COMMAND, command.ordinal)
+            },
+        )
+    }
+
     private fun requestGameOutput() {
         val host = activeGame
         val needsMetrics =
             (presentations.keys + activities.keys).any {
-                content(
-                    it,
-                ).mode == SecondaryDisplayMode.METRICS
+                content(it).mode == SecondaryDisplayMode.DASHBOARD
             }
-        val surface = if (consoleMetrics) null else consoleSurfaces[consoleId]
+        val surface = if (dashboardChosen) null else consoleSurfaces[consoleId]
         val next =
             activeGameId?.let { session ->
                 host?.let { GameOutput(it.endpoint, session, surface, needsMetrics) }
@@ -426,7 +449,7 @@ class DisplaySessionService : Service() {
                 },
             )
         }
-        if (next?.metrics != true) gameMetrics = null
+        if (next?.metrics != true) gameState = null
     }
 
     private fun stopGameOutput(output: GameOutput) {

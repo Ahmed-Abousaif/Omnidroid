@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="displays_title">Экраны</string>
-    <string name="displays_description">Показывать показатели или сенсорный экран консоли на поддерживаемых дополнительных экранах.</string>
+    <string name="displays_description">Показывать сведения об игре, показатели или сенсорный экран консоли на поддерживаемых дополнительных экранах.</string>
     <string name="displays_automatic">Показывать автоматически</string>
     <string name="displays_connecting">Поиск экранов…</string>
     <string name="displays_none">Независимый дополнительный экран недоступен. Некоторые подключения к ТВ поддерживают только дублирование экрана.</string>
@@ -16,16 +16,15 @@
     <string name="displays_status_paused">Ожидание активации Omnidroid</string>
     <string name="displays_status_ready">Открытие дополнительного экрана…</string>
     <string name="displays_status_unavailable">Независимый вывод на этом экране недоступен</string>
-    <string name="displays_welcome">Приятной игры!</string>
     <string name="displays_metrics">Показатели</string>
-    <string name="displays_gamepad">Геймпад на экране</string>
-    <string name="displays_mode_unavailable">%1$s, скоро</string>
-    <string name="displays_return_to_modes">Назад ко второму экрану</string>
-    <string name="displays_return_to_console">Вернуться к экрану игры</string>
-    <string name="displays_metrics_fps">Частота вывода</string>
     <string name="displays_metrics_frame_time">Интервал между кадрами</string>
     <string name="displays_metrics_frame_time_value">%1$.1f мс</string>
     <string name="displays_metrics_battery">Батарея</string>
-    <string name="displays_metrics_memory">Используется памяти устройства</string>
-    <string name="displays_metrics_idle">Запустите игру, чтобы увидеть показатели производительности.</string>
+    <string name="displays_look_up">Посмотрите вверх</string>
+    <string name="displays_temperature">Темп.</string>
+    <string name="displays_sound">Звук</string>
+    <string name="displays_muted">Без звука</string>
+    <string name="displays_screenshot">Снимок</string>
+    <string name="displays_tap_again">Ещё раз</string>
+    <string name="displays_touch_screen">Сенсорный экран</string>
 </resources>
