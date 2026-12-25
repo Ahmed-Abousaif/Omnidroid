@@ -214,6 +214,8 @@
     <string name="app_update_up_to_date_body">Anda sudah memakai versi Omnidroid terbaru.</string>
     <string name="settings_title_enable_autosave">Simpan state otomatis</string>
     <string name="settings_description_enable_autosave">Simpan state saat keluar dari game atau memindahkannya ke latar belakang, dan lanjutkan saat dijalankan</string>
+    <string name="settings_title_resume_on_return">Lanjutkan saat kembali</string>
+    <string name="settings_description_resume_on_return">Tetap bermain setelah berpindah aplikasi atau membuka kunci perangkat. Game yang Anda jeda tetap dijeda.</string>
     <string name="settings_title_confirm_game_menu_actions">Konfirmasi sebelum kehilangan progres</string>
     <string name="settings_description_confirm_game_menu_actions">Tanya sebelum memulai ulang, memuat state, menimpa simpanan, atau keluar dari game yang tidak bisa dilanjutkan dari titik terakhir</string>
     <string name="settings_title_custom_save_directory">Folder simpanan khusus</string>

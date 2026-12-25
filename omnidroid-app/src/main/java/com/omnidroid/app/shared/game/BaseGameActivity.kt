@@ -674,11 +674,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun displaySaveFailureDialog() {
         if (isFinishing || isDestroyed) return
+        playbackLifecycle.onQuitPromptOpened()
         showOmnidroidDialog(
             activity = this,
             title = getString(R.string.game_save_failed_title),
             message = getString(R.string.game_save_failed_message),
             forceDark = true,
+            onDismiss = { playbackLifecycle.onQuitPromptClosed() },
             actions = listOf(
                 OmnidroidDialogAction(getString(R.string.cancel), DialogActionRole.Cancel),
                 OmnidroidDialogAction(getString(R.string.game_quit_without_saving), DialogActionRole.Destructive) {
@@ -890,7 +892,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     override fun onPause() {
         backgroundedAt = System.currentTimeMillis()
         if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
-            playbackLifecycle.onBackground()
+            val resumeOnReturn =
+                baseGameScreenViewModel.retroGameView.retroGameView != null &&
+                    !baseGameScreenViewModel.loadingState.value &&
+                    sharedPreferences.get().getBoolean(getString(R.string.pref_key_resume_on_return), false)
+            playbackLifecycle.onBackground(resumeOnReturn)
         }
         super.onPause()
     }

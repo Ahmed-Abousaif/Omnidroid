@@ -502,6 +502,8 @@ class VulkanRetroView(
             isPaused.set(true)
             postAction {
                 runCatching { LibretroDroid.pause() }
+                // A resume queued just before this pause must not leave the loop running.
+                isPaused.set(true)
             }
         }
 
