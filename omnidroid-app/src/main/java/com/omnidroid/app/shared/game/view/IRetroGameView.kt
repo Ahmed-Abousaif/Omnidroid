@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.DefaultLifecycleObserver
 import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.viewmodel.ReportedAspectRatio
 import com.omnidroid.common.graphics.takeScreenshot
 import com.omnidroid.libretrodroid.Controller
 import com.omnidroid.libretrodroid.GLRetroView
@@ -134,6 +135,25 @@ interface IRetroGameView : DefaultLifecycleObserver {
     fun disableTouchEvents()
 
     fun refreshAspectRatio()
+}
+
+/**
+ * Gives [onMeasured] the shape the core reports for its picture, as the renderer draws it. The renderer
+ * fits the picture into the viewport it already has, and the shape comes from the bounds it returns.
+ * Never calls [onMeasured] while the shape is unknown, such as while the picture is stretched. Call it on
+ * the main thread.
+ */
+internal fun IRetroGameView.measureAspectRatio(onMeasured: (Float) -> Unit) {
+    val viewport = gameViewport?.takeUnless { it.stretch } ?: return
+    val holder = previewSurface()?.holder ?: return
+    val width = holder.surfaceFrame.width()
+    val height = holder.surfaceFrame.height()
+    applyGameViewport(viewport) { bounds ->
+        // After a resize, the bounds may belong to either size.
+        if (holder.surfaceFrame.width() == width && holder.surfaceFrame.height() == height) {
+            ReportedAspectRatio.ofPicture(bounds, width, height)?.let(onMeasured)
+        }
+    }
 }
 
 suspend fun IRetroGameView.takeScreenshot(
