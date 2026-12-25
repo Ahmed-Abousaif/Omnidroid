@@ -111,6 +111,7 @@ object deps {
             object work {
                 const val runtime = "androidx.work:work-runtime:${versions.work}"
                 const val runtimeKtx = "androidx.work:work-runtime-ktx:${versions.work}"
+                const val testing = "androidx.work:work-testing:${versions.work}"
             }
         }
         object hilt {

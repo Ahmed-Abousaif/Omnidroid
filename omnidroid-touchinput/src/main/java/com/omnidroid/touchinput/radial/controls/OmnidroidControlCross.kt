@@ -8,10 +8,12 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import com.omnidroid.touchinput.radial.DpadLook
 import com.omnidroid.touchinput.radial.LocalOmnidroidPadTheme
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.OmnidroidControlBackground
 import com.omnidroid.touchinput.radial.ui.OmnidroidCrossForeground
+import com.omnidroid.touchinput.radial.ui.PadOutline
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonForeground
 import gg.padkit.PadKitScope
 import gg.padkit.controls.ControlCross
@@ -26,7 +28,7 @@ fun OmnidroidControlCross(
     allowDiagonals: Boolean = true,
     dpadStyle: TouchControllerSettingsManager.DpadStyle = TouchControllerSettingsManager.DpadStyle.CROSS,
     background: @Composable () -> Unit = {
-        OmnidroidControlBackground()
+        if (LocalOmnidroidPadTheme.current.dpadLook == DpadLook.DIAL) OmnidroidControlBackground()
     },
     foreground: @Composable (State<Offset>) -> Unit = {
         OmnidroidCrossForeground(
@@ -60,10 +62,9 @@ fun OmnidroidControlCross(
                             OmnidroidControlBackground(Modifier.fillMaxSize(0.8f))
                         }
                     },
-                    foreground = { OmnidroidButtonForeground(pressed = it) },
+                    foreground = { OmnidroidButtonForeground(pressed = it, outline = PadOutline.CIRCLE) },
                 )
             }
         }
     }
 }
-

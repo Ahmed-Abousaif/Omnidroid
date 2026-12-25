@@ -1,6 +1,7 @@
 package com.omnidroid.app.shared.library
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -12,9 +13,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.omnidroid.app.shared.metadata.MetadataRepository
 import com.omnidroid.app.shared.metadata.MetadataSettings
+import com.omnidroid.lib.core.BackgroundDownloads
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -29,25 +33,45 @@ class ArtworkEnrichmentWork
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             repository.syncCorrections()
-            val started = android.os.SystemClock.elapsedRealtime()
-            var retry = false
-            while (!isStopped && android.os.SystemClock.elapsedRealtime() - started < 180_000) {
+            try {
+                repository.recheckTitles()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.w(error, "Unable to check the saved titles")
+            }
+            val started = SystemClock.elapsedRealtime()
+            while (!isStopped && SystemClock.elapsedRealtime() - started < TIME_LIMIT_MS) {
                 // Two full v2 batches per page.
                 val games = database.catalogDao().automaticGames(MetadataRepository.BATCH_SIZE * 2, settings.cursor)
                 if (games.isEmpty()) {
+                    val retry = settings.coversLeft
                     settings.cursor = 0
+                    settings.coversLeft = false
                     repository.reportSeen()
-                    return if (retry) Result.retry() else Result.success()
+                    return if (retry && runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
                 }
-                retry = repository.enrich(games) || retry
+                if (repository.enrich(games)) {
+                    settings.coversLeft = true
+                    // The connection dropped, so continue with these games as soon as it is back.
+                    if (!BackgroundDownloads.areAllowed(applicationContext)) return continueLater()
+                }
                 settings.cursor = games.last().id
             }
             repository.reportSeen()
-            return Result.retry()
+            return continueLater()
+        }
+
+        /** New work starts when the network allows it. A retry would first wait longer after each failure. */
+        private fun continueLater(): Result {
+            enqueue(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE, delaySeconds = 10)
+            return Result.success()
         }
 
         companion object {
-            private const val NAME = "artwork_enrichment"
+            const val NAME = "artwork_enrichment"
+            private const val TIME_LIMIT_MS = 180_000L
+            private const val MAX_RETRIES = 10
 
             fun schedule(
                 context: Context,
@@ -55,7 +79,6 @@ class ArtworkEnrichmentWork
                 restart: Boolean = false,
             ) {
                 val settings = MetadataSettings(context.applicationContext)
-                val manager = WorkManager.getInstance(context.applicationContext)
                 if (reset) settings.cursor = 0
                 val prefs =
                     com.omnidroid.lib.preferences.SharedPreferencesHelper
@@ -64,18 +87,29 @@ class ArtworkEnrichmentWork
                     prefs.contains("artwork_scheduled_wifi_only") &&
                         prefs.getBoolean("artwork_scheduled_wifi_only", true) != settings.wifiOnly
                 prefs.edit().putBoolean("artwork_scheduled_wifi_only", settings.wifiOnly).apply()
-                manager.enqueueUniqueWork(
+                enqueue(context, if (changedNetwork || restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP)
+            }
+
+            private fun enqueue(
+                context: Context,
+                policy: ExistingWorkPolicy,
+                delaySeconds: Long = 0,
+            ) {
+                val network =
+                    if (BackgroundDownloads.onlyOnWifi(context)) NetworkType.UNMETERED else NetworkType.CONNECTED
+                val constraints =
+                    Constraints
+                        .Builder()
+                        .setRequiredNetworkType(network)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
+                WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                     NAME,
-                    if (changedNetwork || restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                    policy,
                     OneTimeWorkRequestBuilder<ArtworkEnrichmentWork>()
-                        .setConstraints(
-                            Constraints
-                                .Builder()
-                                .setRequiredNetworkType(
-                                    if (settings.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED,
-                                ).setRequiresBatteryNotLow(true)
-                                .build(),
-                        ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                        .setConstraints(constraints)
+                        .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
+                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                         .build(),
                 )
             }

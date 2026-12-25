@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cia_error_encrypted">This CIA is encrypted. Decrypt it first.</string>
+    <string name="cia_error_not_a_game">This CIA is an update or DLC, not a game. Install it from the game\'s DLC &amp; Updates tab.</string>
+    <string name="cia_error_invalid">This CIA could not be read. It may be damaged or incomplete.</string>
+</resources>

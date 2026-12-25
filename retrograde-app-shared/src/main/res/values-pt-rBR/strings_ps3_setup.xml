@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirement_ps3_firmware_description">Os jogos de PS3 precisam do arquivo oficial de atualização do sistema do PS3, PS3UPDAT.PUP. Baixe-o no site da PlayStation (procure por “atualização do software do sistema PS3”) e escolha-o aqui.</string>
+    <string name="requirement_ps3_firmware_missing">Não instalado. Escolha PS3UPDAT.PUP</string>
+    <string name="requirement_ps3_package_title">Jogo, atualização ou DLC (.pkg)</string>
+    <string name="requirement_ps3_package_description">Instala um pacote de PS3. Os jogos instalados aparecem sozinhos na sua biblioteca. Jogos de disco em uma pasta ou ISO não precisam disso.</string>
+    <string name="requirement_ps3_rap_title">Licença de jogo digital (.rap)</string>
+    <string name="requirement_ps3_rap_description">Necessária para jogos da PSN instalados a partir de um .pkg. Cada arquivo deve ter o nome do ID de conteúdo do jogo, como UP0001-NPUB30162_00-0000000000000001.rap. Você pode escolher vários arquivos ou um ZIP.</string>
+    <string name="requirement_ps3_disc_key_title">Chave do disco (.dkey ou .key)</string>
+    <string name="requirement_ps3_disc_key_description">Necessária para imagens de disco ISO criptografadas. Cada chave deve ter o mesmo nome da sua ISO, como Jogo.iso e Jogo.dkey. Você pode escolher vários arquivos ou um ZIP.</string>
+    <string name="requirement_ps3_not_needed">Não é necessário para a maioria dos jogos</string>
+    <string name="requirement_ps3_installed_count">Instalados: %1$d</string>
+    <string name="requirement_ps3_imported_count">Importados: %1$d</string>
+</resources>

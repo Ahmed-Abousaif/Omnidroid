@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -29,6 +31,7 @@ private data class ShadowKey(
     val color: Int,
     val blurRadius: Float,
     val padding: Int,
+    val outline: PadOutline = PadOutline.CIRCLE,
 )
 
 /**
@@ -50,6 +53,12 @@ private object ShadowCache {
                 maskFilter = BlurMaskFilter(key.blurRadius, BlurMaskFilter.Blur.NORMAL)
             }
         val inset = key.padding.toFloat()
+        if (key.outline != PadOutline.CIRCLE) {
+            val points = outlinePoints(key.outline, Size(key.width.toFloat(), key.height.toFloat()))
+            val path = points.map { it + Offset(inset, inset) }.toPath()
+            Canvas(bitmap).nativeCanvas.drawPath(path.asAndroidPath(), paint)
+            return bitmap
+        }
         Canvas(bitmap).nativeCanvas.drawRoundRect(
             inset,
             inset,
@@ -68,6 +77,77 @@ private object ShadowCache {
  * colour that follows pressed state only redraws: no recomposition and no cache rebuild.
  */
 internal fun Modifier.glassSurface(
+    cornerRadius: Dp,
+    fill: ColorProducer,
+    border: ColorProducer,
+    borderWidth: Dp,
+    shadowColor: Color,
+    shadowWidth: Dp,
+    outline: PadOutline = PadOutline.CIRCLE,
+): Modifier =
+    if (outline == PadOutline.CIRCLE) {
+        roundGlass(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth)
+    } else {
+        outlinedGlass(outline, fill, border, borderWidth, shadowColor, shadowWidth)
+    }
+
+private fun Modifier.outlinedGlass(
+    outline: PadOutline,
+    fill: ColorProducer,
+    border: ColorProducer,
+    borderWidth: Dp,
+    shadowColor: Color,
+    shadowWidth: Dp,
+): Modifier =
+    drawWithCache {
+        if (size.width <= 0f || size.height <= 0f) {
+            return@drawWithCache onDrawWithContent { drawContent() }
+        }
+
+        val margin = size.minDimension * (1f - outline.scale) / 2f
+        val inner = Size(size.width - margin * 2, size.height - margin * 2)
+        val fillPath = outlinePoints(outline, size, margin).toPath()
+
+        val blurRadiusPx = shadowWidth.toPx()
+        val shadowPadding = ceil(blurRadiusPx).toInt()
+        val shadowBitmap =
+            if (shadowColor.alpha > 0f && blurRadiusPx > 0f) {
+                ShadowCache.getOrCreate(
+                    ShadowKey(
+                        width = inner.width.toInt().coerceAtLeast(1),
+                        height = inner.height.toInt().coerceAtLeast(1),
+                        cornerRadius = 0f,
+                        color = shadowColor.toArgb(),
+                        blurRadius = blurRadiusPx,
+                        padding = shadowPadding,
+                        outline = outline,
+                    ),
+                )
+            } else {
+                null
+            }
+        val shadowOffset = Offset(margin - shadowPadding, margin - shadowPadding)
+
+        val strokeWidthPx = if (borderWidth > 0.dp) borderWidth.toPx() else 0f
+        val stroke = if (strokeWidthPx > 0f) Stroke(width = strokeWidthPx, join = StrokeJoin.Round) else null
+        val borderPath = outlinePoints(outline, size, margin + strokeWidthPx / 2f).toPath()
+
+        onDrawWithContent {
+            if (shadowBitmap != null) drawImage(shadowBitmap, topLeft = shadowOffset)
+
+            val fillColor = fill()
+            if (fillColor.alpha > 0f) drawPath(fillPath, fillColor)
+
+            if (stroke != null) {
+                val borderColor = border()
+                if (borderColor.alpha > 0f) drawPath(borderPath, borderColor, style = stroke)
+            }
+
+            drawContent()
+        }
+    }
+
+private fun Modifier.roundGlass(
     cornerRadius: Dp,
     fill: ColorProducer,
     border: ColorProducer,
@@ -177,11 +257,12 @@ fun GlassSurface(
     borderWidth: Dp = 0.dp,
     shadowColor: Color = Color.Black.copy(alpha = 0.3f),
     shadowWidth: Dp = 1.dp,
+    outline: PadOutline = PadOutline.CIRCLE,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
-        modifier = modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth),
+        modifier = modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth, outline),
         content = content,
     )
 }
@@ -196,6 +277,7 @@ fun GlassPanel(
     borderWidth: Dp = 0.dp,
     shadowColor: Color = Color.Black.copy(alpha = 0.3f),
     shadowWidth: Dp = 1.dp,
+    outline: PadOutline = PadOutline.CIRCLE,
 ) {
-    Box(modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth))
+    Box(modifier.glassSurface(cornerRadius, fill, border, borderWidth, shadowColor, shadowWidth, outline))
 }

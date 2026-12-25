@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="displays_title">Telas</string>
-    <string name="displays_description">Mostra métricas ou a tela de toque do console em telas extras compatíveis.</string>
+    <string name="displays_description">Mostra detalhes do jogo, métricas ou a tela de toque do console em telas extras compatíveis.</string>
     <string name="displays_automatic">Mostrar automaticamente</string>
     <string name="displays_connecting">Verificando telas…</string>
     <string name="displays_none">Nenhuma tela extra independente disponível. Algumas conexões de TV só permitem espelhar a tela.</string>
@@ -16,15 +16,14 @@
     <string name="displays_status_paused">Aguardando o Omnidroid ficar ativo</string>
     <string name="displays_status_ready">Abrindo a tela extra…</string>
     <string name="displays_status_unavailable">A saída independente não está disponível nesta tela</string>
-    <string name="displays_welcome">Divirta-se jogando!</string>
     <string name="displays_metrics">Métricas</string>
-    <string name="displays_gamepad">Controle na tela</string>
-    <string name="displays_mode_unavailable">%1$s, em breve</string>
-    <string name="displays_return_to_modes">Voltar à segunda tela</string>
-    <string name="displays_return_to_console">Voltar à tela do jogo</string>
-    <string name="displays_metrics_fps">Taxa de exibição</string>
     <string name="displays_metrics_frame_time">Intervalo entre quadros</string>
     <string name="displays_metrics_battery">Bateria</string>
-    <string name="displays_metrics_memory">Memória do dispositivo em uso</string>
-    <string name="displays_metrics_idle">Inicie um jogo para ver as métricas de desempenho.</string>
+    <string name="displays_look_up">Olhe para cima</string>
+    <string name="displays_temperature">Temp.</string>
+    <string name="displays_sound">Som</string>
+    <string name="displays_muted">Sem som</string>
+    <string name="displays_screenshot">Captura</string>
+    <string name="displays_tap_again">Toque de novo</string>
+    <string name="displays_touch_screen">Tela de toque</string>
 </resources>

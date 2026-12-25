@@ -113,9 +113,9 @@ import com.omnidroid.app.utils.android.benchmarkTag
 import com.omnidroid.app.utils.games.GameUtils
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.RaGameCache
+import com.omnidroid.lib.ra.RaUnlockMerge
 import com.omnidroid.lib.library.db.entity.SwitchContentFile
 import com.omnidroid.lib.library.scan.SwitchContent
-import com.omnidroid.lib.ra.RaAchievementBucket
 import com.omnidroid.lib.ra.RaLeaderboardBucket
 import kotlinx.serialization.json.Json
 import java.text.DateFormat
@@ -143,9 +143,15 @@ fun GameDetailsScreen(
     onRemoveCover: (Game) -> Unit = {},
     backdropTopBleed: Dp = 0.dp,
     coverOrigin: GameCoverOrigin = GameCoverOrigin.Library,
+    /** False where dialogs can't open: the edit buttons then lead to [onOpenSettings], which has both. */
+    editInPlace: Boolean = true,
 ) {
     val state = viewModel.state.collectAsState().value
     val switchAddons = viewModel.switchAddons.collectAsState().value
+    val threeDsAddons =
+        viewModel.threeDsAddons.state
+            .collectAsState()
+            .value
     val game = state.game
 
     var showNameDialog by remember { mutableStateOf(false) }
@@ -269,6 +275,7 @@ fun GameDetailsScreen(
                     },
                     onSearchCover = onSearchCover?.let { search -> { search(game) } },
                     onRemoveCover = { onRemoveCover(game) },
+                    onEditElsewhere = { onOpenSettings(game) }.takeUnless { editInPlace },
                 )
             }
             val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
@@ -307,9 +314,15 @@ fun GameDetailsScreen(
                     onTabSelected = { selectedTab = it },
                     switchAddons = switchAddons,
                     onAddonToggle = viewModel::setAddonEnabled,
+                    threeDsAddons = threeDsAddons,
+                    onThreeDsAddonToggle = viewModel.threeDsAddons::setInstalled,
                     onEditName = {
-                        nameDraft = game.customName ?: game.title
-                        showNameDialog = true
+                        if (editInPlace) {
+                            nameDraft = game.customName ?: game.title
+                            showNameDialog = true
+                        } else {
+                            onOpenSettings(game)
+                        }
                     },
                 )
             }
@@ -392,6 +405,7 @@ private fun GameCoverOrTrailer(
     onEditCover: () -> Unit,
     onSearchCover: (() -> Unit)? = null,
     onRemoveCover: () -> Unit = {},
+    onEditElsewhere: (() -> Unit)? = null,
 ) {
     val hasTrailer = !trailerUrl.isNullOrBlank()
     var coverMenuOpen by remember { mutableStateOf(false) }
@@ -484,7 +498,7 @@ private fun GameCoverOrTrailer(
             }
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 IconButton(
-                    onClick = { coverMenuOpen = true },
+                    onClick = { onEditElsewhere?.invoke() ?: run { coverMenuOpen = true } },
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
@@ -634,12 +648,15 @@ private fun GameDetailsInfo(
     onTabSelected: (GameDetailsTab) -> Unit,
     switchAddons: GameDetailsViewModel.SwitchAddonsState?,
     onAddonToggle: (SwitchContentFile, Boolean) -> Unit,
+    threeDsAddons: ThreeDsAddons.State?,
+    onThreeDsAddonToggle: (ThreeDsAddons.Addon, Boolean) -> Unit,
     onEditName: () -> Unit,
 ) {
     val context = LocalContext.current
+    val hasAddons = switchAddons != null || threeDsAddons != null
     val tabs =
-        remember(switchAddons != null) {
-            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || switchAddons != null }
+        remember(hasAddons) {
+            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || hasAddons }
         }
     val shownTab = selectedTab.takeIf { it in tabs } ?: GameDetailsTab.Info
     val systemName = remember(game.id) { GameUtils.getGameSubtitle(context, game) }
@@ -680,12 +697,19 @@ private fun GameDetailsInfo(
                 GameDetailsAchievementsContent(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     raCache = state.raCache,
+                    raDisplay = state.raDisplay,
                 )
             } else if (shownTab == GameDetailsTab.Addons && switchAddons != null) {
                 GameDetailsAddonsContent(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     state = switchAddons,
                     onToggle = onAddonToggle,
+                )
+            } else if (shownTab == GameDetailsTab.Addons && threeDsAddons != null) {
+                ThreeDsAddonsContent(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    state = threeDsAddons,
+                    onToggle = onThreeDsAddonToggle,
                 )
             } else {
                 GameDetailsInfoContent(
@@ -705,6 +729,7 @@ private val DETAILS_RA_JSON = Json { ignoreUnknownKeys = true }
 private fun GameDetailsAchievementsContent(
     modifier: Modifier,
     raCache: RaGameCache?,
+    raDisplay: RaUnlockMerge.Display?,
 ) {
     if (raCache == null) {
         Box(modifier = modifier.padding(16.dp), contentAlignment = Alignment.Center) {
@@ -719,11 +744,10 @@ private fun GameDetailsAchievementsContent(
     }
 
     val achievementBuckets =
-        remember(raCache.achievementsJson) {
-            runCatching {
-                DETAILS_RA_JSON.decodeFromString<List<RaAchievementBucket>>(raCache.achievementsJson)
-            }.getOrDefault(emptyList())
+        raDisplay?.buckets ?: remember(raCache.achievementsJson) {
+            RaUnlockMerge.decodeAchievements(raCache.achievementsJson)
         }
+    val pendingIds = raDisplay?.pendingIds.orEmpty()
     val leaderboardBuckets =
         remember(raCache.leaderboardsJson) {
             runCatching {
@@ -751,9 +775,9 @@ private fun GameDetailsAchievementsContent(
             scoreSummary =
                 stringResource(
                     R.string.ra_details_score_summary,
-                    raCache.numUnlockedAchievements,
+                    raDisplay?.numUnlocked ?: raCache.numUnlockedAchievements,
                     raCache.numCoreAchievements,
-                    raCache.pointsUnlocked,
+                    raDisplay?.pointsUnlocked ?: raCache.pointsUnlocked,
                     raCache.pointsCore,
                 ),
             statusText = statusFlags.takeIf { it.isNotEmpty() }?.joinToString(" • "),
@@ -770,6 +794,7 @@ private fun GameDetailsAchievementsContent(
             RaAchievementCard(
                 achievement = ach,
                 useHardcoreRarity = true,
+                pendingSync = ach.id in pendingIds,
             )
         }
 
@@ -823,7 +848,7 @@ private fun GameDetailsAddonsContent(
     }
 }
 
-private val ADDON_FILE_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
+internal val ADDON_FILE_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
 
 @Composable
 private fun SwitchAddonRow(

@@ -209,9 +209,9 @@ class CoverManagerViewModel(
         repaired.add(gameId)
         viewModelScope.launch {
             operation {
-                val game = database.gameDao().selectById(gameId) ?: return@operation
+                if (database.gameDao().selectById(gameId) == null) return@operation
                 val path = CustomCoverManager(context).saveCustomCover(gameId, uri)
-                database.gameDao().update(game.copy(customCoverPath = path, customCoverOrigin = "user"))
+                database.gameDao().setCustomCover(gameId, path)
                 recheck(gameId)
             }
         }

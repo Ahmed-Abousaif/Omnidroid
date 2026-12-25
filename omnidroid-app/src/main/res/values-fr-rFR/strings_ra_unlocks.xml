@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_offline_saved_as_casual">Obtenu hors ligne, enregistré en mode Casual</string>
+    <string name="ra_pending_sync_label">En attente de synchronisation</string>
+    <string name="ra_pending_sync_summary">%d déblocage(s) en attente de synchronisation avec RetroAchievements</string>
+</resources>

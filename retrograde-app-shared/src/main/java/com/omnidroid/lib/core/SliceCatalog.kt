@@ -137,6 +137,9 @@ interface MetadataSliceInstaller {
         force: Boolean = false,
     ): Set<String>
 
+    /** Whether the title data of every console these cores run is installed. */
+    suspend fun hasSlices(coreIDs: List<CoreID>): Boolean = true
+
     /** Removes installed slice rows and their metadata games for the given slice ids. */
     suspend fun removeSlices(sliceIds: Collection<String>)
 }

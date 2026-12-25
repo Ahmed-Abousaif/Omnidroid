@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threeds_addons_hint">فعّل التحديث أو المحتوى الإضافي لتثبيته على بطاقة SD المحاكاة. تستخدمه اللعبة عند تشغيلها في المرة القادمة.</string>
+    <string name="threeds_addons_empty">لم يُعثر على تحديثات أو محتوى إضافي لهذه اللعبة في مجلدات مكتبتك. يمكن تثبيت ملفات CIA غير المشفّرة فقط.</string>
+    <string name="threeds_addons_title_unknown">تعذّرت قراءة معرّف هذه اللعبة، لذا لا يمكن ربط تحديثاتها ومحتواها الإضافي بها.</string>
+    <string name="threeds_addon_update">تحديث</string>
+    <string name="threeds_addon_dlc">محتوى إضافي</string>
+    <string name="threeds_addon_installed">مثبّت</string>
+    <string name="threeds_addon_installed_version">الإصدار %1$s مثبّت</string>
+    <string name="threeds_addon_failed">تعذّر تثبيت %1$s. تأكد من أنه غير مشفّر ومن توفر مساحة كافية.</string>
+</resources>

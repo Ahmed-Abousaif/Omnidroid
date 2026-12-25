@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
+import android.view.Surface
 import com.omnidroid.app.shared.displays.DisplayClient.Companion.currentDisplayId
 import com.omnidroid.lib.android.AppLanguage
 
@@ -73,12 +74,20 @@ class SecondaryDisplayActivity : Activity() {
         content =
             SecondaryDisplayContent(
                 this,
-                { send(DisplayProtocol.TOGGLE_CONTENT) },
-                { surface ->
-                    send(DisplayProtocol.OUTPUT_SURFACE, data.apply { putParcelable(DisplayProtocol.SURFACE, surface) })
-                },
-                { action, x, y ->
-                    send(
+                object : SecondaryDisplayActions {
+                    override fun toggleDashboard() = send(DisplayProtocol.TOGGLE_CONTENT)
+
+                    override fun showSurface(surface: Surface?) =
+                        send(
+                            DisplayProtocol.OUTPUT_SURFACE,
+                            data.apply { putParcelable(DisplayProtocol.SURFACE, surface) },
+                        )
+
+                    override fun touch(
+                        action: Int,
+                        x: Float,
+                        y: Float,
+                    ) = send(
                         DisplayProtocol.OUTPUT_TOUCH,
                         data.apply {
                             putInt(DisplayProtocol.ACTION, action)
@@ -86,6 +95,12 @@ class SecondaryDisplayActivity : Activity() {
                             putFloat(DisplayProtocol.Y, y)
                         },
                     )
+
+                    override fun command(command: GameCommand) =
+                        send(
+                            DisplayProtocol.OUTPUT_COMMAND,
+                            data.apply { putInt(DisplayProtocol.COMMAND, command.ordinal) },
+                        )
                 },
             )
         setContentView(content)

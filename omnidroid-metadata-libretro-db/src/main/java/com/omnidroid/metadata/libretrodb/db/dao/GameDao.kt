@@ -63,25 +63,13 @@ interface GameDao {
         """
         SELECT * FROM games
         WHERE system = :system AND normalizedName = :normalized
+        ORDER BY LENGTH(name), name
         LIMIT 1
         """,
     )
     suspend fun findByNormalizedName(
         system: String,
         normalized: String,
-    ): LibretroRom?
-
-    @Query(
-        """
-        SELECT * FROM games
-        WHERE system = :system AND normalizedName LIKE :prefix || '%'
-        ORDER BY normalizedName ASC
-        LIMIT 1
-        """,
-    )
-    suspend fun findByNormalizedNamePrefix(
-        system: String,
-        prefix: String,
     ): LibretroRom?
 
     @Query(
@@ -100,9 +88,9 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName FROM games
+        SELECT DISTINCT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE :token || '%'
-        ORDER BY normalizedName ASC
+        ORDER BY LENGTH(normalizedName), normalizedName, name
         LIMIT :limit
         """,
     )
@@ -114,9 +102,9 @@ interface GameDao {
 
     @Query(
         """
-        SELECT name, system, romHash, normalizedName, rawName FROM games
+        SELECT DISTINCT name, system, romHash, normalizedName, rawName FROM games
         WHERE system = :system AND normalizedName LIKE '% ' || :token || '%'
-        ORDER BY normalizedName ASC
+        ORDER BY LENGTH(normalizedName), normalizedName, name
         LIMIT :limit
         """,
     )
@@ -130,11 +118,13 @@ interface GameDao {
         system: String,
         token: String,
     ): List<CandidateRom> {
-        val prefixMatches = findCandidatesByTokenPrefix(system, token, 50)
-        if (prefixMatches.size >= 15) {
-            return prefixMatches
-        }
-        val wordMatches = findCandidatesByTokenWord(system, token, 50 - prefixMatches.size)
+        val prefixMatches = findCandidatesByTokenPrefix(system, token, MAX_CANDIDATES)
+        val wordMatches = findCandidatesByTokenWord(system, token, MAX_CANDIDATES)
         return (prefixMatches + wordMatches).distinctBy { it.name ?: it.rawName }
+    }
+
+    companion object {
+        /** Shortest first, because hundreds of hacks add words to the title of a well-known game. */
+        const val MAX_CANDIDATES = 200
     }
 }

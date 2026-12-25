@@ -8,13 +8,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
-import com.omnidroid.app.shared.game.view.GLRetroGameViewWrapper
 import com.omnidroid.app.shared.game.view.IRetroGameView
-import com.omnidroid.app.shared.game.view.VulkanRetroView
 import com.omnidroid.app.shared.game.viewmodel.ConsoleScreenLayout
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
+import com.omnidroid.app.shared.performance.GameMetricsSampler
 import com.omnidroid.lib.library.CoreID
-import com.omnidroid.libretrodroid.LibretroDroid
 import timber.log.Timber
 import java.util.UUID
 
@@ -28,7 +26,8 @@ internal class SecondaryDisplayGame(
     core: CoreID,
     private val viewModel: BaseGameScreenViewModel,
     private val lifecycle: Lifecycle,
-    private val publishMetrics: (String, DoubleArray?) -> Unit,
+    private val host: SecondaryDisplayHost,
+    private val publishState: (String, GameDashboardState) -> Unit,
 ) {
     val id: String = UUID.randomUUID().toString()
     private val layout = ConsoleScreenLayout.forCore(core)
@@ -39,28 +38,77 @@ internal class SecondaryDisplayGame(
     private val handler = Handler(Looper.getMainLooper())
     private var split: ConsoleSplit? = null
     private var metricsRequested = false
-    private var profilingWasEnabled: Boolean? = null
+    private var profilingLease: GameMetricsSampler.Lease? = null
     private var stylusDown = false
     private val isPlaying get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     private val collectMetrics =
         object : Runnable {
             override fun run() {
-                val view = viewModel.retroGameView.retroGameView
-                val supportsProfiling = view is GLRetroGameViewWrapper || view is VulkanRetroView
-                if (supportsProfiling && isPlaying && !viewModel.loadingState.value) {
-                    if (profilingWasEnabled == null) {
-                        profilingWasEnabled = LibretroDroid.isProfilingEnabled()
-                        LibretroDroid.setProfilingEnabled(true)
-                    } else {
-                        publishMetrics(id, LibretroDroid.getProfilingStats())
-                    }
-                } else {
-                    publishMetrics(id, null)
-                }
-                handler.postDelayed(this, 1000)
+                sampleFrames()
+                publish()
+                handler.postDelayed(this, GameMetricsSampler.SAMPLE_INTERVAL_MS)
             }
         }
+
+    private var fps: Double? = null
+    private var frameTimeMs: Double? = null
+
+    private fun sampleFrames() {
+        fps = null
+        frameTimeMs = null
+        if (!canPlay()) return
+        val profiled = GameMetricsSampler.supportsProfiling(viewModel.retroGameView.retroGameView)
+        if (profiled && profilingLease == null) {
+            // The first window after switching profiling on is partial, so skip it.
+            profilingLease = GameMetricsSampler.shared.acquire()
+            return
+        }
+        fps = GameMetricsSampler.currentFps(viewModel)
+        frameTimeMs =
+            if (profiled) {
+                GameMetricsSampler.frameTimeFrom(GameMetricsSampler.shared.stats())
+            } else {
+                fps?.takeIf { it > 0 }?.let { 1000 / it }
+            }
+    }
+
+    private fun canPlay() = isPlaying && !viewModel.loadingState.value && viewModel.retroGameView.retroGameView != null
+
+    private fun currentState(): GameDashboardState {
+        val view = viewModel.retroGameView.retroGameView
+        return GameDashboardState(
+            playing = canPlay(),
+            fps = fps,
+            frameTimeMs = frameTimeMs,
+            refreshRate = host.refreshRate,
+            statesSupported = viewModel.systemCoreConfig.statesSupported,
+            speedSupported = viewModel.system.fastForwardSupport,
+            speed = view?.frameSpeed ?: 1f,
+            soundOn = view?.audioEnabled ?: true,
+            rewindSupported = viewModel.canSwitchRewind(),
+            rewindOn = viewModel.rewind.state.value.enabled,
+        )
+    }
+
+    private fun publish() = publishState(id, currentState())
+
+    fun perform(command: GameCommand) {
+        if (!currentState().accepts(command)) return
+        when (command) {
+            GameCommand.MENU -> viewModel.requestMenu()
+            GameCommand.QUICK_SAVE -> viewModel.saveQuickSave()
+            GameCommand.QUICK_LOAD -> viewModel.loadQuickSave()
+            GameCommand.SPEED -> viewModel.cycleFrameSpeed()
+            GameCommand.SOUND ->
+                viewModel.retroGameView.retroGameView?.let { it.audioEnabled = !it.audioEnabled }
+            GameCommand.REWIND -> viewModel.toggleRewind()
+            GameCommand.SCREENSHOT -> viewModel.requestScreenshot()
+            GameCommand.QUIT -> host.onQuit()
+        }
+        // Show the change at once instead of with the next sample.
+        if (metricsRequested) publish()
+    }
 
     fun updateDesktopMode(enabled: Boolean): Boolean {
         if (layout == null || desktopMode == enabled) return false
@@ -90,8 +138,8 @@ internal class SecondaryDisplayGame(
         if (metrics) {
             collectMetrics.run()
         } else {
-            profilingWasEnabled?.let(LibretroDroid::setProfilingEnabled)
-            profilingWasEnabled = null
+            profilingLease?.close()
+            profilingLease = null
         }
     }
 
@@ -137,7 +185,13 @@ internal class SecondaryDisplayGame(
             if (current !== view) {
                 detach()
                 if (current != null) {
-                    if (current.setDualScreenOutputs(layout.mainRegion.toRect(), destination, layout.touchRegion.toRect())) {
+                    val splitApplied =
+                        current.setDualScreenOutputs(
+                            layout.mainRegion.toRect(),
+                            destination,
+                            layout.touchRegion.toRect(),
+                        )
+                    if (splitApplied) {
                         view = current
                         viewModel.setSecondaryConsoleLayout(layout)
                     } else {

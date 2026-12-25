@@ -27,6 +27,9 @@ import com.omnidroid.lib.backend.ConsoleBackendRegistry
 import com.omnidroid.lib.backend.RequirementAction
 import com.omnidroid.lib.backend.RequirementDescriptor
 import com.omnidroid.lib.backend.RequirementItem
+import com.omnidroid.lib.backend.RequirementSeverity
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.omnidroid.lib.bios.Bios
 import com.omnidroid.lib.bios.Ps2Bios
 import com.omnidroid.lib.library.SystemCoreConfig
@@ -100,6 +103,32 @@ fun BiosScreen(
                 }
             }
         }
+    val multipleImportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            val action = currentImportAction
+            if (uris.isEmpty() || action == null) {
+                importProgress = null
+                return@rememberLauncherForActivityResult
+            }
+            OmnidroidApplication.scope(context.applicationContext).launch(Dispatchers.Main) {
+                val result =
+                    withContext(Dispatchers.IO) {
+                        RequirementImporter.importAll(context.applicationContext, uris, action) { message ->
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { importProgress = message }
+                        }
+                    }
+                revision++
+                importProgress = null
+                Toast
+                    .makeText(
+                        context,
+                        result.message ?: context.getString(
+                            if (result.success) R.string.import_complete else R.string.import_failed,
+                        ),
+                        Toast.LENGTH_LONG,
+                    ).show()
+            }
+        }
     val biosPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             viewModel.importBios(context.applicationContext, uris)
@@ -153,12 +182,19 @@ fun BiosScreen(
                             if (importProgress != null) return@RequirementSection
                             importProgress = context.getString(R.string.import_select_file)
                             currentImportAction = action
-                            keysPickerLauncher.launch(arrayOf("*/*"))
+                            if ((action as? RequirementAction.BackendImport)?.allowsMultiple == true) {
+                                multipleImportLauncher.launch(arrayOf("*/*"))
+                            } else {
+                                keysPickerLauncher.launch(arrayOf("*/*"))
+                            }
                         }
                         else -> {}
                     }
                 },
             )
+            if (descriptor.id == com.omnidroid.lib.backend.BackendID.PS3) {
+                Ps3ImportedFilesSection(revision = revision, onChanged = { revision++ })
+            }
         }
         if (uiState.detected.isNotEmpty()) {
             SettingsHorizontalDivider()
@@ -181,7 +217,17 @@ private fun RequirementSection(
     OmnidroidSettingsGroup(
         title = { Text(text = stringResource(descriptor.title)) },
     ) {
-        descriptor.items.forEach { item ->
+        descriptor.items.forEachIndexed { index, item ->
+            if (item.severity == RequirementSeverity.OPTIONAL &&
+                descriptor.items.getOrNull(index - 1)?.severity != RequirementSeverity.OPTIONAL
+            ) {
+                Text(
+                    text = stringResource(R.string.requirement_optional_group),
+                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
             val status by produceState<Pair<Boolean, String?>?>(null, item.id, revision) {
                 value =
                     withContext(Dispatchers.IO) {

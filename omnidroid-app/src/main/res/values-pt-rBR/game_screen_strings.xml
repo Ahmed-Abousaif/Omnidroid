@@ -6,6 +6,7 @@
     <string name="game_screen_size">Tamanho</string>
     <string name="game_screen_horizontal">Posição horizontal</string>
     <string name="game_screen_vertical">Posição vertical</string>
+    <string name="game_screen_gap">Espaço entre as telas</string>
     <string name="game_screen_margins">Ativar margens</string>
     <string name="game_screen_left">Margem esquerda</string>
     <string name="game_screen_top">Margem superior</string>
@@ -14,6 +15,7 @@
     <string name="game_screen_reset">Redefinir</string>
     <string name="game_screen_preview">Prévia</string>
     <string name="game_screen_show_controls">Mostrar controles</string>
+    <string name="game_screen_drag_hint">Arraste a imagem para movê-la.</string>
     <string name="game_screen_portrait">%1$s · Retrato</string>
     <string name="game_screen_landscape">%1$s · Paisagem</string>
     <string name="game_screen_no_room">Reduza o tamanho para dar mais espaço de movimento à tela.</string>

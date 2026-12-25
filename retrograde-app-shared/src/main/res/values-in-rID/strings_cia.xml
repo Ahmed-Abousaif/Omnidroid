@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cia_error_encrypted">CIA ini terenkripsi. Dekripsi dulu.</string>
+    <string name="cia_error_not_a_game">CIA ini adalah pembaruan atau DLC, bukan game. Pasang dari tab DLC &amp; Pembaruan game tersebut.</string>
+    <string name="cia_error_invalid">CIA ini tidak dapat dibaca. Mungkin rusak atau tidak lengkap.</string>
+</resources>

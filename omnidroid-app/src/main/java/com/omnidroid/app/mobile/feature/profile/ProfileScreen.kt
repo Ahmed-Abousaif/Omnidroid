@@ -380,11 +380,11 @@ internal fun ProfileContent(
                             }
                             items(
                                 aggregate.games,
-                                key = { "ra_game_${it.gameId}" },
+                                key = { "ra_game_${it.raGameId}" },
                                 span = { GridItemSpan(maxLineSpan) },
                                 contentType = { "ra_game" },
                             ) { game ->
-                                ProfileRaGameRow(game = game, onClick = { onGameClick(game.gameId) })
+                                ProfileRaGameRow(game = game, onClick = { if (game.gameId > 0) onGameClick(game.gameId) })
                             }
                             item(
                                 key = "ra_unlocked_heading",
@@ -414,13 +414,14 @@ internal fun ProfileContent(
                             } else {
                                 items(
                                     aggregate.unlockedAchievements,
-                                    key = { "ra_ach_${it.gameId}_${it.achievement.id}" },
+                                    key = { "ra_ach_${it.raGameId}_${it.achievement.id}" },
                                     span = { GridItemSpan(maxLineSpan) },
                                     contentType = { "ra_achievement" },
                                 ) { unlocked ->
                                     RaAchievementCard(
                                         achievement = unlocked.achievement,
                                         useHardcoreRarity = true,
+                                        pendingSync = unlocked.pendingSync,
                                         contextLabel =
                                             formatRaUnlockContext(
                                                 gameTitle = unlocked.gameTitle,
@@ -432,7 +433,7 @@ internal fun ProfileContent(
                                                 .clickable(
                                                     role = Role.Button,
                                                     onClickLabel = stringResource(R.string.profile_open_game),
-                                                    onClick = { onGameClick(unlocked.gameId) },
+                                                    onClick = { if (unlocked.gameId > 0) onGameClick(unlocked.gameId) },
                                                 ),
                                     )
                                 }

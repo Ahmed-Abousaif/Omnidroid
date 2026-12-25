@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.omnidroid.R
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
+import com.omnidroid.app.shared.game.view.measureAspectRatio
 import com.omnidroid.app.shared.rumble.RumbleManager
 import com.omnidroid.app.shared.settings.HapticFeedbackMode
 import com.omnidroid.app.tv.shared.TVHelper
@@ -38,7 +39,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -75,6 +78,7 @@ class GameViewModelTouchControls(
             coreId = systemCoreConfig.coreID,
         )
     private val screenLayoutRevision = MutableStateFlow(0)
+    private val reportedAspect = MutableStateFlow<Float?>(null)
 
     private var loadingMenuJob: Job? = null
     private var menuHintShown = false
@@ -99,7 +103,25 @@ class GameViewModelTouchControls(
                 touchControlId.value = it.touchControllerID
             }
         }
+        if (ReportedAspectRatio.isUsedBy(systemId)) {
+            owner.launchOnState(Lifecycle.State.STARTED) { followReportedAspect() }
+        }
         refreshTouchPreferences()
+    }
+
+    /** A core can change its shape at any time, so this measures again while frames keep coming. */
+    private suspend fun followReportedAspect() {
+        val view = retroGameView.retroGameViewFlow()
+        view
+            .getGLRetroEvents()
+            .filterIsInstance<GLRetroView.GLRetroEvents.FrameRendered>()
+            .conflate()
+            .collect {
+                view.measureAspectRatio { measured ->
+                    reportedAspect.value = ReportedAspectRatio.update(reportedAspect.value, measured)
+                }
+                delay(ASPECT_CHECK_INTERVAL_MILLIS)
+            }
     }
 
     private fun refreshTouchPreferences() {
@@ -182,9 +204,16 @@ class GameViewModelTouchControls(
     }
 
     fun getGameAspectRatio(): Flow<Float> =
-        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+        combine(
+            screenOrientation,
+            screenLayoutRevision,
+            consoleLayout,
+            splitConsoleScreens,
+            reportedAspect,
+        ) { orientation, _, layout, split, reported ->
             when {
-                layout == null -> screenLayoutController.getAspectRatio(orientation)
+                layout == null ->
+                    ReportedAspectRatio.choose(systemId, screenLayoutController.getAspectRatio(orientation), reported)
                 split -> layout.mainScreenAspect
                 else -> layout.frameAspect
             }
@@ -197,9 +226,25 @@ class GameViewModelTouchControls(
         }.distinctUntilChanged()
 
     fun getTouchScreenRegion(): Flow<TouchScreenRegion?> =
-        combine(screenOrientation, screenLayoutRevision, consoleLayout, splitConsoleScreens) { orientation, _, layout, split ->
+        combine(
+            screenOrientation,
+            screenLayoutRevision,
+            consoleLayout,
+            splitConsoleScreens,
+        ) { orientation, _, layout, split ->
             // Split: the touch screen is on the second display; the main one shows no touch area.
             if (split) null else layout?.touchRegion ?: screenLayoutController.getTouchScreenRegion(orientation)
+        }.distinctUntilChanged()
+
+    /** Both screens of the frame on this display, or null when it shows only one. */
+    internal fun getScreenSplit(): Flow<DualScreenSplit?> =
+        combine(
+            screenOrientation,
+            screenLayoutRevision,
+            consoleLayout,
+            splitConsoleScreens,
+        ) { orientation, _, layout, split ->
+            if (split) null else layout?.split ?: screenLayoutController.getScreenSplit(orientation)
         }.distinctUntilChanged()
 
     internal fun getScreenLayoutRevision() = screenLayoutRevision
@@ -209,8 +254,8 @@ class GameViewModelTouchControls(
     }
 
     /**
-     * On-screen layout button and gamepad shortcut. DS/3DS: dual -> dual swapped -> top only ->
-     * bottom only. Wii U: TV <-> dual.
+     * On-screen layout button and gamepad shortcut. DS/3DS: both screens <-> top screen only.
+     * Wii U: TV <-> dual. Disabled while a second display or desktop mode fixes the layout.
      */
     fun cycleScreenLayout() {
         if (consoleLayout.value != null) return
@@ -432,6 +477,7 @@ class GameViewModelTouchControls(
 
     companion object {
         const val MENU_LOADING_ANIMATION_MILLIS = 500
+        private const val ASPECT_CHECK_INTERVAL_MILLIS = 250L
         private const val KEY_MENU_HOLD_LEARNED = "game_menu_hold_learned"
         private val MSX_SYSTEMS = setOf(SystemID.MSX, SystemID.MSX2)
         private const val DEFAULT_PAD_OPACITY = 1f

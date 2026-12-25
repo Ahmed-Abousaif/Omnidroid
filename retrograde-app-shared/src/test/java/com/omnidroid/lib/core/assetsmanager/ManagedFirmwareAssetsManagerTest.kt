@@ -81,7 +81,7 @@ class ManagedFirmwareAssetsManagerTest {
                 }
             }
         }
-        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX, CoreID.FCEUMM).forEach {
+        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX, CoreID.FCEUMM, CoreID.FBNEO).forEach {
             assertTrue(CoreAssets.hasAssets(it))
             assertTrue(CoreID.getAssetManager(it) is ManagedFirmwareAssetsManager)
         }
@@ -95,6 +95,19 @@ class ManagedFirmwareAssetsManagerTest {
         assertTrue(cartridge.all { it.requiredBIOSFiles.isEmpty() })
         assertTrue(cd.all { it.requiredBIOSFiles == listOf("syscard3.pce") })
         assertTrue(cd.all { CoreAssets.assetCore(it.coreID) == CoreID.GEARGRAFX })
+    }
+
+    @Test fun onlyGeargrafxDiscGamesOfferTheCdRomModel() {
+        fun settings(system: SystemID) =
+            GameSystem.findById(system.dbname).systemCoreConfigs.associate { config ->
+                config.coreID to config.exposedSettings.associate { it.key to it.values.map { value -> value.key } }
+            }
+
+        val models = listOf("Auto", "Standard", "Super CD-ROM", "Arcade CD-ROM")
+        val disc = settings(SystemID.PC_ENGINE_CD)
+        assertEquals(mapOf("geargrafx_cdrom_type" to models), disc[CoreID.GEARGRAFX])
+        assertEquals(emptyMap<String, List<String>>(), disc[CoreID.MEDNAFEN_PCE_FAST])
+        assertTrue(settings(SystemID.PC_ENGINE).values.all { it.isEmpty() })
     }
 
     @Test fun everyPackageInstallsAndSurvivesLibraryBiosPruning() =
@@ -148,7 +161,7 @@ class ManagedFirmwareAssetsManagerTest {
         }
 
     private fun hasBundledArchive(profile: FirmwarePackage): Boolean =
-        profile == FirmwarePackage.PC_ENGINE_CD && "pc-engine-cd.zip" in context.assets.list("").orEmpty()
+        profile.bundled && "${profile.archiveName}.zip" in context.assets.list("").orEmpty()
 
     @Test fun uninstallPreservesPreexistingImportsAndUserReplacements() =
         runBlocking {
@@ -164,6 +177,33 @@ class ManagedFirmwareAssetsManagerTest {
             assertEquals(profile.files.getValue(imported.name).md5, md5(imported.readBytes()))
             assertEquals("User replacement", replacement.readText())
             assertFalse(File(directories.getSystemDirectory(), "MSX2EXT.ROM").exists())
+        }
+
+    @Test fun neoGeoBiosReplacesOldPlaceholderAndIsDetected() =
+        runBlocking {
+            val manager = ManagedFirmwareAssetsManager(FirmwarePackage.NEO_GEO)
+            val api = PackageApi(archive(FirmwarePackage.NEO_GEO).readBytes())
+            val installed = File(directories.getSystemDirectory(), "neogeo.zip")
+            val bios = BiosManager(directories)
+
+            installed.parentFile?.mkdirs()
+            installed.writeText("old placeholder")
+            assertFalse(manager.isReady(directories))
+
+            manager.retrieveAssetsIfNeeded(api, directories, preferences)
+            val downloadUrl =
+                "https://raw.githubusercontent.com/Ahmed-Abousaif/OmnidroidCores/" +
+                    "${GithubCoreDownloader.CORES_VERSION}/assets/neo-geo.zip"
+            assertEquals(
+                if (hasBundledArchive(FirmwarePackage.NEO_GEO)) emptyList() else listOf(downloadUrl),
+                api.requests,
+            )
+            assertTrue(manager.isReady(directories))
+            assertTrue(bios.getBiosInfoAsync().detected.any { it.libretroFileName == "neogeo.zip" })
+
+            manager.clearAssets(directories, preferences)
+            assertFalse(installed.exists())
+            assertFalse(manager.isReady(directories))
         }
 
     @Test fun invalidRefreshKeepsTheWorkingInstallation() =

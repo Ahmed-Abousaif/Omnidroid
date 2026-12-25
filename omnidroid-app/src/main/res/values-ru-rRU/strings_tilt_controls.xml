@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tilt_recenter">Сбросить центр наклона</string>
+    <string name="tilt_recenter_description">Считать текущее положение устройства ровным</string>
+    <string name="tilt_recentered">Центр наклона сброшен</string>
+    <string name="tilt_recenter_unavailable">Нет датчика движения для сброса</string>
+    <string name="tilt_recenter_stick">Наклон идёт от правого стика, сбрасывать нечего</string>
+    <string name="tilt_with_right_stick">Наклон правым стиком</string>
+</resources>

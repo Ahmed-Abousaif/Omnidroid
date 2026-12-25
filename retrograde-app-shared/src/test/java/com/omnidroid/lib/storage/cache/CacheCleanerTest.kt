@@ -27,4 +27,12 @@ class CacheCleanerTest {
         assertEquals(emptyList<GameCopy>(), CacheCleaner.evictionsForLimit(all, limit = 1_000))
         assertEquals(listOf(old, recent), CacheCleaner.evictionsToFree(listOf(recent, old), bytes = 60))
     }
+
+    @Test
+    fun biosGoesAfterTheGameThatUsedIt() {
+        val bios = GameCopy(File("neogeo.zip"), size = 5, lastPlayed = 1_000)
+        val game = GameCopy(File("mslug.zip"), size = 50, lastPlayed = 1_000)
+        assertEquals(listOf(game), CacheCleaner.evictionsToFree(listOf(bios, game), bytes = 10))
+        assertEquals(listOf(game, bios), CacheCleaner.evictionsToFree(listOf(bios, game), bytes = 51))
+    }
 }

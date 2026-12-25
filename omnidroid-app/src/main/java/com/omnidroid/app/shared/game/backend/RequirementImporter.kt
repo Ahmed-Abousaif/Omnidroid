@@ -52,6 +52,9 @@ object RequirementImporter {
                 ) {
                     return ImportResult(false, context.getString(R.string.import_unsupported))
                 }
+                if (action.operation in com.omnidroid.app.shared.ps3.Armsx3Bridge.keyOperations) {
+                    return importPs3Keys(context, listOf(uri), action)
+                }
                 try {
                     val entry =
                         dagger.hilt.android.EntryPointAccessors.fromApplication(
@@ -84,6 +87,51 @@ object RequirementImporter {
             else -> ImportResult(false, context.getString(R.string.import_unsupported))
         }
     }
+
+    /**
+     * Imports several picked files for one action. PS3 licenses and disc keys are checked together
+     * so one summary covers them; anything else is imported one file after another.
+     */
+    suspend fun importAll(
+        context: Context,
+        uris: List<Uri>,
+        action: RequirementAction,
+        onProgress: (String) -> Unit = {},
+    ): ImportResult {
+        if (uris.isEmpty()) return ImportResult(false, null)
+        if (action is RequirementAction.BackendImport &&
+            action.backendID == com.omnidroid.lib.backend.BackendID.PS3 &&
+            action.operation in com.omnidroid.app.shared.ps3.Armsx3Bridge.keyOperations
+        ) {
+            return importPs3Keys(context, uris, action)
+        }
+        if (uris.size == 1) return import(context, uris.single(), action, onProgress)
+        val results = uris.map { import(context, it, action, onProgress) }
+        return ImportResult(
+            success = results.any { it.success },
+            message =
+                results
+                    .mapNotNull { it.message }
+                    .distinct()
+                    .joinToString("\n")
+                    .ifEmpty { null },
+        )
+    }
+
+    private fun importPs3Keys(
+        context: Context,
+        uris: List<Uri>,
+        action: RequirementAction.BackendImport,
+    ): ImportResult =
+        try {
+            val result =
+                com.omnidroid.app.shared.ps3.Ps3KeyImporter
+                    .import(context, uris, action.operation, action.target)
+            ImportResult(result.success, result.message)
+        } catch (failure: Exception) {
+            Timber.e(failure, "PS3 license or disc key import failed")
+            ImportResult(false, failure.message)
+        }
 
     private suspend fun importVita(
         context: Context,

@@ -85,10 +85,13 @@ class SwitchIconExtractionWork
                                     icon.takeIf { it.isFile }?.readBytes().also { icon.delete() }
                                 }.getOrNull()
 
+                            // The list is from before the slow extraction; the player may have picked a cover since.
+                            val current = retrogradeDatabase.gameDao().selectById(game.id)
+                            if (current == null || current.customCoverPath != null) continue
+
                             if (bytes != null && bytes.isNotEmpty()) {
                                 val path = coverManager.saveFromBytes(game.id, bytes, cropToSquare = true)
-                                val updated = game.copy(customCoverPath = path, customCoverOrigin = "embedded")
-                                retrogradeDatabase.gameDao().update(updated)
+                                retrogradeDatabase.gameDao().setEmbeddedCover(game.id, path)
                                 Timber.i("SwitchIconExtractionWork: Extracted cover for '${game.title}' -> $path")
                             } else {
                                 Timber.d("SwitchIconExtractionWork: No icon in ROM for '${game.title}'")

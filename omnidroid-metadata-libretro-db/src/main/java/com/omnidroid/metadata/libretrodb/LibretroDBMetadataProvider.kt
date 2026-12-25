@@ -8,8 +8,6 @@ import com.omnidroid.lib.library.scan.MetadataKeyType
 import com.omnidroid.lib.library.scan.ScanKeys
 import com.omnidroid.metadata.libretrodb.db.LibretroDBManager
 import com.omnidroid.metadata.libretrodb.db.LibretroDatabase
-import com.omnidroid.metadata.libretrodb.db.dao.GameDao
-import com.omnidroid.metadata.libretrodb.db.entity.CandidateRom
 import com.omnidroid.metadata.libretrodb.db.entity.LibretroRom
 
 class LibretroDBMetadataProvider(
@@ -46,7 +44,7 @@ class LibretroDBMetadataProvider(
                     ?.takeIf {
                         it.type == MetadataKeyType.ROM_BASE || it.type == MetadataKeyType.ROM_NAME
                     }?.let { findByLooseName(systemId, it.value) }
-        val title = row?.name?.takeIf(::isLibraryTitle) ?: fallbackTitle
+        val title = row?.name?.takeIf(LooseTitleFinder::isLibraryTitle) ?: fallbackTitle
         return GameMetadata(
             name = title,
             system = systemId,
@@ -143,84 +141,7 @@ class LibretroDBMetadataProvider(
     private suspend fun findByLooseName(
         systemId: String,
         fallbackTitle: String,
-    ): LibretroRom? {
-        val variants = LibretroTitleMatching.titleVariants(fallbackTitle)
-        if (variants.isEmpty()) return null
-        val dao = ovgdbManager.dbInstance.gameDao()
-        val queryNorm = LibretroTitleMatching.normalizeTitle(fallbackTitle) ?: return null
-
-        // Stage 1: Exact lookups, then region-ranked prefix lookups
-        for (normalized in variants) {
-            dao.findByNormalizedName(systemId, normalized)?.takeIf { isLibraryTitle(it.name) }?.let {
-                return it
-            }
-        }
-        for (normalized in variants) {
-            pickBestPrefixMatch(dao, systemId, "$normalized ", queryNorm)?.let { return it }
-            pickBestPrefixMatch(dao, systemId, "$normalized (", queryNorm)?.let { return it }
-        }
-
-        // Stage 2: Token-Fuzzy fallback (smarter recovery)
-        val queryCore = LibretroTitleMatching.stripTags(queryNorm).ifBlank { queryNorm }
-        val significantToken = TokenMatcher.selectSignificantToken(queryCore) ?: return null
-        val candidates = dao.findCandidatesByToken(systemId, significantToken)
-
-        val bestMatch =
-            candidates
-                .asSequence()
-                .filter { isLibraryTitle(it.name) }
-                .map { candidate ->
-                    val candidateNorm = candidate.normalizedName ?: ""
-                    val candidateCore =
-                        LibretroTitleMatching.stripTags(candidateNorm).ifBlank { candidateNorm }
-                    val tokenScore = TokenMatcher.bestScore(queryCore, candidateCore)
-                    val regionScore = LibretroTitleMatching.regionScore(queryNorm, candidateNorm)
-                    candidate to (tokenScore to regionScore)
-                }.filter { it.second.first >= 85 }
-                .maxWithOrNull(
-                    compareBy<Pair<CandidateRom, Pair<Int, Int>>> { it.second.first }
-                        .thenBy { it.second.second },
-                )?.first
-
-        return bestMatch?.let {
-            LibretroRom(
-                name = it.name,
-                system = it.system,
-                crc32 = null,
-                serial = null,
-                code = null,
-                size = null,
-                romHash = it.romHash,
-                normalizedName = it.normalizedName,
-                rawName = it.rawName,
-            )
-        }
-    }
-
-    private suspend fun pickBestPrefixMatch(
-        dao: GameDao,
-        systemId: String,
-        prefix: String,
-        queryNorm: String,
-    ): LibretroRom? {
-        val matches =
-            dao
-                .findAllByNormalizedNamePrefix(systemId, prefix)
-                .filter { isLibraryTitle(it.name) }
-        if (matches.isEmpty()) return null
-        if (matches.size == 1) return matches.first()
-        return matches.maxWithOrNull(
-            compareBy<LibretroRom> {
-                LibretroTitleMatching.regionScore(queryNorm, it.normalizedName ?: "")
-            }.thenBy { it.normalizedName ?: "" },
-        )
-    }
-
-    private fun isLibraryTitle(name: String?): Boolean {
-        if (name.isNullOrBlank()) return false
-        if (name.length > 200) return false
-        return !name.contains(". ") || name.length <= 80
-    }
+    ): LibretroRom? = LooseTitleFinder(ovgdbManager.dbInstance.gameDao()).find(systemId, fallbackTitle)
 
     private suspend fun find(
         systemId: String,

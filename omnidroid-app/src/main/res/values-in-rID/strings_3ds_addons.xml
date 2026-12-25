@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threeds_addons_hint">Aktifkan pembaruan atau DLC untuk memasangnya ke kartu SD emulasi. Game akan memakainya saat dijalankan berikutnya.</string>
+    <string name="threeds_addons_empty">Tidak ada pembaruan atau DLC untuk game ini di folder pustaka Anda. Hanya file CIA yang sudah didekripsi yang dapat dipasang.</string>
+    <string name="threeds_addons_title_unknown">ID judul game ini tidak dapat dibaca, sehingga pembaruan dan DLC-nya tidak dapat dicocokkan.</string>
+    <string name="threeds_addon_update">Pembaruan</string>
+    <string name="threeds_addon_dlc">DLC</string>
+    <string name="threeds_addon_installed">Terpasang</string>
+    <string name="threeds_addon_installed_version">%1$s terpasang</string>
+    <string name="threeds_addon_failed">Tidak dapat memasang %1$s. Pastikan file sudah didekripsi dan ruang kosong cukup.</string>
+</resources>

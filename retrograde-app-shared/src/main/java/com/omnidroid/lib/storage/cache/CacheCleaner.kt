@@ -7,6 +7,8 @@ import android.text.format.Formatter
 import com.omnidroid.archive.ArchiveExtractor
 import com.omnidroid.common.kotlin.gigaBytes
 import com.omnidroid.common.kotlin.megaBytes
+import com.omnidroid.lib.storage.local.ArcadeBios
+import com.omnidroid.lib.storage.local.CiaGameFiles
 import com.omnidroid.lib.storage.local.GameFileCache
 import com.omnidroid.lib.storage.local.LocalStorageProvider
 import com.omnidroid.lib.storage.local.StorageAccessFrameworkProvider
@@ -103,7 +105,9 @@ object CacheCleaner {
         bytes: Long,
     ): List<GameCopy> {
         var remaining = bytes
-        return copies.sortedBy { it.lastPlayed }.takeWhile { copy ->
+        // A BIOS has the date of the last game that used it, and goes after that game.
+        val order = compareBy<GameCopy>({ it.lastPlayed }, { ArcadeBios.isBios(it.file.name) })
+        return copies.sortedWith(order).takeWhile { copy ->
             (remaining > 0L).also { remaining -= copy.size }
         }
     }
@@ -112,6 +116,7 @@ object CacheCleaner {
         sequenceOf(
             File(appContext.cacheDir, StorageAccessFrameworkProvider.SAF_CACHE_SUBFOLDER),
             File(appContext.cacheDir, LocalStorageProvider.LOCAL_STORAGE_CACHE_SUBFOLDER),
+            File(appContext.cacheDir, CiaGameFiles.CACHE_SUBFOLDER),
         )
 
     private fun gameCopies(appContext: Context): List<GameCopy> =

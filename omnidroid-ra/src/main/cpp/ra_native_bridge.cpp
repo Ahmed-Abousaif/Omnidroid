@@ -70,6 +70,9 @@ struct RaApiTable {
   void (*free_achievement_list)(omni_ra_achievement_list_t*) = nullptr;
   omni_ra_leaderboard_list_t* (*get_leaderboard_list)(omni_ra_t*, int32_t) = nullptr;
   void (*free_leaderboard_list)(omni_ra_leaderboard_list_t*) = nullptr;
+  /* Optional, ABI 1.1+: sends rcheevos' award request for an unlock earned earlier. */
+  omni_ra_async_t* (*begin_award_achievement)(
+      omni_ra_t*, uint32_t, int32_t, const char*, uint32_t, omni_ra_async_cb_t, void*) = nullptr;
 
   void clear() {
     if (dlHandle) {
@@ -244,6 +247,9 @@ bool resolveModuleTable(const char* path, RaApiTable& out, uint32_t expectedMajo
     out.clear();
     return false;
   }
+  // Optional symbols: older modules simply lack them.
+  out.begin_award_achievement = reinterpret_cast<decltype(out.begin_award_achievement)>(
+      dlsym(handle, "omni_ra_begin_award_achievement"));
   return true;
 }
 
@@ -974,6 +980,35 @@ Java_com_omnidroid_ra_NativeRetroAchievementsBridge_nativeBeginLoadGameHash(
     hostAsyncCallback(reinterpret_cast<void*>(static_cast<uintptr_t>(token)), -25, "Module not loaded");
   }
   if (h) env->ReleaseStringUTFChars(hash, h);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_omnidroid_ra_NativeRetroAchievementsBridge_nativeHasAwardAchievement(JNIEnv*, jobject) {
+  std::lock_guard<std::mutex> lock(g_state.mutex);
+  return (g_state.ra && g_state.api.begin_award_achievement) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_omnidroid_ra_NativeRetroAchievementsBridge_nativeBeginAwardAchievement(
+    JNIEnv* env, jobject, jlong token, jint achievementId, jboolean hardcore, jstring gameHash,
+    jint secondsSinceUnlock) {
+  const char* h = gameHash ? env->GetStringUTFChars(gameHash, nullptr) : nullptr;
+  omni_ra_t* ra = nullptr;
+  omni_ra_async_t* (*fn)(omni_ra_t*, uint32_t, int32_t, const char*, uint32_t, omni_ra_async_cb_t, void*) = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(g_state.mutex);
+    ra = g_state.ra;
+    fn = g_state.api.begin_award_achievement;
+  }
+  if (ra && fn) {
+    fn(ra, static_cast<uint32_t>(achievementId), hardcore ? 1 : 0, h,
+       static_cast<uint32_t>(secondsSinceUnlock > 0 ? secondsSinceUnlock : 0),
+       hostAsyncCallback, reinterpret_cast<void*>(static_cast<uintptr_t>(token)));
+  } else {
+    hostAsyncCallback(reinterpret_cast<void*>(static_cast<uintptr_t>(token)), -25,
+                      "Module has no omni_ra_begin_award_achievement");
+  }
+  if (h) env->ReleaseStringUTFChars(gameHash, h);
 }
 
 JNIEXPORT void JNICALL

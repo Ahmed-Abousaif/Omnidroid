@@ -213,6 +213,8 @@ class ManualOnlineMatchTest {
                                     "/api/v2/metadata/search" ->
                                         json.encodeToString(SearchResponse(st = "ambiguous", candidates = listOf(searchMatch)))
                                     "/api/v2/metadata/select" -> {
+                                        // A favorite set while the server answers must survive the match.
+                                        runBlocking { db.gameDao().setFavorite(1, true) }
                                         selectBodies += Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
                                         json.encodeToString(SelectResponse(hydratedMatch.copy(catalogId = catalogId)))
                                     }
@@ -268,6 +270,7 @@ class ManualOnlineMatchTest {
 
                 val saved = checkNotNull(db.gameDao().selectById(1))
                 assertEquals("Chrono Trigger", saved.title)
+                assertTrue(saved.isFavorite)
                 assertNull(saved.customName)
                 assertEquals(igdbCoverUrl, saved.coverFrontUrl)
                 assertEquals("Square", saved.developer)

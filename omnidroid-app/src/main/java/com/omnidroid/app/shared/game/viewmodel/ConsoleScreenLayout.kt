@@ -10,8 +10,22 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_DUAL_LANDSCAPE
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_DUAL_PORTRAIT
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_LAYOUT_KEY
+import com.omnidroid.lib.core.CoreOptionNames
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.library.CoreID
+
+/** Where the two screens of a DS/3DS/Wii U frame are, as fractions of the frame. */
+internal data class DualScreenSplit(
+    val main: TouchScreenRegion,
+    val touch: TouchScreenRegion,
+) {
+    val regions get() = listOf(main, touch)
+
+    /** One screen above the other, not side by side. */
+    val stacked get() = main.bottom <= touch.top || touch.bottom <= main.top
+
+    fun swapped() = DualScreenSplit(main = touch, touch = main)
+}
 
 /**
  * A combined DS/3DS/Wii U frame. [touchRegion] is the touch screen and [mainRegion] the other
@@ -27,6 +41,8 @@ internal data class ConsoleScreenLayout(
 ) {
     val mainScreenAspect: Float
         get() = frameAspect * (mainRegion.right - mainRegion.left) / (mainRegion.bottom - mainRegion.top)
+
+    val split get() = DualScreenSplit(mainRegion, touchRegion)
 
     companion object {
         fun forCore(core: CoreID): ConsoleScreenLayout? = forConsole(core, isLandscape = false, desktop = false)
@@ -84,7 +100,7 @@ internal data class ConsoleScreenLayout(
                                 if (isLandscape) CITRA_DUAL_LANDSCAPE else CITRA_DUAL_PORTRAIT,
                             ),
                             CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP),
-                        ),
+                        ).map { CoreOptionNames.forCore(core, it) },
                     )
                 CoreID.CEMU -> {
                     val stacked = isLandscape || !desktop
