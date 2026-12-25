@@ -22,6 +22,7 @@ import com.omnidroid.lib.savesync.SnapshotEntry
 import com.omnidroid.lib.savesync.SyncSnapshotStore
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -33,16 +34,16 @@ import java.util.UUID
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
-    private val snapshotStore = SyncSnapshotStore(appContext)
-    private val conflictStore = ConflictStore(appContext)
-    private val stateStore = ProviderSyncStateStore(appContext)
     private val providers: List<CloudSaveProvider> =
         listOf(
             GoogleDriveCloudSaveProvider(appContext),
             OneDriveCloudSaveProvider(appContext),
             DropboxCloudSaveProvider(appContext),
-        )
+        ),
+) : SaveSyncManager() {
+    private val snapshotStore = SyncSnapshotStore(appContext)
+    private val conflictStore = ConflictStore(appContext)
+    private val stateStore = ProviderSyncStateStore(appContext)
 
     override fun getProvider(): String =
         providers.filter { it.isConfigured() }.joinToString(", ") { it.displayName }
@@ -76,7 +77,8 @@ class SaveSyncManagerImpl(
     override suspend fun sync(request: SaveSyncRequest): SaveSyncResult =
         withContext(Dispatchers.IO) {
             synchronized(SYNC_LOCK) {
-                performSync(request)
+                // A cancelled caller (Play anyway, Cancel, WorkManager) stops the sync at the next file.
+                performSync(request) { isActive }
             }
         }
 
@@ -121,7 +123,10 @@ class SaveSyncManagerImpl(
         return runCatching { formatUsage(provider.computeRemoteUsage()) }.getOrDefault("")
     }
 
-    private fun performSync(request: SaveSyncRequest): SaveSyncResult {
+    private fun performSync(
+        request: SaveSyncRequest,
+        isActive: () -> Boolean,
+    ): SaveSyncResult {
         val configured = providers.filter { it.isConfigured() }
         if (configured.isEmpty()) return SaveSyncResult()
 
@@ -132,8 +137,10 @@ class SaveSyncManagerImpl(
         configured.forEach { provider ->
             val providerResult =
                 runCatching {
-                    syncProvider(provider, request, folders)
+                    syncProvider(provider, request, folders, isActive)
                 }
+            // A stopped run keeps what it transferred in the snapshot, but isn't a completed sync.
+            if (!isActive()) return@forEach
             providerResult.fold(
                 onSuccess = { created ->
                     conflicts += created
@@ -168,6 +175,7 @@ class SaveSyncManagerImpl(
         provider: CloudSaveProvider,
         request: SaveSyncRequest,
         folders: List<CloudSaveFolder>,
+        isActive: () -> Boolean,
     ): List<SaveConflict> {
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
@@ -175,6 +183,7 @@ class SaveSyncManagerImpl(
 
         folders.forEach { folder ->
             val localRoot = localRoot(folder)
+            if (!isActive()) return@forEach
             val remoteMap = provider.listRemote(folder).associateBy { it.relativePath }
             val localMap = buildLocalFileMap(localRoot)
             val keys =
@@ -186,6 +195,7 @@ class SaveSyncManagerImpl(
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
+                if (!isActive()) return@forEach
                 when (syncAction(local, remote, snap)) {
                     SyncAction.NOTHING -> Unit
                     SyncAction.DOWNLOAD -> {
@@ -206,6 +216,7 @@ class SaveSyncManagerImpl(
                 }
             }
         }
+        if (!isActive()) uploads.clear()
 
         uploads.forEach { upload ->
             val uploaded = provider.upload(upload.folder, upload.local, upload.relativePath, upload.existing)
