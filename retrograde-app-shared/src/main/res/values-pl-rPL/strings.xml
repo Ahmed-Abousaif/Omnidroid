@@ -16,8 +16,6 @@
     <!-- Core settings titles -->
     <string name="setting_stella_filter">Efekt TV</string>
     <string name="setting_stella_crop_hoverscan">Przytnij poziomy overscan</string>
-    <string name="setting_fceumm_overscan_h">Przytnij poziomy overscan</string>
-    <string name="setting_fceumm_overscan_v">Przytnij pionowy overscan</string>
     <string name="setting_fceumm_nospritelimit">Brak limitu sprite\'ów</string>
     <string name="setting_genesis_plus_gx_blargg_ntsc_filter">Efekt TV</string>
     <string name="setting_genesis_plus_gx_overscan">Granice</string>

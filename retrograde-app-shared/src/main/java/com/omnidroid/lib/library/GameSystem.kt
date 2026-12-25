@@ -184,12 +184,20 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "fceumm_overscan_h",
-                                        R.string.setting_fceumm_overscan_h,
+                                        "fceumm_overscan_h_left",
+                                        R.string.setting_fceumm_overscan_left,
                                     ),
                                     ExposedSetting(
-                                        "fceumm_overscan_v",
-                                        R.string.setting_fceumm_overscan_v,
+                                        "fceumm_overscan_h_right",
+                                        R.string.setting_fceumm_overscan_right,
+                                    ),
+                                    ExposedSetting(
+                                        "fceumm_overscan_v_top",
+                                        R.string.setting_fceumm_overscan_top,
+                                    ),
+                                    ExposedSetting(
+                                        "fceumm_overscan_v_bottom",
+                                        R.string.setting_fceumm_overscan_bottom,
                                     ),
                                 ),
                             exposedAdvancedSettings =
@@ -226,7 +234,7 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "snes9x_aspect_ratio",
+                                        "snes9x_aspect",
                                         R.string.setting_snes9x_aspect_ratio,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -234,12 +242,8 @@ data class GameSystem(
                                                 R.string.value_snes9x_aspect_ratio_4_3,
                                             ),
                                             ExposedSetting.Value(
-                                                "8:7",
+                                                "uncorrected",
                                                 R.string.value_snes9x_aspect_ratio_8_7,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "16:9",
-                                                R.string.value_snes9x_aspect_ratio_16_9,
                                             ),
                                         ),
                                     ),
@@ -256,20 +260,12 @@ data class GameSystem(
                                                 R.string.value_snes9x_mode7_hires_2x,
                                             ),
                                             ExposedSetting.Value(
-                                                "3x",
-                                                R.string.value_snes9x_mode7_hires_3x,
-                                            ),
-                                            ExposedSetting.Value(
                                                 "4x",
                                                 R.string.value_snes9x_mode7_hires_4x,
                                             ),
                                             ExposedSetting.Value(
                                                 "2x_hv",
                                                 R.string.value_snes9x_mode7_hires_2x_hv,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "3x_hv",
-                                                R.string.value_snes9x_mode7_hires_3x_hv,
                                             ),
                                             ExposedSetting.Value(
                                                 "4x_hv",
@@ -359,7 +355,7 @@ data class GameSystem(
                                                 R.string.value_snes9x_blargg_composite,
                                             ),
                                             ExposedSetting.Value(
-                                                "svideo",
+                                                "s-video",
                                                 R.string.value_snes9x_blargg_svideo,
                                             ),
                                             ExposedSetting.Value(
@@ -1025,21 +1021,7 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "mupen64plus-CropMode",
-                                        R.string.setting_mupen64plus_crop_mode,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "Auto",
-                                                R.string.value_mupen64plus_crop_mode_auto,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "Off",
-                                                R.string.value_mupen64plus_crop_mode_off,
-                                            ),
-                                        ),
-                                    ),
-                                    ExposedSetting(
-                                        "mupen64plus-MSAA",
+                                        "mupen64plus-MultiSampling",
                                         R.string.setting_mupen64plus_msaa,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -1137,8 +1119,7 @@ data class GameSystem(
                                     CoreVariable("mupen64plus-aspect", "4:3"),
                                     CoreVariable("mupen64plus-43screensize", "320x240"),
                                     CoreVariable("mupen64plus-169screensize", "640x360"),
-                                    CoreVariable("mupen64plus-MSAA", "0"),
-                                    CoreVariable("mupen64plus-CropMode", "Auto"),
+                                    CoreVariable("mupen64plus-MultiSampling", "0"),
                                     CoreVariable("mupen64plus-FrameDuping", "True"),
                                 ),
                             controllerConfigs =
@@ -1189,20 +1170,6 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "pcsx_rearmed_aspect_ratio",
-                                        R.string.setting_pcsx_rearmed_aspect_ratio,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "4:3",
-                                                R.string.value_pcsx_rearmed_aspect_4_3,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "16:9",
-                                                R.string.value_pcsx_rearmed_aspect_16_9,
-                                            ),
-                                        ),
-                                    ),
-                                    ExposedSetting(
                                         "pcsx_rearmed_neon_enhancement_enable",
                                         R.string.setting_pcsx_rearmed_neon_enhancement_enable,
                                         arrayListOf(
@@ -1217,8 +1184,12 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "pcsx_rearmed_frameskip",
+                                        "pcsx_rearmed_frameskip_type",
                                         R.string.setting_pcsx_rearmed_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value("disabled", R.string.value_frameskip_off),
+                                            ExposedSetting.Value("auto", R.string.value_frameskip_auto),
+                                        ),
                                     ),
                                 ),
                             exposedAdvancedSettings =
@@ -1230,10 +1201,6 @@ data class GameSystem(
                                     ExposedSetting(
                                         "pcsx_rearmed_neon_enhancement_no_main",
                                         R.string.setting_pcsx_rearmed_neon_enhancement_no_main,
-                                    ),
-                                    ExposedSetting(
-                                        "pcsx_rearmed_neon_enhancement_tex_adj_v2",
-                                        R.string.setting_pcsx_rearmed_neon_enhancement_tex_adj_v2,
                                     ),
                                     ExposedSetting(
                                         "pcsx_rearmed_dithering",
@@ -1261,10 +1228,8 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("pcsx_rearmed_drc", "disabled"),
-                                    CoreVariable("pcsx_rearmed_aspect_ratio", "4:3"),
                                     CoreVariable("pcsx_rearmed_neon_enhancement_enable", "disabled"),
                                     CoreVariable("pcsx_rearmed_neon_enhancement_no_main", "disabled"),
-                                    CoreVariable("pcsx_rearmed_neon_enhancement_tex_adj_v2", "disabled"),
                                 ),
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
@@ -1360,8 +1325,12 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "fbneo-frameskip",
+                                        "fbneo-frameskip-type",
                                         R.string.setting_fbneo_frameskip,
+                                        arrayListOf(
+                                            ExposedSetting.Value("disabled", R.string.value_frameskip_off),
+                                            ExposedSetting.Value("Auto", R.string.value_frameskip_auto),
+                                        ),
                                     ),
                                     ExposedSetting(
                                         "fbneo-cpu-speed-adjust",
@@ -1907,7 +1876,6 @@ data class GameSystem(
                                     // until LRDStats shows EE time is the retro_run bottleneck.
                                     CoreVariable("armsx2_ee_cycle_skip", "mild"),
                                     CoreVariable("armsx2_ee_cycle_rate", "100%"),
-                                    CoreVariable("armsx2_mtvu", "enabled"),
                                     CoreVariable("armsx2_instant_vu1", "enabled"),
                                     CoreVariable("armsx2_fast_boot", "enabled"),
                                     CoreVariable("armsx2_dithering", "Off"),
@@ -2321,19 +2289,10 @@ data class GameSystem(
                             rumbleSupported = true,
                             statesSupported = true,
                             supportsLibretroVFS = false,
-                            defaultSettings =
-                                listOf(
-                                    CoreVariable("flycast_threaded_rendering", "enabled"),
-                                    CoreVariable("flycast_internal_resolution", "640x480"),
-                                    CoreVariable("flycast_cable_type", "TV (Composite)"),
-                                    CoreVariable("flycast_alpha_sorting", "Per-Triangle (normal)"),
-                                    CoreVariable("flycast_anisotropic_filtering", "disabled"),
-                                    CoreVariable("flycast_widescreen_hack", "disabled"),
-                                ),
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "flycast_internal_resolution",
+                                        "reicast_internal_resolution",
                                         R.string.setting_flycast_internal_resolution,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -2355,7 +2314,7 @@ data class GameSystem(
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_cable_type",
+                                        "reicast_cable_type",
                                         R.string.setting_flycast_cable_type,
                                         arrayListOf(
                                             ExposedSetting.Value(
@@ -2367,34 +2326,34 @@ data class GameSystem(
                                                 R.string.value_flycast_cable_rgb,
                                             ),
                                             ExposedSetting.Value(
-                                                "VGA (RGB)",
+                                                "VGA",
                                                 R.string.value_flycast_cable_vga,
                                             ),
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_alpha_sorting",
+                                        "reicast_alpha_sorting",
                                         R.string.setting_flycast_alpha_sorting,
                                         arrayListOf(
                                             ExposedSetting.Value(
-                                                "Per-Strip (fast, least accurate)",
+                                                "per-strip (fast, least accurate)",
                                                 R.string.value_flycast_alpha_sorting_strip,
                                             ),
                                             ExposedSetting.Value(
-                                                "Per-Triangle (normal)",
+                                                "per-triangle (normal)",
                                                 R.string.value_flycast_alpha_sorting_triangle,
                                             ),
                                             ExposedSetting.Value(
-                                                "Per-Pixel (accurate, but slowest)",
+                                                "per-pixel (accurate)",
                                                 R.string.value_flycast_alpha_sorting_pixel,
                                             ),
                                         ),
                                     ),
                                     ExposedSetting(
-                                        "flycast_anisotropic_filtering",
+                                        "reicast_anisotropic_filtering",
                                         R.string.setting_flycast_anisotropic_filtering,
                                         arrayListOf(
-                                            ExposedSetting.Value("disabled", R.string.value_flycast_af_off),
+                                            ExposedSetting.Value("off", R.string.value_flycast_af_off),
                                             ExposedSetting.Value("2", R.string.value_flycast_af_2x),
                                             ExposedSetting.Value("4", R.string.value_flycast_af_4x),
                                             ExposedSetting.Value("8", R.string.value_flycast_af_8x),
@@ -2405,11 +2364,11 @@ data class GameSystem(
                             exposedAdvancedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "flycast_widescreen_hack",
+                                        "reicast_widescreen_hack",
                                         R.string.setting_flycast_widescreen_hack,
                                     ),
                                     ExposedSetting(
-                                        "flycast_threaded_rendering",
+                                        "reicast_threaded_rendering",
                                         R.string.setting_flycast_threaded_rendering,
                                     ),
                                 ),
