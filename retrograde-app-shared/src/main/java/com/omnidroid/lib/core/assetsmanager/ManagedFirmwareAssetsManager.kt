@@ -22,8 +22,6 @@ enum class FirmwarePackage(
     internal val files: Map<String, FirmwareFile>,
     /** Ships inside the app, so installing it needs no connection. */
     internal val bundled: Boolean = false,
-    /** Stands in for files the player has to supply, and never replaces theirs. */
-    internal val placeholder: Boolean = false,
 ) {
     SATURN(
         "saturn",
@@ -66,10 +64,9 @@ enum class FirmwarePackage(
     ),
     NEO_GEO(
         "neo-geo",
-        "26e7323be83420e1",
-        mapOf("neogeo.zip" to FirmwareFile(291L, "ffa254acf3d09d92987c7ef1b1daccba")),
+        "42c238646cbce7e9",
+        mapOf("neogeo.zip" to FirmwareFile(416065L, "24b989a4f0110c341eda9209681557ba")),
         bundled = true,
-        placeholder = true,
     ),
 }
 
@@ -99,14 +96,7 @@ class ManagedFirmwareAssetsManager(
     override fun validate(directory: File): Boolean = profile.files.keys.all { valid(profile, File(directory, it)) }
 
     override suspend fun isReady(directoriesManager: DirectoriesManager): Boolean =
-        withContext(Dispatchers.IO) {
-            val installed = directoriesManager.getSystemDirectory()
-            if (profile.placeholder) {
-                profile.files.keys.all { File(installed, it).length() > 0L }
-            } else {
-                validate(installed)
-            }
-        }
+        withContext(Dispatchers.IO) { validate(directoriesManager.getSystemDirectory()) }
 
     override suspend fun retrieveAssetsIfNeeded(
         coreUpdaterApi: CoreUpdater.CoreManagerApi,
@@ -126,8 +116,7 @@ class ManagedFirmwareAssetsManager(
         val owned = preferences.getStringSet(ownedKey, emptySet()).orEmpty().toMutableSet()
         profile.files.keys.forEach { name ->
             val destination = File(directories.getSystemDirectory(), name)
-            val isPlayersOwn = profile.placeholder && destination.length() > 0L
-            if (!isPlayersOwn && !valid(profile, destination)) {
+            if (!valid(profile, destination)) {
                 AssetInstallation.copyAtomically(File(directory, name), destination)
                 owned += name
             }
@@ -153,8 +142,6 @@ class ManagedFirmwareAssetsManager(
     }
 
     companion object {
-        fun isPlaceholder(file: File): Boolean = FirmwarePackage.entries.any { it.placeholder && valid(it, file) }
-
         fun isPublishedBios(
             systemDirectory: File,
             file: File,

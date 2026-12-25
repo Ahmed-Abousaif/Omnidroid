@@ -67,7 +67,7 @@
         <error line="152" column="60" source="standard:chain-method-continuation" />
         <error line="152" column="73" source="standard:chain-method-continuation" />
         <error line="152" column="82" source="standard:chain-method-continuation" />
-        <error line="294" column="62" source="standard:function-signature" />
+        <error line="291" column="62" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/lib/controller/ControllerConfig.kt">
         <error line="29" column="62" source="standard:function-expression-body" />
