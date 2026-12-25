@@ -535,6 +535,7 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_ANALOG_RIGHT,
                     TILT_CONFIGURATION_L_R,
                 ),
+            nintendoFaceButtons = true,
         )
 
     val WII_CLASSIC =
