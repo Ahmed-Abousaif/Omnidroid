@@ -146,6 +146,13 @@
     <plurals name="settings_refetch_covers_started">
         <item quantity="other">Mengambil ulang sampul %1$d game</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Sampul dari folder</string>
+    <string name="settings_description_covers_from_folder">Gunakan gambar yang dinamai sesuai file game Anda, seperti sampul RetroArch. Sampul yang Anda atur atau cocokkan sendiri tetap dipertahankan.</string>
+    <string name="settings_covers_from_folder_none">Tidak ada sampul baru di folder itu</string>
+    <string name="settings_covers_from_folder_no_picker">Perangkat ini tidak punya pemilih folder</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="other">Sampul ditambahkan ke %1$d game</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Bersihkan</string>
     <string name="settings_unavailable_while_indexing">Tidak tersedia saat pustaka sedang dipindai</string>
     <string name="settings_description_clear_missing_games">Hapus permanen game yang file-nya sudah tidak ada di folder pustaka.</string>

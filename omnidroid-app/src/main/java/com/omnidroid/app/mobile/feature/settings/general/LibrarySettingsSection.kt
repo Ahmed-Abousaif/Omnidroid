@@ -6,7 +6,11 @@ import com.omnidroid.lib.library.db.entity.Game
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import com.omnidroid.app.shared.settings.GamesFolder
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +25,7 @@ import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialog
 import com.omnidroid.app.mobile.shared.compose.dialog.OmnidroidDialogButton
+import com.omnidroid.app.shared.covers.CoverFolderImport
 import com.omnidroid.app.shared.covers.CoverRefetch
 import com.omnidroid.app.shared.library.LibraryIndexScheduler
 import com.omnidroid.app.shared.library.LibraryPeriodicScanScheduler
@@ -40,6 +45,26 @@ internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> 
     val scope = rememberCoroutineScope()
     val wifiOnly = booleanPreferenceState(LibR.string.pref_key_background_wifi_only, true)
     var confirmRefetch by remember { mutableStateOf(false) }
+    val coverFolder =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder: Uri? ->
+            folder ?: return@rememberLauncherForActivityResult
+            val application = context.applicationContext
+            // The app scope lets a large folder finish after the player leaves Settings.
+            OmnidroidApplication.scope(application).launch {
+                val count = CoverFolderImport.run(application, folder)
+                val message =
+                    if (count == 0) {
+                        application.getString(R.string.settings_covers_from_folder_none)
+                    } else {
+                        application.resources.getQuantityString(
+                            R.plurals.settings_covers_from_folder_done,
+                            count,
+                            count,
+                        )
+                    }
+                withContext(Dispatchers.Main) { Toast.makeText(application, message, Toast.LENGTH_SHORT).show() }
+            }
+        }
 
     OmnidroidSettingsGroup(
         titleRes = R.string.settings_section_artwork,
@@ -48,6 +73,17 @@ internal fun LibraryArtworkSettings(onNavigateSubscreen: (SettingsSubscreen) -> 
             titleRes = R.string.cover_manager_title,
             subtitleRes = R.string.cover_manager_description,
             onClick = { onNavigateSubscreen(SettingsSubscreen.COVER_MANAGER) },
+        )
+        OmnidroidSettingsMenuLink(
+            titleRes = R.string.settings_title_covers_from_folder,
+            subtitleRes = R.string.settings_description_covers_from_folder,
+            onClick = {
+                try {
+                    coverFolder.launch(null)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, R.string.settings_covers_from_folder_no_picker, Toast.LENGTH_LONG).show()
+                }
+            },
         )
         OmnidroidSettingsMenuLink(
             titleRes = R.string.settings_title_refetch_covers,

@@ -157,6 +157,18 @@
         <item quantity="many">جارٍ إعادة جلب أغلفة %1$d لعبة</item>
         <item quantity="other">جارٍ إعادة جلب أغلفة %1$d لعبة</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">أغلفة من مجلد</string>
+    <string name="settings_description_covers_from_folder">استخدام الصور التي تحمل أسماء ملفات ألعابك، مثل أغلفة RetroArch. يتم الاحتفاظ بالأغلفة التي عيّنتها أو طابقتها يدويًا.</string>
+    <string name="settings_covers_from_folder_none">لا توجد أغلفة جديدة في هذا المجلد</string>
+    <string name="settings_covers_from_folder_no_picker">لا يوجد منتقي مجلدات على هذا الجهاز</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="zero">لم تتم إضافة أي غلاف</item>
+        <item quantity="one">تمت إضافة غلاف إلى لعبة واحدة</item>
+        <item quantity="two">تمت إضافة غلافين إلى لعبتين</item>
+        <item quantity="few">تمت إضافة أغلفة إلى %1$d ألعاب</item>
+        <item quantity="many">تمت إضافة أغلفة إلى %1$d لعبة</item>
+        <item quantity="other">تمت إضافة أغلفة إلى %1$d لعبة</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">مسح</string>
     <string name="settings_unavailable_while_indexing">غير متاح أثناء فحص المكتبة</string>
     <string name="settings_description_clear_missing_games">إزالة الألعاب التي لم تعد ملفاتها موجودة في مجلد المكتبة نهائيًا.</string>

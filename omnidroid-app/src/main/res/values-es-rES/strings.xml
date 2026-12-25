@@ -151,6 +151,15 @@
         <item quantity="many">Volviendo a obtener las carátulas de %1$d juegos</item>
         <item quantity="other">Volviendo a obtener las carátulas de %1$d juegos</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Carátulas desde una carpeta</string>
+    <string name="settings_description_covers_from_folder">Usa imágenes con el nombre de tus archivos de juego, como las carátulas de RetroArch. Se conservan las carátulas que pusiste o asociaste a mano.</string>
+    <string name="settings_covers_from_folder_none">No hay carátulas nuevas en esa carpeta</string>
+    <string name="settings_covers_from_folder_no_picker">Este dispositivo no tiene selector de carpetas</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="one">Carátula añadida a %1$d juego</item>
+        <item quantity="many">Carátulas añadidas a %1$d juegos</item>
+        <item quantity="other">Carátulas añadidas a %1$d juegos</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Borrar</string>
     <string name="settings_unavailable_while_indexing">No disponible mientras se escanea la biblioteca</string>
     <string name="settings_description_clear_missing_games">Quita definitivamente los juegos cuyos archivos ya no están en la carpeta de la biblioteca.</string>
