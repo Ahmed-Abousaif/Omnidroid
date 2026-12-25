@@ -53,6 +53,7 @@ class AndroidDeviceFiles(
         } catch (e: FileNotFoundException) {
             null
         } catch (e: Exception) {
+            if (isMissingFile(e)) return null
             throw IOException("Unable to look up a game file", e)
         }
     }
@@ -141,5 +142,15 @@ class AndroidDeviceFiles(
         if (uri.startsWith("/")) return File(uri)
         val parsed = Uri.parse(uri)
         return if (parsed.scheme == "file") parsed.path?.let(::File) else null
+    }
+
+    internal companion object {
+        /**
+         * Inside a chosen folder, Android's storage provider first checks that the file belongs to the
+         * folder. For a file that is gone, that check fails with the real reason only in its message.
+         */
+        fun isMissingFile(error: Exception): Boolean =
+            error is IllegalArgumentException &&
+                error.message.orEmpty().contains("FileNotFoundException: Missing file for ")
     }
 }

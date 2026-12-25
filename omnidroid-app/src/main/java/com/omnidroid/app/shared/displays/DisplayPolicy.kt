@@ -49,6 +49,39 @@ object DisplayPolicy {
         hostDisplays: Set<Int>,
     ): Boolean = hostDisplays.isNotEmpty() && displayIds.any { isOutputTarget(it, hostDisplays) }
 
+    /**
+     * What an extra display shows. A running game comes first; without one, the library's selected
+     * game; anywhere else, only a hint to look at the main display. [consoleTarget] is the display
+     * that carries a DS, 3DS or Wii U game's touch screen.
+     */
+    internal fun content(
+        gameRunning: Boolean,
+        consoleTarget: Boolean,
+        dashboardChosen: Boolean,
+        libraryVisible: Boolean,
+    ): SecondaryDisplayMode =
+        when {
+            gameRunning && consoleTarget && !dashboardChosen -> SecondaryDisplayMode.CONSOLE
+            gameRunning -> SecondaryDisplayMode.DASHBOARD
+            libraryVisible -> SecondaryDisplayMode.DETAILS
+            else -> SecondaryDisplayMode.LOOK_UP
+        }
+
+    /**
+     * The extra display that opens settings, or null for the main one. Settings need touch, and Android
+     * doesn't say which display a touchscreen belongs to. A second built-in touchscreen means a
+     * dual-screen device; a phone connected to a TV has only one.
+     */
+    internal fun settingsDisplay(
+        entries: List<DisplayEntry>,
+        builtInTouchscreens: Int,
+    ): Int? =
+        entries
+            .firstOrNull { it.status == DisplayStatus.SHOWING && it.facts.activityAllowed }
+            ?.facts
+            ?.id
+            ?.takeIf { builtInTouchscreens > 1 }
+
     fun evaluate(
         facts: DisplayFacts,
         hostDisplays: Set<Int>,

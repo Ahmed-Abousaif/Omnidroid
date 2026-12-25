@@ -10,6 +10,7 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_DUAL_LANDSCAPE
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_DUAL_PORTRAIT
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.MELONDSDS_LAYOUT_KEY
+import com.omnidroid.lib.core.CoreOptionNames
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.library.CoreID
 
@@ -99,7 +100,7 @@ internal data class ConsoleScreenLayout(
                                 if (isLandscape) CITRA_DUAL_LANDSCAPE else CITRA_DUAL_PORTRAIT,
                             ),
                             CoreVariable(CITRA_SWAP_KEY, CITRA_SWAP_TOP),
-                        ),
+                        ).map { CoreOptionNames.forCore(core, it) },
                     )
                 CoreID.CEMU -> {
                     val stacked = isLandscape || !desktop

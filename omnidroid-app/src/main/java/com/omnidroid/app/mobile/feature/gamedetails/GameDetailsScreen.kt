@@ -143,6 +143,8 @@ fun GameDetailsScreen(
     onRemoveCover: (Game) -> Unit = {},
     backdropTopBleed: Dp = 0.dp,
     coverOrigin: GameCoverOrigin = GameCoverOrigin.Library,
+    /** False where dialogs can't open: the edit buttons then lead to [onOpenSettings], which has both. */
+    editInPlace: Boolean = true,
 ) {
     val state = viewModel.state.collectAsState().value
     val switchAddons = viewModel.switchAddons.collectAsState().value
@@ -273,6 +275,7 @@ fun GameDetailsScreen(
                     },
                     onSearchCover = onSearchCover?.let { search -> { search(game) } },
                     onRemoveCover = { onRemoveCover(game) },
+                    onEditElsewhere = { onOpenSettings(game) }.takeUnless { editInPlace },
                 )
             }
             val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
@@ -314,8 +317,12 @@ fun GameDetailsScreen(
                     threeDsAddons = threeDsAddons,
                     onThreeDsAddonToggle = viewModel.threeDsAddons::setInstalled,
                     onEditName = {
-                        nameDraft = game.customName ?: game.title
-                        showNameDialog = true
+                        if (editInPlace) {
+                            nameDraft = game.customName ?: game.title
+                            showNameDialog = true
+                        } else {
+                            onOpenSettings(game)
+                        }
                     },
                 )
             }
@@ -398,6 +405,7 @@ private fun GameCoverOrTrailer(
     onEditCover: () -> Unit,
     onSearchCover: (() -> Unit)? = null,
     onRemoveCover: () -> Unit = {},
+    onEditElsewhere: (() -> Unit)? = null,
 ) {
     val hasTrailer = !trailerUrl.isNullOrBlank()
     var coverMenuOpen by remember { mutableStateOf(false) }
@@ -490,7 +498,7 @@ private fun GameCoverOrTrailer(
             }
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 IconButton(
-                    onClick = { coverMenuOpen = true },
+                    onClick = { onEditElsewhere?.invoke() ?: run { coverMenuOpen = true } },
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(

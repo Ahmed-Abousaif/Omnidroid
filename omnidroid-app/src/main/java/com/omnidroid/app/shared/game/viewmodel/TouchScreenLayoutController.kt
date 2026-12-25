@@ -2,6 +2,7 @@ package com.omnidroid.app.shared.game.viewmodel
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.omnidroid.lib.core.CoreOptionNames
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.core.CoreVariablesManager
 import com.omnidroid.lib.library.CoreID
@@ -29,8 +30,11 @@ class TouchScreenLayoutController(
             CoreID.CITRA, CoreID.AZAHAR -> cycleCitra(orientation)
             CoreID.CEMU -> toggleCemu(orientation)
             else -> emptyList()
-        }
+        }.map { CoreOptionNames.forCore(coreId, it) }
     }
+
+    /** Switches are saved as a boolean, but older versions saved some of them as text. */
+    private fun isEnabled(key: String): Boolean = sharedPreferences.all[key].let { it == true || it == "enabled" }
 
     private fun cycleMelonDsDs(orientation: TouchControllerSettingsManager.Orientation): List<CoreVariable> {
         val key = CoreVariablesManager.computeSharedPreferenceKey(MELONDSDS_LAYOUT_KEY, systemId.dbname)
@@ -86,20 +90,11 @@ class TouchScreenLayoutController(
                     else -> if (isLandscape) 3f else 5f / 6f
                 }
             }
-            CoreID.PCSX_REARMED -> {
-                val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(PCSX_REARMED_ASPECT_RATIO_KEY, systemId.dbname)
-                val current = sharedPreferences.getString(aspectKey, null)
-                when (current) {
-                    "16:9" -> 16f / 9f
-                    else -> 4f / 3f
-                }
-            }
             CoreID.SNES9X -> {
                 val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(SNES9X_ASPECT_RATIO_KEY, systemId.dbname)
                 val current = sharedPreferences.getString(aspectKey, null)
                 when (current) {
-                    "16:9" -> 16f / 9f
-                    "8:7" -> 8f / 7f
+                    "uncorrected" -> 8f / 7f
                     else -> 4f / 3f
                 }
             }
@@ -113,12 +108,12 @@ class TouchScreenLayoutController(
             }
             CoreID.DOLPHIN -> {
                 val key = CoreVariablesManager.computeSharedPreferenceKey("dolphin_widescreen", systemId.dbname)
-                val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                val isWidescreen = isEnabled(key)
                 if (isWidescreen) 16f / 9f else 4f / 3f
             }
             CoreID.FLYCAST -> {
-                val key = CoreVariablesManager.computeSharedPreferenceKey("flycast_widescreen_hack", systemId.dbname)
-                val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                val key = CoreVariablesManager.computeSharedPreferenceKey("reicast_widescreen_hack", systemId.dbname)
+                val isWidescreen = isEnabled(key)
                 if (isWidescreen) 16f / 9f else 4f / 3f
             }
             CoreID.CEMU -> {
@@ -132,20 +127,11 @@ class TouchScreenLayoutController(
                 if (rotation == "Portrait") 9f / 14f else 14f / 9f
             }
             else -> when (systemId) {
-                SystemID.PSX -> {
-                    val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(PCSX_REARMED_ASPECT_RATIO_KEY, systemId.dbname)
-                    val current = sharedPreferences.getString(aspectKey, null)
-                    when (current) {
-                        "16:9" -> 16f / 9f
-                        else -> 4f / 3f
-                    }
-                }
                 SystemID.SNES -> {
                     val aspectKey = CoreVariablesManager.computeSharedPreferenceKey(SNES9X_ASPECT_RATIO_KEY, systemId.dbname)
                     val current = sharedPreferences.getString(aspectKey, null)
                     when (current) {
-                        "16:9" -> 16f / 9f
-                        "8:7" -> 8f / 7f
+                        "uncorrected" -> 8f / 7f
                         else -> 4f / 3f
                     }
                 }
@@ -159,12 +145,16 @@ class TouchScreenLayoutController(
                 }
                 SystemID.GAMECUBE, SystemID.WII -> {
                     val key = CoreVariablesManager.computeSharedPreferenceKey("dolphin_widescreen", systemId.dbname)
-                    val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                    val isWidescreen = isEnabled(key)
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }
                 SystemID.DREAMCAST -> {
-                    val key = CoreVariablesManager.computeSharedPreferenceKey("flycast_widescreen_hack", systemId.dbname)
-                    val isWidescreen = sharedPreferences.getBoolean(key, false) || sharedPreferences.getString(key, null) == "enabled"
+                    val key =
+                        CoreVariablesManager.computeSharedPreferenceKey(
+                            "reicast_widescreen_hack",
+                            systemId.dbname,
+                        )
+                    val isWidescreen = isEnabled(key)
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }
                 SystemID.WS, SystemID.WSC -> {
@@ -197,7 +187,7 @@ class TouchScreenLayoutController(
                 mergeVariables(migrateLegacyLayout(orientation), onOrientationChangedCitra(orientation))
             CoreID.CEMU -> updateCemuOrientation(orientation)
             else -> emptyList()
-        }
+        }.map { CoreOptionNames.forCore(coreId, it) }
     }
 
     /** Later values win, so an orientation fix applied after the migration is what the core gets. */
@@ -395,7 +385,6 @@ class TouchScreenLayoutController(
         const val CITRA_SWAP_TOP = "Top"
         const val CITRA_SWAP_BOTTOM = "Bottom"
 
-        const val PCSX_REARMED_ASPECT_RATIO_KEY = "pcsx_rearmed_aspect_ratio"
-        const val SNES9X_ASPECT_RATIO_KEY = "snes9x_aspect_ratio"
+        const val SNES9X_ASPECT_RATIO_KEY = "snes9x_aspect"
     }
 }

@@ -24,6 +24,7 @@ import com.omnidroid.R
 import com.omnidroid.app.OmnidroidApplication
 import com.omnidroid.app.mobile.feature.game.GameActivity
 import com.omnidroid.app.mobile.feature.game.GameService
+import com.omnidroid.app.mobile.feature.gamemenu.GameMenuActivity
 import com.omnidroid.app.mobile.feature.main.MainActivity
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
@@ -38,6 +39,7 @@ import com.omnidroid.app.shared.coreoptions.CoreOption
 import com.omnidroid.app.shared.coreoptions.OmnidroidCoreOption
 import com.omnidroid.app.shared.displays.SamsungDex
 import com.omnidroid.app.shared.displays.SecondaryDisplayGame
+import com.omnidroid.app.shared.displays.SecondaryDisplayHost
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.omnidroid.app.shared.input.InputDeviceManager
@@ -216,7 +218,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 systemCoreConfig.coreID,
                 viewModel,
                 playbackLifecycle.lifecycle,
-                displays::reportGameMetrics,
+                SecondaryDisplayHost(this, onQuit = ::quitFromBack),
+                displays::reportGameState,
             )
         updateDesktopMode(resources.configuration)
         if (viewModel.gameScreenEditorOpen.value || viewModel.touchControlsEditorOpen.value) {
@@ -552,6 +555,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             }
 
         playbackLifecycle.onMenuOpened()
+        val extraDisplayIntent = Intent(intent).putExtra(GameMenuActivity.EXTRA_ON_EXTRA_DISPLAY, true)
+        if ((application as OmnidroidApplication).displays.openOnExtraDisplay(this, extraDisplayIntent)) return
         startActivityForResult(intent, DIALOG_REQUEST)
 
         overridePendingTransition(0, 0)
@@ -623,6 +628,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     /** Back saves and quits. When nothing would bring the game back to this point, it asks first. */
     private fun quitFromBack() {
         if (playbackLifecycle.quitPromptOpen) return
+        if (playbackLifecycle.menuOpen) closeMenu()
         lifecycleScope.launch {
             if (!baseGameScreenViewModel.shouldConfirmQuit()) {
                 baseGameScreenViewModel.requestFinish()
@@ -630,6 +636,22 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 displayQuitDialog()
             }
         }
+    }
+
+    internal var extraDisplayMenu: Activity? = null
+
+    /** The game can be quit while its menu is open, when they are on different displays. */
+    private fun closeMenu() {
+        extraDisplayMenu?.finish() ?: finishActivity(DIALOG_REQUEST)
+    }
+
+    internal fun onExtraDisplayMenuClosed(
+        menu: Activity,
+        result: Intent?,
+    ) {
+        if (extraDisplayMenu === menu) extraDisplayMenu = null
+        if (isDestroyed) return
+        onActivityResult(DIALOG_REQUEST, if (result == null) RESULT_CANCELED else RESULT_OK, result)
     }
 
     private fun displayQuitDialog() {
@@ -820,6 +842,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     private fun performSuccessfulActivityFinish() {
 
+        if (playbackLifecycle.menuOpen) closeMenu()
         sessionCoordinator.performSuccessfulActivityFinish()
 
     }

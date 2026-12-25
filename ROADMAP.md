@@ -51,14 +51,14 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Multi-disc games appear as one game without needing an `.m3u` file. Discs are matched by name, such as "(Disc 1)" and "(Disc 2)", and the game menu changes between them. Discs you already played separately stay as they are.
 - After you pick a games folder, Omnidroid offers once to keep your saves in a folder that survives uninstalling the app. It is optional, also offered once to existing users, and moves nothing without your choice.
 - Backups include favorites, custom names and covers, play time, and settings, not only saves. On a new device, they return as soon as your games are scanned. Logins are never included, and importing doesn’t replace anything you already changed.
-- You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched.
-- You can sort the library by most played or recently added.
+- You can hide a game from the library and bring it back later under Settings > Library. Your file isn’t touched. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- You can sort the library by most played or recently added. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - You can delete a save state from the Load menu.
 - You can report a problem from Settings > About or after a game stops. You see everything that is sent before sending it, and reports are deleted after 90 days.
 - You can add a game to your home screen from its menu.
 - You can take a screenshot from the game menu. It is saved in Pictures/Omnidroid and ready to share.
 - You can choose which controller is player 1 when two or more are connected.
-- Consoles shows how large an emulator’s download is before you install it.
+- Consoles shows how large an emulator’s download is before you install it. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
 - The store description lists every supported system and current feature.
 - The omni-libretrodroid engine is now correctly labeled as GPLv3 open source, the license of the LibretroDroid project it is based on.
 - Rumble works in PlayStation 3 games. Turn it on under **Settings > Controls > Rumble**.
@@ -78,6 +78,26 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Game Boy Color tilt games (MBC7 cartridges such as *Kirby Tilt 'n' Tumble* and *Command Master*) now run on mGBA with the device's motion sensor; other GBC games stay on Gambatte. For mGBA games the game menu adds **Recenter tilt**, to play while holding the device at an angle, and **Tilt with right stick**; without a motion sensor, a controller's right stick is used automatically. Hardware validation is pending. ([#200](https://github.com/Ahmed-Abousaif/Omnidroid/pull/200), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
 - RetroAchievements unlocks are now kept permanently. They survive rescans, re-matching and app updates, a failed or offline load can no longer erase them, and unlocks earned offline are saved and sent later (always as Casual, with a one-time notice for Hardcore ones). Unsent unlocks are marked "Waiting to sync". The database update no longer wipes data when a migration is missing. ([#203](https://github.com/Ahmed-Abousaif/Omnidroid/pull/203), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210))
 - The PlayStation 3 system files are explained properly. The firmware item names the official `PS3UPDAT.PUP` and shows its version, and packages, `.rap` licenses and disc keys are separate optional items that say when they're needed. Imports are checked and saved under the names the emulator looks for, several files or a ZIP can be added at once, and a game that fails for a missing disc key or license offers to add it. The README has a new **Setting up PS3** section. ([#201](https://github.com/Ahmed-Abousaif/Omnidroid/pull/201))
+- Favorites are no longer lost when a scan or a cover download saves the same game at the same moment. A favorite also stays when its file moves to another games folder, and when its discs are joined into one game. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#215](https://github.com/Ahmed-Abousaif/Omnidroid/pull/215), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Save state previews show the whole picture, wherever the game screen is placed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#213](https://github.com/Ahmed-Abousaif/Omnidroid/pull/213), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Fewer games get another game's title or cover: numbered sequels are no longer mixed up, and wrong titles that were already saved are corrected. A cover that fails to download is tried again. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Games you number yourself now get their title and cover, such as "093 Duck Tales", "22 - Pokemon Emerald", or "336. Wario Land 4". Games whose real name starts with a number, such as "1942", keep it. "Final Fantasy 10" also finds "Final Fantasy X", and "Duck Tales" finds "Disney's DuckTales". ([#244](https://github.com/Ahmed-Abousaif/Omnidroid/pull/244))
+- Downloads of covers, title data, and emulators continue when the internet returns, without opening the app. While they wait, the library says whether they need Wi-Fi or an internet connection. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#222](https://github.com/Ahmed-Abousaif/Omnidroid/pull/222), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Added 1.5x game speed to the Speed menu and the on-screen Speed button. Nintendo Switch games no longer show speed controls, because that emulator can't change its speed. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#214](https://github.com/Ahmed-Abousaif/Omnidroid/pull/214), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Rewind now also works in PlayStation, Sega CD, and FinalBurn Neo arcade games. Its history is compressed and fits the phone's memory. When rewind isn't available, the menu and the button say why. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- The on-screen Rewind button can sit at the top or bottom of the screen. At the bottom, it stays when the touch controls are hidden. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#216](https://github.com/Ahmed-Abousaif/Omnidroid/pull/216), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- When a game's achievements don't load, the game menu says why, and loading is tried again when the connection returns. **Achievement diagnostics** shows the ROM hash for reports. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#219](https://github.com/Ahmed-Abousaif/Omnidroid/pull/219), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Touch vibration and rumble start at most once every 50 milliseconds each, so rapid presses put less load on the phone. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#217](https://github.com/Ahmed-Abousaif/Omnidroid/pull/217), [PadKit#7](https://github.com/Ahmed-Abousaif/Omnidroid-padkit/pull/7), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- On OpenGL, the last picture is drawn again when an emulator repeats a frame, so an older one can't show through. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [omni-libretrodroid#15](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/15), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- You can delete a game's files from the device in its library menu. Omnidroid lists the files and asks first, keeps files that another game or a console needs, and deletes saves only if you choose to. Disc games with a missing track can be deleted too. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#220](https://github.com/Ahmed-Abousaif/Omnidroid/pull/220), [#224](https://github.com/Ahmed-Abousaif/Omnidroid/pull/224), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Added more touch button styles, three button shapes, and a D-pad with separate arrows, under **Settings > Controls**. The default look is unchanged. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#221](https://github.com/Ahmed-Abousaif/Omnidroid/pull/221), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- DS, 3DS, and Wii U games can have a gap between their two screens, and dragging in the **Game screen** editor moves the picture. Each orientation has its own setting. ([#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), [#218](https://github.com/Ahmed-Abousaif/Omnidroid/pull/218), [omni-libretrodroid#16](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/16), [@ziyadmagdy4-lgtm](https://github.com/ziyadmagdy4-lgtm))
+- Dual-screen devices have a new second screen. In the library, it shows the details of the selected game. During a game, it shows a dashboard with the clock, connection, battery, frame rate, and four dials (temperature, CPU, power, and memory), plus buttons to save, load, take a screenshot, open the game menu, quit, and switch speed, sound, and rewind. DS, 3DS, and Wii U games still show their touch screen, with a button to the dashboard. Everywhere else, it shows the Omnidroid logo and "Look up". ([#245](https://github.com/Ahmed-Abousaif/Omnidroid/pull/245))
+- On dual-screen devices, the app's settings, a game's settings, and the in-game menu open on the second screen, so the main one stays as it is. This needs Android 10 or later and two built-in touchscreens. ([#245](https://github.com/Ahmed-Abousaif/Omnidroid/pull/245))
+- PC Engine CD games on Geargrafx have a CD-ROM model setting: Auto, Standard, Super CD-ROM, or Arcade CD-ROM. ([#161](https://github.com/Ahmed-Abousaif/Omnidroid/issues/161), [#238](https://github.com/Ahmed-Abousaif/Omnidroid/pull/238), [@xronin01](https://github.com/xronin01))
+- FBNeo games find arcade BIOS files, such as `neogeo.zip`, in their own folder even when Android makes Omnidroid copy the game first. A library scan or **Add BIOS files** also installs your `neogeo.zip` for every Neo Geo game. Omnidroid includes only a placeholder, so you still need your own. ([#230](https://github.com/Ahmed-Abousaif/Omnidroid/issues/230), [#241](https://github.com/Ahmed-Abousaif/Omnidroid/pull/241), [OmnidroidCores#18](https://github.com/Ahmed-Abousaif/OmnidroidCores/pull/18), [@xronin01](https://github.com/xronin01))
+- Arcade and Neo Geo Pocket games use the picture shape the emulator reports, so vertical games are no longer small. ([#232](https://github.com/Ahmed-Abousaif/Omnidroid/issues/232), [#243](https://github.com/Ahmed-Abousaif/Omnidroid/pull/243), [@xronin01](https://github.com/xronin01))
+- Emulator settings that did nothing now work or have been removed, for FCEUmm, Snes9x, Flycast, PCSX ReARMed, FBNeo, Mupen64Plus, ARMSX2, and Azahar. Saved choices carry over. ([#233](https://github.com/Ahmed-Abousaif/Omnidroid/issues/233), [#242](https://github.com/Ahmed-Abousaif/Omnidroid/pull/242), [@xronin01](https://github.com/xronin01))
 
 ### v3.6.5
 
@@ -352,46 +372,17 @@ From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by
 
 **Bugs**
 
-- [x] Screen shaking and flickering at 0.5x speed ([#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193)).
-- [ ] Moving objects leave ghost trails at 0.5x speed. Check whether the flicker fix also resolved this.
-- [ ] Save state screenshots are cropped when the game screen is moved up or down, and in some games at the normal position.
-- [ ] Rewind is unavailable in many games even when it is enabled.
-- [ ] Different official games share the same cover, or have no cover.
-- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles.
-- [ ] Favorites are not always saved.
-- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14).
+- [ ] Moving objects leave ghost trails at 0.5x speed. Probably fixed by [#193](https://github.com/Ahmed-Abousaif/Omnidroid/pull/193) and [omni-libretrodroid#15](https://github.com/Ahmed-Abousaif/omni-libretrodroid/pull/15); needs checking on a phone.
+- [ ] Achievements don't load in some games, such as Mega Man X, Mario RPG, and Castlevania titles. The app now says why and retries ([#219](https://github.com/Ahmed-Abousaif/Omnidroid/pull/219)), but these games still need testing with a signed-in account.
+- [ ] Rapid button presses for one to two minutes can, rarely, freeze and reboot the phone. Also seen in Lemuroid (Realme C53, Android 14). Vibration is now limited to reduce the risk ([#217](https://github.com/Ahmed-Abousaif/Omnidroid/pull/217)), but the cause isn't confirmed.
 
 **Features**
 
-- [ ] 1.5x game speed.
-- [ ] Choose whether the Rewind button sits at the top or bottom of the screen.
-- [ ] More touch button styles and shapes.
-- [ ] Adjust the vertical position of dual screens and the gap between them.
-- [x] Remove a game from the library without deleting its file.
-- [ ] Delete a game's ROM file from the device, after confirmation.
 - [ ] Long-press **Show All** to choose which systems appear.
-- [x] Sort the library by recently added.
-- [x] Show an emulator's download size before installing it.
-- [ ] Resume pending background tasks, such as library refreshes and cover downloads, when the internet returns, without opening the app.
 - [ ] Optional automatic achievement downloads, with system selection, an estimated size, and a permission prompt.
 - [ ] Small icons beside settings and control-editing options.
 - [ ] Keep the phone's navigation and hardware buttons usable in menus and while browsing games.
 - [ ] More frontend themes and layouts.
-- [x] Full Arabic language support ([#195](https://github.com/Ahmed-Abousaif/Omnidroid/pull/195)).
-
-Added by the maintainer. Same rules: tick an item when it lands, then move it to **Completed** under its release.
-
-**Bugs**
-
-- [x] Unlocked RetroAchievements are sometimes forgotten by the app. Store unlocks permanently so they survive restarts, rescans, and going offline ([#203](https://github.com/Ahmed-Abousaif/Omnidroid/pull/203), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210)).
-
-**Features**
-
-- [x] Simplify the DS and 3DS layout switcher to two modes: both screens and top screen only. This replaces the current four-way toggle (dual, swapped dual, top only, bottom only) ([#198](https://github.com/Ahmed-Abousaif/Omnidroid/pull/198)).
-- [x] Optional CPU temperature and FPS counters, shown as an overlay in the top-left corner of the game screen. Choose which ones to show, like the on-screen Speed, Rewind, and Quick Save shortcuts ([#199](https://github.com/Ahmed-Abousaif/Omnidroid/pull/199)).
-- [x] Nintendo 3DS `.cia` support ([#202](https://github.com/Ahmed-Abousaif/Omnidroid/pull/202)).
-- [x] Tilt controls for Game Boy Color games with a motion sensor, such as *Kirby Tilt 'n' Tumble* and *Command Master*, like the GBA motion controls ([#200](https://github.com/Ahmed-Abousaif/Omnidroid/pull/200), [#210](https://github.com/Ahmed-Abousaif/Omnidroid/pull/210)).
-- [x] Review how the files PlayStation 3 needs (firmware, PKGs, licenses) are presented, and make it clear what each one is and how to add it so games run ([#201](https://github.com/Ahmed-Abousaif/Omnidroid/pull/201)).
 
 ---
 

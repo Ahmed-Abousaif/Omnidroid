@@ -25,6 +25,7 @@ import com.omnidroid.app.shared.cheats.GameCheatsController
 import com.omnidroid.app.shared.game.backend.libretro.LibretroBackendSession
 import com.omnidroid.app.shared.game.rewind.GameRewindController
 import com.omnidroid.app.shared.game.rewind.RewindMemory
+import com.omnidroid.app.shared.game.rewind.RewindUnavailable
 import com.omnidroid.app.shared.game.view.IRetroGameView
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelInput
 import com.omnidroid.app.shared.game.viewmodel.GameViewModelRetroGameView
@@ -53,6 +54,7 @@ import com.omnidroid.lib.game.GameLoaderException
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
+import com.omnidroid.lib.preferences.SharedPreferencesHelper
 import com.omnidroid.lib.ra.HardcoreBlockReason
 import com.omnidroid.lib.ra.HardcoreDecision
 import com.omnidroid.lib.ra.HardcorePolicy
@@ -832,6 +834,23 @@ class BaseGameScreenViewModel(
 
     fun showTouchControls() {
         touchControls.showTouchControls()
+    }
+
+    internal fun canSwitchRewind(): Boolean =
+        when (rewind.unavailableReason()) {
+            RewindUnavailable.NOT_SUPPORTED, RewindUnavailable.HARDCORE -> false
+            else -> true
+        }
+
+    /** The same setting as "Enable rewind" in the game menu. */
+    internal fun toggleRewind() {
+        val enabled = !rewind.state.value.enabled
+        SharedPreferencesHelper
+            .getSharedPreferences(appContext)
+            .edit()
+            .putBoolean(appContext.getString(R.string.pref_key_rewind_enabled), enabled)
+            .apply()
+        rewind.setEnabled(enabled)
     }
 
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()

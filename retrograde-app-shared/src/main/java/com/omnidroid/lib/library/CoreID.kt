@@ -183,6 +183,7 @@ enum class CoreID(
                 GEARCOLECO -> ManagedFirmwareAssetsManager(FirmwarePackage.COLECOVISION)
                 FMSX -> ManagedFirmwareAssetsManager(FirmwarePackage.MSX)
                 FCEUMM -> ManagedFirmwareAssetsManager(FirmwarePackage.FDS)
+                FBNEO -> ManagedFirmwareAssetsManager(FirmwarePackage.NEO_GEO)
                 GEARGRAFX, MEDNAFEN_PCE_FAST -> ManagedFirmwareAssetsManager(FirmwarePackage.PC_ENGINE_CD)
                 PPSSPP -> PPSSPPAssetsManager()
                 ARMSX2 -> PCEE2AssetsManager()

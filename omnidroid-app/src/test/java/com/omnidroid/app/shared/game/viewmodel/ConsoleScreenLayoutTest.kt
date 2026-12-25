@@ -53,10 +53,10 @@ class ConsoleScreenLayoutTest {
 
         assertEquals("left-right", options(CoreID.MELONDS_DS, true)["melonds_screen_layout1"])
         assertEquals("top-bottom", options(CoreID.MELONDS_DS, false)["melonds_screen_layout1"])
-        for (core in listOf(CoreID.CITRA, CoreID.AZAHAR)) {
-            assertEquals("Side by Side", options(core, true)["citra_layout_option"])
-            assertEquals("Default Top-Bottom Screen", options(core, false)["citra_layout_option"])
-        }
+        assertEquals("Side by Side", options(CoreID.CITRA, true)["citra_layout_option"])
+        assertEquals("Default Top-Bottom Screen", options(CoreID.CITRA, false)["citra_layout_option"])
+        assertEquals("side_by_side", options(CoreID.AZAHAR, true)["citra_layout_option"])
+        assertEquals("default", options(CoreID.AZAHAR, false)["citra_layout_option"])
         assertEquals("side_by_side", options(CoreID.CEMU, true)["cemu_screen_view"])
         assertEquals("stacked", options(CoreID.CEMU, true)["cemu_dual_screen_layout"])
         assertEquals("side_by_side", options(CoreID.CEMU, false)["cemu_dual_screen_layout"])
