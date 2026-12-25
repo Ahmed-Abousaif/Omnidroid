@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -49,12 +50,17 @@ internal fun ConsoleBackdrop(
                 game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) }
             }
         val fallback = ColorPainter(homeChromeColor)
+        // The next backdrop fades in over the last one instead of over nothing.
+        val last = remember { arrayOfNulls<Painter>(1) }
         AsyncImage(
             model = request,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds,
             alpha = 0.5f,
+            placeholder = last[0],
+            onSuccess = { last[0] = it.painter },
+            onError = { last[0] = it.painter },
             fallback = fallback,
             error = fallback,
         )

@@ -10,6 +10,7 @@ import coil.request.ImageRequest
 import coil.size.Scale
 import coil.size.Size
 import coil.transform.Transformation
+import coil.transition.CrossfadeTransition
 import com.omnidroid.lib.library.db.entity.Game
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -37,7 +38,8 @@ internal fun backdropRequest(
         .allowHardware(false)
         .scale(Scale.FILL)
         .transformations(blur)
-        .crossfade(450)
+        // Also from the memory cache, where crossfade() cuts.
+        .transitionFactory { target, result -> CrossfadeTransition(target, result, 450) }
         .build()
 }
 
