@@ -62,8 +62,8 @@ class GameLaunchTaskHandler(
         session: GameSessionMarker.Session,
     ) {
         val exit = GameExit.find(activity, session.pid)
-        val duration = (exit.endedAt - session.startedAt).coerceAtLeast(0L)
-        GameSessionRecorder.record(activity, retrogradeDb, session.game.id, duration, exit.endedAt)
+        val lastSeen = session.lastSeen(exit.endedAt)
+        GameSessionRecorder.record(activity, retrogradeDb, session.game.id, session.playedUntil(exit.endedAt), lastSeen)
         val kind =
             when (exit.kind) {
                 GameExit.Kind.CRASHED -> GameFailure.Kind.CRASHED
