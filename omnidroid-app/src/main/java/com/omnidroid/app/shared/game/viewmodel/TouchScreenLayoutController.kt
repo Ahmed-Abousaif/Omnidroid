@@ -149,7 +149,11 @@ class TouchScreenLayoutController(
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }
                 SystemID.DREAMCAST -> {
-                    val key = CoreVariablesManager.computeSharedPreferenceKey("reicast_widescreen_hack", systemId.dbname)
+                    val key =
+                        CoreVariablesManager.computeSharedPreferenceKey(
+                            "reicast_widescreen_hack",
+                            systemId.dbname,
+                        )
                     val isWidescreen = isEnabled(key)
                     if (isWidescreen) 16f / 9f else 4f / 3f
                 }

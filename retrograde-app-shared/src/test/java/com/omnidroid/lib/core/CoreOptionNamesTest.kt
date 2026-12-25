@@ -129,7 +129,9 @@ class CoreOptionNamesTest {
                             .flatMap { config ->
                                 (config.exposedSettings + config.exposedAdvancedSettings).map { it.key } +
                                     config.defaultSettings.map { it.key }
-                            }.filterNot { it in READ_BY_THE_APP || it.startsWith("omnidroid_") }
+                            }.filterNot { key -> key in READ_BY_THE_APP || APP_PREFIXES.any(key::startsWith) }
+                            // AppleWin puts its prefix in front of the names while it runs.
+                            .map { it.removePrefix("applewin_") }
                             .toSet()
                     if (keys.isEmpty() || !library.isFile) return@flatMap emptyList()
                     library.readBytes().missing(keys).map { "${core.coreName}: $it" }
@@ -163,15 +165,10 @@ class CoreOptionNamesTest {
         const val MAX_NAME = 100
         const val LIBRARIES = "src/main/jniLibs/arm64-v8a"
 
-        /** The app picks the OpenGL or Vulkan view from the first three, and sets up Eden from the others. */
-        val READ_BY_THE_APP =
-            setOf(
-                "ppsspp_rendering_backend",
-                "dolphin_graphics_api",
-                "cemu_graphics_api",
-                "switch_docked_mode",
-                "switch_resolution",
-                "switch_async_shaders",
-            )
+        /** The app picks the OpenGL or Vulkan view from these. */
+        val READ_BY_THE_APP = setOf("ppsspp_rendering_backend", "dolphin_graphics_api", "cemu_graphics_api")
+
+        /** Options of the app itself, and of the emulators it sets up without libretro options. */
+        val APP_PREFIXES = listOf("omnidroid_", "ps3_", "switch_", "vita_")
     }
 }
