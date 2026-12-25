@@ -1,6 +1,7 @@
 package com.omnidroid.lib.core.assetsmanager
 
 import android.content.Context
+import android.net.Uri
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.core.CoreAssets
 import com.omnidroid.lib.core.CoreUpdater
@@ -10,6 +11,7 @@ import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.storage.DirectoriesManager
+import com.omnidroid.lib.storage.StorageFile
 import kotlinx.coroutines.runBlocking
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -81,7 +83,7 @@ class ManagedFirmwareAssetsManagerTest {
                 }
             }
         }
-        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX, CoreID.FCEUMM).forEach {
+        listOf(CoreID.YABASANSHIRO, CoreID.GEARCOLECO, CoreID.FMSX, CoreID.FCEUMM, CoreID.FBNEO).forEach {
             assertTrue(CoreAssets.hasAssets(it))
             assertTrue(CoreID.getAssetManager(it) is ManagedFirmwareAssetsManager)
         }
@@ -161,7 +163,7 @@ class ManagedFirmwareAssetsManagerTest {
         }
 
     private fun hasBundledArchive(profile: FirmwarePackage): Boolean =
-        profile == FirmwarePackage.PC_ENGINE_CD && "pc-engine-cd.zip" in context.assets.list("").orEmpty()
+        profile.bundled && "${profile.archiveName}.zip" in context.assets.list("").orEmpty()
 
     @Test fun uninstallPreservesPreexistingImportsAndUserReplacements() =
         runBlocking {
@@ -177,6 +179,27 @@ class ManagedFirmwareAssetsManagerTest {
             assertEquals(profile.files.getValue(imported.name).md5, md5(imported.readBytes()))
             assertEquals("User replacement", replacement.readText())
             assertFalse(File(directories.getSystemDirectory(), "MSX2EXT.ROM").exists())
+        }
+
+    @Test fun neoGeoPlaceholderIsDetectedAndGivesWayToThePlayersOwnFile() =
+        runBlocking {
+            val manager = ManagedFirmwareAssetsManager(FirmwarePackage.NEO_GEO)
+            val api = PackageApi(archive(FirmwarePackage.NEO_GEO).readBytes())
+            val installed = File(directories.getSystemDirectory(), "neogeo.zip")
+            val bios = BiosManager(directories)
+
+            manager.retrieveAssetsIfNeeded(api, directories, preferences)
+            assertTrue(ManagedFirmwareAssetsManager.isPlaceholder(installed))
+            assertTrue(bios.getBiosInfoAsync().detected.any { it.libretroFileName == "neogeo.zip" })
+
+            val scanned = StorageFile("neogeo.zip", 4, null, null, Uri.parse("file:///neogeo.zip"), null, null)
+            bios.tryAddBiosAfter(scanned, "real".byteInputStream(), System.currentTimeMillis())
+            assertEquals("real", installed.readText())
+
+            manager.retrieveAssetsIfNeeded(api, directories, preferences, force = true)
+            assertTrue(manager.isReady(directories))
+            manager.clearAssets(directories, preferences)
+            assertEquals("real", installed.readText())
         }
 
     @Test fun invalidRefreshKeepsTheWorkingInstallation() =

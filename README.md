@@ -120,6 +120,7 @@ Most retro consoles run immediately without external BIOS files. For systems tha
 - **Nintendo Switch (Eden):** Requires `prod.keys` and supports optional System Firmware for games that require system applets or fonts (import both under **Settings → Emulation → BIOS & system files**).
 - **PlayStation 2 (ARMSX2):** Compatible with USA, Europe, and Japan BIOS images.
 - **Philips CD-i (Beta):** ARM64/ARMv7 devices. Add `cdi220b.rom` (recommended) or `cdi200.rom` to your scanned library for BIOS import. Digital Video titles also require `vmpega.rom`. Load `.cue`/`.bin`, `.iso`, or `.chd` discs; Dreamcast retains the `.cdi` file extension. Touch controls include pointer movement, buttons 1/2/1+2, pad speed and cursor boost.
+- **Neo Geo (FBNeo):** Omnidroid installs a placeholder `neogeo.zip` that contains no BIOS, so Neo Geo games need your own. Leave your `neogeo.zip` in your games folder, where a library scan finds it, or add it with **Add BIOS files**. One copy is used for every Neo Geo game.
 - **Other BIOS files** (PlayStation, Nintendo DS, GBA, and more): choose **Settings → Emulation → BIOS & system files → Add BIOS files** and pick the files, or a ZIP that contains them. You can also leave them in your games folder, where a library scan finds them.
 
 #### Setting up PS3

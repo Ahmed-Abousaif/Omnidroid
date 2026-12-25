@@ -365,9 +365,56 @@ class StorageAccessFrameworkProvider(
         checkActive: () -> Unit,
     ): RomFiles {
         val sources = listOf(gameSource(game, originalDocument)) + dataFiles.map { dataSource(game, it) }
-        return openInPlace(sources)?.let { RomFiles.Standard(it) }
-            ?: standardFiles(copyToCache(sources, onProgress, checkActive))
+        openInPlace(sources)?.let { return RomFiles.Standard(it) }
+        val copies = copyToCache(sources, onProgress, checkActive)
+        return standardFiles(copies + copyArcadeBios(game, copies.first(), checkActive))
     }
+
+    private fun copyArcadeBios(
+        game: Game,
+        gameCopy: File,
+        checkActive: () -> Unit,
+    ): List<File> {
+        if (!ArcadeBios.isUsedBy(game)) return emptyList()
+        return ArcadeBios.copyBeside(context, gameCopy, checkActive) { findArcadeBios(Uri.parse(game.fileUri)) }
+    }
+
+    /**
+     * BIOS archives in the folder of [gameUri]. The folder is listed once, because looking up each name
+     * would miss other spellings where storage is case-sensitive.
+     */
+    private fun findArcadeBios(gameUri: Uri): List<ArcadeBios.Source> {
+        val folderId = parentDocumentId(DocumentsContract.getDocumentId(gameUri)) ?: return emptyList()
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(gameUri, folderId)
+        val projection =
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            )
+        val found = mutableListOf<ArcadeBios.Source>()
+        context.contentResolver.query(children, projection, null, null, null)?.use {
+            while (it.moveToNext()) {
+                val name = it.getString(1) ?: continue
+                if (!ArcadeBios.isBios(name)) continue
+                val uri = DocumentsContract.buildDocumentUriUsingTree(gameUri, it.getString(0))
+                found +=
+                    ArcadeBios.Source(name, it.getLong(2), it.getLong(3)) {
+                        context.contentResolver.openInputStream(uri)
+                    }
+            }
+        }
+        return found
+    }
+
+    /** Document IDs of device storage are paths, such as `primary:ROMs/game.zip`. */
+    private fun parentDocumentId(documentId: String): String? =
+        when {
+            '/' in documentId -> documentId.substringBeforeLast('/')
+            ':' in documentId -> documentId.substringBefore(':') + ":"
+            else -> null
+        }
 
     /**
      * The files themselves, when every one can be read directly under the name the emulator expects.
