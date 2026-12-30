@@ -118,6 +118,14 @@ class GameDetailsViewModel(
             initialGame,
         )
 
+    /** Child CHDs that can replace a disc of this game. */
+    val childChds =
+        ChildChds(
+            retrogradeDb,
+            viewModelScope,
+            retrogradeDb.gameDao().observeById(gameId).filterNotNull(),
+        )
+
     private val playTimeStore = PlayTimeStore(appContext)
     private val metadataFlow = MutableStateFlow(GameRemoteMetadata())
     private val playingTrailerFlow = MutableStateFlow(false)
