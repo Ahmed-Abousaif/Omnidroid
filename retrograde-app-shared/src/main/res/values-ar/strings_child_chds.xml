@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="child_chd_error">تعذّر تطبيق ملف CHD الفرعي المفعّل لهذه اللعبة. تأكد من سلامته وسلامة ملف CHD الأصلي، أو أوقفه من علامة تبويب ملفات CHD الفرعية للعبة.</string>
+</resources>

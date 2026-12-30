@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="child_chd_error">No se pudo aplicar el CHD secundario activado para este juego. Comprueba que tanto ese archivo como su CHD principal estén completos, o desactívalo en la pestaña CHD secundarios del juego.</string>
+</resources>

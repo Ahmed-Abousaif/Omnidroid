@@ -50,11 +50,11 @@ class RetrogradeDatabaseMigrationTest {
         val migrations = RetrogradeDatabase.MIGRATIONS
         assertEquals(7, migrations.first().startVersion)
         migrations.toList().zipWithNext().forEach { (a, b) -> assertEquals(a.endVersion, b.startVersion) }
-        assertEquals(24, migrations.last().endVersion)
+        assertEquals(25, migrations.last().endVersion)
     }
 
     @Test
-    fun `every version from 8 upgrades to 24 and RA data survives 23 to 24`() =
+    fun `every version from 8 upgrades to 25 and RA data survives 23 to 24`() =
         runBlocking {
             val helper = openAtVersion8()
             val db = helper.writableDatabase
@@ -81,7 +81,7 @@ class RetrogradeDatabaseMigrationTest {
                     .allowMainThreadQueries()
                     .build()
             try {
-                // Opening runs 23 -> 24 and Room's schema validation.
+                // Opening runs 23 -> 25 and Room's schema validation.
                 val fromFirstFile = room.raGameCacheDao().getForGame(5, "content://roms/zelda.gba", "alice")
                 assertNotNull(fromFirstFile)
                 assertEquals("", fromFirstFile!!.username)
@@ -92,6 +92,7 @@ class RetrogradeDatabaseMigrationTest {
                 room.openHelper.writableDatabase.execSQL("DELETE FROM games")
                 assertNotNull(room.raGameCacheDao().get("", 668))
                 assertEquals(0, room.raUnlockDao().pending("alice").size)
+                assertEquals(0, room.chdFileDao().selectAll().size)
             } finally {
                 room.close()
             }

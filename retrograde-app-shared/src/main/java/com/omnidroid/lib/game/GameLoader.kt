@@ -43,6 +43,7 @@ import com.omnidroid.lib.library.SystemID
 import com.omnidroid.lib.library.db.RetrogradeDatabase
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.metaSystemID
+import com.omnidroid.lib.library.scan.ChdFamily
 import com.omnidroid.lib.saves.Ps2MemoryCards
 import com.omnidroid.lib.saves.SaveState
 import com.omnidroid.lib.saves.SavesCoherencyEngine
@@ -50,8 +51,10 @@ import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
 import com.omnidroid.lib.storage.DirectoriesManager
 import com.omnidroid.lib.storage.RomFiles
+import com.omnidroid.lib.storage.local.ChildChdException
 import com.omnidroid.lib.storage.local.CiaGameFiles
 import com.omnidroid.lib.storage.local.CiaNotPlayableException
+import com.omnidroid.lib.storage.local.JoinedChds
 import com.omnidroid.lib.storage.local.NotEnoughSpaceException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -155,8 +158,25 @@ class GameLoader(
                         }
                         // A CIA is opened in place and only its game content is passed on, never the whole file.
                         val isCia = system.id == SystemID.NINTENDO_3DS && CiaGameFiles.isCia(game.fileName)
+                        val withChildChds =
+                            JoinedChds.prepare(
+                                appContext,
+                                game,
+                                dataFiles,
+                                ChdFamily(retrogradeDatabase.chdFileDao().selectAll()),
+                                { ensureActive() },
+                                reportProgress,
+                            ) { plainGame, plainFiles ->
+                                omnidroidLibrary.getGameFilesSuspend(plainGame, plainFiles, false, reportProgress)
+                            }
                         val provided =
-                            omnidroidLibrary.getGameFilesSuspend(game, dataFiles, useVFS || isCia, reportProgress)
+                            withChildChds
+                                ?: omnidroidLibrary.getGameFilesSuspend(
+                                    game,
+                                    dataFiles,
+                                    useVFS || isCia,
+                                    reportProgress,
+                                )
                         val files =
                             if (isCia) {
                                 CiaGameFiles.prepare(appContext, provided, useVFS, { ensureActive() }, reportProgress)
@@ -172,6 +192,12 @@ class GameLoader(
                                 throw GameLoaderException(GameLoaderError.ArchiveError(it.error.message))
                             is NotEnoughSpaceException ->
                                 throw GameLoaderException(GameLoaderError.NotEnoughSpace(it.requiredBytes))
+                            is ChildChdException -> {
+                                Timber.e(it, "Could not apply a child CHD")
+                                throw GameLoaderException(
+                                    GameLoaderError.ArchiveError(appContext.getString(R.string.child_chd_error)),
+                                )
+                            }
                             is CiaNotPlayableException ->
                                 throw GameLoaderException(GameLoaderError.ArchiveError(ciaMessage(appContext, it)))
                             else -> throw it

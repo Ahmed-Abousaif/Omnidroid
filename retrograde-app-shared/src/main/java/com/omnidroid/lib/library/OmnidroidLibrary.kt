@@ -6,6 +6,7 @@ import android.net.Uri
 import com.omnidroid.common.kotlin.ArchiveFormat
 import com.omnidroid.lib.bios.BiosManager
 import com.omnidroid.lib.library.db.RetrogradeDatabase
+import com.omnidroid.lib.library.db.entity.ChdFile
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.SwitchContentFile
@@ -13,6 +14,8 @@ import com.omnidroid.lib.library.db.entity.UnrecognizedFile
 import com.omnidroid.lib.library.metadata.GameMetadataProvider
 import com.omnidroid.lib.library.metadata.LibretroTitles
 import com.omnidroid.lib.library.scan.ArchiveOpener
+import com.omnidroid.lib.library.scan.ChdFamily
+import com.omnidroid.lib.library.scan.ChdHeader
 import com.omnidroid.lib.library.scan.ChdOpener
 import com.omnidroid.lib.library.scan.Detection
 import com.omnidroid.lib.library.scan.DetectionRules
@@ -42,6 +45,8 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+
+private const val CHD_EXTENSION = "chd"
 
 class OmnidroidLibrary(
     private val retrogradedb: RetrogradeDatabase,
@@ -196,13 +201,14 @@ class OmnidroidLibrary(
             Timber.i("SAF skip-cache left ${skippedIds.size} directories unscanned")
         }
 
+        val listingComplete = !provider.lastListingHadErrors()
         val gameFiles =
-            separateSwitchContent(
+            separateChildChds(
                 provider,
-                allFiles,
+                separateSwitchContent(provider, allFiles, skipTracker, startedAtMs, listingComplete),
                 skipTracker,
                 startedAtMs,
-                listingComplete = !provider.lastListingHadErrors(),
+                listingComplete,
             )
         val grouped = mergeDiscSets(provider, StorageFilesMerger.mergeDataFiles(provider, gameFiles))
         var existing = gamesForProvider(provider)
@@ -488,6 +494,96 @@ class OmnidroidLibrary(
             Timber.i("Moved ${addonGames.size} Switch updates and DLC out of the game list")
         }
         return files.filterNot { it.uri.toString() in addonUris }
+    }
+
+    /**
+     * Records every CHD with the hashes that link children to parents and returns [files] without the
+     * children, so they are offered on their parent's game instead of showing as games of their own.
+     */
+    private fun separateChildChds(
+        provider: StorageProvider,
+        files: List<BaseStorageFile>,
+        skipTracker: SkippedSubtreeTracker,
+        startedAtMs: Long,
+        listingComplete: Boolean,
+    ): List<BaseStorageFile> {
+        val dao = retrogradedb.chdFileDao()
+        val schemes = provider.uriSchemes.toSet()
+        val known = dao.selectAll().filter { Uri.parse(it.fileUri).scheme in schemes }.associateBy { it.fileUri }
+        val listed = files.filter { it.extension == CHD_EXTENSION }
+        val candidates = listed + unlistedChds(provider, skipTracker, known.keys)
+        if (candidates.isEmpty() && known.isEmpty()) return files
+
+        val unchanged = mutableListOf<String>()
+        val changed = mutableListOf<ChdFile>()
+        for (file in candidates) {
+            val uri = file.uri.toString()
+            val cached = known[uri]
+            if (cached != null && cached.fileSize == file.size && cached.fileLastModified == file.lastModified) {
+                unchanged += uri
+                continue
+            }
+            val source =
+                runCatching { provider.openRandomAccess(file.uri) }
+                    .onFailure { Timber.w(it, "Could not open ${file.name}") }
+                    .getOrNull() ?: continue
+            val hashes = source.use { ChdHeader.hashes(it) }
+            changed +=
+                ChdFile(
+                    fileUri = uri,
+                    fileName = file.name,
+                    sha1 = hashes?.sha1.orEmpty(),
+                    parentSha1 = hashes?.parentSha1,
+                    fileSize = file.size,
+                    fileLastModified = file.lastModified,
+                    isEnabled = cached?.isEnabled ?: false,
+                    lastIndexedAt = startedAtMs,
+                )
+        }
+        unchanged.chunked(500).forEach { dao.touch(it, startedAtMs) }
+        if (changed.isNotEmpty()) dao.upsert(changed)
+        if (listingComplete) {
+            val present = candidates.mapTo(mutableSetOf()) { it.uri.toString() }
+            val gone = known.keys.filter { uri -> uri !in present && !skipTracker.isUnderSkipped(uri) }
+            gone.chunked(500).forEach(dao::delete)
+        }
+
+        val all = dao.selectAll()
+        val family = ChdFamily(all)
+        val children =
+            all
+                .filter { it.parentSha1 != null && Uri.parse(it.fileUri).scheme in schemes }
+                .filter { family.chainOf(it) != null }
+                .mapTo(mutableSetOf()) { it.fileUri }
+        if (children.isEmpty()) return files
+        // Added by hand from the unrecognized files. One that was played has saves of its own, so it stays.
+        val (played, unplayed) =
+            gamesForProvider(provider).filter { it.fileUri in children }.partition { it.lastPlayedAt != null }
+        if (unplayed.isNotEmpty()) retrogradedb.gameDao().delete(unplayed)
+        children -= played.mapTo(mutableSetOf()) { it.fileUri }
+        children.forEach { retrogradedb.unrecognizedFileDao().deleteByUri(it) }
+        return files.filterNot { it.uri.toString() in children }
+    }
+
+    /** CHDs in folders the SAF cache skipped, which no earlier scan has recorded. */
+    private fun unlistedChds(
+        provider: StorageProvider,
+        skipTracker: SkippedSubtreeTracker,
+        known: Set<String>,
+    ): List<BaseStorageFile> {
+        if (skipTracker.snapshot().isEmpty()) return emptyList()
+        val recorded =
+            gamesForProvider(provider).map { it.fileUri to it.fileName } +
+                retrogradedb.dataFileDao().selectAll().map { it.fileUri to it.fileName } +
+                retrogradedb.unrecognizedFileDao().selectAll().map { it.fileUri to it.fileName }
+        return recorded
+            .distinctBy { it.first }
+            .filter { (uri, _) ->
+                // The address, since a game inside an archive has the name of the CHD.
+                Uri.decode(uri).endsWith(".$CHD_EXTENSION", ignoreCase = true) &&
+                    uri !in known &&
+                    skipTracker.isUnderSkipped(uri)
+            }.map { (uri, name) -> provider.describe(BaseStorageFile(name = name, size = 0L, uri = Uri.parse(uri))) }
     }
 
     /**

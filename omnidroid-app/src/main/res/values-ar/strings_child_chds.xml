@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">ملفات CHD الفرعية</string>
+    <string name="child_chds_hint">فعّل ملف CHD فرعيًا، مثل ترجمة، لتشغيله بدلًا من القرص الأصلي. يمكن تفعيل ملف واحد فقط لكل قرص. الحفظ داخل اللعبة مشترك، لكن حالات الحفظ من الإصدار الآخر قد لا تعمل.</string>
+    <string name="child_chd_parent">فرعي من %1$s</string>
+</resources>
