@@ -150,6 +150,15 @@
         <item quantity="many">Buscando novamente as capas de %1$d jogos</item>
         <item quantity="other">Buscando novamente as capas de %1$d jogos</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Capas de uma pasta</string>
+    <string name="settings_description_covers_from_folder">Usa imagens com o nome dos arquivos dos seus jogos, como as capas do RetroArch. As capas que você definiu ou associou manualmente são mantidas.</string>
+    <string name="settings_covers_from_folder_none">Nenhuma capa nova nessa pasta</string>
+    <string name="settings_covers_from_folder_no_picker">Este dispositivo não tem seletor de pastas</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="one">Capa adicionada a %1$d jogo</item>
+        <item quantity="many">Capas adicionadas a %1$d jogos</item>
+        <item quantity="other">Capas adicionadas a %1$d jogos</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Limpar</string>
     <string name="settings_unavailable_while_indexing">Indisponível enquanto a biblioteca é verificada</string>
     <string name="settings_description_clear_missing_games">Remove definitivamente os jogos cujos arquivos não estão mais na pasta da biblioteca.</string>

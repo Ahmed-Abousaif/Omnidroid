@@ -161,6 +161,14 @@
         <item quantity="one">Refetching the cover of %1$d game</item>
         <item quantity="other">Refetching covers of %1$d games</item>
     </plurals>
+    <string name="settings_title_covers_from_folder">Covers from a folder</string>
+    <string name="settings_description_covers_from_folder">Use images named after your game files, such as RetroArch box art. Covers you set or matched by hand are kept.</string>
+    <string name="settings_covers_from_folder_none">No new covers in that folder</string>
+    <string name="settings_covers_from_folder_no_picker">This device has no folder picker</string>
+    <plurals name="settings_covers_from_folder_done">
+        <item quantity="one">Added a cover to %1$d game</item>
+        <item quantity="other">Added covers to %1$d games</item>
+    </plurals>
     <string name="settings_clear_missing_games_confirm">Clear</string>
     <string name="settings_unavailable_while_indexing">Unavailable while the library is being scanned</string>
     <string name="settings_description_clear_missing_games">Permanently remove games whose files are no longer in the library folder.</string>
