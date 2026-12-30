@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="child_chd_error">The child CHD turned on for this game could not be applied. Check that it and its parent CHD are complete, or turn it off in the game\'s Child CHDs tab.</string>
+</resources>

@@ -112,6 +112,7 @@ Download the latest APK from the [Releases](https://github.com/Ahmed-Abousaif/Om
 3. Omnidroid's **content-based ROM scanner** automatically identifies your games from file headers (no strict folder structure required).
 4. Supported compression formats include `.zip`, `.7z`, and `.chd`.
 5. **Nintendo 3DS `.cia` files** must be decrypted. Game CIAs show up in the library and play like any other 3DS game. Update and DLC CIAs don't appear as games: open the game, go to its **DLC & Updates** tab and turn them on to install them.
+6. **Child CHDs** hold only what differs from a parent CHD, such as a translation. Keep both in your library folders: the child doesn't appear as a game. Open the parent's game, go to its **Child CHDs** tab and turn it on to play it in place of the original disc.
 
 ### 3. BIOS & Decryption Keys
 

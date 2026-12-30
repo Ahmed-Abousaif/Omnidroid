@@ -358,6 +358,10 @@ object DetectionRules {
     private fun chd(input: ScanInput): Detection {
         val supported = input.open()?.use { ChdHeader.isVersion5(it) } ?: false
         if (!supported) return Detection.Rejected("Only CHD version 5 is supported")
+        // The library attaches a child to its parent's game before this, so here the parent is missing.
+        if (input.open()?.use { ChdHeader.hashes(it) }?.parentSha1 != null) {
+            return Detection.Rejected("Child CHD: its parent CHD is not in the library")
+        }
         val chd = input.openChd?.open() ?: return Detection.Rejected("CHD could not be opened")
         chd.use { sectors ->
             if (sectors.dreamcast) {

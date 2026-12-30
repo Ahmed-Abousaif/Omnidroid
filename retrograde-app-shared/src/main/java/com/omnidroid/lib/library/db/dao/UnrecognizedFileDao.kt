@@ -12,6 +12,9 @@ interface UnrecognizedFileDao {
     @Query("SELECT * FROM unrecognized_files ORDER BY fileName ASC")
     fun observeAll(): Flow<List<UnrecognizedFile>>
 
+    @Query("SELECT * FROM unrecognized_files")
+    fun selectAll(): List<UnrecognizedFile>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(file: UnrecognizedFile)
 

@@ -259,6 +259,32 @@ object Migrations {
             }
         }
 
+    /** A child CHD belongs to its parent's game, which needs the hashes that link them. */
+    val VERSION_24_25: Migration =
+        object : Migration(24, 25) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `chd_files` (
+                        `fileUri` TEXT NOT NULL,
+                        `fileName` TEXT NOT NULL,
+                        `sha1` TEXT NOT NULL,
+                        `parentSha1` TEXT,
+                        `fileSize` INTEGER NOT NULL,
+                        `fileLastModified` INTEGER NOT NULL,
+                        `isEnabled` INTEGER NOT NULL DEFAULT 0,
+                        `lastIndexedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`fileUri`)
+                    )
+                    """.trimIndent(),
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_chd_files_sha1` ON `chd_files` (`sha1`)")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chd_files_parentSha1` ON `chd_files` (`parentSha1`)",
+                )
+            }
+        }
+
     val VERSION_20_21: Migration =
         object : Migration(20, 21) {
             override fun migrate(database: SupportSQLiteDatabase) {

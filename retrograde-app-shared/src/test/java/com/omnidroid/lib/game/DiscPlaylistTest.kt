@@ -42,4 +42,17 @@ class DiscPlaylistTest {
         val playlist = RomFiles.Standard(listOf("B.m3u", "B (Disc 1).chd", "B (Disc 2).chd").map { folder.newFile(it) })
         assertSame(playlist, DiscPlaylist.addTo(context, playlist))
     }
+
+    @Test
+    fun `a redirected playlist reaches moved discs and keeps the rest`() {
+        val playlist = folder.newFile("C.m3u").apply { writeText("#EXTM3U\nC (Disc 1).chd\nC (Disc 2).chd|Second\n") }
+        val discs = listOf(1, 2).map { File(folder.newFolder("moved$it"), "C (Disc $it).chd") }
+
+        val lines = DiscPlaylist.redirect(context, playlist, discs).also { assertEquals("C.m3u", it.name) }.readLines()
+
+        val base = File(context.cacheDir, "disc-playlists")
+        assertEquals("#EXTM3U", lines[0])
+        assertEquals(discs[0].canonicalFile, File(base, lines[1]).canonicalFile)
+        assertEquals(discs[1].canonicalFile, File(base, lines[2].removeSuffix("|Second")).canonicalFile)
+    }
 }

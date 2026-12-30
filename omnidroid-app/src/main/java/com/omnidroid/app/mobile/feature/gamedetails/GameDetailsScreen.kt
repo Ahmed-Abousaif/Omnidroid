@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Extension
@@ -150,6 +151,10 @@ fun GameDetailsScreen(
     val switchAddons = viewModel.switchAddons.collectAsState().value
     val threeDsAddons =
         viewModel.threeDsAddons.state
+            .collectAsState()
+            .value
+    val childChds =
+        viewModel.childChds.state
             .collectAsState()
             .value
     val game = state.game
@@ -316,6 +321,8 @@ fun GameDetailsScreen(
                     onAddonToggle = viewModel::setAddonEnabled,
                     threeDsAddons = threeDsAddons,
                     onThreeDsAddonToggle = viewModel.threeDsAddons::setInstalled,
+                    childChds = childChds,
+                    onChildChdToggle = viewModel.childChds::setEnabled,
                     onEditName = {
                         if (editInPlace) {
                             nameDraft = game.customName ?: game.title
@@ -637,6 +644,7 @@ private enum class GameDetailsTab {
     Info,
     Achievements,
     Addons,
+    ChildChds,
 }
 
 @Composable
@@ -650,13 +658,22 @@ private fun GameDetailsInfo(
     onAddonToggle: (SwitchContentFile, Boolean) -> Unit,
     threeDsAddons: ThreeDsAddons.State?,
     onThreeDsAddonToggle: (ThreeDsAddons.Addon, Boolean) -> Unit,
+    childChds: List<ChildChds.Child>,
+    onChildChdToggle: (ChildChds.Child, Boolean) -> Unit,
     onEditName: () -> Unit,
 ) {
     val context = LocalContext.current
     val hasAddons = switchAddons != null || threeDsAddons != null
+    val hasChildChds = childChds.isNotEmpty()
     val tabs =
-        remember(hasAddons) {
-            GameDetailsTab.entries.filter { it != GameDetailsTab.Addons || hasAddons }
+        remember(hasAddons, hasChildChds) {
+            GameDetailsTab.entries.filter {
+                when (it) {
+                    GameDetailsTab.Addons -> hasAddons
+                    GameDetailsTab.ChildChds -> hasChildChds
+                    else -> true
+                }
+            }
         }
     val shownTab = selectedTab.takeIf { it in tabs } ?: GameDetailsTab.Info
     val systemName = remember(game.id) { GameUtils.getGameSubtitle(context, game) }
@@ -710,6 +727,12 @@ private fun GameDetailsInfo(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     state = threeDsAddons,
                     onToggle = onThreeDsAddonToggle,
+                )
+            } else if (shownTab == GameDetailsTab.ChildChds) {
+                ChildChdsContent(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    children = childChds,
+                    onToggle = onChildChdToggle,
                 )
             } else {
                 GameDetailsInfoContent(
@@ -855,7 +878,6 @@ private fun SwitchAddonRow(
     addon: SwitchContentFile,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shape = DetailsActionCorner
     val baseName = addon.fileName.substringBeforeLast('.')
     val name = remember(addon.fileName) { baseName.replace(ADDON_FILE_TAG, "").trim().ifBlank { baseName } }
     val kind =
@@ -863,6 +885,18 @@ private fun SwitchAddonRow(
             if (addon.kind == SwitchContent.Kind.UPDATE) R.string.switch_addon_update else R.string.switch_addon_dlc,
         )
     val subtitle = listOfNotNull(kind, addon.version?.let { "v$it" }, addon.titleId).joinToString(" · ")
+    AddonRow(name = name, subtitle = subtitle, checked = addon.isEnabled, onToggle = onToggle)
+}
+
+/** One file of the game that can be turned on or off. */
+@Composable
+internal fun AddonRow(
+    name: String,
+    subtitle: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val shape = DetailsActionCorner
     Row(
         modifier =
             Modifier
@@ -871,7 +905,7 @@ private fun SwitchAddonRow(
                 .clip(shape)
                 .background(chromeColors.panel.copy(alpha = 0.16f))
                 .border(1.dp, chromeColors.content.copy(alpha = 0.08f), shape)
-                .toggleable(value = addon.isEnabled, role = Role.Switch, onValueChange = onToggle)
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -893,7 +927,7 @@ private fun SwitchAddonRow(
             )
         }
         Switch(
-            checked = addon.isEnabled,
+            checked = checked,
             onCheckedChange = null,
             colors =
                 SwitchDefaults.colors(
@@ -932,6 +966,7 @@ private fun GameDetailsTabs(
                         GameDetailsTab.Info -> R.string.game_info
                         GameDetailsTab.Achievements -> R.string.game_achievements
                         GameDetailsTab.Addons -> R.string.game_switch_addons
+                        GameDetailsTab.ChildChds -> R.string.game_child_chds
                     },
                 )
             Row(
@@ -956,6 +991,7 @@ private fun GameDetailsTabs(
                             GameDetailsTab.Info -> Icons.Outlined.Info
                             GameDetailsTab.Achievements -> Icons.Outlined.EmojiEvents
                             GameDetailsTab.Addons -> Icons.Outlined.Extension
+                            GameDetailsTab.ChildChds -> Icons.Outlined.Album
                         },
                     contentDescription = null,
                     tint = if (selected) libraryAccentColor else chromeMutedContentColor,
