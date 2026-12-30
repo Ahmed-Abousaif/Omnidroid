@@ -395,6 +395,11 @@ From [#191](https://github.com/Ahmed-Abousaif/Omnidroid/issues/191), reported by
 - libarchive update check: a scheduled CI job that compares the vendored libarchive version in `omnidroid-rar` with the latest upstream release and opens an issue when they differ. Releases that fix the RAR or RAR5 readers are security updates, because the app opens archives downloaded from anywhere.
 - Two-way launcher & intent integration: launch Omnidroid games from external frontends, and launch standalone emulator apps (such as Winlator for PC emulation) from Omnidroid for unsupported systems (_u/Jeno_Jodi_, _u/Ok_Cartoonist_1737_)
 - Google Play Store release (closed testing) (_u/Kwametoure1_)
+  - [ ] Google Play upload automation with fastlane: check the service account key, upload the listing, upload a `playDynamicRelease` bundle to internal testing, and promote it to closed testing. An earlier draft was dropped because its promote step had no target track, its README described a lane that did not exist, and it uploaded listing changes together with every build.
+  - [ ] Google Play release notes for each version, named after the version code in the bundle (the `versionCode` in `omnidroid-app/build.gradle.kts` times 10, so `4000.txt` for v4.0.0) and written from the release notes.
+  - [ ] New store screenshots of the current version for phones, tablets, and Android TV. Google Play rejects screenshots whose long side is more than twice the short side, so full-screen captures from tall phones need cropping or framing. Use homebrew games instead of commercial covers.
+  - [ ] Store graphics exported from the original artwork: a 512 x 512 icon that fills the square, a 1024 x 500 feature graphic, and a 1280 x 720 TV banner.
+  - [ ] A clearer short store description, up to 80 characters, in the same plain style as the full one.
 - Upscaling / higher resolution with finer control, plus more shader options (upscaling already works for Wii / GameCube / 3DS) (_u/Mr2Sexy_, _u/Abdallah_player1_, _u/bboy_3431_)
 - Custom shaders at a RetroArch-like level (_u/Due-Car-6521_)
 - Pico-8 (_u/milosmisic89_, _u/Kwametoure1_)
