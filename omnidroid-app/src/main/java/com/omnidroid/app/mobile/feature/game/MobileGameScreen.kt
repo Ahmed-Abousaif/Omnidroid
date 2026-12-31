@@ -139,6 +139,7 @@ import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.ids.Id
 import gg.padkit.inputstate.InputState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.take
@@ -370,7 +371,8 @@ private fun GameScreenContent(
         // GLSurfaceView releases its last buffer on pause. Request the copy before that
         // happens and keep it until the game, not just the activity, draws again. The paused engine
         // can't redraw after a resize or layout change, so the copy only shows where it was taken.
-        val scope = rememberCoroutineScope()
+        // On the dispatcher captureGameScreen uses: switching to it would put the copy off until after the pause.
+        val scope = rememberCoroutineScope { Dispatchers.Main }
         val pausedFrame = remember(retroView) { PausedFrame<Pair<Rect, Bitmap>>(scope) }
         DisposableEffect(playback, retroView) {
             playback.onBeforePause = {
