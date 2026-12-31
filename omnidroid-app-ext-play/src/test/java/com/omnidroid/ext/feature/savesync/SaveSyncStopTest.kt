@@ -84,6 +84,31 @@ class SaveSyncStopTest {
     }
 
     @Test
+    fun cancelledSyncStopsBetweenUploadsToo() {
+        listOf("a.srm", "b.srm", "c.srm").forEach { localSave(it, "local progress", T1) }
+        val uploading = CountDownLatch(1)
+        val cancelled = CountDownLatch(1)
+        cloud.beforeUpload = {
+            uploading.countDown()
+            cancelled.await(5, TimeUnit.SECONDS)
+        }
+
+        runBlocking {
+            val sync = launch(Dispatchers.IO) { engine.sync(SaveSyncRequest()) }
+            assertTrue(uploading.await(5, TimeUnit.SECONDS))
+            sync.cancel()
+            cancelled.countDown()
+            withTimeout(5_000) { sync.join() }
+        }
+        assertEquals(1, cloud.transfers.size)
+
+        runBlocking { engine.sync(SaveSyncRequest()) }
+        assertEquals(setOf("saves/a.srm", "saves/b.srm", "saves/c.srm"), cloud.files.keys)
+        assertEquals(3, cloud.transfers.size)
+        assertTrue(engine.getConflicts().isEmpty())
+    }
+
+    @Test
     fun cancelledSyncDoesNotWaitForAnotherOneInProgress() {
         cloud.put("a.srm", "cloud save", T1)
         val downloading = CountDownLatch(1)
@@ -113,6 +138,7 @@ class SaveSyncStopTest {
         val listed = mutableListOf<String>()
         val transfers = mutableListOf<String>()
         var beforeDownload: () -> Unit = {}
+        var beforeUpload: () -> Unit = {}
 
         fun put(
             path: String,
@@ -144,6 +170,7 @@ class SaveSyncStopTest {
             relativePath: String,
             existing: RemoteSaveFile?,
         ): RemoteSaveFile {
+            beforeUpload()
             val key = "${folder.remoteName}/$relativePath"
             files[key] = localFile.readText() to localFile.lastModified()
             transfers += "upload $key"
