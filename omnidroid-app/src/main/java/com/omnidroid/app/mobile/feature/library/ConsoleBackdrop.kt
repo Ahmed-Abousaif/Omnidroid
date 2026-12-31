@@ -49,7 +49,10 @@ internal fun ConsoleBackdrop(
                 radius,
                 context,
             ) {
-                game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) { last.painter != null } }
+                game?.let {
+                    val overAnother = { last.painter != null }
+                    backdropRequest(context, it, width, height, radius, preferredCoverUrl, overAnother)
+                }
             }
         val fallback = ColorPainter(homeChromeColor)
         AsyncImage(

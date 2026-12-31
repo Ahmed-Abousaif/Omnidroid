@@ -58,8 +58,7 @@ internal class BackdropTransition(
     override fun create(
         target: TransitionTarget,
         result: ImageResult,
-    ): Transition =
-        if (overAnother()) CrossfadeTransition(target, result, FADE_MS) else fade.create(target, result)
+    ): Transition = if (overAnother()) CrossfadeTransition(target, result, FADE_MS) else fade.create(target, result)
 
     private companion object {
         const val FADE_MS = 450
