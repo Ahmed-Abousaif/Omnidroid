@@ -6,9 +6,12 @@ import java.io.IOException
 
 /**
  * Lets a sync go on past a file that fails, and ends it once the connection failed [LIMIT] times in a
- * row, because every other file would only wait for its own timeout.
+ * row, because every other file would only wait for its own timeout. A sync that is no longer
+ * [active] ends after the file in progress.
  */
-internal class SyncFailures {
+internal class SyncFailures(
+    private val active: () -> Boolean = { true },
+) {
     /** What went wrong first, to report once the rest is done. */
     var first: Exception? = null
         private set
@@ -25,7 +28,7 @@ internal class SyncFailures {
         action: (T) -> Unit,
     ) {
         for (item in items) {
-            if (lostInARow >= LIMIT) return
+            if (!active() || lostInARow >= LIMIT) return
             try {
                 action(item)
             } catch (e: Exception) {

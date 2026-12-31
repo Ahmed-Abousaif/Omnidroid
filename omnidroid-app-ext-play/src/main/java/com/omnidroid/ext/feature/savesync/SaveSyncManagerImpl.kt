@@ -22,6 +22,9 @@ import com.omnidroid.lib.savesync.SnapshotEntry
 import com.omnidroid.lib.savesync.SyncSnapshotStore
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -75,8 +78,10 @@ class SaveSyncManagerImpl(
 
     override suspend fun sync(request: SaveSyncRequest): SaveSyncResult =
         withContext(Dispatchers.IO) {
-            synchronized(SYNC_LOCK) {
-                performSync(request)
+            // Unlike a synchronized block, waiting here for another sync ends as soon as the caller is cancelled.
+            SYNC_LOCK.withLock {
+                // A cancelled caller (Play anyway, Cancel, WorkManager) stops the sync at the next file.
+                performSync(request) { isActive }
             }
         }
 
@@ -121,7 +126,10 @@ class SaveSyncManagerImpl(
         return runCatching { formatUsage(provider.computeRemoteUsage()) }.getOrDefault("")
     }
 
-    private fun performSync(request: SaveSyncRequest): SaveSyncResult {
+    private fun performSync(
+        request: SaveSyncRequest,
+        isActive: () -> Boolean,
+    ): SaveSyncResult {
         val configured = providers.filter { it.isConfigured() }
         if (configured.isEmpty()) return SaveSyncResult()
 
@@ -132,8 +140,10 @@ class SaveSyncManagerImpl(
         configured.forEach { provider ->
             val providerResult =
                 runCatching {
-                    syncProvider(provider, request, folders)
+                    syncProvider(provider, request, folders, isActive)
                 }
+            // A stopped run keeps what it transferred in the snapshot, but isn't a completed sync.
+            if (!isActive()) return@forEach
             providerResult.fold(
                 onSuccess = { created ->
                     conflicts += created
@@ -168,11 +178,12 @@ class SaveSyncManagerImpl(
         provider: CloudSaveProvider,
         request: SaveSyncRequest,
         folders: List<CloudSaveFolder>,
+        isActive: () -> Boolean,
     ): List<SaveConflict> {
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
         val uploads = mutableListOf<PendingUpload>()
-        val failures = SyncFailures()
+        val failures = SyncFailures(isActive)
 
         failures.runEach(folders) { folder ->
             val localRoot = localRoot(folder)
@@ -408,7 +419,7 @@ class SaveSyncManagerImpl(
     )
 
     companion object {
-        private val SYNC_LOCK = Object()
+        private val SYNC_LOCK = Mutex()
         private const val PART_FILE = ".cloud-download.part"
     }
 }

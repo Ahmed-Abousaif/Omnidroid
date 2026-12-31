@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.addCallback
 import androidx.lifecycle.lifecycleScope
 import com.omnidroid.R
 import com.omnidroid.app.shared.game.BaseGameActivity
@@ -20,6 +21,7 @@ import com.omnidroid.lib.savesync.SaveSyncManager
 import com.omnidroid.lib.savesync.SaveSyncRequest
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -57,10 +59,16 @@ class PreGameSyncActivity : RetrogradeComponentActivity() {
         findViewById<TextView>(R.id.pre_game_sync_message).text =
             getString(R.string.pre_game_sync_message, game.displayName)
 
-        findViewById<Button>(R.id.pre_game_sync_play_anyway).setOnClickListener {
-            proceed(coreConfig, game, loadSave, leanback)
+        findViewById<Button>(R.id.pre_game_sync_play_anyway).setOnClickListener { button ->
+            // The sync stops after the file in progress, so the game never reads a save it is changing.
+            button.isEnabled = false
+            lifecycleScope.launch {
+                syncJob?.cancelAndJoin()
+                proceed(coreConfig, game, loadSave, leanback)
+            }
         }
         findViewById<Button>(R.id.pre_game_sync_cancel).setOnClickListener { abort() }
+        onBackPressedDispatcher.addCallback(this) { if (finished) finish() else abort() }
 
         syncJob =
             lifecycleScope.launch {
