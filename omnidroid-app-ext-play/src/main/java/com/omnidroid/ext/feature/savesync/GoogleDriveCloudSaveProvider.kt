@@ -67,8 +67,11 @@ class GoogleDriveCloudSaveProvider(
     }
 
     override fun listRemote(folder: CloudSaveFolder): List<RemoteSaveFile> {
-        val token = getAuthToken() ?: return emptyList()
-        val folderId = getOrCreateAppDataFolder(token, folder.remoteName) ?: return emptyList()
+        // An empty list would mean nothing is in the cloud yet, and every save would be uploaded a second time.
+        val token = getAuthToken() ?: throw IllegalStateException("Google Drive is not configured")
+        val folderId =
+            getOrCreateAppDataFolder(token, folder.remoteName)
+                ?: throw IllegalStateException("Failed to get or create folder ${folder.remoteName}")
         return getRemoteFiles(token, folderId).toList()
     }
 
@@ -147,7 +150,7 @@ class GoogleDriveCloudSaveProvider(
         dest: File,
     ) {
         if (remote.size == 0L) return
-        val token = getAuthToken() ?: return
+        val token = getAuthToken() ?: throw IllegalStateException("Google Drive is not configured")
         dest.parentFile?.mkdirs()
         Timber.i("Downloading Drive file to $dest")
 
@@ -200,12 +203,12 @@ class GoogleDriveCloudSaveProvider(
             .build()
 
         httpClient.newCall(request).execute().use { response ->
-            if (response.isSuccessful) {
-                val json = JSONObject(response.body?.string().orEmpty())
-                val files = json.optJSONArray("files")
-                if (files != null && files.length() > 0) {
-                    return files.getJSONObject(0).getString("id")
-                }
+            // Not finding out isn't the same as not there: creating it now could make a second folder.
+            if (!response.isSuccessful) throw IllegalStateException("Drive folder lookup failed: ${response.code}")
+            val json = JSONObject(response.body?.string().orEmpty())
+            val files = json.optJSONArray("files")
+            if (files != null && files.length() > 0) {
+                return files.getJSONObject(0).getString("id")
             }
         }
 
@@ -282,7 +285,7 @@ class GoogleDriveCloudSaveProvider(
                         }
                         pageToken = json.optString("nextPageToken").takeIf { it.isNotEmpty() }
                     } else {
-                        pageToken = null
+                        throw IllegalStateException("Drive listing failed: ${response.code}")
                     }
                 }
             } while (pageToken != null)

@@ -172,17 +172,19 @@ class SaveSyncManagerImpl(
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
         val uploads = mutableListOf<PendingUpload>()
+        val failures = SyncFailures()
 
-        folders.forEach { folder ->
+        failures.runEach(folders) { folder ->
             val localRoot = localRoot(folder)
             val remoteMap = provider.listRemote(folder).associateBy { it.relativePath }
+            failures.connected()
             val localMap = buildLocalFileMap(localRoot)
             val keys =
                 (remoteMap.keys + localMap.keys)
                     .filter { shouldInclude(it, folder, request) }
                     .toSet()
 
-            keys.forEach { relativePath ->
+            failures.runEach(keys) { relativePath ->
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
@@ -191,6 +193,7 @@ class SaveSyncManagerImpl(
                     SyncAction.DOWNLOAD -> {
                         val dest = local ?: File(localRoot, relativePath)
                         download(provider, requireNotNull(remote), dest)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(dest, remote)
                     }
                     SyncAction.UPLOAD -> uploads += PendingUpload(folder, requireNotNull(local), relativePath, remote)
@@ -201,18 +204,21 @@ class SaveSyncManagerImpl(
                         val localFile = requireNotNull(local)
                         val remoteFile = requireNotNull(remote)
                         createdConflicts += keepBoth(provider, folder, localRoot, localFile, remoteFile)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(localFile, remoteFile)
                     }
                 }
             }
         }
 
-        uploads.forEach { upload ->
+        failures.runEach(uploads) { upload ->
             val uploaded = provider.upload(upload.folder, upload.local, upload.relativePath, upload.existing)
+            failures.connected()
             snapshot[snapshotKey(upload.folder, upload.relativePath)] = snapshotFrom(upload.local, uploaded)
         }
 
         snapshotStore.save(provider.id, snapshot)
+        failures.first?.let { throw it }
         return createdConflicts
     }
 
