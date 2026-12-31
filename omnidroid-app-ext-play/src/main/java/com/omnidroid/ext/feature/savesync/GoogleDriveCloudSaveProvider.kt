@@ -69,8 +69,9 @@ class GoogleDriveCloudSaveProvider(
     override fun listRemote(folder: CloudSaveFolder): List<RemoteSaveFile> {
         // An empty list would mean nothing is in the cloud yet, and every save would be uploaded a second time.
         val token = getAuthToken() ?: throw IllegalStateException("Google Drive is not configured")
-        val folderId = getOrCreateAppDataFolder(token, folder.remoteName)
-            ?: throw IllegalStateException("Failed to get or create folder ${folder.remoteName}")
+        val folderId =
+            getOrCreateAppDataFolder(token, folder.remoteName)
+                ?: throw IllegalStateException("Failed to get or create folder ${folder.remoteName}")
         return getRemoteFiles(token, folderId).toList()
     }
 
