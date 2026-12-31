@@ -22,6 +22,9 @@ import com.omnidroid.lib.savesync.SnapshotEntry
 import com.omnidroid.lib.savesync.SyncSnapshotStore
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -33,16 +36,16 @@ import java.util.UUID
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
-    private val snapshotStore = SyncSnapshotStore(appContext)
-    private val conflictStore = ConflictStore(appContext)
-    private val stateStore = ProviderSyncStateStore(appContext)
     private val providers: List<CloudSaveProvider> =
         listOf(
             GoogleDriveCloudSaveProvider(appContext),
             OneDriveCloudSaveProvider(appContext),
             DropboxCloudSaveProvider(appContext),
-        )
+        ),
+) : SaveSyncManager() {
+    private val snapshotStore = SyncSnapshotStore(appContext)
+    private val conflictStore = ConflictStore(appContext)
+    private val stateStore = ProviderSyncStateStore(appContext)
 
     override fun getProvider(): String =
         providers.filter { it.isConfigured() }.joinToString(", ") { it.displayName }
@@ -75,8 +78,10 @@ class SaveSyncManagerImpl(
 
     override suspend fun sync(request: SaveSyncRequest): SaveSyncResult =
         withContext(Dispatchers.IO) {
-            synchronized(SYNC_LOCK) {
-                performSync(request)
+            // Unlike a synchronized block, waiting here for another sync ends as soon as the caller is cancelled.
+            SYNC_LOCK.withLock {
+                // A cancelled caller (Play anyway, Cancel, WorkManager) stops the sync at the next file.
+                performSync(request) { isActive }
             }
         }
 
@@ -121,7 +126,10 @@ class SaveSyncManagerImpl(
         return runCatching { formatUsage(provider.computeRemoteUsage()) }.getOrDefault("")
     }
 
-    private fun performSync(request: SaveSyncRequest): SaveSyncResult {
+    private fun performSync(
+        request: SaveSyncRequest,
+        isActive: () -> Boolean,
+    ): SaveSyncResult {
         val configured = providers.filter { it.isConfigured() }
         if (configured.isEmpty()) return SaveSyncResult()
 
@@ -132,8 +140,10 @@ class SaveSyncManagerImpl(
         configured.forEach { provider ->
             val providerResult =
                 runCatching {
-                    syncProvider(provider, request, folders)
+                    syncProvider(provider, request, folders, isActive)
                 }
+            // A stopped run keeps what it transferred in the snapshot, but isn't a completed sync.
+            if (!isActive()) return@forEach
             providerResult.fold(
                 onSuccess = { created ->
                     conflicts += created
@@ -168,21 +178,24 @@ class SaveSyncManagerImpl(
         provider: CloudSaveProvider,
         request: SaveSyncRequest,
         folders: List<CloudSaveFolder>,
+        isActive: () -> Boolean,
     ): List<SaveConflict> {
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
         val uploads = mutableListOf<PendingUpload>()
+        val failures = SyncFailures(isActive)
 
-        folders.forEach { folder ->
+        failures.runEach(folders) { folder ->
             val localRoot = localRoot(folder)
             val remoteMap = provider.listRemote(folder).associateBy { it.relativePath }
+            failures.connected()
             val localMap = buildLocalFileMap(localRoot)
             val keys =
                 (remoteMap.keys + localMap.keys)
                     .filter { shouldInclude(it, folder, request) }
                     .toSet()
 
-            keys.forEach { relativePath ->
+            failures.runEach(keys) { relativePath ->
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
@@ -190,7 +203,8 @@ class SaveSyncManagerImpl(
                     SyncAction.NOTHING -> Unit
                     SyncAction.DOWNLOAD -> {
                         val dest = local ?: File(localRoot, relativePath)
-                        provider.download(requireNotNull(remote), dest)
+                        download(provider, requireNotNull(remote), dest)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(dest, remote)
                     }
                     SyncAction.UPLOAD -> uploads += PendingUpload(folder, requireNotNull(local), relativePath, remote)
@@ -201,18 +215,21 @@ class SaveSyncManagerImpl(
                         val localFile = requireNotNull(local)
                         val remoteFile = requireNotNull(remote)
                         createdConflicts += keepBoth(provider, folder, localRoot, localFile, remoteFile)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(localFile, remoteFile)
                     }
                 }
             }
         }
 
-        uploads.forEach { upload ->
+        failures.runEach(uploads) { upload ->
             val uploaded = provider.upload(upload.folder, upload.local, upload.relativePath, upload.existing)
+            failures.connected()
             snapshot[snapshotKey(upload.folder, upload.relativePath)] = snapshotFrom(upload.local, uploaded)
         }
 
         snapshotStore.save(provider.id, snapshot)
+        failures.first?.let { throw it }
         return createdConflicts
     }
 
@@ -225,7 +242,7 @@ class SaveSyncManagerImpl(
     ): SaveConflict {
         val copyPath = conflictCopyPath(remote.relativePath)
         val dest = File(localRoot, copyPath)
-        provider.download(remote, dest)
+        download(provider, remote, dest)
         val conflict =
             SaveConflict(
                 id = UUID.randomUUID().toString(),
@@ -299,7 +316,7 @@ class SaveSyncManagerImpl(
     private fun buildLocalFileMap(folder: File): Map<String, File> {
         return folder
             .walkBottomUp()
-            .filter { it.exists() && !it.isDirectory && it.length() > 0 }
+            .filter { it.exists() && !it.isDirectory && it.length() > 0 && it.name != PART_FILE }
             .associate { it.toRelativeString(folder) to it }
     }
 
@@ -368,6 +385,32 @@ class SaveSyncManagerImpl(
         return appContext.getString(R.string.save_sync_remote_usage, size, usage.fileCount)
     }
 
+    /**
+     * Downloads into a hidden file beside [dest] and moves it into place only once it is complete
+     * and on disk, so a dropped connection or a killed app never leaves a cut-off save behind.
+     */
+    private fun download(
+        provider: CloudSaveProvider,
+        remote: RemoteSaveFile,
+        dest: File,
+    ) {
+        val part = File(dest.parentFile, PART_FILE)
+        check(part.delete() || !part.exists()) { "Could not clear ${part.name}" }
+        val saveBefore = dest.lastModified() to dest.length()
+        try {
+            provider.download(remote, part)
+            // Google Drive writes nothing for an empty file.
+            if (remote.size == 0L && !part.exists()) return
+            check(part.length() == remote.size) { "Download of ${remote.relativePath} is incomplete" }
+            java.io.FileInputStream(part).use { it.fd.sync() }
+            // Never replace a save that changed during the download, for example by a running game.
+            check((dest.lastModified() to dest.length()) == saveBefore) { "${dest.name} changed during the download" }
+            check(part.renameTo(dest)) { "Could not replace ${dest.name}" }
+        } finally {
+            part.delete()
+        }
+    }
+
     private data class PendingUpload(
         val folder: CloudSaveFolder,
         val local: File,
@@ -376,6 +419,7 @@ class SaveSyncManagerImpl(
     )
 
     companion object {
-        private val SYNC_LOCK = Object()
+        private val SYNC_LOCK = Mutex()
+        private const val PART_FILE = ".cloud-download.part"
     }
 }

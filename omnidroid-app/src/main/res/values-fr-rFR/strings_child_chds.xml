@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">CHD enfants</string>
+    <string name="child_chds_hint">Activez un CHD enfant, comme une traduction, pour y jouer à la place du disque d\'origine. Un seul peut être activé par disque. Les sauvegardes du jeu sont partagées, mais les états sauvegardés de l\'autre version peuvent ne pas fonctionner.</string>
+    <string name="child_chd_parent">Enfant de %1$s</string>
+</resources>

@@ -4,6 +4,8 @@ import android.content.SharedPreferences
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 import com.omnidroid.app.shared.game.viewmodel.DualScreenSplit
+import com.omnidroid.app.shared.game.viewmodel.LargeScreen
+import com.omnidroid.app.shared.game.viewmodel.TouchScreenRegion
 import com.omnidroid.lib.library.SystemID
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager.Orientation
 import kotlin.math.roundToInt
@@ -31,14 +33,22 @@ internal data class GameScreenSettings(
     val marginsEnabled: Boolean = left != 0 || top != 0 || right != 0 || bottom != 0,
     /** Space between the two screens of a dual-screen console, in tenths of a percent of the area. */
     val gap: Int = 0,
+    /** Height of the small screen when one screen is big, in tenths of a percent of the big one's. */
+    val smallScreen: Int = DEFAULT_SMALL_SCREEN,
 ) {
     private val hasMargins get() = marginsEnabled && (left != 0 || top != 0 || right != 0 || bottom != 0)
     val usesDefaultArea get() = preset == GameScreenPreset.DEFAULT && size == 1000 && !hasMargins
 
-    /** The gap is left out while it is zero, so other settings are stored as they always were. */
+    /** Newer fields are left out while they are at their defaults, so other settings stay as they always were. */
     fun encode(): String {
         val fields = listOf(preset.id, size, horizontal, vertical, left, top, right, bottom, marginsEnabled)
-        return (if (gap == 0) fields else fields + gap).joinToString("|")
+        val newer =
+            when {
+                smallScreen != DEFAULT_SMALL_SCREEN -> listOf(gap, smallScreen)
+                gap != 0 -> listOf(gap)
+                else -> emptyList()
+            }
+        return (fields + newer).joinToString("|")
     }
 
     /** These settings with the picture moved by [x] and [y] pixels from where [placement] has it. */
@@ -61,13 +71,18 @@ internal data class GameScreenSettings(
         const val MIN_SIZE = 250
         const val MAX_MARGIN_SUM = 500
         const val MAX_GAP = 500
+        const val DEFAULT_SMALL_SCREEN = 333
+        const val MIN_SMALL_SCREEN = 200
+
+        /** Both screens at the same height, which is plain side by side. */
+        const val MAX_SMALL_SCREEN = 1000
 
         /** Pixels the picture needs on an axis before it can move there. */
         const val MIN_ROOM = 0.5f
 
         fun decode(value: String?): GameScreenSettings? {
             val fields = value?.split('|') ?: return null
-            if (fields.size !in 8..10) return null
+            if (fields.size !in 8..11) return null
             val preset = GameScreenPreset.entries.find { it.id == fields.first() } ?: return null
             val values = fields.subList(1, 8).map { it.toIntOrNull() ?: return null }
             val left = values[3].coerceIn(0, MAX_MARGIN_SUM)
@@ -87,7 +102,12 @@ internal data class GameScreenSettings(
                 )
             val marginsEnabled = fields.getOrNull(8)?.toBooleanStrictOrNull() ?: return settings
             val gap = fields.getOrNull(9)?.toIntOrNull() ?: 0
-            return settings.copy(marginsEnabled = marginsEnabled, gap = gap.coerceIn(0, MAX_GAP))
+            val smallScreen = fields.getOrNull(10)?.toIntOrNull() ?: DEFAULT_SMALL_SCREEN
+            return settings.copy(
+                marginsEnabled = marginsEnabled,
+                gap = gap.coerceIn(0, MAX_GAP),
+                smallScreen = smallScreen.coerceIn(MIN_SMALL_SCREEN, MAX_SMALL_SCREEN),
+            )
         }
 
         fun fromLegacy(vertical: Float?) =
@@ -108,6 +128,8 @@ internal data class GameScreenPlacement(
     val image: Rect,
     /** The two screens of a dual-screen frame, empty when the frame has only one. */
     val parts: List<GameScreenPart> = emptyList(),
+    /** One screen is big and the other small, instead of both where the frame has them. */
+    val bigAndSmall: Boolean = false,
 )
 
 /** One screen of a dual-screen frame: [source] is its place in the frame, from 0 to 1. */
@@ -150,6 +172,7 @@ internal fun GameScreenSettings.placeIn(
         } else {
             area
         }
+    if (split?.largeScreen != null) return placeBigAndSmall(inner, defaultAspect, split)
     val aspect = if (preset == GameScreenPreset.DEFAULT) defaultAspect else preset.aspect
     val fitted = fitGameScreen(inner, aspect)
     var width = fitted.width * size / 1000f
@@ -183,6 +206,56 @@ internal fun GameScreenSettings.placeIn(
         }
     return GameScreenPlacement(inner, Rect(x, y, x + width + gapX, y + height + gapY), parts)
 }
+
+/**
+ * One screen big and the other small in the top-right corner beside it. The preset's shape doesn't
+ * apply: both screens always keep their own shape. Portrait and side-by-side frames never use this.
+ */
+private fun GameScreenSettings.placeBigAndSmall(
+    inner: Rect,
+    frameAspect: Float,
+    split: DualScreenSplit,
+): GameScreenPlacement {
+    val big = if (split.largeScreen == LargeScreen.BOTTOM) split.touch else split.main
+    val small = if (split.largeScreen == LargeScreen.BOTTOM) split.main else split.touch
+
+    fun shape(region: TouchScreenRegion) = frameAspect * (region.right - region.left) / (region.bottom - region.top)
+
+    val scale = smallScreen / 1000f
+    val bigAspect = shape(big)
+    val smallAspect = shape(small)
+    val fitted = fitGameScreen(inner, bigAspect + scale * smallAspect)
+    val gapX = inner.width * gap / 1000f
+    // The screens shrink only when the gap doesn't fit beside them.
+    val fit = minOf(size / 1000f, (inner.width - gapX) / fitted.width)
+    val width = fitted.width * fit
+    val height = fitted.height * fit
+    val x = inner.left + (inner.width - width - gapX) * horizontal / 1000f
+    val y = inner.top + (inner.height - height) * vertical / 1000f
+    val bigBounds = Rect(x, y, x + height * bigAspect, y + height)
+    val smallLeft = bigBounds.right + gapX
+    val smallBounds = Rect(smallLeft, y, smallLeft + height * scale * smallAspect, y + height * scale)
+
+    fun part(
+        region: TouchScreenRegion,
+        bounds: Rect,
+    ): GameScreenPart {
+        // Trim the edge the screens share in the frame, or smoothing draws a line of the other screen there.
+        val left = if (region.left > 0f) region.left + SEAM_TRIM else region.left
+        val right = if (region.right < 1f) region.right - SEAM_TRIM else region.right
+        return GameScreenPart(Rect(left, region.top, right, region.bottom), bounds, region == split.touch)
+    }
+
+    return GameScreenPlacement(
+        inner,
+        Rect(x, y, x + width + gapX, y + height),
+        listOf(part(big, bigBounds), part(small, smallBounds)),
+        bigAndSmall = true,
+    )
+}
+
+/** Half a pixel of a DS frame at its original size, and slightly more of a 3DS one. */
+private const val SEAM_TRIM = 0.5f / 512f
 
 /** The first screen always starts at the edge of the frame, and the second one at its middle or later. */
 private const val SECOND_SCREEN = 0.5f

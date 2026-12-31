@@ -1,5 +1,6 @@
 package com.omnidroid.app.shared.game.viewmodel
 
+import com.omnidroid.app.shared.game.viewmodel.ScreenLayoutCycle.LandscapeState
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_DUAL_LANDSCAPE
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_DUAL_PORTRAIT
 import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Companion.CITRA_SINGLE
@@ -148,5 +149,32 @@ class ScreenLayoutCycleTest {
         assertNull(ScreenLayoutCycle.migrateCitra(CITRA_SINGLE, CITRA_SWAP_TOP, isLandscape = true))
         assertNull(ScreenLayoutCycle.migrateCitra(CITRA_DUAL_LANDSCAPE, CITRA_SWAP_TOP, isLandscape = true))
         assertNull(ScreenLayoutCycle.migrateCitra(null, null, isLandscape = false))
+    }
+
+    @Test
+    fun landscapeCyclesBigTopBigBottomTopOnly() {
+        assertEquals(LandscapeState.BIG_BOTTOM, ScreenLayoutCycle.nextLandscape(LandscapeState.BIG_TOP))
+        assertEquals(LandscapeState.TOP_ONLY, ScreenLayoutCycle.nextLandscape(LandscapeState.BIG_BOTTOM))
+        assertEquals(LandscapeState.BIG_TOP, ScreenLayoutCycle.nextLandscape(LandscapeState.TOP_ONLY))
+        assertEquals(LandscapeState.TOP_ONLY, ScreenLayoutCycle.nextLandscape(LandscapeState.OTHER))
+    }
+
+    @Test
+    fun landscapeStateComesFromTheLayoutAndTheBigScreen() {
+        for ((large, state) in listOf(
+            LargeScreen.TOP to LandscapeState.BIG_TOP,
+            LargeScreen.BOTTOM to LandscapeState.BIG_BOTTOM,
+        )) {
+            for (layout in listOf(null, MELONDSDS_DUAL_LANDSCAPE, "right-left")) {
+                assertEquals(state, ScreenLayoutCycle.melonDsDsLandscapeState(layout, large))
+            }
+            val topOnly = ScreenLayoutCycle.melonDsDsLandscapeState(MELONDSDS_SINGLE_TOP, large)
+            assertEquals(LandscapeState.TOP_ONLY, topOnly)
+            assertEquals(LandscapeState.OTHER, ScreenLayoutCycle.melonDsDsLandscapeState("bottom", large))
+            assertEquals(state, ScreenLayoutCycle.citraLandscapeState(CITRA_DUAL_LANDSCAPE, CITRA_SWAP_TOP, large))
+            assertEquals(LandscapeState.TOP_ONLY, ScreenLayoutCycle.citraLandscapeState(CITRA_SINGLE, null, large))
+            val bottomOnly = ScreenLayoutCycle.citraLandscapeState(CITRA_SINGLE, CITRA_SWAP_BOTTOM, large)
+            assertEquals(LandscapeState.OTHER, bottomOnly)
+        }
     }
 }

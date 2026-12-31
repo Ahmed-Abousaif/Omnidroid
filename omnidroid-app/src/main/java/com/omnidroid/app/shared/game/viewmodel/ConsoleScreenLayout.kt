@@ -14,17 +14,24 @@ import com.omnidroid.lib.core.CoreOptionNames
 import com.omnidroid.lib.core.CoreVariable
 import com.omnidroid.lib.library.CoreID
 
-/** Where the two screens of a DS/3DS/Wii U frame are, as fractions of the frame. */
+/** Which screen is drawn big when a side-by-side frame is shown as one big and one small screen. */
+internal enum class LargeScreen { TOP, BOTTOM }
+
+/**
+ * Where the two screens of a DS/3DS/Wii U frame are, as fractions of the frame. With
+ * [largeScreen], the screens are drawn one big and one small instead of where the frame has them.
+ */
 internal data class DualScreenSplit(
     val main: TouchScreenRegion,
     val touch: TouchScreenRegion,
+    val largeScreen: LargeScreen? = null,
 ) {
     val regions get() = listOf(main, touch)
 
     /** One screen above the other, not side by side. */
     val stacked get() = main.bottom <= touch.top || touch.bottom <= main.top
 
-    fun swapped() = DualScreenSplit(main = touch, touch = main)
+    fun swapped() = DualScreenSplit(main = touch, touch = main, largeScreen = largeScreen)
 }
 
 /**

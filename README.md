@@ -112,6 +112,7 @@ Download the latest APK from the [Releases](https://github.com/Ahmed-Abousaif/Om
 3. Omnidroid's **content-based ROM scanner** automatically identifies your games from file headers (no strict folder structure required).
 4. Supported compression formats include `.zip`, `.7z`, and `.chd`.
 5. **Nintendo 3DS `.cia` files** must be decrypted. Game CIAs show up in the library and play like any other 3DS game. Update and DLC CIAs don't appear as games: open the game, go to its **DLC & Updates** tab and turn them on to install them.
+6. **Child CHDs** hold only what differs from a parent CHD, such as a translation. Keep both in your library folders: the child doesn't appear as a game. Open the parent's game, go to its **Child CHDs** tab and turn it on to play it in place of the original disc.
 
 ### 3. BIOS & Decryption Keys
 
@@ -286,8 +287,8 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 <summary><b>🕹️ Dual-Screen Layouts (Nintendo 3DS & DS)</b></summary>
 <br>
 
-- **Flexible Screen Configurations:** Default Top-Bottom, Side-by-Side (Left-Right), or Single Screen (Top or Bottom).
-- **Quick Screen Toggle:** Tap the on-screen layout button to instantly toggle between dual-screen and single top-screen without opening menus.
+- **Flexible Screen Configurations:** Top-Bottom in portrait, one big screen with a small one beside it in landscape, or Single Screen (Top or Bottom).
+- **Quick Screen Toggle:** Tap the on-screen layout button to switch between both screens and the top screen only, and to swap the big screen in landscape, without opening menus.
 - **True Stylus Multi-Touch:** Bottom touch screen supports simultaneous multi-touch input, allowing you to use the stylus overlay while holding virtual buttons.
 - **Hide Pads Mode:** Tap the pad toggle to slide virtual controls away for stylus-heavy gameplay; tap the edge tab to bring them back.
 </details>
@@ -340,6 +341,7 @@ The library has **114 passing tests**, including **24 API 24 cases**, plus five 
 - **Rewind Button:** Pin it under **in-game menu → On-screen shortcuts** and hold it to go back. It can sit in the top bar or at the bottom of the screen.
 - **Compact Pad Controls:** The top-right speed button switches between **1×, 2×, and 4×** on supported systems. Hold it to pick any speed from **0.5×** to **8×**, including **1.5×**. Both corner buttons use the selected **Gray, Accent, or Black** pad styling, opacity, and press feedback.
 - **Find Cheats Online:** Open **in-game menu → Cheats → Find cheats online**. Search uses the full game name first, then retries without parentheses and their contents if no files match. A single file imports directly; multiple matches offer a region/version choice. New codes start disabled.
+- **Import a Cheat File:** Use **Import file** on the Cheats screen to add the codes from a Libretro `.cht` file on your device. New codes start disabled, and codes already in your list stay as they are.
 - **Compact Cheat Management:** See enabled and available totals, filter codes, add or edit a code, disable all, and delete individual entries. Cheat activation is limited to verified cores and blocked in Hardcore mode. Online codes come from the [Libretro cheat database](https://github.com/libretro/libretro-database/tree/master/cht).
 </details>
 

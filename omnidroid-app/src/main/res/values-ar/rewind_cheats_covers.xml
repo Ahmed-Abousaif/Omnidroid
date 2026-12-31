@@ -26,6 +26,8 @@
     <string name="cheats_summary">المفعّلة: %1$d · الأكواد: %2$d</string>
     <string name="cheats_apply_hint">تُحفظ التغييرات تلقائيًا وتُطبَّق عند العودة إلى اللعبة.</string>
     <string name="cheats_find">البحث عن أكواد على الإنترنت</string>
+    <string name="cheats_import_file">استيراد ملف</string>
+    <string name="cheats_import_failed">تعذّر استيراد هذا الملف. اختر ملف أكواد غش من libretro بامتداد ‎.cht.</string>
     <string name="cheats_add">إضافة كود</string>
     <string name="cheats_edit">تعديل الكود</string>
     <string name="cheats_delete">حذف الكود</string>

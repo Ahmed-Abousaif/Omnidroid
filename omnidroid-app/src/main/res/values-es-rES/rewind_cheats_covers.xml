@@ -25,6 +25,8 @@
     <string name="cheats_summary">%1$d activados · %2$d códigos</string>
     <string name="cheats_apply_hint">Los cambios se guardan automáticamente y se aplican al volver al juego.</string>
     <string name="cheats_find">Buscar trucos en línea</string>
+    <string name="cheats_import_file">Importar archivo</string>
+    <string name="cheats_import_failed">No se pudo importar este archivo. Elige un archivo de trucos .cht de libretro.</string>
     <string name="cheats_add">Añadir código</string>
     <string name="cheats_edit">Editar código</string>
     <string name="cheats_delete">Eliminar código</string>

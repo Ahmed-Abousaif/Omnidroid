@@ -23,6 +23,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import com.omnidroid.lib.library.db.dao.CatalogDao
+import com.omnidroid.lib.library.db.dao.ChdFileDao
 import com.omnidroid.lib.library.db.dao.DataFileDao
 import com.omnidroid.lib.library.db.dao.GameDao
 import com.omnidroid.lib.library.db.dao.GameSearchDao
@@ -34,6 +35,7 @@ import com.omnidroid.lib.library.db.dao.UnrecognizedFileDao
 import com.omnidroid.lib.library.db.entity.ArtworkAttempt
 import com.omnidroid.lib.library.db.entity.CatalogLookup
 import com.omnidroid.lib.library.db.entity.CatalogReported
+import com.omnidroid.lib.library.db.entity.ChdFile
 import com.omnidroid.lib.library.db.entity.DataFile
 import com.omnidroid.lib.library.db.entity.Game
 import com.omnidroid.lib.library.db.entity.GameArtwork
@@ -64,8 +66,9 @@ import com.omnidroid.lib.library.db.entity.UnrecognizedFile
         RaGameLink::class,
         RaUnlock::class,
         SwitchContentFile::class,
+        ChdFile::class,
     ],
-    version = 24,
+    version = 25,
     exportSchema = true,
 )
 abstract class RetrogradeDatabase : RoomDatabase() {
@@ -92,6 +95,7 @@ abstract class RetrogradeDatabase : RoomDatabase() {
                 Migrations.VERSION_21_22,
                 Migrations.VERSION_22_23,
                 Migrations.VERSION_23_24,
+                Migrations.VERSION_24_25,
             )
     }
 
@@ -112,6 +116,8 @@ abstract class RetrogradeDatabase : RoomDatabase() {
     abstract fun raUnlockDao(): RaUnlockDao
 
     abstract fun switchContentDao(): SwitchContentDao
+
+    abstract fun chdFileDao(): ChdFileDao
 
     fun gameSearchDao() = GameSearchDao(gameSearchDaoInternal())
 

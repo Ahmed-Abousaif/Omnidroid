@@ -85,20 +85,7 @@ class CheatsDownloader {
             .use { response ->
                 if (!response.isSuccessful) throw IOException("Cheat download failed (HTTP ${response.code})")
                 val body = response.body ?: throw IOException("Empty response")
-                val bytes = body.byteStream().use { it.readNBytesCompat(4 * 1024 * 1024) }
-                return bytes.toString(Charsets.UTF_8)
+                return body.byteStream().use(ChtParser::readText)
             }
-    }
-
-    private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val n = read(buffer)
-            if (n < 0) break
-            if (out.size() + n > limit) throw IOException("Cheat file is too large")
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray()
     }
 }

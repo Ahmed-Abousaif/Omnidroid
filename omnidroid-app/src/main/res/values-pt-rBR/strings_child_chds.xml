@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">CHDs filhos</string>
+    <string name="child_chds_hint">Ative um CHD filho, como uma tradução, para jogá-lo no lugar do disco original. Só um pode ficar ativado por disco. Os saves do jogo são compartilhados, mas os save states da outra versão podem não funcionar.</string>
+    <string name="child_chd_parent">Filho de %1$s</string>
+</resources>

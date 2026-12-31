@@ -1,1 +1,3 @@
 -keep class com.omnidroid.chd.ChdNative { *; }
+-keep interface com.omnidroid.chd.ChdProgress { *; }
+-keepclassmembers class * implements com.omnidroid.chd.ChdProgress { boolean onProgress(long, long); }

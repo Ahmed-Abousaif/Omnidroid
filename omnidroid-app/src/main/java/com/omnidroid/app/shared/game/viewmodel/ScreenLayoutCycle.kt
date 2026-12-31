@@ -14,15 +14,52 @@ import com.omnidroid.app.shared.game.viewmodel.TouchScreenLayoutController.Compa
 
 /**
  * Pure next-state logic for the DS/3DS screen-layout switcher (on-screen button and gamepad
- * shortcut). It toggles between two states only:
- * both screens (top above / left of bottom, never swapped, matching the current orientation)
- * <-> top screen only.
+ * shortcut).
  *
- * Any other value (bottom only, swapped, hybrid... picked in the in-game core options) counts as
- * "not top only", so the next press goes to top only. The core options themselves still offer
- * every layout; only the switcher is simplified.
+ * Portrait toggles between both screens (top above bottom, never swapped) and top screen only.
+ * Landscape cycles big top screen -> big bottom screen -> top screen only. The core keeps its
+ * unswapped side-by-side frame for both big-screen states; the app draws one screen big and the
+ * other small (see [LargeScreen]).
+ *
+ * Any other value (bottom only, hybrid... picked in the in-game core options) counts as "not top
+ * only", so the next press goes to top only. The core options themselves still offer every
+ * layout; only the switcher is simplified.
  */
 internal object ScreenLayoutCycle {
+    enum class LandscapeState { BIG_TOP, BIG_BOTTOM, TOP_ONLY, OTHER }
+
+    fun nextLandscape(state: LandscapeState): LandscapeState =
+        when (state) {
+            LandscapeState.BIG_TOP -> LandscapeState.BIG_BOTTOM
+            LandscapeState.BIG_BOTTOM -> LandscapeState.TOP_ONLY
+            LandscapeState.TOP_ONLY -> LandscapeState.BIG_TOP
+            LandscapeState.OTHER -> LandscapeState.TOP_ONLY
+        }
+
+    private fun big(largeScreen: LargeScreen) =
+        if (largeScreen == LargeScreen.BOTTOM) LandscapeState.BIG_BOTTOM else LandscapeState.BIG_TOP
+
+    fun melonDsDsLandscapeState(
+        layout: String?,
+        largeScreen: LargeScreen,
+    ): LandscapeState =
+        when (layout) {
+            MELONDSDS_SINGLE_TOP -> LandscapeState.TOP_ONLY
+            null, MELONDSDS_DUAL_LANDSCAPE, MELONDSDS_DUAL_LANDSCAPE_SWAPPED -> big(largeScreen)
+            else -> LandscapeState.OTHER
+        }
+
+    fun citraLandscapeState(
+        layout: String?,
+        swap: String?,
+        largeScreen: LargeScreen,
+    ): LandscapeState =
+        when (layout) {
+            CITRA_SINGLE -> if (swap == CITRA_SWAP_BOTTOM) LandscapeState.OTHER else LandscapeState.TOP_ONLY
+            null, CITRA_DUAL_LANDSCAPE -> big(largeScreen)
+            else -> LandscapeState.OTHER
+        }
+
     fun isMelonDsDsSwappedDual(layout: String?): Boolean =
         layout == MELONDSDS_DUAL_PORTRAIT_SWAPPED || layout == MELONDSDS_DUAL_LANDSCAPE_SWAPPED
 

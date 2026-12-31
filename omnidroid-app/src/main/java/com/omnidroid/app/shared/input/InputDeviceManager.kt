@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.PairSerializer
 import kotlinx.serialization.json.Json
+import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InputDeviceManager(
@@ -280,9 +281,31 @@ class InputDeviceManager(
     }
 
     fun hasEnabledGamePad(): Boolean {
-        return getAllGamePads().any { device ->
-            val defaultValue = device.getOmnidroidInputDevice().isEnabledByDefault(context)
-            sharedPreferences.getBoolean(computeEnabledGamePadPreference(device), defaultValue)
+        val hasEnabled =
+            getAllGamePads().any { device ->
+                val defaultValue = device.getOmnidroidInputDevice().isEnabledByDefault(context)
+                sharedPreferences.getBoolean(computeEnabledGamePadPreference(device), defaultValue)
+            }
+        if (!hasEnabled) logInputDevices()
+        return hasEnabled
+    }
+
+    /** Shows in a bug report's logcat why a connected controller wasn't accepted. */
+    private fun logInputDevices() {
+        InputDevice.getDeviceIds().forEach { id ->
+            val device = InputDevice.getDevice(id) ?: return@forEach
+            val faceButtons =
+                device.hasKeys(
+                    KeyEvent.KEYCODE_BUTTON_A,
+                    KeyEvent.KEYCODE_BUTTON_B,
+                    KeyEvent.KEYCODE_BUTTON_X,
+                    KeyEvent.KEYCODE_BUTTON_Y,
+                )
+            Timber.w(
+                "No enabled gamepad; found ${device.name}: sources=0x${device.sources.toString(16)} " +
+                    "number=${device.controllerNumber} virtual=${device.isVirtual} " +
+                    "supported=${device.getOmnidroidInputDevice().isSupported()} ABXY=${faceButtons.toList()}",
+            )
         }
     }
 
@@ -337,7 +360,8 @@ class InputDeviceManager(
                 .filterNotNull()
                 .filter { it.getOmnidroidInputDevice().isSupported() }
                 .filter { it.name !in BLACKLISTED_DEVICES }
-                .sortedBy { it.controllerNumber }
+                // Unnumbered controllers go last, in the order Android lists them.
+                .sortedBy { if (it.controllerNumber > 0) it.controllerNumber else Int.MAX_VALUE }
         }.getOrNull() ?: listOf()
     }
 

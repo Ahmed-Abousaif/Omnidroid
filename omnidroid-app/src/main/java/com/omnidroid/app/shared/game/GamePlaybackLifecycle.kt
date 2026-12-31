@@ -25,6 +25,9 @@ class GamePlaybackLifecycle(
     var quitPromptOpen = false
         private set
 
+    /** Runs right before playback pauses, while the last picture is still on screen. */
+    internal var onBeforePause: (() -> Unit)? = null
+
     init {
         host.addObserver(LifecycleEventObserver { _, _ -> updateState() })
         updateState()
@@ -68,11 +71,15 @@ class GamePlaybackLifecycle(
     }
 
     private fun updateState() {
-        registry.currentState =
+        val next =
             if (menuRequired || menuOpen || settingsEditorOpen || quitPromptOpen) {
                 minOf(host.currentState, Lifecycle.State.STARTED)
             } else {
                 host.currentState
             }
+        if (registry.currentState == Lifecycle.State.RESUMED && next != Lifecycle.State.RESUMED) {
+            onBeforePause?.invoke()
+        }
+        registry.currentState = next
     }
 }

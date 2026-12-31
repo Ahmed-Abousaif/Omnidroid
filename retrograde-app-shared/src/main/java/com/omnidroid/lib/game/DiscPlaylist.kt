@@ -49,6 +49,24 @@ object DiscPlaylist {
         return RomFiles.Virtual(listOf(entry) + files.files)
     }
 
+    /** A copy of [playlist] that lists [discs] where they are now, for discs moved from beside it. */
+    fun redirect(
+        context: Context,
+        playlist: File,
+        discs: List<File>,
+    ): File {
+        val folder = File(context.cacheDir, FOLDER).apply { mkdirs() }.canonicalFile
+        val byName = discs.associateBy { it.name.lowercase() }
+        val lines =
+            playlist.readLines().map { line ->
+                // A label can follow the file name after a bar.
+                val entry = line.trim().substringBefore('|')
+                val disc = byName[entry.replace('\\', '/').substringAfterLast('/').lowercase()]
+                if (disc == null) line else disc.canonicalFile.relativeTo(folder).path + line.trim().removePrefix(entry)
+            }
+        return File(folder, playlist.name).apply { writeText(lines.joinToString("\n", postfix = "\n")) }
+    }
+
     private fun <T> discs(
         files: List<T>,
         name: (T) -> String,

@@ -7,6 +7,7 @@ import android.view.KeyEvent.KEYCODE_BUTTON_START
 import android.view.KeyEvent.KEYCODE_BUTTON_X
 import android.view.KeyEvent.KEYCODE_BUTTON_Y
 import android.view.KeyEvent.KEYCODE_UNKNOWN
+import com.omnidroid.lib.library.ControllerConfigs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -37,6 +38,26 @@ class GamepadKeyMapTest {
         assertEquals(KEYCODE_BUTTON_X, map.map(KEYCODE_BUTTON_X))
         assertEquals(KEYCODE_BUTTON_Y, map.map(KEYCODE_BUTTON_Y))
     }
+
+    @Test
+    fun gameCubeFollowsTheLabelsOnlyWhenTheOptionIsOn() {
+        // Dolphin binds GameCube A, B, X and Y to the RetroPad buttons of the same name.
+        val byLabel = gameCubeKeyMap(matchButtonLabels = true)
+        assertEquals(KEYCODE_BUTTON_A, byLabel.map(KEYCODE_BUTTON_A))
+        assertEquals(KEYCODE_BUTTON_B, byLabel.map(KEYCODE_BUTTON_B))
+        assertEquals(KEYCODE_BUTTON_X, byLabel.map(KEYCODE_BUTTON_X))
+        assertEquals(KEYCODE_BUTTON_Y, byLabel.map(KEYCODE_BUTTON_Y))
+        val byPosition = gameCubeKeyMap(matchButtonLabels = false)
+        assertEquals(KEYCODE_BUTTON_B, byPosition.map(KEYCODE_BUTTON_A))
+        assertEquals(KEYCODE_BUTTON_A, byPosition.map(KEYCODE_BUTTON_B))
+    }
+
+    /** A GameCube port's key map, gated the way GameViewModelInput.rebuildRoutes gates it. */
+    private fun gameCubeKeyMap(matchButtonLabels: Boolean) =
+        GamepadKeyMap.build(
+            positional,
+            matchButtonLabels = matchButtonLabels && ControllerConfigs.GAMECUBE.nintendoFaceButtons,
+        )
 
     @Test
     fun labelSwapOnlyTouchesFaceButtonsAndKeepsCustomBindings() {
