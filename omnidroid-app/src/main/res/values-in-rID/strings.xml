@@ -363,6 +363,8 @@
     <string name="settings_section_startup">Saat mulai</string>
     <string name="settings_title_startup_destination">Layar awal</string>
     <string name="settings_description_startup_destination">Yang ditampilkan Omnidroid saat dibuka</string>
+    <string name="settings_title_resume_last_game_on_launch">Lanjutkan game terakhir</string>
+    <string name="settings_description_resume_last_game_on_launch">Saat Omnidroid dimulai, game yang terakhir Anda mainkan langsung terbuka. Keluar dari game untuk membuka pustaka Anda.</string>
     <string name="settings_startup_full_library">Seluruh pustaka</string>
     <string name="settings_startup_favorites">Favorit</string>
     <string name="settings_action_set_startup">Jadikan layar awal</string>
