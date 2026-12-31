@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -73,11 +74,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
@@ -122,6 +126,7 @@ internal fun LibrarySidebar(
             color = chromeColors.divider,
         )
         val scrollState = rememberScrollState()
+        KeepInView(systems.indexOf((filter as? LibraryFilter.System)?.metaSystemID), scrollState)
         Column(
             modifier =
                 Modifier
@@ -134,7 +139,7 @@ internal fun LibrarySidebar(
                     .verticalScroll(scrollState)
                     .padding(vertical = DockFadeLength),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(SidebarSpacing),
         ) {
             systems.forEach { system ->
                 SidebarSystemLogoButton(
@@ -156,6 +161,45 @@ internal fun LibrarySidebar(
         }
     }
 }
+
+/** Scrolls to the console at [index] once it is chosen, which L1/R1 do from anywhere, clear of the faded edges. */
+@Composable
+private fun KeepInView(
+    index: Int,
+    scrollState: ScrollState,
+) {
+    val buttonSize = LocalAdaptiveLayout.current.sidebarButtonSize
+    val density = LocalDensity.current
+    val view = scrollState.viewportSize
+    LaunchedEffect(index, view, scrollState.maxValue) {
+        if (index < 0 || view == 0) return@LaunchedEffect
+        val (top, bottom) = with(density) { railSpan(index, buttonSize, SidebarSpacing, DockFadeLength) }
+        val to = scrollToShow(scrollState.value, top, bottom, view)
+        if (to != scrollState.value) scrollState.animateScrollTo(to, tween(220, easing = FastOutSlowInEasing))
+    }
+}
+
+/**
+ * Top and bottom of the button at [index] with the [fade] around it. Each length is rounded by itself, as
+ * the layout does, or the error adds up along the rail.
+ */
+internal fun Density.railSpan(
+    index: Int,
+    button: Dp,
+    spacing: Dp,
+    fade: Dp,
+): Pair<Int, Int> {
+    val top = index * (button.roundToPx() + spacing.roundToPx())
+    return top to top + button.roundToPx() + fade.roundToPx() * 2
+}
+
+/** The nearest scroll position to [now] that shows [top] to [bottom] in a [view] this high. */
+internal fun scrollToShow(
+    now: Int,
+    top: Int,
+    bottom: Int,
+    view: Int,
+): Int = if (now > top) top else maxOf(now, bottom - view)
 
 /** Favorites and All, the filters both docks start with, each followed by [gap]. */
 @Composable
@@ -205,6 +249,7 @@ private fun Modifier.dockFocusGroup(
 }
 
 private val DockFadeLength = 14.dp
+private val SidebarSpacing = 4.dp
 
 /** Fades scrolling dock content into its edges instead of clipping it against an invisible line. */
 private fun Modifier.dockEdgeFade(

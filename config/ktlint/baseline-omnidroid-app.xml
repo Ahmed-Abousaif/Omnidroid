@@ -1604,19 +1604,19 @@
         <error line="916" column="82" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryDock.kt">
-        <error line="132" column="21" source="standard:chain-method-continuation" />
-        <error line="218" column="13" source="standard:blank-line-before-declaration" />
-        <error line="218" column="22" source="standard:function-signature" />
-        <error line="218" column="48" source="standard:function-signature" />
-        <error line="218" column="60" source="standard:function-signature" />
-        <error line="219" column="58" source="standard:argument-list-wrapping" />
-        <error line="219" column="77" source="standard:argument-list-wrapping" />
-        <error line="219" column="88" source="standard:argument-list-wrapping" />
-        <error line="219" column="102" source="standard:argument-list-wrapping" />
-        <error line="219" column="115" source="standard:argument-list-wrapping" />
-        <error line="219" column="121" source="standard:max-line-length" />
-        <error line="219" column="132" source="standard:argument-list-wrapping" />
-        <error line="402" column="17" source="standard:chain-method-continuation" />
+        <error line="137" column="21" source="standard:chain-method-continuation" />
+        <error line="263" column="13" source="standard:blank-line-before-declaration" />
+        <error line="263" column="22" source="standard:function-signature" />
+        <error line="263" column="48" source="standard:function-signature" />
+        <error line="263" column="60" source="standard:function-signature" />
+        <error line="264" column="58" source="standard:argument-list-wrapping" />
+        <error line="264" column="77" source="standard:argument-list-wrapping" />
+        <error line="264" column="88" source="standard:argument-list-wrapping" />
+        <error line="264" column="102" source="standard:argument-list-wrapping" />
+        <error line="264" column="115" source="standard:argument-list-wrapping" />
+        <error line="264" column="121" source="standard:max-line-length" />
+        <error line="264" column="132" source="standard:argument-list-wrapping" />
+        <error line="447" column="17" source="standard:chain-method-continuation" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryFilter.kt">
         <error line="10" column="23" source="standard:class-signature" />
