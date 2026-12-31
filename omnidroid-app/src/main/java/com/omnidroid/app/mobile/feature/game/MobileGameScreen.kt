@@ -67,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +111,7 @@ import com.omnidroid.app.shared.game.GamePlaybackLifecycle
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
 import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.PausedFrame
 import com.omnidroid.app.shared.game.fitGameScreen
 import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.placeIn
@@ -130,17 +132,16 @@ import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.GlassPanel
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonPressFeedback
+import com.omnidroid.libretrodroid.GLRetroView
 import gg.padkit.PadKit
 import gg.padkit.config.DirectionHapticFeedback
 import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.ids.Id
 import gg.padkit.inputstate.InputState
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.take
 import kotlin.math.roundToInt
 
 @Composable
@@ -367,32 +368,33 @@ private fun GameScreenContent(
         var lastPresented by remember(retroView) { mutableStateOf<Rect?>(null) }
 
         // GLSurfaceView releases its last buffer on pause. Request the copy before that
-        // happens and keep it until playback, not just the activity, resumes. The paused engine
+        // happens and keep it until the game, not just the activity, draws again. The paused engine
         // can't redraw after a resize or layout change, so the copy only shows where it was taken.
         val scope = rememberCoroutineScope()
-        var capture by remember { mutableStateOf<Job?>(null) }
-        var pausedFrame by remember(retroView) { mutableStateOf<Pair<Rect, Bitmap>?>(null) }
+        val pausedFrame = remember(retroView) { PausedFrame<Pair<Rect, Bitmap>>(scope) }
         DisposableEffect(playback, retroView) {
             playback.onBeforePause = {
                 val host = fullScreenPosition.value
                 val bounds = lastPresented
                 if (retroView != null && host != null && bounds != null) {
-                    capture =
-                        scope.launch(Dispatchers.Main, start = CoroutineStart.UNDISPATCHED) {
-                            val frame = retroView.captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)
-                            if (isActive && frame != null) pausedFrame = bounds.inside(host) to frame
-                        }
+                    pausedFrame.capture {
+                        retroView.captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)?.let { bounds.inside(host) to it }
+                    }
                 }
             }
-            onDispose {
-                playback.onBeforePause = null
-                capture?.cancel()
-            }
+            onDispose { playback.onBeforePause = null }
         }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME, playback) {
-            capture?.cancel()
-            capture = null
-            pausedFrame = null
+            pausedFrame.release {
+                // Two, because OpenGL games first repeat the event of the last frame before the pause.
+                retroView
+                    ?.getGLRetroEvents()
+                    ?.filterIsInstance<GLRetroView.GLRetroEvents.FrameRendered>()
+                    ?.take(2)
+                    ?.collect()
+                // The frame reaches the screen with the next refresh.
+                withFrameNanos { }
+            }
         }
 
         LaunchedEffect(editorOpen) {
@@ -474,7 +476,7 @@ private fun GameScreenContent(
                 },
             )
 
-            pausedFrame?.let { (onScreen, frame) ->
+            pausedFrame.shown?.let { (onScreen, frame) ->
                 val presented = lastPresented
                 if (presented != null && fullPos != null && presented.inside(fullPos) == onScreen) {
                     val image = remember(frame) { frame.asImageBitmap() }
