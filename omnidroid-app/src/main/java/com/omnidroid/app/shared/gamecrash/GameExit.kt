@@ -25,16 +25,25 @@ data class GameExit(
             pid: Int,
         ): GameExit {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                 repeat(ATTEMPTS) {
-                    runCatching { manager.getHistoricalProcessExitReasons(context.packageName, pid, 1) }
-                        .getOrNull()
-                        ?.firstOrNull()
-                        ?.let { return it.toGameExit() }
+                    known(context, pid)?.let { return it }
                     delay(RETRY_DELAY_MS)
                 }
             }
             return GameExit(Kind.CRASHED, System.currentTimeMillis())
+        }
+
+        /** What Android has recorded by now, if anything. */
+        fun known(
+            context: Context,
+            pid: Int,
+        ): GameExit? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            return runCatching { manager.getHistoricalProcessExitReasons(context.packageName, pid, 1) }
+                .getOrNull()
+                ?.firstOrNull()
+                ?.toGameExit()
         }
 
         @RequiresApi(Build.VERSION_CODES.R)

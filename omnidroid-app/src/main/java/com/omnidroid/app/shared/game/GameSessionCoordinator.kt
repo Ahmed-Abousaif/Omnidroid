@@ -31,7 +31,7 @@ class GameSessionCoordinator(
     private val activity: Activity,
     private val retrogradeDatabase: RetrogradeDatabase,
     private val gameProvider: () -> Game?,
-    private val startGameTime: Long,
+    private val playClock: PlayClock,
     private val isExternalLaunch: Boolean,
     private val onFinishTriggered: () -> Unit = {},
 ) {
@@ -39,21 +39,21 @@ class GameSessionCoordinator(
         activity: Activity,
         retrogradeDatabase: RetrogradeDatabase,
         game: Game,
-        startGameTime: Long,
+        playClock: PlayClock,
         isExternalLaunch: Boolean,
         onFinishTriggered: () -> Unit = {},
     ) : this(
         activity = activity,
         retrogradeDatabase = retrogradeDatabase,
         gameProvider = { game },
-        startGameTime = startGameTime,
+        playClock = playClock,
         isExternalLaunch = isExternalLaunch,
         onFinishTriggered = onFinishTriggered,
     )
 
     fun performSuccessfulActivityFinish(beforeExit: (suspend () -> Unit)? = null) {
         val resultIntent = Intent().apply {
-            putExtra(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION, System.currentTimeMillis() - startGameTime)
+            putExtra(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION, playClock.playedMs)
             putExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME, activity.intent.getSerializableExtra(BaseGameActivity.EXTRA_GAME))
             putExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, activity.intent.getBooleanExtra(BaseGameActivity.EXTRA_LEANBACK, false))
         }
@@ -159,8 +159,7 @@ class GameSessionCoordinator(
         try {
             val game = gameProvider()
             if (game != null && game.id != 0) {
-                val endedAt = System.currentTimeMillis()
-                recordSession(endedAt - startGameTime, endedAt)
+                recordSession(playClock.playedMs, System.currentTimeMillis())
                 SaveSyncWork.enqueueGameWork(activity.applicationContext, game.fileName, game.systemId)
             }
             SaveSyncWork.enqueueAutoWork(activity.applicationContext, 5)
@@ -175,13 +174,12 @@ class GameSessionCoordinator(
 
     /**
      * Records a session that ended without the normal finish result reaching the library, for
-     * example when the task is swiped away from recents. The final stretch in the background is
-     * not counted: the session ends when the game last left the foreground.
+     * example when the task is swiped away from recents. It ends when the game last left the foreground.
      */
     fun recordInterruptedSession(backgroundedAt: Long?) {
         GameSessionMarker.clear(activity)
         val endedAt = backgroundedAt ?: System.currentTimeMillis()
-        val duration = interruptedSessionDuration(startGameTime, backgroundedAt, System.currentTimeMillis())
+        val duration = playClock.playedMs
         GameService.schedule { recordSession(duration, endedAt) }
     }
 
@@ -197,13 +195,5 @@ class GameSessionCoordinator(
             endedAt = endedAt,
             commit = true,
         )
-    }
-
-    companion object {
-        internal fun interruptedSessionDuration(
-            startedAt: Long,
-            backgroundedAt: Long?,
-            now: Long,
-        ): Long = ((backgroundedAt ?: now) - startedAt).coerceAtLeast(0L)
     }
 }
