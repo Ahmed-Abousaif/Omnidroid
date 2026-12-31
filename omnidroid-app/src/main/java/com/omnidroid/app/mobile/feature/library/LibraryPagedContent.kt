@@ -24,11 +24,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,16 +69,16 @@ import java.util.concurrent.atomic.AtomicReference
 internal class LibraryPagedScrollState(
     val list: LazyGridState,
     val grid: LazyGridState,
-    val listFocus: MutableIntState,
-    val gridFocus: MutableIntState,
+    val listFocus: FocusedGame,
+    val gridFocus: FocusedGame,
 )
 
 @Composable
 internal fun rememberLibraryPagedScrollState(): LibraryPagedScrollState {
     val list = rememberLazyGridState()
     val grid = rememberLazyGridState()
-    val listFocus = rememberSaveable { mutableIntStateOf(0) }
-    val gridFocus = rememberSaveable { mutableIntStateOf(0) }
+    val listFocus = rememberSaveable(saver = FocusedGame.Saver) { FocusedGame() }
+    val gridFocus = rememberSaveable(saver = FocusedGame.Saver) { FocusedGame() }
     return remember(list, grid, listFocus, gridFocus) { LibraryPagedScrollState(list, grid, listFocus, gridFocus) }
 }
 
@@ -151,12 +150,18 @@ internal fun LibraryPagedContent(
         }
         val lastFocused = if (isList) scrollState.listFocus else scrollState.gridFocus
         var hasFocus by remember { mutableStateOf(false) }
-        KeepFocusWhenZooming(lanes, { hasFocus }, lastFocused, state, firstItemRequester)
+        val returnIndex by
+            remember(items, lastFocused) {
+                derivedStateOf {
+                    lastFocused.indexIn(items.count) { if (items.isFeatured(it)) null else items.peek(it)?.id }
+                }
+            }
+        KeepFocusWhenZooming(lanes, { hasFocus }, { returnIndex }, state, firstItemRequester)
         val content: LazyGridScope.() -> Unit = {
             libraryCells(
-                onFocused = { lastFocused.intValue = it },
+                onFocused = { index, game -> lastFocused.set(index, game.id.takeUnless { items.isFeatured(index) }) },
                 // Coming back from a page, a menu or a zoom returns to the game that was left.
-                returnsTo = { index -> !hasFocus && index == lastFocused.intValue.coerceAtMost(items.count - 1) },
+                returnsTo = { index -> !hasFocus && index == returnIndex },
                 items = items,
                 isList = isList,
                 cellModifier = cellModifier,
@@ -219,7 +224,7 @@ internal fun LibraryPagedContent(
 private fun KeepFocusWhenZooming(
     lanes: Int,
     hasFocus: () -> Boolean,
-    lastFocused: IntState,
+    returnIndex: () -> Int,
     state: LazyGridState,
     requester: FocusRequester,
 ) {
@@ -233,7 +238,7 @@ private fun KeepFocusWhenZooming(
     }
     LaunchedEffect(returning, lanes) {
         if (!returning) return@LaunchedEffect
-        state.scrollToItem(lastFocused.intValue)
+        state.scrollToItem(returnIndex())
         repeat(5) {
             withFrameNanos { }
             if (hasFocus() || runCatching { requester.requestFocus() }.getOrDefault(false)) {
@@ -247,7 +252,7 @@ private fun KeepFocusWhenZooming(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 private fun LazyGridScope.libraryCells(
-    onFocused: (Int) -> Unit,
+    onFocused: (Int, Game) -> Unit,
     returnsTo: (Int) -> Boolean,
     items: LibraryPagedItems,
     isList: Boolean,
@@ -276,7 +281,7 @@ private fun LazyGridScope.libraryCells(
             // Continue and the ordinary copy use separate shared-cover identities.
             val modifier =
                 (if (returnsTo(index)) cellModifier.focusRequester(firstItemRequester) else cellModifier)
-                    .onFocusChanged { if (it.hasFocus) onFocused(index) }
+                    .onFocusChanged { if (it.hasFocus) onFocused(index, game) }
             val onClick = { if (featured) onContinueClick(game) else onGameClick(game) }
             if (isList) {
                 LibraryGameRow(
