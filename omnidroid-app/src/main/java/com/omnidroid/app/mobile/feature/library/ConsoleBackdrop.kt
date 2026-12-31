@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,8 @@ internal fun ConsoleBackdrop(
         val width = (128f * maxWidth.value / longest).roundToInt().coerceIn(1, 128)
         val height = (128f * maxHeight.value / longest).roundToInt().coerceIn(1, 128)
         val radius = (36f * 128f / longest).roundToInt().coerceIn(1, 32)
+        // The next backdrop fades in over the last one instead of over nothing.
+        val last = remember { LastBackdrop() }
         val request =
             remember(
                 game?.id,
@@ -46,7 +49,10 @@ internal fun ConsoleBackdrop(
                 radius,
                 context,
             ) {
-                game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) }
+                game?.let {
+                    val overAnother = { last.painter != null }
+                    backdropRequest(context, it, width, height, radius, preferredCoverUrl, overAnother)
+                }
             }
         val fallback = ColorPainter(homeChromeColor)
         AsyncImage(
@@ -55,6 +61,9 @@ internal fun ConsoleBackdrop(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds,
             alpha = 0.5f,
+            placeholder = last.painter,
+            onSuccess = { last.painter = it.painter },
+            onError = { last.painter = it.painter },
             fallback = fallback,
             error = fallback,
         )
@@ -72,6 +81,11 @@ internal fun ConsoleBackdrop(
                     ),
         )
     }
+}
+
+/** What the backdrop showed last. Not observable: only the next request reads it. */
+private class LastBackdrop {
+    var painter: Painter? = null
 }
 
 /** Extends the content upward by [amount], so it can reach under chrome laid over this area. */
