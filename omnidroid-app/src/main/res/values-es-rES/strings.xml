@@ -219,6 +219,8 @@
     <string name="app_update_up_to_date_body">Ya tienes la última versión de Omnidroid.</string>
     <string name="settings_title_enable_autosave">Autoguardar estado</string>
     <string name="settings_description_enable_autosave">Guarda el estado al salir del juego o pasarlo a segundo plano y lo reanuda al iniciarlo</string>
+    <string name="settings_title_resume_on_return">Reanudar al volver</string>
+    <string name="settings_description_resume_on_return">Sigue jugando después de cambiar de aplicación o desbloquear el dispositivo. Los juegos que pausaste siguen en pausa.</string>
     <string name="settings_title_confirm_game_menu_actions">Confirmar antes de perder el progreso</string>
     <string name="settings_description_confirm_game_menu_actions">Pregunta antes de reiniciar, cargar un estado, sobrescribir un guardado o salir de un juego que no puede reanudarse donde lo dejaste</string>
     <string name="settings_title_custom_save_directory">Carpeta de guardado personalizada</string>

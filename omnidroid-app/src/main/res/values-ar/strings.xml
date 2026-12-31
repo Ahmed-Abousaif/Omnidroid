@@ -225,6 +225,8 @@
     <string name="app_update_up_to_date_body">لديك بالفعل أحدث إصدار من Omnidroid.</string>
     <string name="settings_title_enable_autosave">حفظ تلقائي للحالة</string>
     <string name="settings_description_enable_autosave">حفظ الحالة عند الخروج من اللعبة أو نقلها إلى الخلفية، واستئنافها عند التشغيل</string>
+    <string name="settings_title_resume_on_return">الاستئناف عند العودة</string>
+    <string name="settings_description_resume_on_return">متابعة اللعب بعد التبديل بين التطبيقات أو فتح قفل جهازك. الألعاب التي أوقفتها مؤقتًا تبقى متوقفة.</string>
     <string name="settings_title_confirm_game_menu_actions">التأكيد قبل فقدان التقدّم</string>
     <string name="settings_description_confirm_game_menu_actions">السؤال قبل إعادة التشغيل أو تحميل حالة أو استبدال ملف حفظ أو الخروج من لعبة لا يمكن استئنافها من حيث توقفت</string>
     <string name="settings_title_custom_save_directory">مجلد حفظ مخصص</string>

@@ -216,6 +216,8 @@
     <string name="app_update_up_to_date_body">Vous avez déjà la dernière version d\'Omnidroid.</string>
     <string name="settings_title_enable_autosave">Sauvegarde automatique</string>
     <string name="settings_description_enable_autosave">Sauvegarde l\'état lorsque vous quittez le jeu ou le mettez en arrière-plan, et le reprend au lancement</string>
+    <string name="settings_title_resume_on_return">Reprendre au retour</string>
+    <string name="settings_description_resume_on_return">Continue la partie après un changement d\'application ou le déverrouillage de l\'appareil. Les jeux que vous avez mis en pause restent en pause.</string>
     <string name="settings_title_confirm_game_menu_actions">Confirmer avant de perdre la progression</string>
     <string name="settings_description_confirm_game_menu_actions">Demande confirmation avant de redémarrer, de charger une sauvegarde instantanée, d\'écraser une sauvegarde ou de quitter un jeu qui ne peut pas reprendre là où vous l\'avez laissé</string>
     <string name="settings_title_custom_save_directory">Dossier de sauvegarde personnalisé</string>
