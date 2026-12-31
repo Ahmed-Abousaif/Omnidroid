@@ -7,6 +7,8 @@ import com.omnidroid.lib.savesync.RemoteSaveFile
 import com.omnidroid.lib.savesync.SaveSyncRequest
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -79,6 +81,31 @@ class SaveSyncStopTest {
 
         assertEquals(listOf("download saves/b.srm", "upload saves/c.srm"), cloud.transfers)
         assertTrue(engine.getConflicts().isEmpty())
+    }
+
+    @Test
+    fun cancelledSyncDoesNotWaitForAnotherOneInProgress() {
+        cloud.put("a.srm", "cloud save", T1)
+        val downloading = CountDownLatch(1)
+        val finish = CountDownLatch(1)
+        cloud.beforeDownload = {
+            downloading.countDown()
+            finish.await(10, TimeUnit.SECONDS)
+        }
+
+        runBlocking {
+            val background = launch(Dispatchers.IO) { engine.sync(SaveSyncRequest()) }
+            assertTrue(downloading.await(5, TimeUnit.SECONDS))
+            val preGame = launch(Dispatchers.IO) { engine.sync(SaveSyncRequest()) }
+            delay(100)
+            withTimeout(2_000) { preGame.cancelAndJoin() }
+            assertTrue(background.isActive)
+            finish.countDown()
+            background.join()
+        }
+
+        assertEquals("cloud save", File(saves, "a.srm").readText())
+        assertEquals(listOf("download saves/a.srm"), cloud.transfers)
     }
 
     private class FakeCloud : CloudSaveProvider {

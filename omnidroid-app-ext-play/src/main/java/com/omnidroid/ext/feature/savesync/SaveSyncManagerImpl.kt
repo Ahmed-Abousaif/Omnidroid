@@ -23,6 +23,8 @@ import com.omnidroid.lib.savesync.SyncSnapshotStore
 import com.omnidroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -76,7 +78,8 @@ class SaveSyncManagerImpl(
 
     override suspend fun sync(request: SaveSyncRequest): SaveSyncResult =
         withContext(Dispatchers.IO) {
-            synchronized(SYNC_LOCK) {
+            // Unlike a synchronized block, waiting here for another sync ends as soon as the caller is cancelled.
+            SYNC_LOCK.withLock {
                 // A cancelled caller (Play anyway, Cancel, WorkManager) stops the sync at the next file.
                 performSync(request) { isActive }
             }
@@ -387,6 +390,6 @@ class SaveSyncManagerImpl(
     )
 
     companion object {
-        private val SYNC_LOCK = Object()
+        private val SYNC_LOCK = Mutex()
     }
 }
