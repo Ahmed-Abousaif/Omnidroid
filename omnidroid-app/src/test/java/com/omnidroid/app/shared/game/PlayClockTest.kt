@@ -1,11 +1,21 @@
 package com.omnidroid.app.shared.game
 
+import android.app.Activity
 import com.omnidroid.app.shared.gamecrash.GameSessionMarker
 import com.omnidroid.lib.library.db.entity.Game
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
 class PlayClockTest {
     private var now = 1_000L
     private val clock = PlayClock { now }
@@ -56,6 +66,29 @@ class PlayClockTest {
         assertEquals(105_000L, inFront.lastSeen(105_000L))
         assertEquals(20_000L, inFront.playedUntil(90_000L))
         assertEquals(20_000L, inFront.playedUntil(null))
+    }
+
+    @Test
+    fun theProcessClockRunsWhileAnyScreenOfTheGameIsInFront() {
+        val process = PlayClock.of(restart = true) { error("a new game starts at zero") }
+        val gameScreen = Robolectric.buildActivity(Activity::class.java).get()
+        val menu = Robolectric.buildActivity(Activity::class.java).get()
+
+        PlayClock.onActivityResumed(gameScreen)
+        assertTrue(process.running)
+        PlayClock.onActivityPaused(gameScreen)
+        assertFalse(process.running)
+        PlayClock.onActivityResumed(menu)
+        assertTrue(process.running)
+        PlayClock.onActivityPaused(menu)
+        assertFalse(process.running)
+    }
+
+    @Test
+    fun aRecreatedGameKeepsItsClockAndANewOneStartsOver() {
+        val first = PlayClock.of(restart = true) { 0L }
+        assertSame(first, PlayClock.of(restart = false) { error("the process still has its clock") })
+        assertNotSame(first, PlayClock.of(restart = true) { error("a new game starts at zero") })
     }
 
     private val game =
