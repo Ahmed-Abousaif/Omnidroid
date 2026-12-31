@@ -293,6 +293,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (LauncherReentry.finishIfDuplicate(this)) return
         readConsoleRequest(intent)
         resumeCheckPending =
             isLauncherOpen(savedInstanceState == null, intent.action, intent.categories, intent.flags)

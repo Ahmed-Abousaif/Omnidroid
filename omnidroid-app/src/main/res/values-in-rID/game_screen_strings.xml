@@ -7,6 +7,7 @@
     <string name="game_screen_horizontal">Posisi horizontal</string>
     <string name="game_screen_vertical">Posisi vertikal</string>
     <string name="game_screen_gap">Jarak antarlayar</string>
+    <string name="game_screen_small_size">Ukuran layar kecil</string>
     <string name="game_screen_margins">Aktifkan margin</string>
     <string name="game_screen_left">Margin kiri</string>
     <string name="game_screen_top">Margin atas</string>

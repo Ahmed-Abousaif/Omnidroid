@@ -3,6 +3,8 @@ package com.omnidroid.app.shared.cheats
 import com.omnidroid.lib.library.CoreID
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.IOException
 
 class CheatImportTest {
     @Test fun importIgnoresEnableFlagsAndMemoryHandlerEntriesWithoutNativeCodes() {
@@ -23,6 +25,17 @@ class CheatImportTest {
         assertEquals(2, cheats.size)
         assertTrue(cheats.none { it.enabled })
         assertEquals("Infinite lives", cheats.first().description)
+    }
+
+    @Test fun pickedFilesMayStartWithAByteOrderMarkAndUseWindowsLineEndings() {
+        val file = "\uFEFFcheat0_desc = \"Infinite lives\"\r\ncheat0_code = \"0033:09\"\r\ncheat0_enable = true\r\n"
+        assertEquals(listOf(Cheat("Infinite lives", "0033:09")), ChtParser.read(ByteArrayInputStream(file.toByteArray())))
+    }
+
+    @Test fun filesThatAreNotCheatFilesAreRejected() {
+        for (content in listOf(ByteArray(0), "not a cheat file".toByteArray(), ByteArray(4 * 1024 * 1024 + 1))) {
+            assertThrows(IOException::class.java) { ChtParser.read(ByteArrayInputStream(content)) }
+        }
     }
 
     @Test fun conditionalCodesAreNotSilentlySplitToFitCoreBuffers() {

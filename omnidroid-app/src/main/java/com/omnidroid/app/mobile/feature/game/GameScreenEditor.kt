@@ -135,7 +135,8 @@ internal fun GameScreenEditor(
                     drawPart(image, Rect(0f, 0f, 1f, 1f), bounds)
                 }
             }
-            val outlines = if (settings.gap > 0 && screens.isNotEmpty()) screens else listOf(bounds)
+            val apart = screens.isNotEmpty() && (settings.gap > 0 || placement.bigAndSmall)
+            val outlines = if (apart) screens else listOf(bounds)
             outlines.forEach { drawRect(Color.White, it.topLeft, it.size, style = Stroke(1.dp.toPx())) }
         }
         if (previewOnly) {
@@ -175,8 +176,15 @@ internal fun GameScreenEditor(
                     OmnidroidDialogButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
                     OmnidroidDialogButton(
                         onClick = {
-                            // A gap saved for a two-screen layout can't be seen here, so leave it alone.
-                            onChange(GameScreenSettings(gap = if (hasTwoScreens) 0 else settings.gap))
+                            // Settings saved for a two-screen layout can't be seen here, so leave them alone.
+                            val defaults = GameScreenSettings()
+                            val hasSmallScreen = placement?.bigAndSmall == true
+                            onChange(
+                                defaults.copy(
+                                    gap = if (hasTwoScreens) defaults.gap else settings.gap,
+                                    smallScreen = if (hasSmallScreen) defaults.smallScreen else settings.smallScreen,
+                                ),
+                            )
                         },
                         role = DialogActionRole.Alternative,
                     ) { Text(stringResource(R.string.game_screen_reset)) }
@@ -193,29 +201,32 @@ internal fun GameScreenEditor(
                         val orientation =
                             if (landscape) R.string.game_screen_landscape else R.string.game_screen_portrait
                         Text(stringResource(orientation, consoleName), style = MaterialTheme.typography.bodySmall)
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                            GameScreenPreset.entries.forEachIndexed { index, preset ->
-                                val label =
-                                    when (preset) {
-                                        GameScreenPreset.DEFAULT -> R.string.game_screen_default
-                                        GameScreenPreset.FULL_SCREEN -> R.string.game_screen_full
-                                        GameScreenPreset.FOUR_THREE -> R.string.game_screen_four_three
-                                        GameScreenPreset.SIXTEEN_NINE -> R.string.game_screen_sixteen_nine
-                                    }
-                                SegmentedButton(
-                                    selected = preset == settings.preset,
-                                    onClick = { onChange(settings.copy(preset = preset)) },
-                                    shape = SegmentedButtonDefaults.itemShape(index, GameScreenPreset.entries.size),
-                                    modifier = Modifier.weight(1f).fillMaxHeight().controllerFocusGlow(),
-                                    colors =
-                                        SegmentedButtonDefaults.colors(
-                                            activeContainerColor = MaterialTheme.colorScheme.primary,
-                                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                                    icon = {},
-                                    label = { Text(stringResource(label), textAlign = TextAlign.Center) },
-                                )
+                        // A big and a small screen always keep their own shapes.
+                        if (placement?.bigAndSmall != true) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                                GameScreenPreset.entries.forEachIndexed { index, preset ->
+                                    val label =
+                                        when (preset) {
+                                            GameScreenPreset.DEFAULT -> R.string.game_screen_default
+                                            GameScreenPreset.FULL_SCREEN -> R.string.game_screen_full
+                                            GameScreenPreset.FOUR_THREE -> R.string.game_screen_four_three
+                                            GameScreenPreset.SIXTEEN_NINE -> R.string.game_screen_sixteen_nine
+                                        }
+                                    SegmentedButton(
+                                        selected = preset == settings.preset,
+                                        onClick = { onChange(settings.copy(preset = preset)) },
+                                        shape = SegmentedButtonDefaults.itemShape(index, GameScreenPreset.entries.size),
+                                        modifier = Modifier.weight(1f).fillMaxHeight().controllerFocusGlow(),
+                                        colors =
+                                            SegmentedButtonDefaults.colors(
+                                                activeContainerColor = MaterialTheme.colorScheme.primary,
+                                                activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                            ),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                        icon = {},
+                                        label = { Text(stringResource(label), textAlign = TextAlign.Center) },
+                                    )
+                                }
                             }
                         }
                         ScreenSlider(R.string.game_screen_size, settings.size, GameScreenSettings.MIN_SIZE) {
@@ -232,6 +243,16 @@ internal fun GameScreenEditor(
                         if (hasTwoScreens) {
                             ScreenSlider(R.string.game_screen_gap, settings.gap, max = GameScreenSettings.MAX_GAP) {
                                 onChange(settings.copy(gap = it))
+                            }
+                        }
+                        if (placement?.bigAndSmall == true) {
+                            ScreenSlider(
+                                R.string.game_screen_small_size,
+                                settings.smallScreen,
+                                min = GameScreenSettings.MIN_SMALL_SCREEN,
+                                max = GameScreenSettings.MAX_SMALL_SCREEN,
+                            ) {
+                                onChange(settings.copy(smallScreen = it))
                             }
                         }
                         if (!horizontalRoom || !verticalRoom) {

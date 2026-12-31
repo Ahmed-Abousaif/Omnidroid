@@ -133,6 +133,27 @@ internal object ElfHeader {
 }
 
 internal object ChdHeader {
+    /** The hashes that link a child CHD to its parent, in lower-case hex. */
+    data class Hashes(
+        val sha1: String,
+        /** Null for a CHD that stands on its own. */
+        val parentSha1: String?,
+    )
+
+    /** Null when [source] is not a CHD this app can read. */
+    fun hashes(source: RandomAccessBytes): Hashes? {
+        if (!isVersion5(source)) return null
+        val hashes = source.read(SHA1_OFFSET, SHA1_BYTES * 2)
+        if (hashes.size < SHA1_BYTES * 2) return null
+        val parent = hashes.copyOfRange(SHA1_BYTES, SHA1_BYTES * 2)
+        return Hashes(hex(hashes.copyOf(SHA1_BYTES)), hex(parent).takeIf { parent.any { it != 0.toByte() } })
+    }
+
+    private const val SHA1_OFFSET = 84L
+    private const val SHA1_BYTES = 20
+
+    private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
+
     fun isVersion5(source: RandomAccessBytes): Boolean {
         val header = source.read(0, 64)
         if (header.size < 64 || !header.copyOfRange(0, 8).startsWithAscii("MComprHD")) return false

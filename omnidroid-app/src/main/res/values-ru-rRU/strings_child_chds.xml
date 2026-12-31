@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">Дочерние CHD</string>
+    <string name="child_chds_hint">Включите дочерний CHD, например перевод, чтобы играть в него вместо исходного диска. Для каждого диска можно включить только один. Внутриигровые сохранения общие, но состояния из другой версии могут не работать.</string>
+    <string name="child_chd_parent">Дочерний для %1$s</string>
+</resources>

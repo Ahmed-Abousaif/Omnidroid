@@ -2,6 +2,7 @@ package com.omnidroid.metadata.libretrodb.db
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import com.omnidroid.metadata.libretrodb.detect.LibretroDetectDatabase
 
 class LibretroDBManager(
@@ -15,6 +16,9 @@ class LibretroDBManager(
     val dbInstance: LibretroDatabase by lazy {
         Room
             .databaseBuilder(context, LibretroDatabase::class.java, DB_NAME)
+            // Installing a console's database attaches its file. On a WAL database Android reopens the
+            // connection for that, which drops Room's temporary change log and crashes the next observer.
+            .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
             .addMigrations(LibretroDatabase.CATALOG_SEED_MIGRATION)
             .fallbackToDestructiveMigration()
             .build()

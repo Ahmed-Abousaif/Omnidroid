@@ -43,7 +43,7 @@ You can restrict background artwork downloads to unmetered networks in Library s
 
 Selecting **Search Online** opens Google Images in an in-app browser with the entered search text. Previewing or saving a selected image contacts the website hosting that image. The selected cover is saved locally on your device.
 
-**Find cheats online** retrieves cheat-file lists and selected files from the public Libretro database on GitHub. Game-name matching happens on your device; the game name is not sent in the cheat-list request. Imported codes are saved locally.
+**Find cheats online** retrieves cheat-file lists and selected files from the public Libretro database on GitHub. Game-name matching happens on your device; the game name is not sent in the cheat-list request. Imported codes are saved locally. **Import file** reads the cheat file you choose on your device and sends nothing.
 
 ### Problem reports
 

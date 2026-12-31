@@ -12,6 +12,7 @@ import com.omnidroid.app.shared.input.inputclass.getInputClass
 import com.omnidroid.app.shared.input.retroKeysOf
 import com.omnidroid.app.shared.input.supportsAllKeys
 import com.omnidroid.app.shared.settings.GameShortcutType
+import com.omnidroid.app.tv.shared.TVHelper
 
 class OmnidroidInputDeviceGamePad(private val device: InputDevice) : OmnidroidInputDevice {
     override fun getDefaultBindings(): Map<InputKey, RetroKey> {
@@ -46,18 +47,17 @@ class OmnidroidInputDeviceGamePad(private val device: InputDevice) : OmnidroidIn
     }
 
     override fun isEnabledByDefault(appContext: Context): Boolean {
-        return device.supportsAllKeys(MINIMAL_KEYS_DEFAULT_ENABLED)
+        // A TV has no touch controls to fall back on, and Fire TV can report Start and Select as Menu
+        // and Back, so there every supported gamepad starts enabled.
+        return TVHelper.isTV(appContext) || device.supportsAllKeys(MINIMAL_KEYS_DEFAULT_ENABLED)
     }
 
     override fun getSupportedShortcuts(): List<GameShortcutType> = GameShortcutType.values().toList()
 
     override fun isSupported(): Boolean {
-        return sequenceOf(
-            device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD,
-            device.supportsAllKeys(MINIMAL_SUPPORTED_KEYS),
-            device.isVirtual.not(),
-            device.controllerNumber > 0,
-        ).all { it }
+        return isGamePad(device.sources, device.controllerNumber) &&
+            device.supportsAllKeys(MINIMAL_SUPPORTED_KEYS) &&
+            !device.isVirtual
     }
 
     override fun getCustomizableKeys(): List<RetroKey> {
@@ -77,6 +77,20 @@ class OmnidroidInputDeviceGamePad(private val device: InputDevice) : OmnidroidIn
     }
 
     companion object {
+        /**
+         * Android normally numbers every gamepad, but some systems may leave real ones at 0. Those
+         * still count when they also have joystick axes, which remotes and button-only devices that
+         * claim to be gamepads don't.
+         */
+        internal fun isGamePad(
+            sources: Int,
+            controllerNumber: Int,
+        ): Boolean {
+            val hasButtons = sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD
+            val hasAxes = sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+            return hasButtons && (controllerNumber > 0 || hasAxes)
+        }
+
         private val MINIMAL_SUPPORTED_KEYS =
             inputKeysOf(
                 KeyEvent.KEYCODE_BUTTON_A,

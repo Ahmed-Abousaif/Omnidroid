@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">CHD secundarios</string>
+    <string name="child_chds_hint">Activa un CHD secundario, como una traducción, para jugarlo en lugar del disco original. Solo puede haber uno activado por disco. Las partidas guardadas del juego se comparten, pero los estados guardados de la otra versión podrían no funcionar.</string>
+    <string name="child_chd_parent">Secundario de %1$s</string>
+</resources>

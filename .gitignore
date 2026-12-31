@@ -26,6 +26,12 @@ signing.properties
 .env
 .env.*
 
+# Google Play / Fastlane secrets
+fastlane/play-store-credentials.json
+**/play-store-credentials.json
+fastlane/report.xml
+fastlane/README.md.html
+vendor/bundle/
 
 # Logs & error reports
 *.log

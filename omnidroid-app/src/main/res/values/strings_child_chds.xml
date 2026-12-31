@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_child_chds">Child CHDs</string>
+    <string name="child_chds_hint">Turn on a child CHD, such as a translation, to play it in place of the original disc. Only one can be on for each disc. In-game saves are shared, but save states from the other version may not work.</string>
+    <string name="child_chd_parent">Child of %1$s</string>
+</resources>

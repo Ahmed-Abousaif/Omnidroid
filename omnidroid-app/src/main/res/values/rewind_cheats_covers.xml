@@ -29,6 +29,8 @@
     <string name="cheats_summary">%1$d enabled · %2$d codes</string>
     <string name="cheats_apply_hint">Changes are saved automatically and applied when you return to the game.</string>
     <string name="cheats_find">Find cheats online</string>
+    <string name="cheats_import_file">Import file</string>
+    <string name="cheats_import_failed">Could not import this file. Choose a libretro .cht cheat file.</string>
     <string name="cheats_add">Add code</string>
     <string name="cheats_edit">Edit code</string>
     <string name="cheats_delete">Delete code</string>
