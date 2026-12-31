@@ -102,6 +102,9 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Emulator settings that did nothing now work or have been removed, for FCEUmm, Snes9x, Flycast, PCSX ReARMed, FBNeo, Mupen64Plus, ARMSX2, and Azahar. Saved choices carry over. ([#233](https://github.com/Ahmed-Abousaif/Omnidroid/issues/233), [#242](https://github.com/Ahmed-Abousaif/Omnidroid/pull/242), [@xronin01](https://github.com/xronin01))
 - You can add cheats from a libretro `.cht` file on your device with **Import file** on the Cheats screen. Like cheats found online, they start switched off, and codes you already have stay as they are. ([#247](https://github.com/Ahmed-Abousaif/Omnidroid/pull/247))
 - **Restart** in a game's library menu now asks "Restart the game?" first, on phones and TVs, as the in-game menu already did, because progress since your last save is lost. **Confirm before losing progress** in Settings turns both off. ([#247](https://github.com/Ahmed-Abousaif/Omnidroid/pull/247))
+- Opening Omnidroid from its icon no longer ends a running game. After you leave a game with Home, tapping the icon brings the game back instead of showing the crash screen. ([#209](https://github.com/Ahmed-Abousaif/Omnidroid/pull/209), [@zirus23](https://github.com/zirus23))
+- Fixed a crash when opening Consoles after a console's game database was installed. ([#228](https://github.com/Ahmed-Abousaif/Omnidroid/pull/228), [@zirus23](https://github.com/zirus23))
+- Game database installs that run at the same time no longer wipe the whole database, and the "Installing database" message no longer stays after an install fails. ([#229](https://github.com/Ahmed-Abousaif/Omnidroid/pull/229), [@zirus23](https://github.com/zirus23))
 
 ### v3.6.5
 
