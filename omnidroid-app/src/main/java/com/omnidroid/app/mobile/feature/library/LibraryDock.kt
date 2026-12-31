@@ -80,6 +80,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.omnidroid.R
@@ -96,7 +98,6 @@ import com.omnidroid.app.mobile.shared.controller.trapFocusExit
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.MetaSystemID
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 @Composable
 internal fun LibrarySidebar(
@@ -172,11 +173,24 @@ private fun KeepInView(
     val view = scrollState.viewportSize
     LaunchedEffect(index, view, scrollState.maxValue) {
         if (index < 0 || view == 0) return@LaunchedEffect
-        val top = with(density) { (buttonSize + SidebarSpacing).toPx() * index }.roundToInt()
-        val bottom = top + with(density) { (buttonSize + DockFadeLength * 2).roundToPx() }
+        val (top, bottom) = with(density) { railSpan(index, buttonSize, SidebarSpacing, DockFadeLength) }
         val to = scrollToShow(scrollState.value, top, bottom, view)
         if (to != scrollState.value) scrollState.animateScrollTo(to, tween(220, easing = FastOutSlowInEasing))
     }
+}
+
+/**
+ * Top and bottom of the button at [index] with the [fade] around it. Each length is rounded by itself, as
+ * the layout does, or the error adds up along the rail.
+ */
+internal fun Density.railSpan(
+    index: Int,
+    button: Dp,
+    spacing: Dp,
+    fade: Dp,
+): Pair<Int, Int> {
+    val top = index * (button.roundToPx() + spacing.roundToPx())
+    return top to top + button.roundToPx() + fade.roundToPx() * 2
 }
 
 /** The nearest scroll position to [now] that shows [top] to [bottom] in a [view] this high. */
