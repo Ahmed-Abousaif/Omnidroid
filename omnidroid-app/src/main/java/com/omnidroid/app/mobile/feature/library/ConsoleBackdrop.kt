@@ -36,6 +36,8 @@ internal fun ConsoleBackdrop(
         val width = (128f * maxWidth.value / longest).roundToInt().coerceIn(1, 128)
         val height = (128f * maxHeight.value / longest).roundToInt().coerceIn(1, 128)
         val radius = (36f * 128f / longest).roundToInt().coerceIn(1, 32)
+        // The next backdrop fades in over the last one instead of over nothing.
+        val last = remember { LastBackdrop() }
         val request =
             remember(
                 game?.id,
@@ -47,20 +49,18 @@ internal fun ConsoleBackdrop(
                 radius,
                 context,
             ) {
-                game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) }
+                game?.let { backdropRequest(context, it, width, height, radius, preferredCoverUrl) { last.painter != null } }
             }
         val fallback = ColorPainter(homeChromeColor)
-        // The next backdrop fades in over the last one instead of over nothing.
-        val last = remember { arrayOfNulls<Painter>(1) }
         AsyncImage(
             model = request,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds,
             alpha = 0.5f,
-            placeholder = last[0],
-            onSuccess = { last[0] = it.painter },
-            onError = { last[0] = it.painter },
+            placeholder = last.painter,
+            onSuccess = { last.painter = it.painter },
+            onError = { last.painter = it.painter },
             fallback = fallback,
             error = fallback,
         )
@@ -78,6 +78,11 @@ internal fun ConsoleBackdrop(
                     ),
         )
     }
+}
+
+/** What the backdrop showed last. Not observable: only the next request reads it. */
+private class LastBackdrop {
+    var painter: Painter? = null
 }
 
 /** Extends the content upward by [amount], so it can reach under chrome laid over this area. */

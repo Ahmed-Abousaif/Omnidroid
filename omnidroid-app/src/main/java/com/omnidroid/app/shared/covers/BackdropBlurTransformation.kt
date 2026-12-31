@@ -7,10 +7,13 @@ import android.graphics.Paint
 import android.graphics.Rect
 import androidx.core.graphics.createBitmap
 import coil.request.ImageRequest
+import coil.request.ImageResult
 import coil.size.Scale
 import coil.size.Size
 import coil.transform.Transformation
 import coil.transition.CrossfadeTransition
+import coil.transition.Transition
+import coil.transition.TransitionTarget
 import com.omnidroid.lib.library.db.entity.Game
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -22,6 +25,7 @@ internal fun backdropRequest(
     height: Int,
     radius: Int,
     preferredCoverUrl: String? = null,
+    overAnother: () -> Boolean = { false },
 ): ImageRequest {
     val blur = BackdropBlurTransformation(width, height, radius)
     val cover =
@@ -38,9 +42,28 @@ internal fun backdropRequest(
         .allowHardware(false)
         .scale(Scale.FILL)
         .transformations(blur)
-        // Also from the memory cache, where crossfade() cuts.
-        .transitionFactory { target, result -> CrossfadeTransition(target, result, 450) }
+        .transitionFactory(BackdropTransition(overAnother))
         .build()
+}
+
+/**
+ * Fades a backdrop in. One from the memory cache fades only [overAnother]; as the first on screen it is
+ * there at once, so coming back to the library doesn't fade in from black.
+ */
+internal class BackdropTransition(
+    private val overAnother: () -> Boolean,
+) : Transition.Factory {
+    private val fade = CrossfadeTransition.Factory(FADE_MS)
+
+    override fun create(
+        target: TransitionTarget,
+        result: ImageResult,
+    ): Transition =
+        if (overAnother()) CrossfadeTransition(target, result, FADE_MS) else fade.create(target, result)
+
+    private companion object {
+        const val FADE_MS = 450
+    }
 }
 
 /** A small, cached bitmap replaces the live, screen-sized GPU blur on every Android version. */
