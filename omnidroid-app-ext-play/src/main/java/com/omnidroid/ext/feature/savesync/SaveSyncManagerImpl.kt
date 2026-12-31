@@ -172,17 +172,19 @@ class SaveSyncManagerImpl(
         val snapshot = snapshotStore.load(provider.id)
         val createdConflicts = mutableListOf<SaveConflict>()
         val uploads = mutableListOf<PendingUpload>()
-        val errors = mutableListOf<Exception>()
-        folders.forEach(errors) { folder ->
+        val failures = SyncFailures()
+
+        failures.runEach(folders) { folder ->
             val localRoot = localRoot(folder)
             val remoteMap = provider.listRemote(folder).associateBy { it.relativePath }
+            failures.connected()
             val localMap = buildLocalFileMap(localRoot)
             val keys =
                 (remoteMap.keys + localMap.keys)
                     .filter { shouldInclude(it, folder, request) }
                     .toSet()
 
-            keys.forEach(errors) { relativePath ->
+            failures.runEach(keys) { relativePath ->
                 val local = localMap[relativePath]
                 val remote = remoteMap[relativePath]
                 val snap = snapshot[snapshotKey(folder, relativePath)]
@@ -191,6 +193,7 @@ class SaveSyncManagerImpl(
                     SyncAction.DOWNLOAD -> {
                         val dest = local ?: File(localRoot, relativePath)
                         provider.download(requireNotNull(remote), dest)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(dest, remote)
                     }
                     SyncAction.UPLOAD -> uploads += PendingUpload(folder, requireNotNull(local), relativePath, remote)
@@ -201,18 +204,21 @@ class SaveSyncManagerImpl(
                         val localFile = requireNotNull(local)
                         val remoteFile = requireNotNull(remote)
                         createdConflicts += keepBoth(provider, folder, localRoot, localFile, remoteFile)
+                        failures.connected()
                         snapshot[snapshotKey(folder, relativePath)] = snapshotFrom(localFile, remoteFile)
                     }
                 }
             }
         }
 
-        uploads.forEach(errors) { upload ->
+        failures.runEach(uploads) { upload ->
             val uploaded = provider.upload(upload.folder, upload.local, upload.relativePath, upload.existing)
+            failures.connected()
             snapshot[snapshotKey(upload.folder, upload.relativePath)] = snapshotFrom(upload.local, uploaded)
         }
+
         snapshotStore.save(provider.id, snapshot)
-        errors.firstOrNull()?.let { throw it }
+        failures.first?.let { throw it }
         return createdConflicts
     }
 
@@ -374,19 +380,6 @@ class SaveSyncManagerImpl(
         val relativePath: String,
         val existing: RemoteSaveFile?,
     )
-
-    /** Runs [action] on each item; one that fails is logged and kept in [errors], and the rest still run. */
-    private inline fun <T> Iterable<T>.forEach(
-        errors: MutableList<Exception>,
-        action: (T) -> Unit,
-    ) = forEach {
-        try {
-            action(it)
-        } catch (e: Exception) {
-            Timber.e(e, "Error syncing $it")
-            errors += e
-        }
-    }
 
     companion object {
         private val SYNC_LOCK = Object()

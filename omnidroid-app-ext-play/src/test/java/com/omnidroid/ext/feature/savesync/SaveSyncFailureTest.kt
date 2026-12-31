@@ -79,7 +79,62 @@ class SaveSyncFailureTest {
         assertFalse(result.success)
     }
 
+    @Test
+    fun aLostConnectionEndsTheSyncInsteadOfTryingEveryFile() {
+        val names = List(20) { "%02d.srm".format(it) }
+        names.forEach { cloud.put(it, "cloud save", T1) }
+        cloud.failing += names.map { "saves/$it" }
+
+        assertFalse(sync().success)
+        assertEquals(SyncFailures.LIMIT, cloud.attempts)
+
+        cloud.failing.clear()
+        assertTrue(sync().success)
+        assertEquals(names, saves.list()!!.sorted())
+    }
+
+    @Test
+    fun aLostConnectionIsNoticedAmongFilesThatNeedNothing() {
+        val names = List(20) { "%02d.srm".format(it) }
+        names.forEach { cloud.put(it, "first", T1) }
+        sync()
+        val changed = names.filterIndexed { index, _ -> index % 2 == 0 }
+        changed.forEach { cloud.put(it, "cloud progress", T2) }
+        cloud.failing += changed.map { "saves/$it" }
+        cloud.attempts = 0
+
+        assertFalse(sync().success)
+
+        assertEquals(SyncFailures.LIMIT, cloud.attempts)
+    }
+
+    @Test
+    fun filesTheCloudRefusesNeverHoldBackTheRest() {
+        val names = List(10) { "%02d.srm".format(it) }
+        names.forEach { cloud.put(it, "cloud save", T1) }
+        cloud.failing += names.take(5).map { "saves/$it" }
+        cloud.failure = { IllegalStateException("$it refused") }
+
+        assertFalse(sync().success)
+
+        assertEquals(names.drop(5), saves.list()!!.sorted())
+    }
+
+    @Test
+    fun failuresSpreadBetweenOtherFilesDoNotEndTheSync() {
+        val names = List(10) { "%02d.srm".format(it) }
+        names.forEach { cloud.put(it, "cloud save", T1) }
+        val failing = names.filterIndexed { index, _ -> index % 2 == 0 }
+        cloud.failing += failing.map { "saves/$it" }
+
+        assertFalse(sync().success)
+
+        assertEquals(names - failing.toSet(), saves.list()!!.sorted())
+    }
+
     private class FakeCloud : CloudSaveProvider {
+        var attempts = 0
+        var failure: (String) -> Exception = { IOException("$it failed") }
         val files = linkedMapOf<String, Pair<String, Long>>()
         val failing = mutableSetOf<String>()
         val transfers = mutableListOf<String>()
@@ -104,7 +159,7 @@ class SaveSyncFailureTest {
         override fun signOut() = Unit
 
         override fun listRemote(folder: CloudSaveFolder): List<RemoteSaveFile> {
-            if (folder.remoteName in failing) throw IOException("${folder.remoteName} failed")
+            if (folder.remoteName in failing) throw failure(folder.remoteName)
             return files.filterKeys { it.startsWith("${folder.remoteName}/") }.map { (key, file) -> remote(key, file) }
         }
 
@@ -115,7 +170,7 @@ class SaveSyncFailureTest {
             existing: RemoteSaveFile?,
         ): RemoteSaveFile {
             val key = "${folder.remoteName}/$relativePath"
-            if (key in failing) throw IOException("$key failed")
+            if (key in failing) throw failure(key)
             files[key] = localFile.readText() to localFile.lastModified()
             transfers += "upload $key"
             return remote(key, files.getValue(key))
@@ -125,7 +180,8 @@ class SaveSyncFailureTest {
             remote: RemoteSaveFile,
             dest: File,
         ) {
-            if (remote.id in failing) throw IOException("${remote.id} failed")
+            attempts++
+            if (remote.id in failing) throw failure(remote.id)
             dest.parentFile?.mkdirs()
             dest.writeText(files.getValue(remote.id).first)
             dest.setLastModified(remote.modifiedTime)
