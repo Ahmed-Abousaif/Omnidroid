@@ -105,6 +105,16 @@ Community requests, feature milestones, and bug reports from the community, orga
 - Opening Omnidroid from its icon no longer ends a running game. After you leave a game with Home, tapping the icon brings the game back instead of showing the crash screen. ([#209](https://github.com/Ahmed-Abousaif/Omnidroid/pull/209), [@zirus23](https://github.com/zirus23))
 - Fixed a crash when opening Consoles after a console's game database was installed. ([#228](https://github.com/Ahmed-Abousaif/Omnidroid/pull/228), [@zirus23](https://github.com/zirus23))
 - Game database installs that run at the same time no longer wipe the whole database, and the "Installing database" message no longer stays after an install fails. ([#229](https://github.com/Ahmed-Abousaif/Omnidroid/pull/229), [@zirus23](https://github.com/zirus23))
+- Play time counts only while the game is on screen. Time in the background or with the screen off is left out, also when Android closes the game. ([#234](https://github.com/Ahmed-Abousaif/Omnidroid/pull/234), [@zirus23](https://github.com/zirus23))
+- Returning to a paused game shows its last picture behind the menu instead of a black screen, and it stays until the game draws again. ([#177](https://github.com/Ahmed-Abousaif/Omnidroid/pull/177), [@zirus23](https://github.com/zirus23))
+- With a controller, the library returns to the game you were on after zooming, opening its page or menu, or playing it, even when the game has moved in the list. ([#237](https://github.com/Ahmed-Abousaif/Omnidroid/pull/237), [@zirus23](https://github.com/zirus23))
+- In landscape, the console rail scrolls to the console you choose with L1 or R1, so it is always visible. ([#240](https://github.com/Ahmed-Abousaif/Omnidroid/pull/240), [@zirus23](https://github.com/zirus23))
+- **Match button labels** now also works for GameCube. ([#204](https://github.com/Ahmed-Abousaif/Omnidroid/pull/204), [@zirus23](https://github.com/zirus23))
+- In the Console view, the background blends from one game to the next instead of turning black in between. ([#235](https://github.com/Ahmed-Abousaif/Omnidroid/pull/235), [@zirus23](https://github.com/zirus23))
+- The Console view carousel moves evenly when you step through games quickly with a controller. ([#236](https://github.com/Ahmed-Abousaif/Omnidroid/pull/236), [@zirus23](https://github.com/zirus23))
+- An interrupted cloud download no longer damages a save. The save is replaced only once the whole file has arrived. ([#206](https://github.com/Ahmed-Abousaif/Omnidroid/pull/206), [@zirus23](https://github.com/zirus23))
+- One file that can't sync no longer stops the others or causes false conflicts. A lost connection ends the sync early instead of trying every file. ([#207](https://github.com/Ahmed-Abousaif/Omnidroid/pull/207), [@zirus23](https://github.com/zirus23))
+- **Play anyway** and **Cancel** now stop the sync before a game starts, so it can't change a save the game is using. ([#208](https://github.com/Ahmed-Abousaif/Omnidroid/pull/208), [@zirus23](https://github.com/zirus23))
 
 ### v3.6.5
 
