@@ -1595,13 +1595,13 @@
         <error line="178" column="131" source="standard:function-literal" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/ConsoleLibrary.kt">
-        <error line="427" column="30" source="standard:multiline-expression-wrapping" />
-        <error line="479" column="23" source="standard:multiline-expression-wrapping" />
-        <error line="744" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="916" column="32" source="standard:function-signature" />
-        <error line="916" column="44" source="standard:function-signature" />
-        <error line="916" column="64" source="standard:function-signature" />
-        <error line="916" column="82" source="standard:function-signature" />
+        <error line="436" column="30" source="standard:multiline-expression-wrapping" />
+        <error line="488" column="23" source="standard:multiline-expression-wrapping" />
+        <error line="754" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="926" column="32" source="standard:function-signature" />
+        <error line="926" column="44" source="standard:function-signature" />
+        <error line="926" column="64" source="standard:function-signature" />
+        <error line="926" column="82" source="standard:function-signature" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/library/LibraryDock.kt">
         <error line="137" column="21" source="standard:chain-method-continuation" />
