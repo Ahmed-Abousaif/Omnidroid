@@ -378,7 +378,9 @@ private fun GameScreenContent(
                 val bounds = lastPresented
                 if (retroView != null && host != null && bounds != null) {
                     pausedFrame.capture {
-                        retroView.captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)?.let { bounds.inside(host) to it }
+                        retroView
+                            .captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)
+                            ?.let { bounds.inside(host) to it }
                     }
                 }
             }
