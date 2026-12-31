@@ -2033,9 +2033,8 @@
         <error line="265" column="123" source="standard:argument-list-wrapping" />
         <error line="265" column="125" source="standard:function-literal" />
         <error line="265" column="127" source="standard:function-literal" />
-        <error line="323" column="35" source="standard:chain-method-continuation" />
-        <error line="520" column="35" source="standard:chain-method-continuation" />
-        <error line="689" column="1" source="standard:indent" />
+        <error line="324" column="35" source="standard:chain-method-continuation" />
+        <error line="521" column="35" source="standard:chain-method-continuation" />
         <error line="690" column="1" source="standard:indent" />
         <error line="691" column="1" source="standard:indent" />
         <error line="692" column="1" source="standard:indent" />
@@ -2044,8 +2043,8 @@
         <error line="695" column="1" source="standard:indent" />
         <error line="696" column="1" source="standard:indent" />
         <error line="697" column="1" source="standard:indent" />
-        <error line="697" column="84" source="standard:chain-method-continuation" />
         <error line="698" column="1" source="standard:indent" />
+        <error line="698" column="84" source="standard:chain-method-continuation" />
         <error line="699" column="1" source="standard:indent" />
         <error line="700" column="1" source="standard:indent" />
         <error line="701" column="1" source="standard:indent" />
@@ -2061,7 +2060,7 @@
         <error line="711" column="1" source="standard:indent" />
         <error line="712" column="1" source="standard:indent" />
         <error line="713" column="1" source="standard:indent" />
-        <error line="715" column="1" source="standard:indent" />
+        <error line="714" column="1" source="standard:indent" />
         <error line="716" column="1" source="standard:indent" />
         <error line="717" column="1" source="standard:indent" />
         <error line="718" column="1" source="standard:indent" />
@@ -2114,12 +2113,12 @@
         <error line="765" column="1" source="standard:indent" />
         <error line="766" column="1" source="standard:indent" />
         <error line="767" column="1" source="standard:indent" />
-        <error line="769" column="1" source="standard:indent" />
+        <error line="768" column="1" source="standard:indent" />
         <error line="770" column="1" source="standard:indent" />
         <error line="771" column="1" source="standard:indent" />
         <error line="772" column="1" source="standard:indent" />
         <error line="773" column="1" source="standard:indent" />
-        <error line="775" column="1" source="standard:indent" />
+        <error line="774" column="1" source="standard:indent" />
         <error line="776" column="1" source="standard:indent" />
         <error line="777" column="1" source="standard:indent" />
         <error line="778" column="1" source="standard:indent" />
@@ -2168,7 +2167,7 @@
         <error line="821" column="1" source="standard:indent" />
         <error line="822" column="1" source="standard:indent" />
         <error line="823" column="1" source="standard:indent" />
-        <error line="825" column="1" source="standard:indent" />
+        <error line="824" column="1" source="standard:indent" />
         <error line="826" column="1" source="standard:indent" />
         <error line="827" column="1" source="standard:indent" />
         <error line="828" column="1" source="standard:indent" />
@@ -2205,46 +2204,46 @@
         <error line="859" column="1" source="standard:indent" />
         <error line="860" column="1" source="standard:indent" />
         <error line="861" column="1" source="standard:indent" />
-        <error line="1004" column="1" source="standard:indent" />
-        <error line="489" column="1" source="standard:indent" />
-        <error line="1007" column="1" source="standard:indent" />
-        <error line="489" column="1" source="standard:indent" />
-        <error line="448" column="1" source="standard:indent" />
-        <error line="448" column="1" source="standard:indent" />
-        <error line="448" column="1" source="standard:indent" />
-        <error line="448" column="1" source="standard:indent" />
-        <error line="863" column="1" source="standard:indent" />
-        <error line="866" column="1" source="standard:indent" />
+        <error line="862" column="1" source="standard:indent" />
+        <error line="1005" column="1" source="standard:indent" />
+        <error line="490" column="1" source="standard:indent" />
+        <error line="1008" column="1" source="standard:indent" />
+        <error line="490" column="1" source="standard:indent" />
         <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
+        <error line="449" column="1" source="standard:indent" />
+        <error line="449" column="1" source="standard:indent" />
+        <error line="449" column="1" source="standard:indent" />
         <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="864" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="866" column="1" source="standard:indent" />
-        <error line="449" column="1" source="standard:indent" />
-        <error line="396" column="1" source="standard:indent" />
-        <error line="868" column="1" source="standard:indent" />
+        <error line="867" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="865" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
+        <error line="867" column="1" source="standard:indent" />
+        <error line="450" column="1" source="standard:indent" />
+        <error line="397" column="1" source="standard:indent" />
         <error line="869" column="1" source="standard:indent" />
         <error line="870" column="1" source="standard:indent" />
-        <error line="872" column="1" source="standard:indent" />
+        <error line="871" column="1" source="standard:indent" />
         <error line="873" column="1" source="standard:indent" />
         <error line="874" column="1" source="standard:indent" />
         <error line="875" column="1" source="standard:indent" />
@@ -2253,19 +2252,19 @@
         <error line="878" column="1" source="standard:indent" />
         <error line="879" column="1" source="standard:indent" />
         <error line="880" column="1" source="standard:indent" />
-        <error line="882" column="1" source="standard:indent" />
+        <error line="881" column="1" source="standard:indent" />
         <error line="883" column="1" source="standard:indent" />
         <error line="884" column="1" source="standard:indent" />
         <error line="885" column="1" source="standard:indent" />
         <error line="886" column="1" source="standard:indent" />
         <error line="887" column="1" source="standard:indent" />
-        <error line="887" column="27" source="standard:multiline-expression-wrapping" />
         <error line="888" column="1" source="standard:indent" />
+        <error line="888" column="27" source="standard:multiline-expression-wrapping" />
         <error line="889" column="1" source="standard:indent" />
         <error line="890" column="1" source="standard:indent" />
         <error line="891" column="1" source="standard:indent" />
-        <error line="407" column="1" source="standard:indent" />
-        <error line="409" column="1" source="standard:indent" />
+        <error line="892" column="1" source="standard:indent" />
+        <error line="408" column="1" source="standard:indent" />
         <error line="410" column="1" source="standard:indent" />
         <error line="411" column="1" source="standard:indent" />
         <error line="412" column="1" source="standard:indent" />
@@ -2275,35 +2274,35 @@
         <error line="416" column="1" source="standard:indent" />
         <error line="417" column="1" source="standard:indent" />
         <error line="418" column="1" source="standard:indent" />
-        <error line="415" column="1" source="standard:indent" />
-        <error line="420" column="1" source="standard:indent" />
-        <error line="417" column="1" source="standard:indent" />
-        <error line="422" column="1" source="standard:indent" />
+        <error line="419" column="1" source="standard:indent" />
+        <error line="416" column="1" source="standard:indent" />
+        <error line="421" column="1" source="standard:indent" />
+        <error line="418" column="1" source="standard:indent" />
         <error line="423" column="1" source="standard:indent" />
-        <error line="417" column="1" source="standard:indent" />
-        <error line="425" column="1" source="standard:indent" />
+        <error line="424" column="1" source="standard:indent" />
+        <error line="418" column="1" source="standard:indent" />
         <error line="426" column="1" source="standard:indent" />
         <error line="427" column="1" source="standard:indent" />
         <error line="428" column="1" source="standard:indent" />
         <error line="429" column="1" source="standard:indent" />
         <error line="430" column="1" source="standard:indent" />
-        <error line="432" column="1" source="standard:indent" />
+        <error line="431" column="1" source="standard:indent" />
         <error line="433" column="1" source="standard:indent" />
         <error line="434" column="1" source="standard:indent" />
-        <error line="438" column="1" source="standard:indent" />
-        <error line="417" column="1" source="standard:indent" />
-        <error line="444" column="1" source="standard:indent" />
-        <error line="417" column="1" source="standard:indent" />
-        <error line="447" column="1" source="standard:indent" />
+        <error line="435" column="1" source="standard:indent" />
+        <error line="439" column="1" source="standard:indent" />
+        <error line="418" column="1" source="standard:indent" />
+        <error line="445" column="1" source="standard:indent" />
+        <error line="418" column="1" source="standard:indent" />
         <error line="448" column="1" source="standard:indent" />
         <error line="449" column="1" source="standard:indent" />
-        <error line="893" column="1" source="standard:indent" />
-        <error line="893" column="37" source="standard:chain-method-continuation" />
+        <error line="450" column="1" source="standard:indent" />
         <error line="894" column="1" source="standard:indent" />
-        <error line="896" column="1" source="standard:indent" />
+        <error line="894" column="37" source="standard:chain-method-continuation" />
+        <error line="895" column="1" source="standard:indent" />
         <error line="897" column="1" source="standard:indent" />
         <error line="898" column="1" source="standard:indent" />
-        <error line="900" column="1" source="standard:indent" />
+        <error line="899" column="1" source="standard:indent" />
         <error line="901" column="1" source="standard:indent" />
         <error line="902" column="1" source="standard:indent" />
         <error line="903" column="1" source="standard:indent" />
@@ -2314,7 +2313,7 @@
         <error line="908" column="1" source="standard:indent" />
         <error line="909" column="1" source="standard:indent" />
         <error line="910" column="1" source="standard:indent" />
-        <error line="912" column="1" source="standard:indent" />
+        <error line="911" column="1" source="standard:indent" />
         <error line="913" column="1" source="standard:indent" />
         <error line="914" column="1" source="standard:indent" />
         <error line="915" column="1" source="standard:indent" />
@@ -2350,25 +2349,25 @@
         <error line="945" column="1" source="standard:indent" />
         <error line="946" column="1" source="standard:indent" />
         <error line="947" column="1" source="standard:indent" />
-        <error line="949" column="1" source="standard:indent" />
+        <error line="948" column="1" source="standard:indent" />
         <error line="950" column="1" source="standard:indent" />
         <error line="951" column="1" source="standard:indent" />
-        <error line="951" column="27" source="standard:if-else-wrapping" />
-        <error line="951" column="32" source="standard:if-else-bracing" />
-        <error line="951" column="32" source="standard:if-else-wrapping" />
-        <error line="951" column="32" source="standard:multiline-if-else" />
-        <error line="951" column="33" source="standard:wrapping" />
         <error line="952" column="1" source="standard:indent" />
-        <error line="952" column="73" source="standard:if-else-wrapping" />
-        <error line="952" column="73" source="standard:multiline-if-else" />
+        <error line="952" column="27" source="standard:if-else-wrapping" />
+        <error line="952" column="32" source="standard:if-else-bracing" />
+        <error line="952" column="32" source="standard:if-else-wrapping" />
+        <error line="952" column="32" source="standard:multiline-if-else" />
+        <error line="952" column="33" source="standard:wrapping" />
         <error line="953" column="1" source="standard:indent" />
-        <error line="953" column="34" source="standard:if-else-wrapping" />
-        <error line="953" column="34" source="standard:multiline-if-else" />
+        <error line="953" column="73" source="standard:if-else-wrapping" />
+        <error line="953" column="73" source="standard:multiline-if-else" />
         <error line="954" column="1" source="standard:indent" />
-        <error line="954" column="25" source="standard:wrapping" />
+        <error line="954" column="34" source="standard:if-else-wrapping" />
+        <error line="954" column="34" source="standard:multiline-if-else" />
         <error line="955" column="1" source="standard:indent" />
+        <error line="955" column="25" source="standard:wrapping" />
         <error line="956" column="1" source="standard:indent" />
-        <error line="958" column="1" source="standard:indent" />
+        <error line="957" column="1" source="standard:indent" />
         <error line="959" column="1" source="standard:indent" />
         <error line="960" column="1" source="standard:indent" />
         <error line="961" column="1" source="standard:indent" />
@@ -2388,9 +2387,10 @@
         <error line="975" column="1" source="standard:indent" />
         <error line="976" column="1" source="standard:indent" />
         <error line="977" column="1" source="standard:indent" />
-        <error line="982" column="61" source="standard:function-expression-body" />
-        <error line="1045" column="69" source="standard:function-expression-body" />
-        <error line="1104" column="55" source="standard:function-expression-body" />
+        <error line="978" column="1" source="standard:indent" />
+        <error line="983" column="61" source="standard:function-expression-body" />
+        <error line="1046" column="69" source="standard:function-expression-body" />
+        <error line="1105" column="55" source="standard:function-expression-body" />
     </file>
     <file name="src/main/java/com/omnidroid/app/mobile/feature/main/MainNavigationRoutes.kt">
         <error line="3" column="1" source="standard:import-ordering" />
