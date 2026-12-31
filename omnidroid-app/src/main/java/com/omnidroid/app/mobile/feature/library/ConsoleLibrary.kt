@@ -203,7 +203,9 @@ internal class ConsoleCarouselState(
     }
 
     fun clampToCount() {
-        if (itemCount > 0 && position > lastIndex) {
+        // On its way to a game that is gone counts too, or it would come to rest past the last one.
+        val leaving = settleJob?.isActive == true && targetIndex > lastIndex
+        if (itemCount > 0 && (position > lastIndex || leaving)) {
             settleJob?.cancel()
             position = lastIndex.toFloat()
             motion = AnimationState(position)

@@ -54,4 +54,48 @@ class ConsoleCarouselStateTest {
             run(120)
             assertEquals(0f, state.position, 0f)
         }
+
+    @Test
+    fun `a drag takes over and a step after it does not inherit the old speed`() =
+        runTest {
+            val scope = CoroutineScope(backgroundScope.coroutineContext + clock)
+            state.animateTo(scope, 10)
+            runCurrent()
+            run(12)
+            state.dragBy(0f)
+            val held = state.position
+            run(12)
+            assertEquals(held, state.position, 0f)
+            state.animateTo(scope, 0)
+            runCurrent()
+            assertTrue(run(12).all { it <= 0f })
+        }
+
+    @Test
+    fun `turning back slows down before it reverses`() =
+        runTest {
+            val scope = CoroutineScope(backgroundScope.coroutineContext + clock)
+            state.animateTo(scope, 5)
+            runCurrent()
+            run(12)
+            state.animateTo(scope, 0)
+            runCurrent()
+            assertTrue(run(1).single() > 0f)
+            run(200)
+            assertEquals(0f, state.position, 0f)
+        }
+
+    @Test
+    fun `it stops at the last game when the one it moves to is gone`() =
+        runTest {
+            val scope = CoroutineScope(backgroundScope.coroutineContext + clock)
+            state.animateTo(scope, 10)
+            runCurrent()
+            run(4)
+            state.itemCount = 4
+            state.clampToCount()
+            run(200)
+            assertEquals(3f, state.position, 0f)
+            assertEquals(3, state.targetIndex)
+        }
 }
