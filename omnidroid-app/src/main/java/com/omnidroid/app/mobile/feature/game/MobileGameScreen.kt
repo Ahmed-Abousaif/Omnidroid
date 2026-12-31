@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,14 +65,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layoutId
@@ -87,8 +92,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.omnidroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.omnidroid.app.mobile.shared.compose.dialog.DialogActionRole
@@ -99,9 +107,11 @@ import com.omnidroid.app.mobile.shared.compose.ui.CutoutClearance
 import com.omnidroid.app.mobile.shared.compose.ui.rememberHuggingCutoutInsets
 import com.omnidroid.app.mobile.shared.controller.controllerFocusGlow
 import com.omnidroid.app.shared.game.BaseGameScreenViewModel
+import com.omnidroid.app.shared.game.GamePlaybackLifecycle
 import com.omnidroid.app.shared.game.GameScreenPreset
 import com.omnidroid.app.shared.game.GameScreenSettings
 import com.omnidroid.app.shared.game.GameViewport
+import com.omnidroid.app.shared.game.PausedFrame
 import com.omnidroid.app.shared.game.fitGameScreen
 import com.omnidroid.app.shared.game.inside
 import com.omnidroid.app.shared.game.placeIn
@@ -122,26 +132,33 @@ import com.omnidroid.touchinput.radial.sensors.TiltConfiguration
 import com.omnidroid.touchinput.radial.settings.TouchControllerSettingsManager
 import com.omnidroid.touchinput.radial.ui.GlassPanel
 import com.omnidroid.touchinput.radial.ui.OmnidroidButtonPressFeedback
+import com.omnidroid.libretrodroid.GLRetroView
 import gg.padkit.PadKit
 import gg.padkit.config.DirectionHapticFeedback
 import gg.padkit.config.HapticFeedbackSettings
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.ids.Id
 import gg.padkit.inputstate.InputState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.take
 import kotlin.math.roundToInt
 
 @Composable
 fun MobileGameScreen(
     viewModel: BaseGameScreenViewModel,
+    playback: GamePlaybackLifecycle,
     onCloseSettingsEditor: () -> Unit,
 ) {
     // The left pad stays on the left whatever the language; menus opened over the game follow it.
-    LeftToRight { GameScreenContent(viewModel, onCloseSettingsEditor) }
+    LeftToRight { GameScreenContent(viewModel, playback, onCloseSettingsEditor) }
 }
 
 @Composable
 private fun GameScreenContent(
     viewModel: BaseGameScreenViewModel,
+    playback: GamePlaybackLifecycle,
     onCloseSettingsEditor: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -352,6 +369,41 @@ private fun GameScreenContent(
             remember(retroView, requestedViewport, layoutRevision, fullPos, isLoading) {
                 mutableStateOf<Rect?>(null)
             }
+        var lastPresented by remember(retroView) { mutableStateOf<Rect?>(null) }
+
+        // GLSurfaceView releases its last buffer on pause. Request the copy before that
+        // happens and keep it until the game, not just the activity, draws again. The paused engine
+        // can't redraw after a resize or layout change, so the copy only shows where it was taken.
+        // On the dispatcher captureGameScreen uses: switching to it would put the copy off until after the pause.
+        val scope = rememberCoroutineScope { Dispatchers.Main }
+        val pausedFrame = remember(retroView) { PausedFrame<Pair<Rect, Bitmap>>(scope) }
+        DisposableEffect(playback, retroView) {
+            playback.onBeforePause = {
+                val host = fullScreenPosition.value
+                val bounds = lastPresented
+                if (retroView != null && host != null && bounds != null) {
+                    pausedFrame.capture {
+                        retroView
+                            .captureGameScreen(PREVIEW_RESOLUTION, bounds = bounds)
+                            ?.let { bounds.inside(host) to it }
+                    }
+                }
+            }
+            onDispose { playback.onBeforePause = null }
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME, playback) {
+            pausedFrame.release {
+                // Two, because OpenGL games first repeat the event of the last frame before the pause.
+                retroView
+                    ?.getGLRetroEvents()
+                    ?.filterIsInstance<GLRetroView.GLRetroEvents.FrameRendered>()
+                    ?.take(2)
+                    ?.collect()
+                // The frame reaches the screen with the next refresh.
+                withFrameNanos { }
+            }
+        }
+
         LaunchedEffect(editorOpen) {
             if (editorOpen && retroView != null) {
                 preview = retroView.captureGameScreen(PREVIEW_RESOLUTION)
@@ -368,7 +420,9 @@ private fun GameScreenContent(
             if (!editorOpen && retroView != null && requestedViewport != null) {
                 retroView.applyGameViewport(requestedViewport) { result ->
                     if (active) {
-                        appliedViewport.value = result.visibleIn(requestedViewport)
+                        val visible = result.visibleIn(requestedViewport)
+                        appliedViewport.value = visible
+                        lastPresented = visible
                     }
                 }
             }
@@ -428,6 +482,17 @@ private fun GameScreenContent(
                     view
                 },
             )
+
+            pausedFrame.shown?.let { (onScreen, frame) ->
+                val presented = lastPresented
+                if (presented != null && fullPos != null && presented.inside(fullPos) == onScreen) {
+                    val image = remember(frame) { frame.asImageBitmap() }
+                    Canvas(Modifier.fillMaxSize()) {
+                        val bounds = presented.inside(Rect(Offset.Zero, size)).roundToIntRect()
+                        drawImage(image, dstOffset = bounds.topLeft, dstSize = bounds.size)
+                    }
+                }
+            }
 
             ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),

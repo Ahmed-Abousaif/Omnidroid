@@ -18,23 +18,25 @@ private const val BOUNDS_TIMEOUT_MS = 1_000L
 /**
  * The game's picture without what surrounds it, or the whole surface when the engine can't say where
  * the picture is. [maxResolution] limits the longest side; without it the picture keeps its size on screen.
+ * With [bounds] the copy is requested before this suspends, for callers about to pause the engine.
  */
 suspend fun IRetroGameView.captureGameScreen(
     maxResolution: Int? = null,
     retries: Int = 1,
+    bounds: Rect? = null,
 ): Bitmap? =
     withContext(Dispatchers.Main) {
         val surface = previewSurface() ?: return@withContext null
         val surfaceSize = IntSize(surface.width, surface.height)
         // Engines with their own surface size it to the picture, so there is nothing to cut off.
-        val bounds = if (surface === asView()) presentedBounds() else null
+        val picture = if (surface === asView()) bounds ?: presentedBounds() else null
         val image =
             surface.takeScreenshot(
-                maxResolution = captureResolution(bounds, surfaceSize, maxResolution),
+                maxResolution = captureResolution(picture, surfaceSize, maxResolution),
                 retries = retries,
                 smooth = maxResolution != null,
             ) ?: return@withContext null
-        val crop = pictureCrop(bounds, IntSize(image.width, image.height))
+        val crop = pictureCrop(picture, IntSize(image.width, image.height))
         val cropped = Bitmap.createBitmap(image, crop.left, crop.top, crop.width, crop.height)
         if (cropped !== image) image.recycle()
         cropped
